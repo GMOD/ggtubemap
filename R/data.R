@@ -58,9 +58,10 @@ tubemap_example <- function(name = c("example-6", "brca1", "micb-kir3dl1", "hprc
 #'   the same steps become one track whose `freq` counts them. A graph whose
 #'   reference passes a node more than once, as a pggb graph's can, is not
 #'   folded: a warning says so and the graph comes back as it is.
-#' @param cluster With `fold`, draw insertions or deletions at one site whose
-#'   lengths differ by at most 5% as one branch, whose label gives the range
-#'   of lengths it stands for and how many.
+#' @param cluster With `fold`, draw every allele of one site that carries
+#'   sequence of its own as one branch, at any length, whose label gives the
+#'   range of lengths it stands for and how many alleles. Each walk still
+#'   leaves and rejoins the reference where it does.
 #' @return A list of `nodes` (a data frame of `name` and `seq`, or
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no
@@ -70,28 +71,30 @@ tubemap_example <- function(name = c("example-6", "brca1", "micb-kir3dl1", "hprc
 #'   `reason` when it was not, the `threshold`, `cluster` and the `haplotypes`
 #'   counted, and `branches`, a data frame of the variants kept, in reference
 #'   order:
-#'   - `kind`, one of `insertion`, `deletion`, `inversion` and `other`, and
-#'     `description`, which names an `other`, such as `replacement`
-#'   - `length`, `inserted_bp` and `deleted_bp`
+#'   - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
+#'     `other` with both `inserted_bp` and `deleted_bp` is a replacement
+#'   - `inserted_bp` and `deleted_bp`
 #'   - `ref_start` and `ref_end`, on the reference
-#'   - `haplotypes`, how many of the `total` carry it, and `tracks`, which
-#'     of the folded tracks do
+#'   - `haplotypes`, how many carry it, and `tracks`, which of the folded
+#'     tracks do
 #'   - `anchored`, `FALSE` for a branch with no node or step of its own to
 #'     label, such as a walk that ends inside the window
-#'   - `open`, for an inversion the cut runs through
+#'   - `open`, for an inversion the cut runs through or a branch that
+#'     continues past the window, and `beyond`, where on the reference such
+#'     a branch's far end is
 #'   - `nodes`, the nodes that are its box, and `from` and `to`, the nodes on
 #'     either side of it
-#'   - `cluster`, and for a cluster `cluster_members`, `cluster_min_length`
-#'     and `cluster_max_length`
-#'   - `label`, graph-fold's text for it, which [geom_tubemap_branches()]
+#'   - `cluster`, and for a cluster `cluster_members`, the alleles it joins,
+#'     and `cluster_min_length` and `cluster_max_length`
+#'   - `label`, its kind, size and carriers in words, such as
+#'     `"deletion 45.5 kb, 306 haplotypes"`, which [geom_tubemap_branches()]
 #'     prints
 #'
 #'   A folded track stands for every haplotype that takes its steps, and
 #'   lists them in `haplotypes`; its `name` is their count. They share its
 #'   route and orientation and nothing under the threshold, which `tubes`
-#'   counts, a row per track: `haplotypes`, the distinct `walks` they took
-#'   before folding, and the least, median and most bp by which a haplotype
-#'   differs from the nodes drawn (`folded_away_bp_min`,
+#'   counts, a row per track: `haplotypes`, and the least, median and most bp
+#'   by which a haplotype differs from the nodes drawn (`folded_away_bp_min`,
 #'   `folded_away_bp_median`, `folded_away_bp_max`), with its two halves, the
 #'   bp inserted and skipped, in the `inserted_bp_` and `skipped_bp_` columns,
 #'   and a `label` that says so in words.

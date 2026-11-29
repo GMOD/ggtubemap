@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@jbrowse/graph-fold':
-        specifier: ^1.2.0
-        version: 1.2.0
+        specifier: ^2.0.0
+        version: 2.0.0
       '@jbrowse/graph-walks':
         specifier: ^9.2.0
         version: 9.2.0
@@ -182,8 +182,8 @@ packages:
   '@gmod/bgzf-filehandle@6.8.5':
     resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
 
-  '@jbrowse/graph-fold@1.2.0':
-    resolution: {integrity: sha512-rTjerGvVBeJt9Y85U904bzzwZsfEHYd7b0N3M73LmAToMECovCJgBnY3HmwUJob0dOsmcZ2mPDE7nMgHidaXxw==}
+  '@jbrowse/graph-fold@2.0.0':
+    resolution: {integrity: sha512-mEp4hWam8LPgLiOyj5bvw4mnJqeNXAoFb+Ch1No2Gp9FSCQInsSFycwGqHn3XDSFPdY7xZKUj1BHgzKbdZzOhg==}
 
   '@jbrowse/graph-walks@9.2.0':
     resolution: {integrity: sha512-Rc+rxC6i/CEh0OcUkZGLXYV5Z0Q+LdfiXJUF3T1qhqY9sl7Sye72g3/2HjtQ5x2hasztLIv06gzCeQuDCulzJQ==}
@@ -289,7 +289,7 @@ snapshots:
       generic-filehandle2: 2.5.1
       pako-esm2: 2.0.2
 
-  '@jbrowse/graph-fold@1.2.0': {}
+  '@jbrowse/graph-fold@2.0.0': {}
 
   '@jbrowse/graph-walks@9.2.0':
     dependencies:

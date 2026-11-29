@@ -42,9 +42,10 @@ the same steps become one track whose \code{freq} counts them. A graph whose
 reference passes a node more than once, as a pggb graph's can, is not
 folded: a warning says so and the graph comes back as it is.}
 
-\item{cluster}{With \code{fold}, draw insertions or deletions at one site whose
-lengths differ by at most 5\% as one branch, whose label gives the range
-of lengths it stands for and how many.}
+\item{cluster}{With \code{fold}, draw every allele of one site that carries
+sequence of its own as one branch, at any length, whose label gives the
+range of lengths it stands for and how many alleles. Each walk still
+leaves and rejoins the reference where it does.}
 }
 \value{
 A list of \code{nodes} (a data frame of \code{name} and \code{seq}, or
@@ -57,29 +58,31 @@ With \code{fold}, also \code{fold}, a list of whether the graph was \code{folded
 counted, and \code{branches}, a data frame of the variants kept, in reference
 order:
 \itemize{
-\item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}, and
-\code{description}, which names an \code{other}, such as \code{replacement}
-\item \code{length}, \code{inserted_bp} and \code{deleted_bp}
+\item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}; an
+\code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement
+\item \code{inserted_bp} and \code{deleted_bp}
 \item \code{ref_start} and \code{ref_end}, on the reference
-\item \code{haplotypes}, how many of the \code{total} carry it, and \code{tracks}, which
-of the folded tracks do
+\item \code{haplotypes}, how many carry it, and \code{tracks}, which of the folded
+tracks do
 \item \code{anchored}, \code{FALSE} for a branch with no node or step of its own to
 label, such as a walk that ends inside the window
-\item \code{open}, for an inversion the cut runs through
+\item \code{open}, for an inversion the cut runs through or a branch that
+continues past the window, and \code{beyond}, where on the reference such
+a branch's far end is
 \item \code{nodes}, the nodes that are its box, and \code{from} and \code{to}, the nodes on
 either side of it
-\item \code{cluster}, and for a cluster \code{cluster_members}, \code{cluster_min_length}
-and \code{cluster_max_length}
-\item \code{label}, graph-fold's text for it, which \code{\link[=geom_tubemap_branches]{geom_tubemap_branches()}}
+\item \code{cluster}, and for a cluster \code{cluster_members}, the alleles it joins,
+and \code{cluster_min_length} and \code{cluster_max_length}
+\item \code{label}, its kind, size and carriers in words, such as
+\code{"deletion 45.5 kb, 306 haplotypes"}, which \code{\link[=geom_tubemap_branches]{geom_tubemap_branches()}}
 prints
 }
 
 A folded track stands for every haplotype that takes its steps, and
 lists them in \code{haplotypes}; its \code{name} is their count. They share its
 route and orientation and nothing under the threshold, which \code{tubes}
-counts, a row per track: \code{haplotypes}, the distinct \code{walks} they took
-before folding, and the least, median and most bp by which a haplotype
-differs from the nodes drawn (\code{folded_away_bp_min},
+counts, a row per track: \code{haplotypes}, and the least, median and most bp
+by which a haplotype differs from the nodes drawn (\code{folded_away_bp_min},
 \code{folded_away_bp_median}, \code{folded_away_bp_max}), with its two halves, the
 bp inserted and skipped, in the \code{inserted_bp_} and \code{skipped_bp_} columns,
 and a \code{label} that says so in words.

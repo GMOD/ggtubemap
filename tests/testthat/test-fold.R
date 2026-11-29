@@ -27,26 +27,25 @@ test_that("fold keeps the variants of its size or more as branches, in reference
   b <- g$branches
   expect_s3_class(b, "data.frame")
   expect_equal(b$kind, c("deletion", "other", "deletion"))
-  expect_equal(b$description, c("deletion", "replacement", "deletion"))
-  expect_equal(b$length, c(4000, 4000, 1000))
   expect_equal(b$inserted_bp, c(0, 2000, 0))
   expect_equal(b$deleted_bp, c(4000, 4000, 1000))
   expect_equal(b$ref_start, c(1000, 1000, 3000))
   expect_equal(b$ref_end, c(5000, 5000, 4000))
   expect_equal(b$haplotypes, c(1, 1, 1))
-  expect_equal(b$total, c(4, 4, 4))
   expect_equal(b$from, c("1", "1", "2~3"))
   expect_equal(b$to, c("6~7", "6~7", "5"))
   expect_equal(lengths(b$nodes), c(0, 1, 0))
   expect_true(all(b$anchored))
+  expect_false(any(b$open))
+  expect_true(all(is.na(b$beyond)))
   carried_by <- function(i) g$tracks[[b$tracks[[i]]]]$haplotypes
   expect_equal(c(carried_by(1), carried_by(2), carried_by(3)),
                c("DEL#1#chr1", "INS#1#chr1", "SNP#1#chr1"))
   expect_false(any(b$cluster))
   expect_true(all(is.na(b$cluster_members)))
-  expect_equal(b$label, c("deletion 4 kb, 1 of 4",
-                          "replacement 2 kb for 4 kb, 1 of 4",
-                          "deletion 1 kb, 1 of 4"))
+  expect_equal(b$label, c("deletion 4 kb, 1 haplotype",
+                          "replacement 2 kb for 4 kb, 1 haplotype",
+                          "deletion 1 kb, 1 haplotype"))
 })
 
 test_that("the folded nodes are the reference between breakpoints, and every step is on one", {
@@ -62,8 +61,8 @@ test_that("the folded nodes are the reference between breakpoints, and every ste
 
 test_that("walks that fold to the same steps are one track that counts and lists them", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 1500)
-  expect_equal(g$branches$label, c("deletion 4 kb, 1 of 4",
-                                   "replacement 2 kb for 4 kb, 1 of 4"))
+  expect_equal(g$branches$label, c("deletion 4 kb, 1 haplotype",
+                                   "replacement 2 kb for 4 kb, 1 haplotype"))
   freq <- vapply(g$tracks, `[[`, 0, "freq")
   expect_equal(sum(freq), 4)
   expect_equal(lengths(lapply(g$tracks, `[[`, "haplotypes")), freq)
@@ -194,7 +193,9 @@ test_that("each branch is placed on the map and labelled above it", {
 
 test_that("a branch with no box or tube of its own is named in the caption", {
   g <- read_gfa(pggb, region = "chr:1004500-1004961", fold = 50)
-  expect_equal(g$branches$description, "walk starts inside the window")
+  expect_equal(g$branches$kind, "other")
+  expect_equal(g$branches$ref_start, g$branches$ref_end)
+  expect_equal(g$branches$label, "other at 1,004,667, 1 haplotype")
   tm <- tubemap_layout(g)
   expect_false(g$branches$anchored)
   expect_true(is.na(tm$branches$x))
@@ -231,7 +232,7 @@ test_that("two walks of one haplotype count as one haplotype", {
   ), auto_unbox = TRUE, null = "null")
   out <- jsonlite::fromJSON(js_call("foldCut", as.character(cut)), simplifyVector = FALSE)
   expect_equal(out$fold$haplotypes, 3)
-  expect_equal(out$branches$label[[1]], "deletion 4 kb, 2 of 3")
+  expect_equal(out$branches$label[[1]], "deletion 4 kb, 2 haplotypes")
   expect_equal(unlist(out$tubes$haplotypes), c(1, 2))
   expect_equal(out$tracks[[2]]$freq, 2)
 })
@@ -241,13 +242,12 @@ test_that("tubes counts what each folded track stands for and what the fold hid 
   expect_equal(g$tubes$name, vapply(g$tracks, `[[`, "", "name"))
   expect_equal(g$tubes$track, seq_along(g$tracks))
   expect_equal(g$tubes$haplotypes, vapply(g$tracks, `[[`, 0, "freq"))
-  expect_equal(g$tubes$walks, rep(1, nrow(g$tubes)))
   snp <- g$tubes[g$tubes$name == "SNP#1#chr1", ]
   expect_equal(unlist(snp[c("skipped_bp_min", "skipped_bp_median", "skipped_bp_max")],
                       use.names = FALSE), c(1000, 1000, 1000))
   expect_equal(snp$inserted_bp_max, 0)
   expect_equal(snp$folded_away_bp_max, 1000)
-  expect_equal(snp$label, "1 haplotype on 1 distinct walk, 1 kb folded away in each")
+  expect_equal(snp$label, "1 haplotype, 1 kb folded away in each")
   expect_equal(tubemap_layout(g)$tubes, g$tubes)
 })
 
@@ -261,20 +261,20 @@ inverted <- function() {
     ),
     fold = list(folded = TRUE, threshold = 1000, cluster = FALSE, haplotypes = 4),
     branches = branch_frame(
-      list(kind = list("inversion"), description = list("inversion"), length = list(6000),
-           inserted_bp = list(0), deleted_bp = list(0), ref_start = list(2000),
-           ref_end = list(8000), haplotypes = list(3), total = list(4),
-           anchored = list(TRUE), open = list(FALSE), from = list("A"), to = list("C"),
+      list(kind = list("inversion"), inserted_bp = list(0), deleted_bp = list(0),
+           ref_start = list(2000), ref_end = list(8000), haplotypes = list(3),
+           anchored = list(TRUE), open = list(FALSE), beyond = list(NULL),
+           from = list("A"), to = list("C"),
            nodes = list(list("B")), tracks = list(list(2)), cluster_members = list(NULL),
            cluster_min_length = list(NULL), cluster_max_length = list(NULL),
-           label = list("inversion 6.0 kb, 3 of 4"))
+           label = list("inversion 6 kb, 3 haplotypes"))
     )
   )
 }
 
 test_that("the pass through an inversion runs against the reference, and the passes round it with it", {
   tm <- tubemap_layout(inverted())
-  expect_equal(tm$branches$label, "inversion 6.0 kb, 3 of 4")
+  expect_equal(tm$branches$label, "inversion 6 kb, 3 haplotypes")
   box <- tm$outlines[tm$outlines$name == "B", ]
   expect_equal(c(tm$branches$xmin, tm$branches$xmax, tm$branches$y),
                c(range(box$x), min(box$y)))

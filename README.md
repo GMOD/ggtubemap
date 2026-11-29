@@ -35,7 +35,7 @@ Node or browser to install.
 <tr><td width="50%"><b><a href="#facets">43 mitochondria, a panel per sample</a></b><br><img src="man/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes, with each sample's reads in a separate panel" width="100%"></td>
 <td width="50%"><b><a href="#with-ggbandage">With ggbandage's force layout</a></b><br><img src="man/figures/with-ggbandage.png" alt="The tandem repeat as a tube map over ggbandage's force-directed layout of the same cut, HG00133#2 lifted" width="100%"></td></tr>
 <tr><td width="50%"><b><a href="#fold-small-variants">A 45.5 kb deletion, small variants folded</a></b><br><img src="man/figures/fold-deletion.png" alt="51 kb of chr1 in 464 haplotypes folded at 1 kb to eight nodes, the 45.5 kb deletion 306 of them carry labelled" width="100%"></td>
-<td width="50%"><b><a href="#fold-small-variants">A 16.6 kb inversion, folded</a></b><br><img src="man/figures/fold-inversion.png" alt="21 kb of chr16 folded at 1 kb to three nodes, 439 of 464 haplotypes looping back through the middle one" width="100%"></td></tr>
+<td width="50%"><b><a href="#fold-small-variants">A 16.6 kb inversion, folded</a></b><br><img src="man/figures/fold-inversion.png" alt="21 kb of chr16 folded at 1 kb to three nodes, 439 haplotypes looping back through the middle one" width="100%"></td></tr>
 </table>
 
 `tools/readme-figures.R` draws every figure.
@@ -165,30 +165,30 @@ del <- read_gfa(genome, region = "chr1:72,298,000-72,349,000",
 autoplot(tubemap_layout(del))
 ```
 
-![The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306 of 464 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one](man/figures/fold-deletion.png)
+![The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one](man/figures/fold-deletion.png)
 
 - A folded graph is laid out at `node_width = "small"` and a scale that fits
   the window, here 49 bp to the pixel, so a node's width is its length;
   `bases_per_px` sets the scale
-- `del$branches` has a row for each variant kept: `kind`, `length`,
-  `inserted_bp`, `deleted_bp`, `ref_start`, `ref_end`, how many `haplotypes`
-  of the `total` carry it, in which `tracks`, and the `label` drawn, which is
-  graph-fold's text. `geom_tubemap_branches()` draws the labels, and
-  `autoplot()` adds it
-- `cluster = TRUE` draws alleles at one site whose lengths differ by at most
-  5% as one branch. The insertion here is 56 lengths from 8.9 to 9.5 kb, and
-  its label says so; without `cluster` each length is a box of its own
+- `del$branches` has a row for each variant kept: `kind`, `inserted_bp`,
+  `deleted_bp`, `ref_start`, `ref_end`, how many `haplotypes` carry it, in
+  which `tracks`, and the `label` drawn, which gives its kind, size and
+  carriers. `geom_tubemap_branches()` draws the labels, and `autoplot()` adds
+  it
+- `cluster = TRUE` draws every allele at one site that carries sequence of
+  its own as one branch, at any length. The insertion here is 56 alleles from
+  8.9 to 9.5 kb, and its label says so; without `cluster` each is a box of its
+  own
 - A branch with no box or tube of its own, such as a walk that starts inside
   the window, is named in the caption
 - A tube is solid where it reads a node and pale where it only passes one,
   as the deletion's is over the 39 kb it leaves out
 - A tube stands for every haplotype that shares its route and orientation,
   not for identical ones, and the legend gives their count. `del$tubes`
-  counts, for each, the distinct walks they took before folding and the
-  least, median and most bp folded away in one
+  gives, for each, the least, median and most bp folded away in one
 
-An inversion stays a block the walk takes in reverse. Of 464 haplotypes, 439
-pass these 16.6 kb of chr16 against the reference: their tube runs under the
+An inversion stays a block the walk takes in reverse. 439 haplotypes pass
+these 16.6 kb of chr16 against the reference: their tube runs under the
 block to its far end, turns, comes back through it, turns again and goes on,
 pale on the two passes under the block and solid on the pass back through it.
 `geom_tubemap_direction()`, which `autoplot()` adds to a folded graph, points
@@ -206,9 +206,8 @@ Before folding, this window is 1,653 nodes and 85,576 pixels wide. Its first
 
 ![The first 1,250 of the 85,576 layout pixels of the chr16 window before folding](man/figures/fold-inversion-before-crop.png)
 
-`inv$tubes` says what that tube hides: 439 haplotypes on 356 distinct walks,
-8 bp to 795 bp folded away in each. 26 of them carry a 584 bp deletion that
-`fold = 50` draws.
+`inv$tubes` says what that tube hides: 439 haplotypes, 8 bp to 795 bp folded
+away in each. 26 of them carry a 584 bp deletion that `fold = 50` draws.
 
 What `fold` does not do:
 
@@ -223,7 +222,8 @@ What `fold` does not do:
   reverse, as does one written against the reference. The two cannot be told
   apart: neither is reported as an inversion, and both are drawn reversed
 - A haplotype that leaves the window through a jump the cut holds no steps
-  for is drawn stopping, as the branch `walk ends inside the window`
+  for is drawn stopping, and the caption names a branch of kind `other` at
+  the place it stops
 - Variants are not nested: one inside a kept insertion makes that insertion
   another allele
 - An inversion the window cuts through is labelled as continuing past the

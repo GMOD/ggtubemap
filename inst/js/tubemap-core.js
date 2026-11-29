@@ -161,13 +161,22 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@1.2.0/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@2.0.0/node_modules/@jbrowse/graph-fold/esm/chain.js
+  function firstRef({ from, to, reversed }) {
+    return reversed ? to - 1 : from;
+  }
+  function lastRef({ from, to, reversed }) {
+    return reversed ? from : to - 1;
+  }
+  function endStep({ from, to, at }) {
+    return at + to - from;
+  }
   function runsOf(anchors) {
     const runs = [];
     for (const anchor of anchors) {
       const run = runs.at(-1);
       const last = run?.anchors.at(-1);
-      if (run !== void 0 && last !== void 0 && run.reversed === anchor.reversed && (anchor.reversed ? anchor.ref < last.ref : anchor.ref > last.ref)) {
+      if (run !== void 0 && last !== void 0 && run.reversed === anchor.reversed && (anchor.reversed ? firstRef(anchor) < lastRef(last) : firstRef(anchor) > lastRef(last))) {
         run.anchors.push(anchor);
       } else {
         runs.push({ reversed: anchor.reversed, anchors: [anchor] });
@@ -176,80 +185,96 @@
     return runs;
   }
   function runBounds({ anchors }) {
-    const first = anchors[0].ref;
-    const last = anchors.at(-1).ref;
-    return { start: Math.min(first, last), end: Math.max(first, last) + 1 };
+    const first = anchors[0];
+    const last = anchors.at(-1);
+    return {
+      start: Math.min(first.from, last.from),
+      end: Math.max(first.to, last.to)
+    };
   }
-  function repeatedAnchors(runs, offsets, threshold) {
-    const repeated = [];
-    for (let r = 1; r < runs.length && repeated.length === 0; r++) {
-      const before = runs[r - 1];
-      const run = runs[r];
-      if (before.reversed === run.reversed) {
-        const reached = before.anchors.at(-1).ref;
-        const first = run.anchors[0].ref;
-        const repeatedBp = run.reversed ? offsets[first + 1] - offsets[reached] : offsets[reached + 1] - offsets[first];
-        if (repeatedBp < threshold) {
-          repeated.push(...run.anchors.filter((a) => run.reversed ? a.ref >= reached : a.ref <= reached));
-        }
+  function trimmedPast(anchor, reached, offsets) {
+    const { from, to, reversed, at, bp } = anchor;
+    const cut = reversed ? Math.min(to, reached) : Math.max(from, reached + 1);
+    const dropped = reversed ? to - cut : cut - from;
+    const droppedBp = reversed ? offsets[to] - offsets[cut] : offsets[cut] - offsets[from];
+    return (reversed ? cut <= from : cut >= to) ? [] : [
+      {
+        from: reversed ? from : cut,
+        to: reversed ? cut : to,
+        reversed,
+        at: at + dropped,
+        bp: bp + droppedBp
       }
-    }
-    return repeated;
+    ];
   }
-  function shortestInnerRun(runs, offsets, threshold) {
-    let shortest;
+  function withoutRepeat(runs, offsets, threshold) {
+    const r = runs.findIndex((run, k) => {
+      const before = runs[k - 1];
+      const reached2 = before === void 0 ? 0 : lastRef(before.anchors.at(-1));
+      const first = firstRef(run.anchors[0]);
+      const repeatedBp = run.reversed ? offsets[first + 1] - offsets[reached2] : offsets[reached2 + 1] - offsets[first];
+      return before !== void 0 && before.reversed === run.reversed && repeatedBp < threshold;
+    });
+    const reached = r > 0 ? lastRef(runs[r - 1].anchors.at(-1)) : Number.NaN;
+    return r > 0 ? runs.map((run, k) => k === r ? {
+      ...run,
+      anchors: run.anchors.flatMap((anchor) => trimmedPast(anchor, reached, offsets))
+    } : run) : void 0;
+  }
+  var runBp = (run, offsets) => {
+    const { start, end } = runBounds(run);
+    return offsets[end] - offsets[start];
+  };
+  function withoutShortRun(runs, offsets, threshold, read) {
+    let shortest = -1;
     let shortestBp = threshold;
-    for (const run of runs.slice(1, -1)) {
-      const { start, end } = runBounds(run);
-      const bp = offsets[end] - offsets[start];
+    const first = read[0] ? 0 : 1;
+    const last = read[1] ? runs.length - 1 : runs.length - 2;
+    for (let r = first; r <= last && runs.length > 1; r++) {
+      const bp = runBp(runs[r], offsets);
       if (bp < shortestBp) {
-        shortest = run;
+        shortest = r;
         shortestBp = bp;
       }
     }
-    return shortest?.anchors ?? [];
+    return shortest >= 0 ? runs.filter((_, r) => r !== shortest) : void 0;
   }
-  function chain(anchors, offsets, threshold) {
-    let kept = anchors;
-    let runs = runsOf(kept);
+  function chain(anchors, offsets, threshold, read = [false, false]) {
+    let runs = runsOf(anchors);
     let settled = false;
     while (!settled) {
-      const repeated = repeatedAnchors(runs, offsets, threshold);
-      const dropped = new Set(repeated.length > 0 ? repeated : shortestInnerRun(runs, offsets, threshold));
-      if (dropped.size > 0) {
-        kept = kept.filter((a) => !dropped.has(a));
-        runs = runsOf(kept);
-      } else {
+      const changed = withoutRepeat(runs, offsets, threshold) ?? withoutShortRun(runs, offsets, threshold, read);
+      if (changed === void 0) {
         settled = true;
+      } else {
+        runs = runsOf(changed.flatMap((run) => run.anchors));
       }
     }
     return runs;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@1.2.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
-  function siteKey({ left, right, inserted }) {
-    return `${left}:${right}:${inserted}`;
+  // node_modules/.pnpm/@jbrowse+graph-fold@2.0.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  function alleleKey({ left, right, inserted, beyond }) {
+    return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
   }
-  function near(a, b, offsets, tolerance) {
-    const deleted = (s) => offsets[s.right] - offsets[s.left];
-    const slack = tolerance * Math.max(a.inserted, b.inserted, deleted(a), deleted(b));
-    return a.inserted > 0 === b.inserted > 0 && a.right > a.left === b.right > b.left && Math.abs(offsets[a.left] - offsets[b.left]) <= slack && Math.abs(offsets[a.right] - offsets[b.right]) <= slack && Math.abs(a.inserted - b.inserted) <= slack;
+  function near(leader, allele, threshold, byLength) {
+    return leader.left === allele.left && leader.right === allele.right && leader.beyond === allele.beyond && (Math.abs(leader.inserted - allele.inserted) < threshold || !byLength && leader.inserted > 0 && allele.inserted > 0);
   }
-  function clusterLeaders(tally, offsets, tolerance) {
+  function clusterLeaders(tally, threshold, open = () => false) {
     const leaders = [];
     const leaderOf = /* @__PURE__ */ new Map();
-    const mostCarriedFirst = [...tally.values()].sort((a, b) => b.haplotypes - a.haplotypes || a.site.left - b.site.left || a.site.right - b.site.right || a.site.inserted - b.site.inserted);
-    for (const { site } of mostCarriedFirst) {
-      const leader = leaders.find((l) => near(l, site, offsets, tolerance));
-      leaderOf.set(siteKey(site), leader ?? site);
+    const mostCarriedFirst = [...tally.values()].sort((a, b) => b.haplotypes - a.haplotypes || a.allele.left - b.allele.left || a.allele.right - b.allele.right || a.allele.inserted - b.allele.inserted);
+    for (const { allele } of mostCarriedFirst) {
+      const leader = leaders.find((l) => near(l, allele, threshold, open(allele)));
+      leaderOf.set(alleleKey(allele), leader ?? allele);
       if (leader === void 0) {
-        leaders.push(site);
+        leaders.push(allele);
       }
     }
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@1.2.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@2.0.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -264,22 +289,12 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@1.2.0/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@2.0.0/node_modules/@jbrowse/graph-fold/esm/labels.js
   function bpLabel(bp) {
     return bp >= 1e3 ? `${(bp / 1e3).toFixed(bp >= 1e5 ? 0 : 1).replace(/\.0$/, "")} kb` : `${bp} bp`;
   }
   function plural(count2, noun) {
     return `${count2.toLocaleString("en-US")} ${noun}${count2 === 1 ? "" : "s"}`;
-  }
-  function branchLabel(branch, haplotypes) {
-    const { cluster, insertedBp, deletedBp, length } = branch;
-    const shortest = cluster ? bpLabel(cluster.minLength) : "";
-    const longest = cluster ? bpLabel(cluster.maxLength) : "";
-    const replaced = insertedBp > 0 && deletedBp > 0 ? ` for ${bpLabel(deletedBp)}` : "";
-    const size = cluster ? shortest === longest ? `about ${longest}${replaced}` : `${shortest} to ${longest}${replaced}` : insertedBp > 0 && deletedBp > 0 ? `${bpLabel(insertedBp)} for ${bpLabel(deletedBp)}` : bpLabel(length);
-    const lengths = cluster ? ` (cluster of ${plural(cluster.members, "length")})` : "";
-    const cut = branch.open ? ", continues past the window" : "";
-    return `${branch.description} ${size}${lengths}, ${branch.haplotypes} of ${haplotypes}${cut}`;
   }
   function trackLabel(haplotypes, names) {
     return haplotypes === 1 && names[0] !== void 0 ? names[0] : plural(haplotypes, "haplotype");
@@ -288,26 +303,14 @@
     return haplotypes > 1 ? `${name} and ${plural(haplotypes - 1, "identical haplotype")}` : name;
   }
   function variationLabel({ haplotypes, variation }) {
-    const { walks, foldedAwayBp } = variation;
+    const { foldedAwayBp } = variation;
     const least = bpLabel(foldedAwayBp.min);
     const most = bpLabel(foldedAwayBp.max);
     const hidden = foldedAwayBp.max === 0 ? "nothing folded away" : foldedAwayBp.min === foldedAwayBp.max ? `${most} folded away in each` : least === most ? `about ${most} folded away in each` : `${least} to ${most} folded away in each`;
-    return `${plural(haplotypes, "haplotype")} on ${plural(walks, "distinct walk")}, ${hidden}`;
+    return `${plural(haplotypes, "haplotype")}, ${hidden}`;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@1.2.0/node_modules/@jbrowse/graph-fold/esm/fold.js
-  function times(count2) {
-    return count2 === 1 ? "once" : count2 === 2 ? "twice" : `${count2} times`;
-  }
-  function repeatDescription(passes) {
-    const totals = passes.map((p) => p.total);
-    const against = new Set(passes.map((p) => p.against));
-    const least = Math.min(...totals);
-    const most = Math.max(...totals);
-    const walked = least === most ? times(most) : `${least} to ${most} times`;
-    const reversed = against.size > 1 ? ", reversed on some passes" : against.has(0) ? "" : `, ${times(passes[0].against)} reversed`;
-    return `reference walked ${walked}${reversed}`;
-  }
+  // node_modules/.pnpm/@jbrowse+graph-fold@2.0.0/node_modules/@jbrowse/graph-fold/esm/fold.js
   function stretchesOf(keys) {
     const stretches = [];
     keys.forEach((key, s) => {
@@ -322,8 +325,8 @@
     });
     return stretches;
   }
-  function parseStep(step) {
-    return step.startsWith("-") ? { name: step.slice(1), reversed: true } : { name: step, reversed: false };
+  function nodeName(step) {
+    return step.charCodeAt(0) === 45 ? step.slice(1) : step;
   }
   function stepText(name, reversed) {
     return reversed ? `-${name}` : name;
@@ -354,9 +357,8 @@
     };
     return result;
   }
-  function variationOf(walks, distinct = walks.length) {
+  function variationOf(walks) {
     const result = {
-      walks: distinct,
       foldedAwayBp: spread(walks.map((w) => ({ bp: w.insertedBp + w.skippedBp, freq: w.freq }))),
       insertedBp: spread(walks.map((w) => ({ bp: w.insertedBp, freq: w.freq }))),
       skippedBp: spread(walks.map((w) => ({ bp: w.skippedBp, freq: w.freq })))
@@ -381,112 +383,176 @@
     };
     return result;
   }
-  function whyUnfoldable(nodes, tracks, reference, referenceRevisits) {
-    const sequence = tracks[reference]?.sequence ?? [];
-    const names = sequence.map((step) => parseStep(step).name);
-    const repeats = names.length - new Set(names).size;
-    const known = new Set(nodes.map((n) => n.name));
-    const missing = tracks.flatMap((track, index) => {
-      const step = track.sequence.find((s) => !known.has(parseStep(s).name));
-      return step === void 0 ? [] : [
-        `${trackName(track, index)} steps node ${parseStep(step).name}, which is not among the nodes`
-      ];
-    })[0];
-    return sequence.length === 0 ? `there is no reference walk at track ${reference}` : missing ?? (referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0);
+  var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
+  function endKind(table, row) {
+    const kind = table.kinds[row];
+    return typeof kind === "number" ? END_KINDS[kind] : kind;
   }
-  function foldWindow(nodes, tracks, reference, threshold, cluster, tolerance, boxed) {
+  function whyEndsUnreadable(ends, walks, nameOf) {
+    const problems = ["before", "after"].flatMap((side) => {
+      const table = ends?.[side];
+      const columns2 = table === void 0 ? [] : [
+        ["kinds", table.kinds.length],
+        ["pos", table.pos.length],
+        ["reversed", table.reversed.length],
+        ["ownBp", table.ownBp.length],
+        ["missingBp", table.missingBp.length]
+      ];
+      const short = columns2.find(([, length]) => length !== walks);
+      const rows = Array.from({ length: table === void 0 || short !== void 0 ? 0 : walks }, (_, row) => row);
+      const unknown = rows.find((row) => table !== void 0 && !END_KINDS.some((kind) => kind === endKind(table, row)));
+      const unplaced = rows.find((row) => {
+        const kind = table === void 0 ? void 0 : endKind(table, row);
+        return table !== void 0 && (kind === "beyond" || kind === "elsewhere") && !(Number.isFinite(table.pos[row]) && table.ownBp[row] >= 0 && table.missingBp[row] >= 0);
+      });
+      return short !== void 0 ? [`ends.${side} has ${short[1]} ${short[0]} for ${walks} walks`] : unknown !== void 0 ? [
+        `ends.${side} gives ${nameOf(unknown)} the end kind ${String(table?.kinds[unknown])}`
+      ] : unplaced !== void 0 ? [
+        `ends.${side} gives ${nameOf(unplaced)} a departure without a finite position and own bp`
+      ] : [];
+    });
+    return problems[0];
+  }
+  function whyRefused(threshold, referenceRevisits, repeats) {
+    return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
+  }
+  function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, threshold, cluster, boxed, ends, openSites = []) {
     const haplotypesIn = haplotypeCounter(tracks);
-    const lengths = new Map(nodes.map((n) => [n.name, lengthOfNode(n)]));
-    const lengthOf = (name) => lengths.get(name) ?? 0;
     const refTrack = tracks[reference];
     const refName = trackName(refTrack, reference);
-    const refSteps = refTrack.sequence.map(parseStep);
-    const refIndex = new Map(refSteps.map((step, i) => [step.name, i]));
     const offsets = [0];
-    for (const step of refSteps) {
-      offsets.push(offsets.at(-1) + lengthOf(step.name));
+    for (const length of refLengths) {
+      offsets.push(offsets.at(-1) + length);
     }
-    const refBase = refTrack.indexOfFirstBase ?? 0;
     const refPos = (boundary) => refBase + offsets[boundary];
     const refBp = (from, to) => offsets[to] - offsets[from];
-    const walks = tracks.flatMap((track, index) => {
-      const name = trackName(track, index);
-      const steps = track.sequence.map(parseStep);
-      const prefix = [0];
-      for (const step of steps) {
-        prefix.push(prefix.at(-1) + lengthOf(step.name));
-      }
-      const anchors = steps.flatMap((step, at) => {
-        const ref = refIndex.get(step.name);
-        return ref === void 0 ? [] : [
-          {
-            ref,
-            reversed: step.reversed !== refSteps[ref].reversed,
-            step: at
-          }
-        ];
-      });
-      const runs = chain(anchors, offsets, threshold).map((run) => {
+    const siteOf = ({ left, right, beyond }) => beyond === void 0 ? { leaves: refPos(left), rejoins: refPos(right) } : beyond < refPos(left) ? { leaves: beyond, rejoins: refPos(left) } : { leaves: refPos(left), rejoins: beyond };
+    const siteKeyOf = ({ leaves, rejoins }) => `${leaves}:${rejoins}`;
+    const opened = new Set(openSites === "all" ? [] : openSites.map(siteKeyOf));
+    const isOpen = (allele) => openSites === "all" || opened.has(siteKeyOf(siteOf(allele)));
+    const openEnd = (index, starts, run, held) => {
+      const table = starts ? ends?.before : ends?.after;
+      const pos = table?.pos[index] ?? Number.NaN;
+      const outside = pos <= refPos(0) || pos >= refPos(refNames.length);
+      const kind = table === void 0 ? void 0 : endKind(table, index);
+      const departs = kind === "beyond" && table?.missingBp[index] === 0;
+      const outsideLeft = starts !== run.reversed;
+      const boundary = outsideLeft ? run.start : run.end;
+      const at = refPos(boundary);
+      const own = table?.ownBp[index] ?? held;
+      const replaced = Math.abs(at - pos);
+      const farReversed = table?.reversed[index] !== 0 !== run.reversed;
+      const inOrder = outsideLeft ? pos <= at : pos >= at;
+      const inserted = own >= threshold ? own : 0;
+      const end = {
+        boundary,
+        outsideLeft,
+        own,
+        beyond: pos,
+        replaced,
+        emitted: own >= threshold || replaced >= threshold,
+        site: { left: boundary, right: boundary, inserted, beyond: pos }
+      };
+      return departs && outside && inOrder && !farReversed ? end : void 0;
+    };
+    const endBp = (anchor) => anchor.bp + refBp(anchor.from, anchor.to);
+    const wholeEnd = (table, row) => {
+      const kind = table === void 0 ? void 0 : endKind(table, row);
+      return kind === "nowhere" || kind === "elsewhere" && table?.missingBp[row] === 0;
+    };
+    const walks = input.map((walk) => {
+      const whole = [
+        wholeEnd(ends?.before, walk.row),
+        wholeEnd(ends?.after, walk.row)
+      ];
+      const chained = chain(walk.anchors, offsets, threshold, whole);
+      const shortAtEdge = [
+        !whole[0] && chained[0] !== void 0 && runBp(chained[0], offsets) < threshold,
+        !whole[1] && chained.at(-1) !== void 0 && runBp(chained.at(-1), offsets) < threshold
+      ];
+      const runs = chained.map((run) => {
         const detours = [];
         run.anchors.forEach((anchor, pair) => {
           if (pair > 0) {
             const before = run.anchors[pair - 1];
-            const inserted = prefix[anchor.step] - prefix[before.step + 1];
-            const left = Math.min(before.ref, anchor.ref) + 1;
-            const right = Math.max(before.ref, anchor.ref);
+            const inserted = anchor.bp - endBp(before);
+            const left = Math.min(lastRef(before), firstRef(anchor)) + 1;
+            const right = Math.max(lastRef(before), firstRef(anchor));
             const deleted = refBp(left, right);
             if (inserted >= threshold || deleted >= threshold) {
               detours.push({
                 pair,
+                rejoins: right,
                 left,
-                right: deleted >= threshold ? right : left,
+                right,
                 inserted: inserted >= threshold ? inserted : 0
               });
             }
           }
         });
-        const chained = { ...run, ...runBounds(run), detours };
-        return chained;
+        const chained2 = { ...run, ...runBounds(run), detours };
+        return chained2;
       });
-      return index === reference ? [] : [{ index, name, freq: track.freq ?? 1, steps, prefix, runs }];
+      const firstRun = runs[0];
+      const lastRun = runs.at(-1);
+      const kinds = [
+        ends === void 0 ? void 0 : endKind(ends.before, walk.row),
+        ends === void 0 ? void 0 : endKind(ends.after, walk.row)
+      ];
+      return {
+        ...walk,
+        runs,
+        shortAtEdge,
+        told: kinds.map((kind) => kind === void 0 || kind === "nowhere"),
+        read: kinds.map((kind) => kind !== void 0),
+        nowhere: kinds.map((kind) => kind === "nowhere"),
+        opens: [
+          firstRun === void 0 ? void 0 : openEnd(walk.row, true, firstRun, firstRun.anchors[0].bp),
+          lastRun === void 0 ? void 0 : openEnd(walk.row, false, lastRun, walk.bp - endBp(lastRun.anchors.at(-1)))
+        ]
+      };
     });
     const siteWalks = /* @__PURE__ */ new Map();
-    for (const { runs, index } of walks) {
+    const tallySite = (site, index) => {
+      const seen = siteWalks.get(alleleKey(site)) ?? { site, walks: /* @__PURE__ */ new Set() };
+      siteWalks.set(alleleKey(site), { site, walks: seen.walks.add(index) });
+    };
+    for (const { runs, index, opens } of walks) {
       for (const { detours } of runs) {
         for (const { left, right, inserted } of detours) {
-          const site = { left, right, inserted };
-          const seen = siteWalks.get(siteKey(site)) ?? { site, walks: /* @__PURE__ */ new Set() };
-          siteWalks.set(siteKey(site), { site, walks: seen.walks.add(index) });
+          tallySite({ left, right, inserted }, index);
+        }
+      }
+      for (const open of opens) {
+        if (open?.site !== void 0 && open.emitted) {
+          tallySite(open.site, index);
         }
       }
     }
     const siteTally = new Map([...siteWalks].map(([key, { site, walks: carried }]) => [
       key,
-      { site, haplotypes: haplotypesIn(carried) }
+      { allele: site, haplotypes: haplotypesIn(carried) }
     ]));
-    const leaderOf = cluster ? clusterLeaders(siteTally, offsets, tolerance) : /* @__PURE__ */ new Map();
+    const leaderOf = cluster ? clusterLeaders(siteTally, threshold, isOpen) : /* @__PURE__ */ new Map();
+    const openLeaderOf = cluster ? clusterLeaders(siteTally, threshold, () => true) : /* @__PURE__ */ new Map();
     const inRefOrder = (run, items) => run.reversed ? [...items].reverse() : items;
-    const drawnDetours = (run) => {
-      const led = run.detours.map((detour) => ({
-        ...detour,
-        ...leaderOf.get(siteKey(detour)),
-        pair: detour.pair
-      }));
-      const bounds2 = [
-        run.start,
-        ...inRefOrder(run, led).flatMap((d) => [d.left, d.right]),
-        run.end
-      ];
-      const ordered = bounds2.every((bound, k) => k === 0 || (k === 1 || k === bounds2.length - 1 ? bound > bounds2[k - 1] : bound >= bounds2[k - 1]));
-      return ordered ? led : run.detours;
-    };
+    const drawnDetours = (run) => run.detours.map((detour) => ({
+      ...detour,
+      ...leaderOf.get(alleleKey(detour)),
+      pair: detour.pair
+    }));
     const drawn = walks.map((walk) => ({
       ...walk,
       runs: walk.runs.map((run) => ({ ...run, drawn: drawnDetours(run) }))
     }));
-    const unwalkedPast = (boundary, leftward) => leftward ? refBp(0, boundary) : refBp(boundary, refSteps.length);
-    const breakpoints = /* @__PURE__ */ new Set([0, refSteps.length]);
-    for (const { runs } of drawn) {
+    const unwalkedPast = (boundary, leftward) => leftward ? refBp(0, boundary) : refBp(boundary, refNames.length);
+    const breakpoints = /* @__PURE__ */ new Set([0, refNames.length]);
+    for (const { runs, opens } of drawn) {
+      for (const open of opens) {
+        if (open?.emitted === true) {
+          breakpoints.add(open.boundary);
+        }
+      }
       runs.forEach((run, r) => {
         const entered = run.reversed ? run.end : run.start;
         const left = run.reversed ? run.start : run.end;
@@ -509,8 +575,8 @@
       for (let ref = start; ref < end; ref++) {
         segmentOf.push(segment);
       }
-      const first = refSteps[start].name;
-      const last = refSteps[end - 1].name;
+      const first = refNames[start];
+      const last = refNames[end - 1];
       return {
         name: end - start === 1 ? first : `${first}~${last}`,
         start,
@@ -529,21 +595,35 @@
         refStart: refPos(start),
         refEnd: refPos(end)
       });
-      members.set(name, new Set(refSteps.slice(start, end).map((s) => s.name)));
+      members.set(name, new Set(refNames.slice(start, end)));
     }
+    const replacedBy = /* @__PURE__ */ new Map();
+    const unlike = /* @__PURE__ */ new Set();
+    const replaces = (name, refStart, refEnd) => {
+      const seen = replacedBy.get(name);
+      if (seen === void 0) {
+        replacedBy.set(name, { refStart, refEnd });
+      } else if (seen.refStart !== refStart || seen.refEnd !== refEnd) {
+        unlike.add(name);
+      }
+    };
     const branchNode = (name, length, at) => {
       if (!foldedNodes.has(name)) {
         foldedNodes.set(name, {
           name,
           sequenceLength: length,
           kind: "branch",
-          ...at === void 0 ? {} : { refStart: refPos(at.left), refEnd: refPos(at.right) }
+          ...at === void 0 ? {} : {
+            refStart: refPos(at.left),
+            refEnd: refPos(at.right),
+            site: siteOf(at)
+          }
         });
         members.set(name, /* @__PURE__ */ new Set());
       }
       return name;
     };
-    const unusedName = (name) => lengths.has(name) ? unusedName(`${name}'`) : name;
+    const unusedName = (name) => taken(name) ? unusedName(`${name}'`) : name;
     const invertedCopy = (name) => {
       const original = foldedNodes.get(name);
       const copy = unusedName(`inv:${name}`);
@@ -562,9 +642,18 @@
     const branches = /* @__PURE__ */ new Map();
     const carriers = /* @__PURE__ */ new Map();
     const tallies = /* @__PURE__ */ new Map();
+    const marked = /* @__PURE__ */ new Map();
     const carry = (key, walk, branch) => {
       branches.set(key, branches.get(key) ?? branch());
       carriers.set(key, (carriers.get(key) ?? /* @__PURE__ */ new Set()).add(walk.index));
+      if (ends !== void 0 && (key.startsWith("open:") || key.startsWith("end:"))) {
+        const marks = marked.get(walk.index);
+        if (marks === void 0) {
+          marked.set(walk.index, [key]);
+        } else {
+          marks.push(key);
+        }
+      }
     };
     const repeats = /* @__PURE__ */ new Map();
     const piecesOf = (run) => {
@@ -582,13 +671,16 @@
     };
     const segmentsIn = (from, to) => from < to ? segments.slice(segmentOf[from], segmentOf[to - 1] + 1).map((_, k) => segmentOf[from] + k) : [];
     const foldedWalks = drawn.map((walk) => {
-      const { steps, prefix, runs } = walk;
+      const { runs } = walk;
       const visits = [];
-      const absorb = (visit, from, to) => {
-        const bp = prefix[to] - prefix[from];
+      let outerBp = 0;
+      const leave = (bp) => {
+        outerBp += bp;
+      };
+      const absorb = (visit, from, to, bp) => {
         const held = members.get(visit.node);
-        for (const step of steps.slice(from, to)) {
-          held.add(step.name);
+        for (const name of walk.hold(from, to)) {
+          held.add(name);
         }
         if (visit.original === void 0) {
           visit.extra += bp;
@@ -596,9 +688,9 @@
           visit.original += bp;
         }
       };
-      const hide = (visit, from, to) => {
-        absorb(visit, from, to);
-        visit.largestHidden = Math.max(visit.largestHidden, prefix[to] - prefix[from]);
+      const hide = (visit, from, to, bp) => {
+        absorb(visit, from, to, bp);
+        visit.largestHidden = Math.max(visit.largestHidden, bp);
       };
       const ownVisit = (node, length, reversed) => {
         const visit = {
@@ -614,17 +706,14 @@
         };
         return visit;
       };
-      const stretch = (label, description, from, to, boundary, fallback) => {
-        const bp = prefix[to] - prefix[from];
+      const stretch = (label, from, to, bp, boundary, fallback) => {
         if (bp >= threshold || fallback === void 0 && bp > 0) {
           const node = branchNode(`${label}:${bp}`, bp);
           const visit = ownVisit(node, bp, false);
-          absorb(visit, from, to);
+          absorb(visit, from, to, bp);
           visits.push(visit);
           carry(node, walk, () => ({
             kind: "other",
-            description,
-            length: bp,
             insertedBp: bp,
             deletedBp: 0,
             refStart: refPos(boundary),
@@ -633,24 +722,22 @@
           }));
         } else {
           if (fallback !== void 0 && to > from) {
-            hide(fallback, from, to);
+            hide(fallback, from, to, bp);
           }
         }
       };
       const strandBp = [0, 0];
       for (const run of runs) {
-        strandBp[Number(run.reversed)] += run.anchors.reduce((bp, a) => bp + refBp(a.ref, a.ref + 1), 0);
+        strandBp[Number(run.reversed)] += run.anchors.reduce((bp, a) => bp + refBp(a.from, a.to), 0);
       }
       const flanksAgree = runs[0]?.reversed === runs.at(-1)?.reversed;
       const mostlyReversed = flanksAgree ? runs[0]?.reversed === true : strandBp[1] > strandBp[0];
-      const refNameAt = (ref) => refSteps[ref].name;
+      const refNameAt = (ref) => refNames[ref];
       const walkEnd = (boundary, leftward, starts) => {
         const unwalked = unwalkedPast(boundary, leftward);
         if (unwalked >= threshold && leftward === (starts !== mostlyReversed)) {
           carry(`end:${boundary}:${leftward}:${starts}`, walk, () => ({
             kind: "other",
-            description: starts ? "walk starts inside the window" : "walk ends inside the window",
-            length: unwalked,
             insertedBp: 0,
             deletedBp: 0,
             refStart: refPos(boundary),
@@ -670,7 +757,7 @@
         }
       }
       const reportDetour = (drawnSite, original, node) => {
-        const key = `detour:${siteKey(drawnSite)}`;
+        const key = `detour:${alleleKey(drawnSite)}`;
         const deletedBp = refBp(drawnSite.left, drawnSite.right);
         const listed = branches.get(key);
         if (listed !== void 0 && node !== void 0 && !listed.nodes.includes(node)) {
@@ -678,21 +765,21 @@
         }
         carry(key, walk, () => ({
           kind: drawnSite.inserted > 0 && deletedBp > 0 ? "other" : drawnSite.inserted > 0 ? "insertion" : "deletion",
-          description: drawnSite.inserted > 0 && deletedBp > 0 ? "replacement" : drawnSite.inserted > 0 ? "insertion" : "deletion",
-          length: Math.max(drawnSite.inserted, deletedBp),
           insertedBp: drawnSite.inserted,
           deletedBp,
           refStart: refPos(drawnSite.left),
           refEnd: refPos(drawnSite.right),
+          site: siteOf(drawnSite),
           nodes: node === void 0 ? [] : [node],
           from: segments[segmentOf[drawnSite.left - 1]].name,
           to: segments[segmentOf[drawnSite.right]].name
         }));
         const tally = tallies.get(key) ?? {
+          open: isOpen(drawnSite),
           walks: /* @__PURE__ */ new Set(),
           alleles: /* @__PURE__ */ new Map()
         };
-        const seen = tally.alleles.get(siteKey(original)) ?? {
+        const seen = tally.alleles.get(alleleKey(original)) ?? {
           allele: {
             refStart: refPos(original.left),
             refEnd: refPos(original.right),
@@ -702,11 +789,68 @@
           walks: /* @__PURE__ */ new Set()
         };
         tally.walks.add(walk.index);
-        tally.alleles.set(siteKey(original), {
+        tally.alleles.set(alleleKey(original), {
           ...seen,
           walks: seen.walks.add(walk.index)
         });
         tallies.set(key, tally);
+      };
+      const reportOpen = (open) => {
+        const drawnSite = leaderOf.get(alleleKey(open.site)) ?? open.site;
+        const inserted = drawnSite.inserted;
+        const deletedBp = open.replaced;
+        const at = refPos(open.boundary);
+        const key = `open:${alleleKey(drawnSite)}`;
+        const inside = refNameAt(open.outsideLeft ? open.boundary : open.boundary - 1);
+        const node = inserted > 0 ? branchNode(`open:${inside}:${open.outsideLeft ? "left" : "right"}:${inserted}:${open.beyond}`, inserted) : void 0;
+        if (node !== void 0 && open.emitted) {
+          replaces(node, Math.min(at, open.beyond), Math.max(at, open.beyond));
+          foldedNodes.get(node).site = siteOf(drawnSite);
+        }
+        const span = open.outsideLeft ? { refStart: refPos(0), refEnd: at } : { refStart: at, refEnd: refPos(refNames.length) };
+        const kind = inserted > 0 && deletedBp > 0 ? "other" : inserted > 0 ? "insertion" : "deletion";
+        if (open.emitted) {
+          carry(key, walk, () => ({
+            kind,
+            insertedBp: inserted,
+            deletedBp,
+            ...deletedBp > 0 ? span : { refStart: at, refEnd: at },
+            nodes: node === void 0 ? [] : [node],
+            site: siteOf(drawnSite),
+            ...open.outsideLeft ? { to: segments[segmentOf[open.boundary]].name } : { from: segments[segmentOf[open.boundary - 1]].name },
+            open: true,
+            beyond: open.beyond
+          }));
+          {
+            const tally = tallies.get(key) ?? {
+              open: isOpen(drawnSite),
+              walks: /* @__PURE__ */ new Set(),
+              alleles: /* @__PURE__ */ new Map()
+            };
+            const original = alleleKey(open.site);
+            const seen = tally.alleles.get(original) ?? {
+              allele: {
+                ...open.replaced > 0 ? span : { refStart: at, refEnd: at },
+                insertedBp: open.site.inserted,
+                deletedBp: open.replaced
+              },
+              walks: /* @__PURE__ */ new Set()
+            };
+            tally.walks.add(walk.index);
+            tally.alleles.set(original, {
+              ...seen,
+              walks: seen.walks.add(walk.index)
+            });
+            tallies.set(key, tally);
+          }
+        }
+        return open.emitted ? node : void 0;
+      };
+      const openVisit = (open, node, reversed, from, to, bp) => {
+        const visit = ownVisit(node, foldedNodes.get(node).sequenceLength, reversed);
+        absorb(visit, from, to, bp);
+        visit.clipped = Math.max(0, open.own - bp);
+        visits.push(visit);
       };
       for (const stretch2 of stretchesOf(passes.map((p) => p.total > 1 ? `${p.total}:${p.against}` : void 0))) {
         const from = segments[stretch2.from].start;
@@ -718,8 +862,6 @@
           repeats.set(key, (repeats.get(key) ?? /* @__PURE__ */ new Map()).set(walk.index, walked));
           carry(key, walk, () => ({
             kind: "other",
-            description: "reference walked twice",
-            length: refBp(from, to),
             insertedBp: 0,
             deletedBp: 0,
             refStart: refPos(from),
@@ -745,20 +887,27 @@
         const first = run.anchors[0];
         const before = runs[r - 1];
         const entered = run.reversed ? run.end : run.start;
+        const leadOpen = before === void 0 ? walk.opens[0] : void 0;
+        const leadNode = leadOpen === void 0 ? void 0 : reportOpen(leadOpen);
         if (before === void 0) {
-          walkEnd(entered, !run.reversed, true);
-          stretch(`lead:${refNameAt(first.ref)}`, "sequence off the reference before the walk first meets it", 0, first.step, entered, void 0);
+          if (leadOpen === void 0 && walk.told[0] === true) {
+            walkEnd(entered, !run.reversed, true);
+          }
+          if (walk.read[0] !== true) {
+            stretch(`lead:${refNameAt(firstRef(first))}`, 0, first.at, first.bp, entered, void 0);
+          } else if (leadOpen !== void 0 && leadNode !== void 0) {
+            openVisit(leadOpen, leadNode, run.reversed, 0, first.at, first.bp);
+          }
         } else {
           const reached = before.reversed ? before.start : before.end;
-          stretch(`join:${stepText(refNameAt(before.anchors.at(-1).ref), before.reversed)}:${stepText(refNameAt(first.ref), run.reversed)}`, "sequence off the reference between two breakpoints", before.anchors.at(-1).step + 1, first.step, reached, visits.at(-1));
+          const left = before.anchors.at(-1);
+          stretch(`join:${stepText(refNameAt(lastRef(left)), before.reversed)}:${stepText(refNameAt(firstRef(first)), run.reversed)}`, endStep(left), first.at, first.bp - endBp(left), reached, visits.at(-1));
           if (before.reversed === run.reversed) {
             const from = Math.min(entered, reached);
             const to = Math.max(entered, reached);
             if (segmentsIn(from, to).every((s) => passes[s].total < 2)) {
               carry(`back:${from}:${to}:${run.reversed}`, walk, () => ({
                 kind: "other",
-                description: "reference walked out of order",
-                length: refBp(from, to),
                 insertedBp: 0,
                 deletedBp: 0,
                 refStart: refPos(from),
@@ -777,27 +926,23 @@
         const end = whole ? run.end : segments[alone.at(-1) ?? 0]?.end ?? 0;
         const aloneBp = alone.reduce((bp, s) => bp + segments[s].length, 0);
         if (against(run) && (whole || aloneBp >= threshold)) {
-          const open = r === 0 || r === runs.length - 1;
+          const open = r === 0 && walk.nowhere[0] !== true || r === runs.length - 1 && walk.nowhere[1] !== true || r === 1 && walk.shortAtEdge[0] === true || r === runs.length - 2 && walk.shortAtEdge[1] === true;
           carry(`inversion:${start}:${end}:${open}`, walk, () => ({
             kind: "inversion",
-            description: "inversion",
-            length: refBp(start, end),
             insertedBp: 0,
             deletedBp: 0,
             refStart: refPos(start),
             refEnd: refPos(end),
             nodes: boxed ? segmentNames(start, end).map(invertedCopy) : segmentNames(start, end),
             ...start > 0 ? { from: segments[segmentOf[start - 1]].name } : {},
-            ...end < refSteps.length ? { to: segments[segmentOf[end]].name } : {},
+            ...end < refNames.length ? { to: segments[segmentOf[end]].name } : {},
             ...open ? { open } : {}
           }));
         }
         const bySegment = /* @__PURE__ */ new Map();
         const byPair = /* @__PURE__ */ new Map();
         const elements = [];
-        const covered = [];
         for (const { from, to, detour } of pieces) {
-          covered.push([from, to]);
           for (const s of segmentsIn(from, to)) {
             const segment = segments[s];
             const visit = {
@@ -817,63 +962,91 @@
             const name = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
             const node = boxing ? insideInversion(name, detour.inserted, detour) : branchNode(name, detour.inserted, detour);
             const visit = ownVisit(node, detour.inserted, boxing ? mostlyReversed : run.reversed);
+            replaces(node, refPos(detour.left), refPos(detour.rejoins));
             byPair.set(detour.pair, visit);
             elements.push(visit);
           }
         }
         const runVisits = inRefOrder(run, elements);
-        visits.push(...runVisits);
+        for (const visit of runVisits) {
+          visits.push(visit);
+        }
+        if (before === void 0 && walk.read[0] === true && leadNode === void 0 && first.at > 0) {
+          leave(first.bp);
+        }
+        const skips = new Set(run.drawn.flatMap((d) => d.right > d.left ? [d.pair] : []));
         let home = runVisits[0];
         run.anchors.forEach((anchor, pair) => {
           if (pair > 0) {
             const before2 = run.anchors[pair - 1];
             const drawnAs = byPair.get(pair);
+            const gapBp = anchor.bp - endBp(before2);
             if (drawnAs === void 0) {
-              hide(home, before2.step + 1, anchor.step);
+              hide(home, endStep(before2), anchor.at, gapBp);
             } else {
-              absorb(drawnAs, before2.step + 1, anchor.step);
+              absorb(drawnAs, endStep(before2), anchor.at, gapBp);
             }
-            const left = Math.min(before2.ref, anchor.ref) + 1;
-            const right = Math.max(before2.ref, anchor.ref);
-            const skipDrawn = run.drawn.some((d) => d.pair === pair && d.right > d.left);
-            if (!skipDrawn && right > left) {
+            const left = Math.min(lastRef(before2), firstRef(anchor)) + 1;
+            const right = Math.max(lastRef(before2), firstRef(anchor));
+            if (!skips.has(pair) && right > left) {
               for (const s of segmentsIn(left, right)) {
-                const visit2 = bySegment.get(s) ?? home;
-                visit2.largestSkipped = Math.max(visit2.largestSkipped, refBp(left, right));
+                const visit = bySegment.get(s) ?? home;
+                visit.largestSkipped = Math.max(visit.largestSkipped, refBp(left, right));
               }
             }
           }
-          const visit = covered.some(([from, to]) => anchor.ref >= from && anchor.ref < to) ? bySegment.get(segmentOf[anchor.ref]) : void 0;
-          if (visit === void 0) {
-            absorb(home, anchor.step, anchor.step + 1);
-          } else {
-            visit.walked += refBp(anchor.ref, anchor.ref + 1);
-            home = visit;
+          const lowest = segmentOf[anchor.from];
+          const highest = segmentOf[anchor.to - 1];
+          for (let k = 0; k <= highest - lowest; k++) {
+            const s = anchor.reversed ? highest - k : lowest + k;
+            const from = Math.max(anchor.from, segments[s].start);
+            const to = Math.min(anchor.to, segments[s].end);
+            const visit = bySegment.get(s);
+            if (visit === void 0) {
+              const at = anchor.reversed ? anchor.at + anchor.to - to : anchor.at + from - anchor.from;
+              absorb(home, at, at + to - from, refBp(from, to));
+            } else {
+              visit.walked += refBp(from, to);
+              home = visit;
+            }
           }
         });
-        run.drawn.forEach((detour) => {
-          reportDetour(detour, run.detours.find((d) => d.pair === detour.pair), byPair.get(detour.pair)?.node);
+        run.drawn.forEach((detour, k) => {
+          reportDetour(detour, run.detours[k], byPair.get(detour.pair)?.node);
         });
         if (r === runs.length - 1) {
           const last = run.anchors.at(-1);
           const left = run.reversed ? run.start : run.end;
-          stretch(`tail:${refNameAt(last.ref)}`, "sequence off the reference after the walk last leaves it", last.step + 1, steps.length, left, void 0);
-          walkEnd(left, run.reversed, false);
+          const tailOpen = walk.opens[1];
+          const tailNode = tailOpen === void 0 ? void 0 : reportOpen(tailOpen);
+          if (tailOpen === void 0 && walk.read[1] !== true) {
+            stretch(`tail:${refNameAt(lastRef(last))}`, endStep(last), walk.steps, walk.bp - endBp(last), left, void 0);
+            if (walk.told[1] === true) {
+              walkEnd(left, run.reversed, false);
+            }
+          } else if (tailOpen !== void 0 && tailNode !== void 0) {
+            openVisit(tailOpen, tailNode, run.reversed, endStep(last), walk.steps, walk.bp - endBp(last));
+          } else {
+            if (tailOpen === void 0 && walk.told[1] === true) {
+              walkEnd(left, run.reversed, false);
+            }
+            if (walk.steps > endStep(last)) {
+              leave(walk.bp - endBp(last));
+            }
+          }
         }
       });
-      if (runs.length === 0) {
-        steps.forEach((step, at) => {
-          const length = prefix[at + 1] - prefix[at];
-          const visit = ownVisit(branchNode(step.name, length), length, step.reversed);
-          absorb(visit, at, at + 1);
-          visits.push(visit);
-        });
+      if (runs.length === 0 && walk.bp > 0) {
+        const node = branchNode(`off:${walk.index}:${walk.bp}`, walk.bp);
+        const visit = ownVisit(node, walk.bp, false);
+        absorb(visit, 0, walk.steps, walk.bp);
+        visits.push(visit);
       }
       const foldedSteps = visits.flatMap((visit, step) => {
         const { node, length, walked, extra, clipped, original } = visit;
         const { largestHidden, largestSkipped } = visit;
-        const insertedBp = original === void 0 ? extra : Math.max(0, original - length);
-        const skippedBp = original === void 0 ? length - clipped - walked : Math.max(0, length - original);
+        const insertedBp = original === void 0 ? extra : Math.max(0, original + clipped - length);
+        const skippedBp = original === void 0 ? length - clipped - walked : Math.max(0, length - clipped - original);
         return insertedBp > 0 || skippedBp > 0 || clipped > 0 || largestHidden > 0 || largestSkipped > 0 ? [
           {
             step,
@@ -890,14 +1063,30 @@
       return {
         walk,
         sequence: visits.map((v) => stepText(v.node, v.reversed)),
-        originalBp: prefix.at(-1),
+        originalBp: walk.bp,
         foldedBp: visits.reduce((sum, v) => sum + v.length, 0),
         insertedBp: total((s) => s.insertedBp),
         skippedBp: total((s) => s.skippedBp),
         clippedBp: total((s) => s.clippedBp),
+        outerBp,
         steps: foldedSteps
       };
     });
+    const lengthGroupsOf = (tally) => {
+      const groups2 = /* @__PURE__ */ new Map();
+      for (const [key, { allele }] of tally.alleles) {
+        const leader = openLeaderOf.get(key);
+        const length = leader?.inserted ?? allele.insertedBp;
+        const at = leader === void 0 ? key : alleleKey(leader);
+        const group = groups2.get(at);
+        groups2.set(at, {
+          length,
+          minLength: Math.min(group?.minLength ?? Infinity, allele.insertedBp),
+          maxLength: Math.max(group?.maxLength ?? -Infinity, allele.insertedBp)
+        });
+      }
+      return [...groups2.values()].sort((a, b) => a.length - b.length);
+    };
     const clusterOf = (key) => {
       const tally = tallies.get(key);
       const alleles = [...tally?.alleles.values() ?? []].map(({ allele, walks: carried }) => ({
@@ -907,9 +1096,10 @@
       const sizes = alleles.map((a) => a.insertedBp > 0 ? a.insertedBp : a.deletedBp);
       const info = tally !== void 0 && alleles.length > 1 ? {
         members: alleles.length,
-        minLength: Math.min(...sizes),
-        maxLength: Math.max(...sizes),
-        haplotypes: haplotypesIn(tally.walks)
+        minLength: sizes.reduce((a, b) => Math.min(a, b), Infinity),
+        maxLength: sizes.reduce((a, b) => Math.max(a, b), -Infinity),
+        haplotypes: haplotypesIn(tally.walks),
+        ...tally.open ? {} : { groups: lengthGroupsOf(tally) }
       } : void 0;
       return info === void 0 ? void 0 : {
         cluster: info,
@@ -917,9 +1107,14 @@
       };
     };
     const groups = /* @__PURE__ */ new Map();
-    foldedWalks.forEach(({ sequence }, w) => {
-      const key = sequence.join();
-      groups.set(key, [...groups.get(key) ?? [], w]);
+    foldedWalks.forEach(({ walk, sequence }, w) => {
+      const key = [sequence.join(), ...marked.get(walk.index) ?? []].join("\n");
+      const group = groups.get(key);
+      if (group === void 0) {
+        groups.set(key, [w]);
+      } else {
+        group.push(w);
+      }
     });
     const trackOfWalk = /* @__PURE__ */ new Map();
     const refHaplotypes = haplotypesIn([reference]);
@@ -971,7 +1166,7 @@
         haplotypes,
         sourceTrackID: tracks[first.walk.index].sourceTrackID ?? id,
         names,
-        variation: variationOf([...byHaplotype.values()], new Set(held.map((h) => tracks[h.walk.index].sequence.join())).size)
+        variation: variationOf([...byHaplotype.values()])
       };
       return track;
     });
@@ -985,6 +1180,7 @@
       insertedBp: 0,
       skippedBp: 0,
       clippedBp: 0,
+      outerBp: 0,
       steps: []
     };
     const walkOfInput = new Map(foldedWalks.map(({ walk, sequence: _, ...amounts }) => {
@@ -1016,7 +1212,6 @@
         return count2;
       });
       return walked.length > 0 ? {
-        description: repeatDescription(walked.map(([, p]) => p)),
         copies: copies.sort((a, b) => a.passes - b.passes || a.reversed - b.reversed)
       } : {};
     };
@@ -1046,7 +1241,10 @@
       folded: true,
       threshold,
       haplotypes: haplotypesOf(tracks),
-      nodes: [...foldedNodes.values()],
+      nodes: [...foldedNodes.values()].map((node) => {
+        const replaced = replacedBy.get(node.name);
+        return replaced === void 0 || unlike.has(node.name) ? node : { ...node, replaces: replaced };
+      }),
       tracks: [refFolded, ...haplotypeTracks],
       members: Object.fromEntries([...members].map(([name, held]) => [name, [...held]])),
       branches: branchList.sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd),
@@ -1054,10 +1252,76 @@
     };
     return result;
   }
+  function stepsWindow(nodes, tracks, reference) {
+    const refSequence = tracks[reference]?.sequence ?? [];
+    const refNames = refSequence.map(nodeName);
+    const known = new Map(nodes.map((n) => [
+      n.name,
+      { length: lengthOfNode(n), ref: -1, reversed: false }
+    ]));
+    refSequence.forEach((step, ref) => {
+      const node = known.get(refNames[ref]);
+      if (node !== void 0) {
+        node.ref = ref;
+        node.reversed = step.charCodeAt(0) === 45;
+      }
+    });
+    const missing = [];
+    const walks = tracks.flatMap((track, index) => {
+      const anchors = [];
+      let bp = 0;
+      track.sequence.forEach((step, at) => {
+        const name = nodeName(step);
+        const node = known.get(name);
+        if (node === void 0) {
+          if (missing.length === 0) {
+            missing.push(`${trackName(track, index)} steps node ${name}, which is not among the nodes`);
+          }
+        } else {
+          if (node.ref >= 0 && index !== reference) {
+            const ref = node.ref;
+            const reversed = step.charCodeAt(0) === 45 !== node.reversed;
+            const last = anchors.at(-1);
+            const continues = last?.reversed === reversed && endStep(last) === at && (reversed ? ref === last.from - 1 : ref === last.to);
+            if (continues && reversed) {
+              last.from = ref;
+            } else if (continues) {
+              last.to = ref + 1;
+            } else {
+              anchors.push({ from: ref, to: ref + 1, reversed, at, bp });
+            }
+          }
+          bp += node.length;
+        }
+      });
+      const walk = {
+        index,
+        row: index,
+        name: trackName(track, index),
+        freq: track.freq ?? 1,
+        anchors,
+        steps: track.sequence.length,
+        bp,
+        hold: (from, to) => track.sequence.slice(from, to).map(nodeName)
+      };
+      return index === reference ? [] : [walk];
+    });
+    const window = {
+      tracks,
+      reference,
+      refNames,
+      refLengths: refNames.map((name) => known.get(name)?.length ?? 0),
+      refBase: tracks[reference]?.indexOfFirstBase ?? 0,
+      walks,
+      taken: (name) => known.has(name)
+    };
+    return { window, missing: missing[0] };
+  }
   function foldGraph(nodes, tracks, options = {}) {
-    const { threshold = 50, cluster = false, clusterTolerance = 0.05, reference = 0, referenceRevisits, inversions = "walk" } = options;
-    const reason = whyUnfoldable(nodes, tracks, reference, referenceRevisits);
-    return reason === void 0 ? foldWindow(nodes, tracks, reference, threshold, cluster, clusterTolerance, inversions === "box") : unfolded(nodes, tracks, threshold, reason);
+    const { threshold = 50, cluster = false, reference = 0, referenceRevisits, inversions = "walk", ends, openSites } = options;
+    const { window, missing } = stepsWindow(nodes, tracks, reference);
+    const reason = window.refNames.length === 0 ? `there is no reference walk at track ${reference}` : missing ?? whyEndsUnreadable(ends, tracks.length, (row) => trackName(tracks[row], row)) ?? whyRefused(threshold, referenceRevisits, window.refNames.length - new Set(window.refNames).size);
+    return reason === void 0 ? foldWindow(window, threshold, cluster, inversions === "box", ends, openSites) : unfolded(nodes, tracks, threshold, reason);
   }
 
   // node_modules/.pnpm/@jbrowse+graph-walks@9.2.0/node_modules/@jbrowse/graph-walks/esm/util.js
@@ -3424,7 +3688,7 @@
     var _a;
     return (_a = placed === null || placed === void 0 ? void 0 : placed.subarray(0, n)) !== null && _a !== void 0 ? _a : new Float64Array();
   };
-  var nodeName = (id, node) => (node === null || node === void 0 ? void 0 : node.placeholder) ? runName(node.refName, node.start, node.end) : String(id);
+  var nodeName2 = (id, node) => (node === null || node === void 0 ? void 0 : node.placeholder) ? runName(node.refName, node.start, node.end) : String(id);
   var outranks = (node, held) => node.onWindow !== held.onWindow ? node.onWindow : node.rank === 0 && (held.rank !== 0 || node.refName < held.refName || node.refName === held.refName && node.start < held.start);
   var WalkGraph = class {
     constructor(window, revisited = Number.NaN) {
@@ -3490,7 +3754,7 @@
       held.forEach((node, i) => {
         const { id, refName, start, end, rank, passes: n } = node;
         index.set(id, i);
-        names.push(nodeName(id, node));
+        names.push(nodeName2(id, node));
         let ref = refIndex.get(refName);
         if (ref === void 0) {
           ref = refNames.length;
@@ -3510,7 +3774,7 @@
         if (i === void 0) {
           i = names.length;
           index.set(id, i);
-          names.push(nodeName(id, this.nodes.get(id)));
+          names.push(nodeName2(id, this.nodes.get(id)));
         }
         return i;
       };
@@ -8999,19 +9263,35 @@
     }
     return tracks.map((t) => count2.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label);
   }
-  function branchTable(branches, haplotypes) {
+  function plural2(count2, noun) {
+    return `${count2.toLocaleString("en-US")} ${noun}${count2 === 1 ? "" : "s"}`;
+  }
+  function kindName({ kind, copies, insertedBp, deletedBp }) {
+    return kind !== "other" ? kind : copies !== void 0 ? "repeat" : insertedBp > 0 && deletedBp > 0 ? "replacement" : "other";
+  }
+  function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
+    const replaced = insertedBp > 0 && deletedBp > 0 ? ` for ${bpLabel(deletedBp)}` : "";
+    const shortest = cluster ? bpLabel(cluster.minLength) : "";
+    const longest = cluster ? bpLabel(cluster.maxLength) : "";
+    const own = Math.max(insertedBp, deletedBp);
+    return cluster ? `${shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`}${replaced} (cluster of ${plural2(cluster.members, "allele")})` : replaced ? `${bpLabel(insertedBp)}${replaced}` : own > 0 ? bpLabel(own) : refEnd > refStart ? bpLabel(refEnd - refStart) : "";
+  }
+  function branchLabel(branch) {
+    const size = sizeLabel(branch) || `at ${String(branch.refStart).replace(/\B(?=(\d{3})+$)/g, ",")}`;
+    const cut = branch.open === true ? ", continues past the window" : "";
+    return `${kindName(branch)} ${size}${cut}, ${plural2(branch.haplotypes, "haplotype")}`;
+  }
+  function branchTable(branches) {
     return {
       kind: branches.map((b) => b.kind),
-      description: branches.map((b) => b.description),
-      length: branches.map((b) => b.length),
       inserted_bp: branches.map((b) => b.insertedBp),
       deleted_bp: branches.map((b) => b.deletedBp),
       ref_start: branches.map((b) => b.refStart),
       ref_end: branches.map((b) => b.refEnd),
       haplotypes: branches.map((b) => b.haplotypes),
-      total: branches.map(() => haplotypes),
       anchored: branches.map((b) => b.anchored),
       open: branches.map((b) => b.open === true),
+      beyond: branches.map((b) => b.beyond ?? null),
       from: branches.map((b) => b.from ?? null),
       to: branches.map((b) => b.to ?? null),
       nodes: branches.map((b) => b.nodes),
@@ -9019,7 +9299,7 @@
       cluster_members: branches.map((b) => b.cluster?.members ?? null),
       cluster_min_length: branches.map((b) => b.cluster?.minLength ?? null),
       cluster_max_length: branches.map((b) => b.cluster?.maxLength ?? null),
-      label: branches.map((b) => branchLabel(b, haplotypes))
+      label: branches.map(branchLabel)
     };
   }
   function tubeTable(tracks, names) {
@@ -9028,7 +9308,6 @@
       name: names,
       track: tracks.map((t) => t.id + 1),
       haplotypes: tracks.map((t) => t.haplotypes),
-      walks: tracks.map((t) => t.variation.walks),
       folded_away_bp_min: spread2("foldedAwayBp", "min"),
       folded_away_bp_median: spread2("foldedAwayBp", "median"),
       folded_away_bp_max: spread2("foldedAwayBp", "max"),
@@ -9074,9 +9353,9 @@
         haplotypes: t.names
       })),
       fold,
-      branches: branchTable(result.branches, result.haplotypes),
+      branches: branchTable(result.branches),
       tubes: tubeTable(result.tracks, names)
-    } : { nodes, tracks, fold, branches: branchTable([], result.haplotypes), tubes: tubeTable([], []) };
+    } : { nodes, tracks, fold, branches: branchTable([]), tubes: tubeTable([], []) };
   }
   function absentDepartures(fragments, departures) {
     const drawn = new Set(fragments.map((f) => f.name));
@@ -9461,17 +9740,17 @@
       coarsened
     };
   }
-  function isReverse(nodeName2) {
-    return nodeName2.startsWith("-");
+  function isReverse(nodeName3) {
+    return nodeName3.startsWith("-");
   }
-  function forward(nodeName2) {
-    return isReverse(nodeName2) ? nodeName2.substring(1) : nodeName2;
+  function forward(nodeName3) {
+    return isReverse(nodeName3) ? nodeName3.substring(1) : nodeName3;
   }
-  function reverse(nodeName2) {
-    return isReverse(nodeName2) ? nodeName2 : `-${nodeName2}`;
+  function reverse(nodeName3) {
+    return isReverse(nodeName3) ? nodeName3 : `-${nodeName3}`;
   }
-  function flip(nodeName2) {
-    return isReverse(nodeName2) ? forward(nodeName2) : reverse(nodeName2);
+  function flip(nodeName3) {
+    return isReverse(nodeName3) ? forward(nodeName3) : reverse(nodeName3);
   }
   function isForwardIndex(n) {
     return n > 0;
@@ -9913,15 +10192,15 @@
   function generateTrackIndexSequences(state, tracksOrReads) {
     const signedIndexOf = /* @__PURE__ */ new Map();
     tracksOrReads.forEach((track) => {
-      track.indexSequence = track.sequence.map((nodeName2) => {
-        let signed = signedIndexOf.get(nodeName2);
+      track.indexSequence = track.sequence.map((nodeName3) => {
+        let signed = signedIndexOf.get(nodeName3);
         if (signed === void 0) {
-          const index = state.nodeMap.get(forward(nodeName2));
+          const index = state.nodeMap.get(forward(nodeName3));
           if (index === void 0) {
-            throw new Error(`Track ${track.name ?? track.id} visits unknown node ${nodeName2}`);
+            throw new Error(`Track ${track.name ?? track.id} visits unknown node ${nodeName3}`);
           }
-          signed = isReverse(nodeName2) ? -index : index;
-          signedIndexOf.set(nodeName2, signed);
+          signed = isReverse(nodeName3) ? -index : index;
+          signedIndexOf.set(nodeName3, signed);
         }
         return signed;
       });
@@ -9961,11 +10240,11 @@
     });
     return bounds;
   }
-  function nodeByName(state, nodeName2) {
-    const index = state.nodeMap.get(forward(nodeName2));
+  function nodeByName(state, nodeName3) {
+    const index = state.nodeMap.get(forward(nodeName3));
     const node = index === void 0 ? void 0 : state.nodes[index];
     if (node === void 0) {
-      throw new Error(`Unknown node ${nodeName2}`);
+      throw new Error(`Unknown node ${nodeName3}`);
     }
     return node;
   }
@@ -10239,8 +10518,8 @@
   function switchNodeOrientationForPaths(state, paths, pivotPath) {
     const scores = new Int32Array(state.nodes.length);
     const onPivot = new Uint8Array(state.nodes.length);
-    for (const nodeName2 of pivotPath.sequence) {
-      const index = isReverse(nodeName2) ? void 0 : state.nodeMap.get(nodeName2);
+    for (const nodeName3 of pivotPath.sequence) {
+      const index = isReverse(nodeName3) ? void 0 : state.nodeMap.get(nodeName3);
       if (index !== void 0) {
         onPivot[index] = 1;
       }
@@ -10863,12 +11142,12 @@
     const pred = noNeighbors(state.nodes.length);
     const succ = noNeighbors(state.nodes.length);
     const signedIndexOf = /* @__PURE__ */ new Map();
-    const visit = (nodeName2) => {
-      let signed = signedIndexOf.get(nodeName2);
+    const visit = (nodeName3) => {
+      let signed = signedIndexOf.get(nodeName3);
       if (signed === void 0) {
-        const index = state.nodeMap.get(forward(nodeName2));
-        signed = isReverse(nodeName2) ? -index : index;
-        signedIndexOf.set(nodeName2, signed);
+        const index = state.nodeMap.get(forward(nodeName3));
+        signed = isReverse(nodeName3) ? -index : index;
+        signedIndexOf.set(nodeName3, signed);
       }
       return signed;
     };
@@ -10947,10 +11226,10 @@
     });
     state.reads.forEach((read) => {
       const { sequence } = read;
-      const entries = read.sequenceNew ?? sequence.map((nodeName2) => ({ nodeName: nodeName2, mismatches: [] }));
-      const shift = (nodeName2) => {
-        const index = Math.abs(visit(nodeName2));
-        return isReverse(nodeName2) ? state.nodes[origin[index]].sequenceLength - end[index] : start[index];
+      const entries = read.sequenceNew ?? sequence.map((nodeName3) => ({ nodeName: nodeName3, mismatches: [] }));
+      const shift = (nodeName3) => {
+        const index = Math.abs(visit(nodeName3));
+        return isReverse(nodeName3) ? state.nodes[origin[index]].sequenceLength - end[index] : start[index];
       };
       const last = sequence.length - 1;
       read.firstNodeOffset = (read.firstNodeOffset ?? 0) + shift(sequence[0]);
@@ -10958,20 +11237,20 @@
       const mergedSequence = [];
       const mergedEntries = [];
       let carried = [];
-      sequence.forEach((nodeName2, i) => {
-        const index = Math.abs(visit(nodeName2));
+      sequence.forEach((nodeName3, i) => {
+        const index = Math.abs(visit(nodeName3));
         const { mismatches } = entries[i];
-        const by = shift(nodeName2);
+        const by = shift(nodeName3);
         mismatches.forEach((mismatch) => {
           mismatch.pos += by;
         });
-        if (absorbed[index] === 1 && !isReverse(nodeName2) && i > 0) {
+        if (absorbed[index] === 1 && !isReverse(nodeName3) && i > 0) {
           mergedEntries.at(-1).mismatches.push(...mismatches);
-        } else if (absorbed[index] === 1 && isReverse(nodeName2) && i < last) {
+        } else if (absorbed[index] === 1 && isReverse(nodeName3) && i < last) {
           carried.push(...mismatches);
         } else {
           const name = state.nodes[origin[index]].name;
-          const merged = isReverse(nodeName2) ? reverse(name) : name;
+          const merged = isReverse(nodeName3) ? reverse(name) : name;
           mergedSequence.push(merged);
           mergedEntries.push({
             nodeName: merged,
@@ -10988,9 +11267,9 @@
     state.tracks.forEach((track) => {
       const { sequence } = track;
       let kept2 = 0;
-      for (const nodeName2 of sequence) {
-        if (absorbed[Math.abs(visit(nodeName2))] === 0) {
-          sequence[kept2] = nodeName2;
+      for (const nodeName3 of sequence) {
+        if (absorbed[Math.abs(visit(nodeName3))] === 0) {
+          sequence[kept2] = nodeName3;
           kept2 += 1;
         }
       }

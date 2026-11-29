@@ -55,17 +55,17 @@ warn_unfolded <- function(fold, region) {
   }
 }
 
-# The branches graph-fold kept, one row each in reference order, with
-# graph-fold's label for each, which geom_tubemap_branches() prints
+# The branches graph-fold kept, one row each in reference order, with a
+# label for each from its data, which geom_tubemap_branches() prints
 branch_frame <- function(branches) {
   lists <- c("nodes", "tracks")
   out <- as_frame(branches[setdiff(names(branches), lists)])
   if (nrow(out) == 0) {
     out <- data.frame(
-      kind = character(), description = character(), length = numeric(),
-      inserted_bp = numeric(), deleted_bp = numeric(), ref_start = numeric(),
-      ref_end = numeric(), haplotypes = numeric(), total = numeric(),
-      anchored = logical(), open = logical(), from = character(), to = character(),
+      kind = character(), inserted_bp = numeric(), deleted_bp = numeric(),
+      ref_start = numeric(), ref_end = numeric(), haplotypes = numeric(),
+      anchored = logical(), open = logical(), beyond = numeric(),
+      from = character(), to = character(),
       cluster_members = numeric(), cluster_min_length = numeric(),
       cluster_max_length = numeric(), label = character(),
       stringsAsFactors = FALSE
@@ -73,6 +73,7 @@ branch_frame <- function(branches) {
   }
   out$from <- as.character(out$from)
   out$to <- as.character(out$to)
+  out$beyond <- as.numeric(out$beyond)
   out$cluster <- !is.na(out$cluster_members)
   out$nodes <- I(lapply(branches$nodes, function(n) as.character(unlist(n))))
   out$tracks <- I(lapply(branches$tracks, function(t) as.integer(unlist(t))))

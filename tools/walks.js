@@ -1,7 +1,7 @@
 // A region of a gfa-to-tabix --walks file as a tube map's nodes and tracks.
 // V8 has no file system or network, so each byte range and file size comes
 // from R through console.r.call, and @jbrowse/graph-walks does the cut.
-import { branchLabel, foldGraph, variationLabel } from '@jbrowse/graph-fold'
+import { bpLabel, foldGraph, variationLabel } from '@jbrowse/graph-fold'
 import { CUT_PRESETS, departureKind, WalkReader, walksKept } from '@jbrowse/graph-walks'
 
 import { rangeFile } from './v8-host.mjs'
@@ -112,19 +112,58 @@ function legendNames(tracks) {
   return tracks.map(t => (count.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label))
 }
 
-function branchTable(branches, haplotypes) {
+function plural(count, noun) {
+  return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
+}
+
+// graph-fold names an other branch by its data: a replacement inserts and
+// deletes, a repeat has copies
+function kindName({ kind, copies, insertedBp, deletedBp }) {
+  return kind !== 'other'
+    ? kind
+    : copies !== undefined
+      ? 'repeat'
+      : insertedBp > 0 && deletedBp > 0
+        ? 'replacement'
+        : 'other'
+}
+
+function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
+  const replaced = insertedBp > 0 && deletedBp > 0 ? ` for ${bpLabel(deletedBp)}` : ''
+  const shortest = cluster ? bpLabel(cluster.minLength) : ''
+  const longest = cluster ? bpLabel(cluster.maxLength) : ''
+  const own = Math.max(insertedBp, deletedBp)
+  return cluster
+    ? `${shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`}${replaced} (cluster of ${plural(cluster.members, 'allele')})`
+    : replaced
+      ? `${bpLabel(insertedBp)}${replaced}`
+      : own > 0
+        ? bpLabel(own)
+        : refEnd > refStart
+          ? bpLabel(refEnd - refStart)
+          : ''
+}
+
+// A branch's kind, size and carriers in words, which geom_tubemap_branches()
+// prints, such as `deletion 45.5 kb, 306 haplotypes`; one of no size, where
+// a walk starts or ends, gives its place
+function branchLabel(branch) {
+  const size = sizeLabel(branch) || `at ${String(branch.refStart).replace(/\B(?=(\d{3})+$)/g, ',')}`
+  const cut = branch.open === true ? ', continues past the window' : ''
+  return `${kindName(branch)} ${size}${cut}, ${plural(branch.haplotypes, 'haplotype')}`
+}
+
+function branchTable(branches) {
   return {
     kind: branches.map(b => b.kind),
-    description: branches.map(b => b.description),
-    length: branches.map(b => b.length),
     inserted_bp: branches.map(b => b.insertedBp),
     deleted_bp: branches.map(b => b.deletedBp),
     ref_start: branches.map(b => b.refStart),
     ref_end: branches.map(b => b.refEnd),
     haplotypes: branches.map(b => b.haplotypes),
-    total: branches.map(() => haplotypes),
     anchored: branches.map(b => b.anchored),
     open: branches.map(b => b.open === true),
+    beyond: branches.map(b => b.beyond ?? null),
     from: branches.map(b => b.from ?? null),
     to: branches.map(b => b.to ?? null),
     nodes: branches.map(b => b.nodes),
@@ -132,7 +171,7 @@ function branchTable(branches, haplotypes) {
     cluster_members: branches.map(b => b.cluster?.members ?? null),
     cluster_min_length: branches.map(b => b.cluster?.minLength ?? null),
     cluster_max_length: branches.map(b => b.cluster?.maxLength ?? null),
-    label: branches.map(b => branchLabel(b, haplotypes)),
+    label: branches.map(branchLabel),
   }
 }
 
@@ -143,7 +182,6 @@ function tubeTable(tracks, names) {
     name: names,
     track: tracks.map(t => t.id + 1),
     haplotypes: tracks.map(t => t.haplotypes),
-    walks: tracks.map(t => t.variation.walks),
     folded_away_bp_min: spread('foldedAwayBp', 'min'),
     folded_away_bp_median: spread('foldedAwayBp', 'median'),
     folded_away_bp_max: spread('foldedAwayBp', 'max'),
@@ -195,10 +233,10 @@ function foldedWindow(nodes, tracks, options) {
           haplotypes: t.names,
         })),
         fold,
-        branches: branchTable(result.branches, result.haplotypes),
+        branches: branchTable(result.branches),
         tubes: tubeTable(result.tracks, names),
       }
-    : { nodes, tracks, fold, branches: branchTable([], result.haplotypes), tubes: tubeTable([], []) }
+    : { nodes, tracks, fold, branches: branchTable([]), tubes: tubeTable([], []) }
 }
 
 // where each walk the cut drew no track for leaves the reference and rejoins
