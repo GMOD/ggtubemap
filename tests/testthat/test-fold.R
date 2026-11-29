@@ -44,7 +44,7 @@ test_that("fold keeps the variants of its size or more as branches, in reference
   expect_false(any(b$cluster))
   expect_true(all(is.na(b$cluster_members)))
   expect_equal(b$label, c("deletion 4 kb, 1 haplotype",
-                          "replacement 2 kb for 4 kb, 1 haplotype",
+                          "2 kb in place of 4 kb, 1 haplotype",
                           "deletion 1 kb, 1 haplotype"))
 })
 
@@ -62,7 +62,7 @@ test_that("the folded nodes are the reference between breakpoints, and every ste
 test_that("walks that fold to the same steps are one track that counts and lists them", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 1500)
   expect_equal(g$branches$label, c("deletion 4 kb, 1 haplotype",
-                                   "replacement 2 kb for 4 kb, 1 haplotype"))
+                                   "2 kb in place of 4 kb, 1 haplotype"))
   freq <- vapply(g$tracks, `[[`, 0, "freq")
   expect_equal(sum(freq), 4)
   expect_equal(lengths(lapply(g$tracks, `[[`, "haplotypes")), freq)

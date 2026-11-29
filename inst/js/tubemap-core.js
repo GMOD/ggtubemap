@@ -31,6 +31,17 @@
   // tools/v8-host.mjs
   globalThis.performance ?? (globalThis.performance = { now: () => Date.now() });
   globalThis.structuredClone ?? (globalThis.structuredClone = (value) => JSON.parse(JSON.stringify(value)));
+  function grouped(value) {
+    const size = Math.abs(value);
+    const sign = value < 0 ? "-" : "";
+    const [whole, fraction] = `${+size.toFixed(3)}`.split(".");
+    return size < 1e21 ? `${sign}${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${fraction ? `.${fraction}` : ""}` : size === Infinity ? `${sign}\u221E` : String(value);
+  }
+  if (1234 .toLocaleString("en-US") !== "1,234") {
+    Number.prototype.toLocaleString = function() {
+      return grouped(Number(this));
+    };
+  }
   var BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   function fromBase64(s) {
     const text = s.replace(/[\s=]+/g, "");
@@ -132,14 +143,18 @@
       }
     };
   }
-  globalThis.fetch ?? (globalThis.fetch = async (url) => {
+  function fetchDataUrl(url) {
     const m = /^data:[^,]*;base64,(.*)$/.exec(url);
     if (!m) {
-      throw new Error(`V8 has no network: cannot fetch ${url}`);
+      return Promise.reject(new Error(`V8 has no network: cannot fetch ${url}`));
     }
     const bytes = fromBase64(m[1]);
-    return { ok: true, arrayBuffer: async () => bytes.buffer };
-  });
+    return Promise.resolve({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(bytes.buffer)
+    });
+  }
+  Object.assign(globalThis, { fetch: globalThis.fetch ?? fetchDataUrl });
   function rangeFile(rangeFunction, sizeFunction, location) {
     const bytes = (position, length) => {
       const [value] = console.r.call(rangeFunction, [location, position, length]);
@@ -147,14 +162,16 @@
     };
     return {
       source: location,
-      read: async (length, position) => bytes(position, length),
-      readFile: async (options) => {
+      read: (length, position) => Promise.resolve(bytes(position, length)),
+      readFile: (options) => {
         const encoding = typeof options === "string" ? options : options?.encoding;
-        return encoding ? new TextDecoder().decode(bytes(0, -1)) : bytes(0, -1);
+        return Promise.resolve(
+          encoding ? new TextDecoder().decode(bytes(0, -1)) : bytes(0, -1)
+        );
       },
-      stat: async () => {
+      stat: () => {
         const [size] = console.r.call(sizeFunction, [location]);
-        return { size: Number(size) };
+        return Promise.resolve({ size: Number(size) });
       },
       close: async () => {
       }
@@ -9267,19 +9284,19 @@
     return `${count2.toLocaleString("en-US")} ${noun}${count2 === 1 ? "" : "s"}`;
   }
   function kindName({ kind, copies, insertedBp, deletedBp }) {
-    return kind !== "other" ? kind : copies !== void 0 ? "repeat" : insertedBp > 0 && deletedBp > 0 ? "replacement" : "other";
+    return kind !== "other" ? kind : copies !== void 0 ? "repeat" : insertedBp > 0 && deletedBp > 0 ? "" : "other";
   }
   function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
-    const replaced = insertedBp > 0 && deletedBp > 0 ? ` for ${bpLabel(deletedBp)}` : "";
+    const replaced = insertedBp > 0 && deletedBp > 0 ? ` in place of ${bpLabel(deletedBp)}` : "";
     const shortest = cluster ? bpLabel(cluster.minLength) : "";
     const longest = cluster ? bpLabel(cluster.maxLength) : "";
     const own = Math.max(insertedBp, deletedBp);
     return cluster ? `${shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`}${replaced} (cluster of ${plural2(cluster.members, "allele")})` : replaced ? `${bpLabel(insertedBp)}${replaced}` : own > 0 ? bpLabel(own) : refEnd > refStart ? bpLabel(refEnd - refStart) : "";
   }
   function branchLabel(branch) {
-    const size = sizeLabel(branch) || `at ${String(branch.refStart).replace(/\B(?=(\d{3})+$)/g, ",")}`;
+    const size = sizeLabel(branch) || `at ${branch.refStart.toLocaleString("en-US")}`;
     const cut = branch.open === true ? ", continues past the window" : "";
-    return `${kindName(branch)} ${size}${cut}, ${plural2(branch.haplotypes, "haplotype")}`;
+    return `${[kindName(branch), size].filter(Boolean).join(" ")}${cut}, ${plural2(branch.haplotypes, "haplotype")}`;
   }
   function branchTable(branches) {
     return {

@@ -116,20 +116,20 @@ function plural(count, noun) {
   return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }
 
-// graph-fold names an other branch by its data: a replacement inserts and
-// deletes, a repeat has copies
+// graph-fold names an other branch by its data: a repeat has copies, and a
+// replacement, which inserts and deletes, is named by its sizes alone
 function kindName({ kind, copies, insertedBp, deletedBp }) {
   return kind !== 'other'
     ? kind
     : copies !== undefined
       ? 'repeat'
       : insertedBp > 0 && deletedBp > 0
-        ? 'replacement'
+        ? ''
         : 'other'
 }
 
 function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
-  const replaced = insertedBp > 0 && deletedBp > 0 ? ` for ${bpLabel(deletedBp)}` : ''
+  const replaced = insertedBp > 0 && deletedBp > 0 ? ` in place of ${bpLabel(deletedBp)}` : ''
   const shortest = cluster ? bpLabel(cluster.minLength) : ''
   const longest = cluster ? bpLabel(cluster.maxLength) : ''
   const own = Math.max(insertedBp, deletedBp)
@@ -148,9 +148,9 @@ function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
 // prints, such as `deletion 45.5 kb, 306 haplotypes`; one of no size, where
 // a walk starts or ends, gives its place
 function branchLabel(branch) {
-  const size = sizeLabel(branch) || `at ${String(branch.refStart).replace(/\B(?=(\d{3})+$)/g, ',')}`
+  const size = sizeLabel(branch) || `at ${branch.refStart.toLocaleString('en-US')}`
   const cut = branch.open === true ? ', continues past the window' : ''
-  return `${kindName(branch)} ${size}${cut}, ${plural(branch.haplotypes, 'haplotype')}`
+  return `${[kindName(branch), size].filter(Boolean).join(' ')}${cut}, ${plural(branch.haplotypes, 'haplotype')}`
 }
 
 function branchTable(branches) {
