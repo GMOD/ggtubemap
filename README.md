@@ -380,7 +380,7 @@ are described in [DEVELOPMENT.md](DEVELOPMENT.md).
   as ggplot2 layers
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer) -
   JBrowse 2 plugin that browses these graphs by locus
-- [sequenceTubeMap, MemPanG26 edition](https://github.com/cmdcolin/sequenceTubeMap) -
+- [haplotubemap](https://github.com/cmdcolin/haplotubemap) -
   our fork of the tube map app
 
 Tutorials on [jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/)
