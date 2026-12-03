@@ -10,7 +10,7 @@
 #' @return Layout x for each position, `NA` where the track does not reach.
 #' @export
 #' @examples
-#' tm <- tubemap_layout(tubemap_example("hprc-chrM"), node_width = "compressed")
+#' tm <- tubemap_layout(tubemap_example("hprc-chrM"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 #' tubemap_x(tm, c(1000, 5000, 10000))
 tubemap_x <- function(tubemap, position) {
   r <- tubemap$ruler
@@ -30,14 +30,14 @@ tubemap_x <- function(tubemap, position) {
 #'
 #' An x axis along the top of the map in the ruler track's coordinates, as
 #' sequenceTubeMap draws it. Candidate ticks fall every `interval` bases and,
-#' at widths other than `"normal"`, at the start of every node, so short
-#' nodes get a tick too. Ticks closer than `clearance` layout pixels to the
+#' where nodes are not drawn a base per character, at the start of every node,
+#' so short nodes get a tick too. Ticks closer than `clearance` layout pixels to the
 #' one before are dropped, and so is any label that would overlap another at
 #' the size the plot prints.
 #'
 #' @param tubemap A [tubemap_layout()].
-#' @param interval Bases between candidate ticks; by default 20 at `"normal"`
-#'   width and 100 at the others.
+#' @param interval Bases between candidate ticks; by default 20 where nodes
+#'   are drawn a base per character and 100 at other widths.
 #' @param clearance Least layout pixels between ticks.
 #' @param ... Passed to [ggplot2::scale_x_continuous()].
 #' @export
@@ -46,7 +46,7 @@ scale_x_tubemap <- function(tubemap, interval = NULL, clearance = 80, ...) {
   if (nrow(r) == 0) {
     return(scale_x_continuous(...))
   }
-  normal <- tubemap$node_width == "normal"
+  normal <- by_base(tubemap$spec)
   interval <- interval %||% if (normal) 20 else 100
   first <- r$start[1]
   last <- r$start[nrow(r)] + r$length[nrow(r)] - 1

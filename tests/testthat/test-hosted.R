@@ -26,7 +26,7 @@ test_that("every hosted walk file the docs name cuts the README's tandem repeat"
     names <- vapply(g$tracks, `[[`, "", "name")
     expect_equal(names[1], "GRCh38#0#chr6", label = url)
     expect_length(names, length(haplotypes) + 1)
-    expect_s3_class(tubemap_layout(g, node_width = "compressed"), "tubemap")
+    expect_s3_class(tubemap_layout(g, nodes = list(encoding = list(width = list(scale = list(type = "log"))))), "tubemap")
   }
 })
 

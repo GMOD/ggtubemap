@@ -21,6 +21,6 @@ Finds where positions along the ruler track, the first track with an
 or to line other plots up with it.
 }
 \examples{
-tm <- tubemap_layout(tubemap_example("hprc-chrM"), node_width = "compressed")
+tm <- tubemap_layout(tubemap_example("hprc-chrM"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 tubemap_x(tm, c(1000, 5000, 10000))
 }

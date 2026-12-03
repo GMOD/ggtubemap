@@ -43,7 +43,7 @@ test_that("V8 reproduces core's golden layout of example-6", {
 
 test_that("compressed widths and reads match core's golden brca1", {
   g <- golden("brca1.compressed")
-  tm <- tubemap_layout(tubemap_example("brca1"), node_width = "compressed")
+  tm <- tubemap_layout(tubemap_example("brca1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   expect_equal(unlist(tm$bounds), unlist(g$bounds), tolerance = 1e-9)
   expect_nodes_match(tm, g)
 })
@@ -66,7 +66,7 @@ test_that("facets stack where core's golden puts them, each labelled", {
     r$sample_name <- if (i < 3) "S1" else "S2"
     r
   }, graph$reads, seq_along(graph$reads) - 1)
-  tm <- tubemap_layout(graph, facet_by = "sample_name")
+  tm <- tubemap_layout(graph, facet = "sample_name")
   expect_equal(unlist(tm$bounds), unlist(g$bounds), tolerance = 1e-9)
   expect_equal(tm$panels$offset_y, vapply(g$panels, `[[`, 0, "offsetY"))
   expect_equal(tm$panels$label, c("Sample S1 · 3 reads", "Sample S2 · 2 reads"))
@@ -130,7 +130,7 @@ test_that("a node merged from runs with and without sequence prints no bases", {
 })
 
 test_that("mismatches keep their read's columns when there are none", {
-  tm <- tubemap_layout(tubemap_example("example-6"), show_reads = FALSE)
+  tm <- tubemap_layout(tubemap_example("example-6"), reads = list(show = FALSE))
   expect_equal(nrow(tm$mismatches), 0)
   expect_true(all(c("name", "strand", "mapping_quality") %in% names(tm$mismatches)))
 })
@@ -146,4 +146,102 @@ test_that("read mismatches carry their read", {
 test_that("nothing to draw is an error", {
   graph <- list(nodes = data.frame(name = "1", seq = "A"), tracks = list())
   expect_error(tubemap_layout(graph), "No visible track")
+})
+
+expect_golden_layout <- function(tm, g) {
+  expect_equal(unlist(tm$bounds), unlist(g$bounds), tolerance = 1e-9)
+  expect_nodes_match(tm, g)
+  expect_setequal(tm$tracks$width, vapply(g$tracks, `[[`, 0, "width"))
+}
+
+test_that("haplotype bands match core's golden, and are tubes with a share", {
+  graph <- jsonlite::fromJSON(test_path("golden", "example-2.input.json"),
+                              simplifyVector = FALSE)
+  tm <- tubemap_layout(graph, tubes = list(stat = "band"))
+  g <- golden("example-2.coarsened")
+  expect_golden_layout(tm, g)
+  bands <- tm$tracks[!is.na(tm$tracks$share), ]
+  expect_equal(nrow(bands), length(g$bands))
+  expect_true(all(bands$part == "tubes"))
+  expect_true(all(bands$share > 0 & bands$share <= 1))
+  expect_true(any(bands$strand == "-"))
+  expect_length(geom_tubemap_bands(tm)$data$group, sum(tm$shapes$part == "tubes" & !is.na(tm$shapes$share)))
+  expect_false(any(!is.na(geom_tubemap_reads(tm)$data$share)))
+})
+
+test_that("unstranded bands match core's golden and carry no strand", {
+  graph <- jsonlite::fromJSON(test_path("golden", "example-2.input.json"),
+                              simplifyVector = FALSE)
+  tm <- tubemap_layout(graph, transform = c("merge", "unstrand"),
+                       tubes = list(stat = "band"))
+  expect_golden_layout(tm, golden("example-2.coarsened-ignore-strand"))
+  expect_true(all(is.na(tm$tracks$strand[!is.na(tm$tracks$share)])))
+})
+
+test_that("read bands match core's golden and stay reads", {
+  tm <- tubemap_layout(tubemap_example("brca1"), reads = list(stat = "band"))
+  g <- golden("brca1.coarsened")
+  expect_golden_layout(tm, g)
+  reads <- tm$tracks[tm$tracks$type == "read", ]
+  expect_true(all(reads$part == "reads"))
+  expect_true(all(is.na(reads$share)))
+  expect_equal(nrow(reads), length(g$bands))
+})
+
+test_that("a read filter matches core's golden", {
+  tm <- tubemap_layout(tubemap_example("brca1"),
+                       reads = list(filter = list(field = "mapping_quality", gte = 500)))
+  g <- golden("brca1.mapq-500")
+  expect_golden_layout(tm, g)
+  expect_true(all(tm$tracks$mapping_quality[tm$tracks$type == "read"] >= 500))
+  expect_equal(sum(tm$tracks$type == "read"),
+               sum(vapply(g$tracks, `[[`, "", "type") == "read"))
+})
+
+test_that("a tube's width is a value, or its frequency on a log or linear scale", {
+  graph <- list(
+    nodes = data.frame(name = c("1", "2", "3", "4"), seq = c("ACGT", "A", "G", "TTGCA")),
+    tracks = list(
+      list(name = "ref", sequence = c("1", "2", "4"), freq = 1),
+      list(name = "alt", sequence = c("1", "3", "4"), freq = 6)
+    )
+  )
+  widths <- function(...) {
+    tracks <- tubemap_layout(graph, ...)$tracks
+    tracks$width[match(c("ref", "alt"), tracks$name)]
+  }
+  expect_equal(widths(), c(round((log(1) + 1) * 4), round((log(6) + 1) * 4)))
+  expect_equal(widths(tubes = list(encoding = list(strokeWidth = list(value = 6)))), c(6, 6))
+  expect_equal(
+    widths(tubes = list(encoding = list(strokeWidth = list(
+      field = "frequency", scale = list(type = "linear", domain = c(0, 1), range = c(0, 4))
+    )))),
+    c(4, 24)
+  )
+  graph$tracks <- lapply(graph$tracks, function(t) {
+    t$freq <- NULL
+    t
+  })
+  expect_equal(
+    widths(tubes = list(encoding = list(strokeWidth = list(
+      field = "frequency", scale = list(invalid = 9)
+    )))),
+    c(9, 9)
+  )
+})
+
+test_that("a key or step the grammar lacks fails rather than being dropped", {
+  example <- tubemap_example("example-6")
+  expect_error(tubemap_layout(example, tubes = list(stats = "band")), "`tubes` has no `stats`")
+  expect_error(tubemap_layout(example, transform = "fold"), "read_gfa(fold = )", fixed = TRUE)
+  expect_error(tubemap_layout(example, transform = "ignore_strand"), "no step `ignore_strand`")
+  expect_error(tubemap_layout(example, facet = "haplotype_sample"))
+})
+
+test_that("unset, the transform merges nothing; the R default states merge", {
+  example <- tubemap_example("example-6")
+  merged <- tubemap_layout(example)
+  unmerged <- tubemap_layout(example, transform = NULL)
+  expect_equal(merged$spec$transform, list(list(type = "merge")))
+  expect_gt(length(unique(unmerged$nodes$name)), length(unique(merged$nodes$name)))
 })

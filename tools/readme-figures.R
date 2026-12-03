@@ -19,7 +19,7 @@ ex6 <- tubemap_layout(tubemap_example("example-6"))
 save("example-6.png", ex6, 9, xlim = c(0, 1300), legend = 0.6,
      extra = theme(legend.text = element_text(size = 6)))
 
-micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 micb$shapes$phase <- ifelse(
   startsWith(as.character(micb$shapes$name), "GRCh38"), "GRCh38",
   paste("haplotype", sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name))
@@ -34,8 +34,8 @@ brca1 <- tubemap_layout(tubemap_example("brca1"))
 save("brca1.png", brca1, 7, xlim = c(250, 900), legend = 0,
      extra = theme(legend.position = "none"))
 
-chrm <- tubemap_layout(tubemap_example("hprc-chrM"), node_width = "compressed",
-                       facet_by = "sample_name")
+chrm <- tubemap_layout(tubemap_example("hprc-chrM"), nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+                       facet = "sample_name")
 save("hprc-chrM-facets.png", chrm, 9, mismatches = FALSE, legend = 0)
 
 walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"
@@ -51,13 +51,13 @@ save("hprc-str.png", str_map, 9, xlim = tubemap_x(str_map, c(160653972, 16065404
 
 hla <- read_gfa(walks, region = "chr6:29,942,850-29,943,250",
                 haplotypes = c("CHM13#0", haplotypes[1:12]))
-hla_map <- tubemap_layout(hla, node_width = "compressed")
+hla_map <- tubemap_layout(hla, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 save("hprc-hla.png", hla_map, 9,
      xlim = tubemap_x(hla_map, c(29942850, 29943250)), legend = 0, extra = theme(legend.position = "none"))
 
 phased <- tubemap_layout(
   read_gfa(walks, region = "chr6:160,653,940-160,654,130", haplotypes = haplotypes),
-  node_width = "compressed"
+  nodes = list(encoding = list(width = list(scale = list(type = "log"))))
 )
 phased$shapes$phase <- ifelse(
   startsWith(as.character(phased$shapes$name), "GRCh38"), "GRCh38",
@@ -77,7 +77,8 @@ genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz
 # first `crop` layout pixels at the folded map's scale
 fold_figures <- function(name, region, crop, ...) {
   before <- tubemap_layout(read_gfa(genome, region = region),
-                           node_width = "compressed", coarsen = TRUE)
+                           nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+                           tubes = list(stat = "band"))
   none <- theme(legend.position = "none")
   save(paste0(name, "-before.png"), before, 9, legend = 0.1, extra = none)
   shown <- before$shapes[before$shapes$x <= crop, ]
@@ -96,7 +97,7 @@ fold_figures("fold-inversion", "chr16:75,204,000-75,225,000", 1250)
 
 if (requireNamespace("ggbandage", quietly = TRUE)) {
   library(patchwork)
-  tm <- tubemap_layout(str, node_width = "compressed")
+  tm <- tubemap_layout(str, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   cut <- tempfile(fileext = ".gfa")
   writeLines(ggbandage::bandage_gfa(walks, "chr6:160,653,940-160,654,130",
                                     haplotypes = c("CHM13#0", haplotypes[c(1, 3, 10, 13)]),

@@ -6,18 +6,12 @@
 \usage{
 tubemap_layout(
   graph,
-  reads = graph$reads,
-  node_width = c("normal", "compressed", "small", "fixed"),
-  merge_nodes = TRUE,
-  track_width = 15,
-  freq_width = c("log", "linear"),
-  show_reads = TRUE,
-  coarsen = FALSE,
-  ignore_strand = FALSE,
-  mapq_cutoff = NULL,
-  facet_by = NULL,
-  curve_steps = 16,
-  bases_per_px = NULL
+  transform = "merge",
+  nodes = NULL,
+  tubes = NULL,
+  reads = NULL,
+  facet = NULL,
+  curve_steps = 16
 )
 }
 \arguments{
@@ -27,63 +21,75 @@ and \code{seq} (or \code{sequence_length}); \code{tracks} is a list, or a data f
 a list column, each with a \code{name} and a \code{sequence} of node names, \code{-name}
 for a reverse visit. The first track is the reference.}
 
-\item{reads}{Reads in sequenceTubeMap's extracted form; by default those in
-\code{graph}. A graph \code{\link[=read_gfa]{read_gfa()}} folded draws none, with a warning: reads
-map to the graph's own nodes, which the fold merged.}
+\item{transform}{The steps run on the graph before layout, in order:
+\code{"merge"} joins each chain of nodes with no branch between, and
+\code{"unstrand"} drops strand, so a read or band of either strand draws as
+forward and the two strands of an edge band together. A character vector
+or a list of steps, as \code{list(list(type = "merge"))}. A folded graph
+merges nothing by default, since its branches name its nodes; the fold
+itself is \code{\link[=read_gfa]{read_gfa()}}'s \code{fold}.}
 
-\item{node_width}{How node width follows sequence length: \code{"normal"} draws
-every base, \code{"compressed"} its log, \code{"small"} 1\% of it, and \code{"fixed"} one
-width for all. A folded graph is drawn \code{"small"} by default, at
-\code{bases_per_px}, so a node's width is its length and a variant's size
-reads off the map.}
+\item{nodes}{The nodes part: \code{list(encoding = list(width = ))}, ggplot2's
+\code{width} aesthetic, a node's length along the map. Unset, a base per
+character, the only width at which bases print; \code{list(scale = list(type = "log"))} the log of its length; \code{list(scale = list(domain = c(0, 100), range = c(0, 1)))} 100 bases to the layout pixel; \code{list(value = 84)}
+every node 84 pixels. A folded graph is drawn by default at the linear
+scale that spans its reference across about 1,100 pixels, so a variant's
+size reads off the map.}
 
-\item{merge_nodes}{Merge unbranched runs of nodes into one. \code{FALSE} by
-default on a folded graph, whose nodes the branches name.}
+\item{tubes}{The haplotypes part: \code{stat = "band"} draws one band per edge in
+place of the haplotypes beside the reference, each shaded by its \code{share}
+of them; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
+pixels, as \code{list(value = 6)}, or by \code{frequency}, a walk's count of
+identical haplotypes: \code{list(field = "frequency", scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
+scale grows slowly, drawing a tube with none at its \code{invalid} width, 15.}
 
-\item{track_width}{Tube width in layout pixels.}
+\item{reads}{The reads part: \code{data}, reads in sequenceTubeMap's extracted
+form, by default the graph's; \code{show = FALSE} draws none; \code{stat = "band"}
+one band per edge; and \code{filter}, the predicates a read must meet, as
+\code{list(list(field = "mapping_quality", gte = 20))}. A graph \code{\link[=read_gfa]{read_gfa()}}
+folded draws no reads, with a warning: reads map to the graph's own
+nodes, which the fold merged.}
 
-\item{freq_width}{How a track's \code{freq} widens its tube: \code{"log"} or \code{"linear"}.}
-
-\item{show_reads}{Draw the reads.}
-
-\item{coarsen}{Band the reads (or the haplotypes, when there are no reads),
-one band per edge.}
-
-\item{ignore_strand}{Band reads of both strands together.}
-
-\item{mapq_cutoff}{Drop reads below this mapping quality.}
-
-\item{facet_by}{Stack one panel per \code{"sample_name"}, \code{"read_group"} or
-\code{"haplotype_sample"} (the PanSN sample of each haplotype).}
+\item{facet}{One panel per value of a field, stacked: \code{"sample_name"} or
+\code{"read_group"} splits the reads, and \code{"sample"} the haplotypes, by the
+sample in their PanSN names. A string, or \code{list(field = )}.}
 
 \item{curve_steps}{Straight pieces per Bézier when curves are flattened.}
-
-\item{bases_per_px}{At \code{"small"} width, the bases a layout pixel stands
-for. By default 1\% of a character's width to the base, and on a folded
-graph enough for the reference to span about 1,100 pixels.}
 }
 \value{
 A \code{tubemap} object: a list of data frames (\code{shapes}, \code{tracks},
-\code{nodes}, \code{outlines}, \code{bases}, \code{mismatches}, \code{panels}, \code{ruler}) and the
-\code{bounds}. For a folded graph, \code{branches} is the graph's \code{branches} with
-where each is drawn (\code{xmin}, \code{xmax}, \code{x} and \code{y}, \code{NA} for one with no
-box or tube of its own) and where its label goes (\code{label_x}, \code{label_y}),
-and the \code{bounds} hold the labels; \code{tubes} is the graph's \code{tubes}; and
-\code{pieces} has a row for each straight piece of a tube, cut where it
-enters and leaves the nodes its walk steps on: whether it \code{reads} a node
-or passes outside one, and its \code{direction}, 1 left to right and -1
-right to left. \code{ruler} holds each node visit of the ruler track, the first
-track with an \code{index_of_first_base}, in coordinate order; it is empty
-when no track has one. \code{left_out} is the graph's \code{left_out}, the
-haplotypes \code{\link[=read_gfa]{read_gfa()}} drew no track for, which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}}
-names under the map.
+\code{nodes}, \code{outlines}, \code{bases}, \code{mismatches}, \code{panels}, \code{ruler}), the
+\code{bounds} and the \code{spec} laid out. A track's \code{part} is \code{"tubes"} or
+\code{"reads"}, the part it draws, so a band of haplotypes is a tube; a band's
+\code{share} is the fraction of the banded haplotypes taking it. For a folded
+graph, \code{branches} is the graph's \code{branches} with where each is drawn
+(\code{xmin}, \code{xmax}, \code{x} and \code{y}, \code{NA} for one with no box or tube of its
+own) and where its label goes (\code{label_x}, \code{label_y}), and the \code{bounds}
+hold the labels; \code{tubes} is the graph's \code{tubes}; and \code{pieces} has a row
+for each straight piece of a tube, cut where it enters and leaves the
+nodes its walk steps on: whether it \code{reads} a node or passes outside one,
+and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} holds
+each node visit of the ruler track, the first track with an
+\code{index_of_first_base}, in coordinate order; it is empty when no track has
+one. \code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}
+drew no track for, which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names under the map.
 }
 \description{
 Runs the sequenceTubeMap layout from \verb{@jbrowse/tubemap-core} and returns
 every shape it draws as polygons in layout pixels, ready for the
-\verb{geom_tubemap_*()} layers.
+\verb{geom_tubemap_*()} layers. How it lays out is a spec in the graph grammar
+bandage-core, ggbandage and the tube map viewers share: each argument
+below is one part of it, spelled as in \verb{@jbrowse/tubemap-core}'s
+\code{TubeMapSpec}.
 }
 \examples{
 tm <- tubemap_layout(tubemap_example("example-6"))
 tm
+
+# one band per edge, as thick as the reads taking it, at least 20 MAPQ
+tubemap_layout(
+  tubemap_example("brca1"),
+  nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+  reads = list(stat = "band", filter = list(list(field = "mapping_quality", gte = 20)))
+)
 }

@@ -3,6 +3,7 @@
 \name{tubemap_layers}
 \alias{tubemap_layers}
 \alias{geom_tubemap_haplotypes}
+\alias{geom_tubemap_bands}
 \alias{geom_tubemap_reads}
 \alias{geom_tubemap_nodes}
 \alias{geom_tubemap_sequence}
@@ -14,6 +15,8 @@
 \title{Tube map layers}
 \usage{
 geom_tubemap_haplotypes(tubemap, mapping = NULL, seam = TRUE, ...)
+
+geom_tubemap_bands(tubemap, mapping = NULL, seam = TRUE, ...)
 
 geom_tubemap_reads(tubemap, mapping = NULL, seam = TRUE, ...)
 
@@ -67,14 +70,19 @@ combine freely with each other and with ordinary ggplot2 layers.
 \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} puts them together with sequenceTubeMap's defaults.
 }
 \details{
-Shape tables carry their track's \code{name}, \code{haplotype}, \code{strand},
-\code{mapping_quality}, \code{sample_name}, \code{read_group} and \code{freq}, so any of those
-can be mapped. Text sizes and outline widths are in layout pixels and scale
+Shape tables carry their track's \code{name}, \code{haplotype}, \code{part}, \code{strand},
+\code{mapping_quality}, \code{sample_name}, \code{read_group}, \code{freq} and, on a band,
+\code{share}, so any of those can be mapped. Text sizes and outline widths are in layout pixels and scale
 with the plot.
 }
 \section{Functions}{
 \itemize{
 \item \code{geom_tubemap_haplotypes()}: The haplotype tubes, filled by \code{haplotype}.
+
+\item \code{geom_tubemap_bands()}: The bands of haplotypes, under \code{tubes = list(stat = "band")}, one per edge, shaded from pale to dark by their \code{share} of the
+banded haplotypes, half log so rare bands separate and half linear so
+common ones do too: oranges forward and purples on the reverse strand, as
+haplotubemap shades them.
 
 \item \code{geom_tubemap_reads()}: The reads, forward in reds and reverse in blues
 as JBrowse colours strands, shaded by read so neighbours differ, with

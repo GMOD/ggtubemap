@@ -1,19 +1,21 @@
 #' Draw a tube map
 #'
 #' Puts the [tubemap_layers] together in sequenceTubeMap's order: haplotypes,
-#' reads, node outlines, then sequence, read mismatches and facet labels. The
+#' their bands, reads, node outlines, then sequence, read mismatches and facet labels. The
 #' result is an ordinary ggplot, so scales, themes and further layers add on
 #' as usual.
 #'
 #' @param object A [tubemap_layout()].
-#' @param haplotypes,reads Aesthetics for the haplotype and read tubes, added to
-#'   the defaults of [geom_tubemap_haplotypes()] and [geom_tubemap_reads()].
+#' @param haplotypes,bands,reads Aesthetics for the haplotype tubes, their
+#'   bands and the read tubes, added to the defaults of
+#'   [geom_tubemap_haplotypes()], [geom_tubemap_bands()] and
+#'   [geom_tubemap_reads()].
 #'   Map these here rather than adding a second tube layer, which would draw
 #'   over the nodes. Both layers share one fill scale, so a `fill` mapped on
 #'   the reads alone takes it, and the haplotypes keep [scale_fill_tubemap()]'s
 #'   colours without a legend.
 #' @param sequence Print each node's bases. By default, when nodes are drawn
-#'   at `"normal"` width, the only width at which bases fit.
+#'   a base per character, the only width at which bases fit.
 #' @param mismatches Draw read mismatches; by default under the same rule.
 #' @param xlim,ylim Limits in layout pixels, to zoom in on part of the map, as
 #'   in [coord_tubemap()].
@@ -38,11 +40,11 @@
 #' ggplot2::autoplot(tm)
 #'
 #' # colour by a column of your own, here the haplotype in each PanSN name
-#' micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+#' micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 #' micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
 #' ggplot2::autoplot(micb, haplotypes = ggplot2::aes(fill = phase))
-autoplot.tubemap <- function(object, haplotypes = NULL, reads = NULL,
-                             sequence = object$node_width == "normal",
+autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NULL,
+                             sequence = by_base(object$spec),
                              mismatches = sequence, xlim = NULL, ylim = NULL,
                              ruler = nrow(object$ruler) > 0,
                              branches = NROW(object$branches) > 0,
@@ -57,6 +59,7 @@ autoplot.tubemap <- function(object, haplotypes = NULL, reads = NULL,
   }
   ggplot() +
     geom_tubemap_haplotypes(object, haplotypes) +
+    (if (has_bands(object)) geom_tubemap_bands(object, bands)) +
     geom_tubemap_reads(object, reads) +
     (if (folded) geom_tubemap_passes(object)) +
     (if (direction) geom_tubemap_direction(object)) +
@@ -73,6 +76,10 @@ autoplot.tubemap <- function(object, haplotypes = NULL, reads = NULL,
     coord_tubemap(object, xlim = xlim, ylim = ylim) +
     theme_tubemap() +
     (if (ruler) theme(plot.margin = margin(4, ruler_side, 4, ruler_side)))
+}
+
+has_bands <- function(tubemap) {
+  any(tubemap$shapes$part == "tubes" & !is.na(tubemap$shapes$share))
 }
 
 # What the map leaves out, a line each: the haplotypes with no track, and the
@@ -160,7 +167,7 @@ theme_tubemap <- function(base_size = 9) {
 #'   [ggplot2::ggsave()].
 #' @export
 #' @examples
-#' tm <- tubemap_layout(tubemap_example("brca1"), node_width = "compressed")
+#' tm <- tubemap_layout(tubemap_example("brca1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 #' tubemap_size(tm)
 tubemap_size <- function(tubemap, px_per_in = 96, pad = 20, legend = 0,
                          xlim = NULL, ylim = NULL,

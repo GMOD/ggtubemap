@@ -63,11 +63,36 @@ sequenceTubeMap's order.
 
 ```r
 g <- read_gfa("graph.gfa", reference = "GRCh38#0#chr6")
-tm <- tubemap_layout(g, node_width = "compressed")
+tm <- tubemap_layout(g, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 ```
 
 `read_gfa()` reads `P` and `W` lines; walks get PanSN names,
 `sample#haplotype#contig`.
+
+How the map is laid out is a spec in the graph grammar that
+[bandage-core](https://github.com/GMOD/bandage-core), ggbandage and the tube
+map viewers share, and `tubemap_layout()` takes its parts as arguments, spelled
+as `@jbrowse/tubemap-core`'s `TubeMapSpec` spells them:
+
+- `transform`, the steps before layout: `"merge"` (the default) joins chains of
+  nodes with no branch between, and `"unstrand"` draws reads and bands of
+  either strand as forward
+- `nodes`, a node's width: a base per character unless its `encoding$width`
+  states a `log` scale, a linear one by `domain` and `range`, or a `value`
+- `tubes`, the haplotypes: `stat = "band"` draws one band per edge, and
+  `encoding$strokeWidth` a tube's width, a `value` or by `frequency`
+- `reads`: their `data`, by default the graph's, `show`, `stat = "band"` and a
+  `filter` of predicates, such as `list(field = "mapping_quality", gte = 20)`
+- `facet`: one panel per `sample_name`, `read_group` or PanSN `sample`
+
+```r
+tubemap_layout(
+  tubemap_example("brca1"),
+  transform = c("merge", "unstrand"),
+  nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+  reads = list(stat = "band", filter = list(field = "mapping_quality", gte = 20))
+)
+```
 
 ### From a walk file
 
@@ -118,8 +143,10 @@ autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
 - `chr6` names the reference sample's sequence on it, `GRCh38#0#chr6`
 - [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks) does the cut in
   V8, and R serves each byte range
-- At normal width the repeat is 6,200 layout pixels across, so `xlim` shows
-  part of it, between two positions on GRCh38; `node_width = "compressed"` fits it whole, without bases
+- At a base per character the repeat is 6,200 layout pixels across, so `xlim`
+  shows part of it, between two positions on GRCh38; a log width,
+  `nodes = list(encoding = list(width = list(scale = list(type = "log"))))`,
+  fits it whole, without bases
 - The whole genome is in
   `https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz`,
   with the same nodes and walks but no bases
@@ -133,7 +160,7 @@ hla <- read_gfa(
   region = "chr6:29,942,850-29,943,250",
   haplotypes = c("CHM13#0", paste0(rep(samples, each = 2), "#", 1:2))
 )
-hla_map <- tubemap_layout(hla, node_width = "compressed")
+hla_map <- tubemap_layout(hla, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 autoplot(hla_map, xlim = tubemap_x(hla_map, c(29942850, 29943250)))
 ```
 
@@ -143,7 +170,7 @@ autoplot(hla_map, xlim = tubemap_x(hla_map, c(29942850, 29943250)))
 
 A structural variant spans thousands of small bubbles, and at any width that
 shows the bubbles it is off the page. Here are 51 kb of chr1 in the 464
-haplotypes of the whole-genome file, banded with `coarsen = TRUE` because 464
+haplotypes of the whole-genome file, banded with `tubes = list(stat = "band")` because 464
 tubes do not fit side by side. The layout is 1,889 nodes and 113,671 pixels
 wide, so the first picture shows all of it at 1.2% and the second its first
 1,700 pixels, about 850 bp, at the scale of the folded map below:
@@ -167,9 +194,10 @@ autoplot(tubemap_layout(del))
 
 ![The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one](man/figures/fold-deletion.png)
 
-- A folded graph is laid out at `node_width = "small"` and a scale that fits
-  the window, here 49 bp to the pixel, so a node's width is its length;
-  `bases_per_px` sets the scale
+- A folded graph's nodes are as wide as they are long, at a linear scale that
+  fits the window, here 49 bp to the pixel; `nodes = list(encoding =
+  list(width = list(scale = list(domain = c(0, 100), range = c(0, 1)))))`
+  sets another, 100 bp to the pixel
 - `del$branches` has a row for each variant kept: `kind`, `inserted_bp`,
   `deleted_bp`, `ref_start`, `ref_end`, how many `haplotypes` carry it, in
   which `tracks`, and the `label` drawn, which gives its kind, size and
@@ -232,11 +260,12 @@ What `fold` does not do:
 
 ### Colour by anything
 
-Each shape row has its track's `name`, `strand`, `mapping_quality`,
-`sample_name`, `read_group` and `freq`. Add a column and map it:
+Each shape row has its track's `name`, `part`, `strand`, `mapping_quality`,
+`sample_name`, `read_group`, `freq` and, on a band, `share`. Add a column and
+map it:
 
 ```r
-micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
 autoplot(micb, haplotypes = aes(fill = phase)) +
   scale_fill_manual(values = c("0" = "black", "1" = "#d97706", "2" = "#0e7490"))
@@ -252,7 +281,7 @@ samples <- c(samples, "HG00140", "HG00146")
 phased <- tubemap_layout(
   read_gfa(walks, region = "chr6:160,653,940-160,654,130",
            haplotypes = paste0(rep(samples, each = 2), "#", 1:2)),
-  node_width = "compressed"
+  nodes = list(encoding = list(width = list(scale = list(type = "log"))))
 )
 phased$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", phased$shapes$name)
 autoplot(phased, haplotypes = aes(fill = phase),
@@ -292,7 +321,7 @@ a walk's start or from a path named `name[start-end]` or `name:start-end`, and
 `tubemap_x()` turns positions on that track into layout x, to mark a region:
 
 ```r
-micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 autoplot(micb) +
   annotate("rect", xmin = tubemap_x(micb, 31500700), xmax = tubemap_x(micb, 31500800),
            ymin = -Inf, ymax = Inf, fill = "gold", alpha = 0.3)
@@ -300,12 +329,12 @@ autoplot(micb) +
 
 ### Facets
 
-`facet_by` stacks one panel per `sample_name`, `read_group` or PanSN
-`haplotype_sample`, every panel sharing the same x:
+`facet` stacks one panel per `sample_name`, `read_group` or PanSN
+`sample`, every panel sharing the same x:
 
 ```r
 chrm <- tubemap_layout(tubemap_example("hprc-chrM"),
-                       node_width = "compressed", facet_by = "sample_name")
+                       nodes = list(encoding = list(width = list(scale = list(type = "log")))), facet = "sample_name")
 autoplot(chrm)
 ```
 
@@ -327,7 +356,7 @@ writeLines(
   cut
 )
 g <- ggbandage::bandage_layout(cut, walks = "HG00133#2#CM090065.1", width = 600)
-tm <- tubemap_layout(str, node_width = "compressed")
+tm <- tubemap_layout(str, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 autoplot(tm, xlim = tubemap_x(tm, c(160653940, 160654130))) / autoplot(g)
 ```
 

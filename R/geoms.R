@@ -101,9 +101,9 @@ tube_layer <- function(data, mapping, seam, params) {
 #' combine freely with each other and with ordinary ggplot2 layers.
 #' [autoplot.tubemap()] puts them together with sequenceTubeMap's defaults.
 #'
-#' Shape tables carry their track's `name`, `haplotype`, `strand`,
-#' `mapping_quality`, `sample_name`, `read_group` and `freq`, so any of those
-#' can be mapped. Text sizes and outline widths are in layout pixels and scale
+#' Shape tables carry their track's `name`, `haplotype`, `part`, `strand`,
+#' `mapping_quality`, `sample_name`, `read_group`, `freq` and, on a band,
+#' `share`, so any of those can be mapped. Text sizes and outline widths are in layout pixels and scale
 #' with the plot.
 #'
 #' @param tubemap A [tubemap_layout()].
@@ -117,9 +117,40 @@ NULL
 #' @describeIn tubemap_layers The haplotype tubes, filled by `haplotype`.
 #' @export
 geom_tubemap_haplotypes <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
-  data <- tubemap$shapes[tubemap$shapes$type == "haplotype", , drop = FALSE]
+  data <- tubemap$shapes[tubemap$shapes$part == "tubes" & is.na(tubemap$shapes$share), ,
+                         drop = FALSE]
   mapping <- merge_aes(aes(x = x, y = y, group = group, fill = haplotype), mapping)
   tube_layer(data, mapping, seam, list(...))
+}
+
+#' @describeIn tubemap_layers The bands of haplotypes, under `tubes = list(stat
+#'   = "band")`, one per edge, shaded from pale to dark by their `share` of the
+#'   banded haplotypes, half log so rare bands separate and half linear so
+#'   common ones do too: oranges forward and purples on the reverse strand, as
+#'   haplotubemap shades them.
+#' @export
+geom_tubemap_bands <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
+  data <- tubemap$shapes[tubemap$shapes$part == "tubes" & !is.na(tubemap$shapes$share), ,
+                         drop = FALSE]
+  data$.band_fill <- share_fill(data$band_count, data$band_count / data$share,
+                                data$strand %in% "-")
+  mapping <- merge_aes(aes(x = x, y = y, group = group, fill = I(.band_fill)), mapping)
+  tube_layer(data, mapping, seam, list(...))
+}
+
+share_fill <- function(count, total, reverse) {
+  total <- round(total)
+  position <- ifelse(total <= 1, 1,
+                     pmin(1, pmax(0, (log(count) / log(pmax(total, 2)) +
+                                        (count - 1) / pmax(total - 1, 1)) / 2)))
+  at <- 0.45 + 0.55 * position
+  ramp <- function(name) grDevices::colorRamp(rev(grDevices::hcl.colors(9, name)))
+  fill <- character(length(at))
+  for (name in c("Oranges", "Purples")) {
+    hit <- reverse == (name == "Purples")
+    if (any(hit)) fill[hit] <- grDevices::rgb(ramp(name)(at[hit]), maxColorValue = 255)
+  }
+  fill
 }
 
 #' @describeIn tubemap_layers The reads, forward in reds and reverse in blues
@@ -127,7 +158,7 @@ geom_tubemap_haplotypes <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
 #'   opacity by mapping quality unless `mapping` says otherwise.
 #' @export
 geom_tubemap_reads <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
-  data <- tubemap$shapes[tubemap$shapes$type == "read", , drop = FALSE]
+  data <- tubemap$shapes[tubemap$shapes$part == "reads", , drop = FALSE]
   data$.read_fill <- tubemap$tracks$read_color[match(data$track_id, tubemap$tracks$id)]
   data$.mapq_alpha <- ifelse(is.na(data$mapping_quality), 1,
                              0.25 + 0.75 * pmin(data$mapping_quality, 60) / 60)

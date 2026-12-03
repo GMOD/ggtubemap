@@ -7,8 +7,9 @@
 \method{autoplot}{tubemap}(
   object,
   haplotypes = NULL,
+  bands = NULL,
   reads = NULL,
-  sequence = object$node_width == "normal",
+  sequence = by_base(object$spec),
   mismatches = sequence,
   xlim = NULL,
   ylim = NULL,
@@ -21,15 +22,17 @@
 \arguments{
 \item{object}{A \code{\link[=tubemap_layout]{tubemap_layout()}}.}
 
-\item{haplotypes, reads}{Aesthetics for the haplotype and read tubes, added to
-the defaults of \code{\link[=geom_tubemap_haplotypes]{geom_tubemap_haplotypes()}} and \code{\link[=geom_tubemap_reads]{geom_tubemap_reads()}}.
+\item{haplotypes, bands, reads}{Aesthetics for the haplotype tubes, their
+bands and the read tubes, added to the defaults of
+\code{\link[=geom_tubemap_haplotypes]{geom_tubemap_haplotypes()}}, \code{\link[=geom_tubemap_bands]{geom_tubemap_bands()}} and
+\code{\link[=geom_tubemap_reads]{geom_tubemap_reads()}}.
 Map these here rather than adding a second tube layer, which would draw
 over the nodes. Both layers share one fill scale, so a \code{fill} mapped on
 the reads alone takes it, and the haplotypes keep \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}'s
 colours without a legend.}
 
 \item{sequence}{Print each node's bases. By default, when nodes are drawn
-at \code{"normal"} width, the only width at which bases fit.}
+a base per character, the only width at which bases fit.}
 
 \item{mismatches}{Draw read mismatches; by default under the same rule.}
 
@@ -59,7 +62,7 @@ haplotypes; a \code{fill} mapping brings its own scale. A haplotype
 }
 \description{
 Puts the \link{tubemap_layers} together in sequenceTubeMap's order: haplotypes,
-reads, node outlines, then sequence, read mismatches and facet labels. The
+their bands, reads, node outlines, then sequence, read mismatches and facet labels. The
 result is an ordinary ggplot, so scales, themes and further layers add on
 as usual.
 }
@@ -68,7 +71,7 @@ tm <- tubemap_layout(tubemap_example("example-6"))
 ggplot2::autoplot(tm)
 
 # colour by a column of your own, here the haplotype in each PanSN name
-micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\\\1", micb$shapes$name)
 ggplot2::autoplot(micb, haplotypes = ggplot2::aes(fill = phase))
 }

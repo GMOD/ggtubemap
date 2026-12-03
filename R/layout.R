@@ -102,98 +102,110 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'
 #' Runs the sequenceTubeMap layout from `@jbrowse/tubemap-core` and returns
 #' every shape it draws as polygons in layout pixels, ready for the
-#' `geom_tubemap_*()` layers.
+#' `geom_tubemap_*()` layers. How it lays out is a spec in the graph grammar
+#' bandage-core, ggbandage and the tube map viewers share: each argument
+#' below is one part of it, spelled as in `@jbrowse/tubemap-core`'s
+#' `TubeMapSpec`.
 #'
 #' @param graph A list with `nodes` and `tracks`, as [read_gfa()] or
 #'   [tubemap_example()] return. `nodes` is a data frame or list with `name`
 #'   and `seq` (or `sequence_length`); `tracks` is a list, or a data frame with
 #'   a list column, each with a `name` and a `sequence` of node names, `-name`
 #'   for a reverse visit. The first track is the reference.
-#' @param reads Reads in sequenceTubeMap's extracted form; by default those in
-#'   `graph`. A graph [read_gfa()] folded draws none, with a warning: reads
-#'   map to the graph's own nodes, which the fold merged.
-#' @param node_width How node width follows sequence length: `"normal"` draws
-#'   every base, `"compressed"` its log, `"small"` 1% of it, and `"fixed"` one
-#'   width for all. A folded graph is drawn `"small"` by default, at
-#'   `bases_per_px`, so a node's width is its length and a variant's size
-#'   reads off the map.
-#' @param merge_nodes Merge unbranched runs of nodes into one. `FALSE` by
-#'   default on a folded graph, whose nodes the branches name.
-#' @param track_width Tube width in layout pixels.
-#' @param freq_width How a track's `freq` widens its tube: `"log"` or `"linear"`.
-#' @param show_reads Draw the reads.
-#' @param coarsen Band the reads (or the haplotypes, when there are no reads),
-#'   one band per edge.
-#' @param ignore_strand Band reads of both strands together.
-#' @param mapq_cutoff Drop reads below this mapping quality.
-#' @param facet_by Stack one panel per `"sample_name"`, `"read_group"` or
-#'   `"haplotype_sample"` (the PanSN sample of each haplotype).
+#' @param transform The steps run on the graph before layout, in order:
+#'   `"merge"` joins each chain of nodes with no branch between, and
+#'   `"unstrand"` drops strand, so a read or band of either strand draws as
+#'   forward and the two strands of an edge band together. A character vector
+#'   or a list of steps, as `list(list(type = "merge"))`. A folded graph
+#'   merges nothing by default, since its branches name its nodes; the fold
+#'   itself is [read_gfa()]'s `fold`.
+#' @param nodes The nodes part: `list(encoding = list(width = ))`, ggplot2's
+#'   `width` aesthetic, a node's length along the map. Unset, a base per
+#'   character, the only width at which bases print; `list(scale = list(type
+#'   = "log"))` the log of its length; `list(scale = list(domain = c(0, 100),
+#'   range = c(0, 1)))` 100 bases to the layout pixel; `list(value = 84)`
+#'   every node 84 pixels. A folded graph is drawn by default at the linear
+#'   scale that spans its reference across about 1,100 pixels, so a variant's
+#'   size reads off the map.
+#' @param tubes The haplotypes part: `stat = "band"` draws one band per edge in
+#'   place of the haplotypes beside the reference, each shaded by its `share`
+#'   of them; `encoding = list(strokeWidth = )` sets a tube's width in layout
+#'   pixels, as `list(value = 6)`, or by `frequency`, a walk's count of
+#'   identical haplotypes: `list(field = "frequency", scale = list(type =
+#'   "linear"))` draws n haplotypes n tubes wide, and the default `"log"`
+#'   scale grows slowly, drawing a tube with none at its `invalid` width, 15.
+#' @param reads The reads part: `data`, reads in sequenceTubeMap's extracted
+#'   form, by default the graph's; `show = FALSE` draws none; `stat = "band"`
+#'   one band per edge; and `filter`, the predicates a read must meet, as
+#'   `list(list(field = "mapping_quality", gte = 20))`. A graph [read_gfa()]
+#'   folded draws no reads, with a warning: reads map to the graph's own
+#'   nodes, which the fold merged.
+#' @param facet One panel per value of a field, stacked: `"sample_name"` or
+#'   `"read_group"` splits the reads, and `"sample"` the haplotypes, by the
+#'   sample in their PanSN names. A string, or `list(field = )`.
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
-#' @param bases_per_px At `"small"` width, the bases a layout pixel stands
-#'   for. By default 1% of a character's width to the base, and on a folded
-#'   graph enough for the reference to span about 1,100 pixels.
 #' @return A `tubemap` object: a list of data frames (`shapes`, `tracks`,
-#'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`) and the
-#'   `bounds`. For a folded graph, `branches` is the graph's `branches` with
-#'   where each is drawn (`xmin`, `xmax`, `x` and `y`, `NA` for one with no
-#'   box or tube of its own) and where its label goes (`label_x`, `label_y`),
-#'   and the `bounds` hold the labels; `tubes` is the graph's `tubes`; and
-#'   `pieces` has a row for each straight piece of a tube, cut where it
-#'   enters and leaves the nodes its walk steps on: whether it `reads` a node
-#'   or passes outside one, and its `direction`, 1 left to right and -1
-#'   right to left. `ruler` holds each node visit of the ruler track, the first
-#'   track with an `index_of_first_base`, in coordinate order; it is empty
-#'   when no track has one. `left_out` is the graph's `left_out`, the
-#'   haplotypes [read_gfa()] drew no track for, which [autoplot.tubemap()]
-#'   names under the map.
+#'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
+#'   `bounds` and the `spec` laid out. A track's `part` is `"tubes"` or
+#'   `"reads"`, the part it draws, so a band of haplotypes is a tube; a band's
+#'   `share` is the fraction of the banded haplotypes taking it. For a folded
+#'   graph, `branches` is the graph's `branches` with where each is drawn
+#'   (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or tube of its
+#'   own) and where its label goes (`label_x`, `label_y`), and the `bounds`
+#'   hold the labels; `tubes` is the graph's `tubes`; and `pieces` has a row
+#'   for each straight piece of a tube, cut where it enters and leaves the
+#'   nodes its walk steps on: whether it `reads` a node or passes outside one,
+#'   and its `direction`, 1 left to right and -1 right to left. `ruler` holds
+#'   each node visit of the ruler track, the first track with an
+#'   `index_of_first_base`, in coordinate order; it is empty when no track has
+#'   one. `left_out` is the graph's `left_out`, the haplotypes [read_gfa()]
+#'   drew no track for, which [autoplot.tubemap()] names under the map.
 #' @export
 #' @examples
 #' tm <- tubemap_layout(tubemap_example("example-6"))
 #' tm
-tubemap_layout <- function(graph, reads = graph$reads,
-                           node_width = c("normal", "compressed", "small", "fixed"),
-                           merge_nodes = TRUE, track_width = 15,
-                           freq_width = c("log", "linear"), show_reads = TRUE,
-                           coarsen = FALSE, ignore_strand = FALSE,
-                           mapq_cutoff = NULL, facet_by = NULL,
-                           curve_steps = 16, bases_per_px = NULL) {
+#'
+#' # one band per edge, as thick as the reads taking it, at least 20 MAPQ
+#' tubemap_layout(
+#'   tubemap_example("brca1"),
+#'   nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+#'   reads = list(stat = "band", filter = list(list(field = "mapping_quality", gte = 20)))
+#' )
+tubemap_layout <- function(graph, transform = "merge", nodes = NULL,
+                           tubes = NULL, reads = NULL, facet = NULL,
+                           curve_steps = 16) {
   folded <- isTRUE(graph$fold$folded)
-  node_width <- if (folded && missing(node_width)) "small" else match.arg(node_width)
-  if (folded && missing(merge_nodes)) merge_nodes <- FALSE
-  if (folded && length(reads)) {
+  if (folded && missing(transform)) transform <- character()
+  check_part(nodes, "nodes", "encoding")
+  check_part(tubes, "tubes", c("stat", "encoding"))
+  check_part(reads, "reads", c("data", "show", "stat", "filter"))
+  read_data <- if ("data" %in% names(reads)) reads$data else graph$reads
+  if (folded && length(read_data)) {
     warning(
       sprintf("The %d reads are not drawn: they map to the graph's own nodes, which `fold` merged.",
-              NROW(reads)),
+              NROW(read_data)),
       call. = FALSE
     )
-    reads <- NULL
+    read_data <- NULL
   }
-  bases_per_px <- small_scale(graph, folded, node_width, bases_per_px)
-  freq_width <- match.arg(freq_width)
-  if (!is.null(facet_by)) {
-    facet_by <- match.arg(facet_by, c("sample_name", "read_group", "haplotype_sample"))
+  if (folded && is.null(nodes$encoding$width)) {
+    nodes$encoding$width <- folded_width(graph)
   }
+  spec <- compact(list(
+    transform = transform_steps(transform),
+    nodes = nodes,
+    tubes = tubes,
+    reads = read_part(reads),
+    facet = facet_part(facet)
+  ))
   tracks <- normalize_tracks(graph$tracks, "haplotype")
-  reads <- if (is.null(reads)) list() else normalize_tracks(reads, "read")
-  all <- fill_ids(c(tracks, reads))
+  read_data <- if (is.null(read_data)) list() else normalize_tracks(read_data, "read")
+  all <- fill_ids(c(tracks, read_data))
   request <- list(
     nodes = normalize_nodes(graph$nodes),
     tracks = all[seq_along(tracks)],
-    reads = all[length(tracks) + seq_along(reads)],
-    topology = compact(list(
-      nodeWidthOption = node_width,
-      basesPerPixel = bases_per_px,
-      mergeNodes = merge_nodes,
-      trackWidth = track_width,
-      freqWidth = freq_width,
-      showReads = show_reads,
-      coarsenedReadView = coarsen,
-      ignoreStrand = ignore_strand
-    )),
-    placement = as_object(compact(list(
-      mappingQualityCutoff = mapq_cutoff,
-      facetBy = facet_by
-    ))),
+    reads = all[length(tracks) + seq_along(read_data)],
+    spec = as_object(spec),
     steps = curve_steps
   )
   json <- jsonlite::toJSON(request, auto_unbox = TRUE, null = "null",
@@ -202,24 +214,88 @@ tubemap_layout <- function(graph, reads = graph$reads,
   if (is.null(out)) {
     stop("No visible track is left to lay out.", call. = FALSE)
   }
-  tubemap <- new_tubemap(out, node_width, graph$left_out)
-  tubemap$bases_per_px <- bases_per_px
+  tubemap <- new_tubemap(out, spec, graph$left_out)
   place_branches(tubemap, graph)
 }
 
-# The bases a layout pixel stands for at small width: those asked for, or on
-# a folded graph enough for the reference to span about 1,100 pixels and
-# never fewer than small's own 1% of a character; otherwise the layout's
-small_scale <- function(graph, folded, node_width, bases_per_px) {
-  if (!is.null(bases_per_px) && node_width != "small") {
-    stop("`bases_per_px` sets the scale of `node_width = \"small\"`.", call. = FALSE)
+# The grammar has these keys and no others, so a misspelt one fails rather
+# than being dropped by the layout unread
+check_part <- function(part, name, keys) {
+  unknown <- setdiff(names(part), keys)
+  if (length(unknown)) {
+    stop(sprintf("`%s` has no %s; it takes %s.", name,
+                 paste0("`", unknown, "`", collapse = ", "),
+                 paste0("`", keys, "`", collapse = ", ")),
+         call. = FALSE)
   }
-  if (is.null(bases_per_px) && folded && node_width == "small") {
-    on_reference <- sub("^-", "", graph$tracks[[1]]$sequence)
-    span <- sum(graph$nodes$sequence_length[match(on_reference, graph$nodes$name)])
-    max(100 / 8.401, ceiling(span / 1100))
+}
+
+transform_steps <- function(transform) {
+  steps <- lapply(as.list(transform), function(step) {
+    if (is.list(step)) step else list(type = step)
+  })
+  types <- vapply(steps, function(step) as.character(step$type), "")
+  if ("fold" %in% types) {
+    stop("A tube map's fold runs as the graph is read: `read_gfa(fold = )`.", call. = FALSE)
+  }
+  unknown <- setdiff(types, c("merge", "unstrand"))
+  if (length(unknown)) {
+    stop(sprintf("`transform` has no step %s; its steps are `merge` and `unstrand`.",
+                 paste0("`", unknown, "`", collapse = ", ")),
+         call. = FALSE)
+  }
+  steps
+}
+
+# The reads part without its data, which goes out beside the spec, and with
+# one predicate stated alone made a list of them
+read_part <- function(reads) {
+  part <- reads[setdiff(names(reads), "data")]
+  if (!is.null(part$filter) && !is.null(names(part$filter))) {
+    part$filter <- list(part$filter)
+  }
+  if (length(part)) part
+}
+
+facet_part <- function(facet) {
+  if (is.null(facet)) {
+    return(NULL)
+  }
+  part <- if (is.list(facet)) facet else list(field = facet)
+  check_part(part, "facet", "field")
+  part$field <- match.arg(part$field, c("sample_name", "read_group", "sample"))
+  part
+}
+
+# The linear width at which a folded graph's reference spans about 1,100
+# pixels, and never finer than a character to 100 bases
+folded_width <- function(graph) {
+  on_reference <- sub("^-", "", graph$tracks[[1]]$sequence)
+  span <- sum(graph$nodes$sequence_length[match(on_reference, graph$nodes$name)])
+  list(scale = list(type = "linear",
+                    domain = c(0, max(100 / 8.401, ceiling(span / 1100))),
+                    range = c(0, 1)))
+}
+
+# Whether nodes are drawn a base per character, the width bases print at:
+# by length with no scale stated
+by_base <- function(spec) {
+  width <- spec$nodes$encoding$width
+  is.null(width$value) && is.null(width$scale$domain) &&
+    !identical(width$scale$type, "log")
+}
+
+# What a node's width stands for, in words
+width_words <- function(spec) {
+  width <- spec$nodes$encoding$width
+  if (!is.null(width$value)) {
+    sprintf("every node %g px", width$value)
+  } else if (identical(width$scale$type, "log")) {
+    "log widths"
+  } else if (!is.null(width$scale$domain)) {
+    sprintf("%g bp a px", width$scale$domain[2] / width$scale$range[2])
   } else {
-    bases_per_px
+    "a base per character"
   }
 }
 
@@ -355,13 +431,13 @@ as_polygons <- function(table) {
   as_frame(c(lapply(table[fields], rep, times = n), table[c("x", "y")]))
 }
 
-new_tubemap <- function(out, node_width, left_out = NULL) {
+new_tubemap <- function(out, spec, left_out = NULL) {
   tracks <- as_frame(out$tracks)
   tracks$strand <- ifelse(is.na(tracks$is_reverse), NA,
                           ifelse(tracks$is_reverse, "-", "+"))
-  track_info <- tracks[c("id", "name", "type", "strand", "mapping_quality",
-                         "sample_name", "read_group", "freq", "band_count",
-                         "band_label")]
+  track_info <- tracks[c("id", "name", "type", "part", "strand",
+                         "mapping_quality", "sample_name", "read_group", "freq",
+                         "band_count", "band_label", "share")]
   names(track_info)[names(track_info) == "type"] <- "track_type"
   haplotype_tracks <- tracks[tracks$type == "haplotype", ]
   levels <- unique(haplotype_tracks$name[order(haplotype_tracks$id)])
@@ -394,7 +470,7 @@ new_tubemap <- function(out, node_width, left_out = NULL) {
       panels = as_frame(out$panels),
       ruler = as_frame(out$ruler),
       bounds = out$bounds,
-      node_width = node_width,
+      spec = spec,
       left_out = left_out,
       branches = NULL,
       branch_size = NULL,
@@ -432,10 +508,10 @@ print.tubemap <- function(x, ...) {
   haplotypes <- sum(x$tracks$type == "haplotype")
   reads <- sum(x$tracks$type == "read")
   cat(sprintf(
-    "<tubemap> %d nodes, %d haplotypes, %d reads in %d panel%s; %.0f x %.0f layout px (%s widths)\n",
+    "<tubemap> %d nodes, %d haplotypes, %d reads in %d panel%s; %.0f x %.0f layout px (%s)\n",
     length(unique(x$nodes$name)), haplotypes, reads, nrow(x$panels),
     if (nrow(x$panels) == 1) "" else "s",
-    b$maxX - b$minX, b$maxY - b$minY, x$node_width
+    b$maxX - b$minX, b$maxY - b$minY, width_words(x$spec)
   ))
   invisible(x)
 }

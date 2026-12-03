@@ -46,14 +46,14 @@ function counted(count, noun) {
 const READ_FACET_NOUNS = { read_group: 'read group', sample_name: 'sample' }
 
 function facetLabel(facet, panel) {
-  if (facet.by === 'haplotype_sample') {
+  if (facet.field === 'sample') {
     if ('reads' in facet) {
       return `Reads · ${counted(panel.readCount, 'read')}`
     }
     const name = facet.key === null ? 'No PanSN sample' : `Sample ${facet.key}`
     return `${name} · ${counted(panel.haplotypeCount, 'haplotype')}`
   }
-  const noun = READ_FACET_NOUNS[facet.by]
+  const noun = READ_FACET_NOUNS[facet.field]
   const name =
     facet.key === null
       ? `No ${noun}`
@@ -135,13 +135,14 @@ function rulerVisits(layout, emit) {
 }
 
 globalThis.tubemapLayout = function (requestJson) {
-  const { nodes, tracks, reads, topology, placement, steps } =
-    JSON.parse(requestJson)
-  const arranged = layoutTopology(nodes, tracks, reads, topology)
+  const { nodes, tracks, reads, spec, steps } = JSON.parse(requestJson)
+  const arranged = layoutTopology(nodes, tracks, reads, spec)
   if (arranged === undefined) {
     return JSON.stringify(null)
   }
-  const faceted = placeFacets(arranged, placement)
+  const faceted = placeFacets(arranged, spec)
+  // Unstranded, no read or band says which strand it is on
+  const stranded = !(spec.transform ?? []).some(step => step.type === 'unstrand')
 
   // one row per polygon, its vertices in `x` and `y`, `n` of them each, so
   // R repeats a polygon's fields rather than parsing them once per vertex
@@ -151,6 +152,7 @@ globalThis.tubemapLayout = function (requestJson) {
     'id',
     'name',
     'type',
+    'part',
     'source_track_id',
     'freq',
     'width',
@@ -160,6 +162,7 @@ globalThis.tubemapLayout = function (requestJson) {
     'read_group',
     'band_count',
     'band_label',
+    'share',
     'read_color',
   ])
   const nodeTable = columns([
@@ -208,21 +211,31 @@ globalThis.tubemapLayout = function (requestJson) {
         continue
       }
       seenTracks.add(t.id)
-      const band = layout.coarsenedEdgeMeta.get(t.id)
+      const band = layout.bandMeta.get(t.id)
+      const type = t.type ?? 'haplotype'
+      const share = t.haplotypeShare
+      const isReverse =
+        type === 'read' && !stranded ? undefined : t.is_reverse
       pushRow(trackTable, {
         id: t.id,
         name: t.name ?? '',
-        type: t.type ?? 'haplotype',
+        type,
+        // a band of haplotypes is laid out as a read and drawn as a tube
+        part: type === 'haplotype' || share !== undefined ? 'tubes' : 'reads',
         source_track_id: t.sourceTrackID,
         freq: t.freq,
         width: t.width,
-        is_reverse: t.is_reverse,
+        is_reverse: isReverse,
         mapping_quality: t.mapping_quality,
         sample_name: t.sample_name,
         read_group: t.read_group,
         band_count: band?.count,
         band_label: band?.label,
-        read_color: t.type === 'read' ? readColor(t) : undefined,
+        share: share === undefined ? undefined : share.count / share.total,
+        read_color:
+          type === 'read' && share === undefined
+            ? readColor({ ...t, is_reverse: isReverse })
+            : undefined,
       })
     }
     layout.nodes.forEach(n => {

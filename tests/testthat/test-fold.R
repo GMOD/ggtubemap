@@ -133,29 +133,35 @@ test_that("a graph that cannot be folded is drawn as it is, with a warning that 
   expect_equal(nrow(g$tubes), 0)
   expect_named(g$tubes, tube_columns)
   tm <- tubemap_layout(g)
-  expect_equal(tm$node_width, "normal")
+  expect_true(ggtubemap:::by_base(tm$spec))
   expect_equal(nrow(tm$branches), 0)
   expect_length(geom_tubemap_branches(tm), 0)
 })
 
-test_that("a folded graph is laid out small, to scale, with its nodes unmerged", {
+linear_width <- function(bp_per_px) {
+  list(encoding = list(width = list(scale = list(domain = c(0, bp_per_px), range = c(0, 1)))))
+}
+
+test_that("a folded graph is laid out linear, to scale, with its nodes unmerged", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   tm <- tubemap_layout(g)
-  expect_equal(tm$node_width, "small")
+  scale <- tm$spec$nodes$encoding$width$scale
+  expect_equal(scale$range, c(0, 1))
+  expect_length(tm$spec$transform, 0)
   expect_setequal(tm$nodes$name, g$nodes$name)
   expect_equal(tm$nodes$sequence_length[match(g$nodes$name, tm$nodes$name)],
                g$nodes$sequence_length)
   on_reference <- tm$nodes[match(g$tracks[[1]]$sequence, tm$nodes$name), ]
-  expect_equal(on_reference$pixel_width / on_reference$sequence_length * tm$bases_per_px,
+  expect_equal(on_reference$pixel_width / on_reference$sequence_length * scale$domain[2],
                rep(1, 5), tolerance = 0.15)
-  wide <- tubemap_layout(g, bases_per_px = 50)
+  wide <- tubemap_layout(g, nodes = linear_width(50))
   expect_gt(tm$bounds$maxX, 2 * wide$bounds$maxX)
-  expect_error(tubemap_layout(g, node_width = "compressed", bases_per_px = 50), "small")
-  expect_error(tubemap_layout(tubemap_example("example-6"), bases_per_px = 50), "small")
   example <- tubemap_example("micb-kir3dl1")
-  expect_gt(tubemap_layout(example, node_width = "small")$bounds$maxX,
-            tubemap_layout(example, node_width = "small", bases_per_px = 100)$bounds$maxX)
-  expect_equal(tubemap_layout(g, node_width = "compressed")$node_width, "compressed")
+  expect_gt(tubemap_layout(example, nodes = linear_width(100 / 8.401))$bounds$maxX,
+            tubemap_layout(example, nodes = linear_width(100))$bounds$maxX)
+  logged <- tubemap_layout(g, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+  expect_equal(logged$spec$nodes$encoding$width$scale$type, "log")
+  expect_false(ggtubemap:::by_base(logged$spec))
 })
 
 test_that("the ruler of a folded graph reads in true coordinates", {
@@ -208,13 +214,13 @@ test_that("a branch with no box or tube of its own is named in the caption", {
 test_that("a folded graph draws no reads, and says so", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   reads <- tubemap_example("example-6")$reads
-  expect_warning(tm <- tubemap_layout(g, reads = reads),
+  expect_warning(tm <- tubemap_layout(g, reads = list(data = reads)),
                  "The 5 reads are not drawn: they map to the graph's own nodes", fixed = TRUE)
   expect_equal(sum(tm$tracks$type == "read"), 0)
   expect_equal(tm$shapes, tubemap_layout(g)$shapes)
   g$reads <- reads
   expect_warning(tubemap_layout(g), "reads are not drawn")
-  expect_no_warning(tubemap_layout(g, reads = NULL))
+  expect_no_warning(tubemap_layout(g, reads = list(data = NULL)))
 })
 
 test_that("two walks of one haplotype count as one haplotype", {

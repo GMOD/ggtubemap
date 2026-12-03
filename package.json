@@ -13,7 +13,7 @@
   "devDependencies": {
     "@jbrowse/graph-fold": "^2.0.0",
     "@jbrowse/graph-walks": "^9.2.0",
-    "@jbrowse/tubemap-core": "2.2.0",
+    "@jbrowse/tubemap-core": "3.0.0",
     "esbuild": "^0.28.2"
   }
 }

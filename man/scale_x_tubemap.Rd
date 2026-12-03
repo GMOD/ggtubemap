@@ -9,8 +9,8 @@ scale_x_tubemap(tubemap, interval = NULL, clearance = 80, ...)
 \arguments{
 \item{tubemap}{A \code{\link[=tubemap_layout]{tubemap_layout()}}.}
 
-\item{interval}{Bases between candidate ticks; by default 20 at \code{"normal"}
-width and 100 at the others.}
+\item{interval}{Bases between candidate ticks; by default 20 where nodes
+are drawn a base per character and 100 at other widths.}
 
 \item{clearance}{Least layout pixels between ticks.}
 
@@ -19,8 +19,8 @@ width and 100 at the others.}
 \description{
 An x axis along the top of the map in the ruler track's coordinates, as
 sequenceTubeMap draws it. Candidate ticks fall every \code{interval} bases and,
-at widths other than \code{"normal"}, at the start of every node, so short
-nodes get a tick too. Ticks closer than \code{clearance} layout pixels to the
+where nodes are not drawn a base per character, at the start of every node,
+so short nodes get a tick too. Ticks closer than \code{clearance} layout pixels to the
 one before are dropped, and so is any label that would overlap another at
 the size the plot prints.
 }

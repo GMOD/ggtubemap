@@ -14,12 +14,12 @@ test_that("autoplot draws tubes, then nodes, then text", {
 })
 
 test_that("compressed widths leave the sequence out", {
-  tm <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+  tm <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   expect_false("GeomTubemapText" %in% built_layers(autoplot(tm)))
 })
 
 test_that("a haplotypes mapping replaces the fill and its scale", {
-  tm <- tubemap_layout(tubemap_example("micb-kir3dl1"), node_width = "compressed")
+  tm <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   tm$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", tm$shapes$name)
   p <- autoplot(tm, haplotypes = aes(fill = phase))
   fills <- unique(ggplot_build(p)$data[[1]]$fill)
@@ -45,6 +45,22 @@ test_that("forward reads draw in reds and reverse reads in blues, shaded by read
   expect_true(all(rgb["blue", reverse] > rgb["red", reverse]))
   expect_gt(length(unique(reads$fill[!reverse])), 1)
   expect_gt(length(unique(reads$fill[reverse])), 1)
+})
+
+test_that("haplotype bands draw as their own layer, oranges forward and purples reverse", {
+  graph <- jsonlite::fromJSON(test_path("golden", "example-2.input.json"),
+                              simplifyVector = FALSE)
+  tm <- tubemap_layout(graph, tubes = list(stat = "band"))
+  bands <- ggplot_build(autoplot(tm))$data[[2]]
+  shapes <- tm$shapes[tm$shapes$part == "tubes" & !is.na(tm$shapes$share), ]
+  expect_equal(nrow(bands), nrow(shapes))
+  rgb <- col2rgb(unclass(bands$fill))
+  reverse <- shapes$strand %in% "-"
+  expect_true(any(reverse) && !all(reverse))
+  expect_true(all(rgb["red", !reverse] > rgb["blue", !reverse]))
+  expect_true(all(rgb["blue", reverse] > rgb["green", reverse]))
+  expect_equal(length(built_layers(autoplot(tubemap_layout(graph)))),
+               length(built_layers(autoplot(tm))) - 1)
 })
 
 test_that("opaque tubes get a seam stroke in their fill, translucent ones none", {
@@ -81,7 +97,7 @@ test_that("the ruler ticks round positions on the bases that print them", {
 })
 
 test_that("compressed nodes each get a ruler tick where they have room", {
-  tm <- tubemap_layout(tubemap_example("hprc-chrM"), node_width = "compressed")
+  tm <- tubemap_layout(tubemap_example("hprc-chrM"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   x <- ggplot_build(autoplot(tm))$layout$panel_params[[1]]$x
   breaks <- x$breaks[!is.na(x$breaks)]
   expect_gt(length(breaks), 20)
@@ -123,7 +139,7 @@ test_that("text below the minimum size is dropped", {
 })
 
 test_that("tubemap_size prints the layout at the asked pixels per inch", {
-  tm <- tubemap_layout(tubemap_example("brca1"), node_width = "compressed")
+  tm <- tubemap_layout(tubemap_example("brca1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   b <- tm$bounds
   expect_equal(tubemap_size(tm, px_per_in = 100, pad = 0, ruler = FALSE),
                c(width = (b$maxX - b$minX) / 100, height = (b$maxY - b$minY) / 100))

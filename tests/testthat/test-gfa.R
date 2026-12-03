@@ -32,7 +32,7 @@ test_that("subpath names and walks give the ruler its start", {
   expect_equal(path_start("GRCh38#0#chr6:2000-3000"), 2000)
   expect_equal(path_start("GRCh38#0#chr6"), 0)
   tm <- tubemap_layout(read_gfa(write_gfa(sub("\tref\t", "\tref[100-112]\t", gfa))),
-                       merge_nodes = FALSE)
+                       transform = NULL)
   expect_equal(tm$ruler$start, c(100, 104, 105))
   expect_equal(tubemap_x(tm, c(100, 104, 99, 200)),
                c(tm$bases$x[1], tm$bases$x[tm$bases$node == "2"], NA, NA))
@@ -48,7 +48,7 @@ test_that("the ruler skips a walk whose start is *", {
   walks <- c("S\t1\tACGT", "S\t2\tA", "S\t3\tTT",
              "W\tHG002\t1\tchr1\t*\t*\t>1>2>3",
              "W\tHG003\t1\tchr1\t50\t57\t>1>3")
-  tm <- tubemap_layout(read_gfa(write_gfa(walks)), merge_nodes = FALSE)
+  tm <- tubemap_layout(read_gfa(write_gfa(walks)), transform = NULL)
   expect_equal(unique(tm$ruler$track), "HG003#1#chr1")
   expect_equal(tm$ruler$start, c(50, 54))
 })
@@ -65,7 +65,7 @@ test_that("read_gfa puts the named reference first", {
 })
 
 test_that("a GFA lays out, segments without sequence included", {
-  tm <- tubemap_layout(read_gfa(write_gfa(gfa)), merge_nodes = FALSE)
+  tm <- tubemap_layout(read_gfa(write_gfa(gfa)), transform = NULL)
   expect_setequal(unique(tm$nodes$name), c("1", "2", "3", "4"))
   expect_equal(tm$nodes$sequence_length[tm$nodes$name == "3"], 7)
 })

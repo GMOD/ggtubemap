@@ -40,6 +40,6 @@ The width and height in inches at which the whole map prints at
 at any size; at the default 96 they match sequenceTubeMap at 100\% zoom.
 }
 \examples{
-tm <- tubemap_layout(tubemap_example("brca1"), node_width = "compressed")
+tm <- tubemap_layout(tubemap_example("brca1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 tubemap_size(tm)
 }

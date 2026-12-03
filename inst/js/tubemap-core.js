@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 2.2.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 3.0.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -9387,7 +9387,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -9402,7 +9402,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -9446,7 +9446,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name) {
     const [sample, haplotype, contig] = name?.split("#") ?? [];
@@ -9456,36 +9456,50 @@
     return { sample, haplotype: Number(haplotype), contig };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var READ_FACET_FIELDS = ["read_group", "sample_name"];
-  var FACET_FIELDS = [...READ_FACET_FIELDS, "haplotype_sample"];
-  var DEFAULT_CHAR_WIDTH = 8.401;
-  function layersFrom({ layers, coarsenedReadView = false, showReads = true }, hasReads) {
-    if (layers !== void 0) {
-      return layers;
+  var FACET_FIELDS = [...READ_FACET_FIELDS, "sample"];
+  function topologySpec(spec) {
+    const { transform, nodes, tubes, reads } = spec;
+    const kept = { transform, nodes, tubes };
+    if (reads?.show !== void 0 || reads?.stat !== void 0) {
+      kept.reads = { show: reads.show, stat: reads.stat };
     }
-    const coarsen = coarsenedReadView && showReads;
-    const stat = (banded) => banded ? { stat: "coarsen" } : {};
-    return [
-      { data: "haplotypes", ...stat(coarsen && !hasReads) },
-      { data: "reads", ...stat(coarsen && hasReads) }
-    ];
+    return kept;
   }
-  function statOf(layers, data) {
-    return layers.find((layer) => layer.data === data)?.stat;
+  var DEFAULT_CHAR_WIDTH = 8.401;
+  var TUBE_WIDTH = 15;
+  function nodeSizing(width, charWidth) {
+    if ("value" in width) {
+      return { by: "value", px: width.value };
+    }
+    const scale = width.scale;
+    return scale?.type === "log" ? { by: "log" } : scale !== void 0 && "domain" in scale ? { by: "linear", basesPerPixel: scale.domain[1] / scale.range[1] } : { by: "character", charWidth };
   }
-  function configFrom(options, hasReads) {
+  function tubeSizing(width) {
+    if ("value" in width) {
+      return { by: "value", px: width.value };
+    }
+    const scale = width.scale;
+    if (scale?.type === "linear") {
+      const domain = scale.domain ?? [0, 1];
+      const range = scale.range ?? [0, TUBE_WIDTH];
+      return { by: "linear", pxPerHaplotype: range[1] / domain[1] };
+    }
+    return { by: "log", invalid: scale?.invalid ?? TUBE_WIDTH };
+  }
+  function configFrom(spec, host) {
+    const steps = spec.transform ?? [];
     return {
-      mergeNodes: options.mergeNodes ?? true,
-      showReads: options.showReads ?? true,
-      coarsenedReadView: options.coarsenedReadView ?? false,
-      layers: layersFrom(options, hasReads),
-      ignoreStrand: options.ignoreStrand ?? false,
-      nodeWidthOption: options.nodeWidthOption ?? "normal",
-      charWidth: options.charWidth ?? DEFAULT_CHAR_WIDTH,
-      basesPerPixel: options.basesPerPixel ?? 100 / DEFAULT_CHAR_WIDTH,
-      trackWidth: options.trackWidth ?? 15,
-      freqWidth: options.freqWidth ?? "log"
+      merge: steps.some((step) => step.type === "merge"),
+      unstrand: steps.some((step) => step.type === "unstrand"),
+      showReads: spec.reads?.show ?? true,
+      stats: {
+        tubes: spec.tubes?.stat ?? "identity",
+        reads: spec.reads?.stat ?? "identity"
+      },
+      nodeWidth: nodeSizing(spec.nodes?.encoding?.width ?? {}, host.charWidth ?? DEFAULT_CHAR_WIDTH),
+      tubeWidth: tubeSizing(spec.tubes?.encoding?.strokeWidth ?? { field: "frequency" })
     };
   }
   function emptyTrackShapes() {
@@ -9511,12 +9525,12 @@
       maxOrder: -1,
       shapes: emptyTrackShapes(),
       trackForRuler: void 0,
-      coarsenedEdgeMeta: /* @__PURE__ */ new Map()
+      bandMeta: /* @__PURE__ */ new Map()
     };
   }
   var measurements = /* @__PURE__ */ new WeakMap();
-  function layoutTopology(inputNodes, inputTracks, inputReads = [], options = {}) {
-    const topology = arrangeTopology(inputNodes, inputTracks, inputReads, options);
+  function layoutTopology(inputNodes, inputTracks, inputReads = [], spec = {}, host = {}) {
+    const topology = arrangeTopology(inputNodes, inputTracks, inputReads, topologySpec(spec), { charWidth: host.charWidth });
     if (topology === void 0) {
       return void 0;
     }
@@ -9529,15 +9543,15 @@
     measurements.set(topology, everything);
     return topology;
   }
-  function placeTubeMap(topology, options = {}) {
-    return placeSubset(topology, selectTracks(topology, options.facet), selectReads(topology, options));
+  function placeTubeMap(topology, spec = {}, host = {}) {
+    return placeSubset(topology, selectTracks(topology, host.panel), selectReads(topology, readFilter(spec, host), host.panel));
   }
   function placeSubset(topology, tracks, reads, bandIdBase) {
     const measured = measurements.get(topology);
     return measured !== void 0 && tracks.length === topology.tracks.length && reads.length === topology.reads.length ? measured : place(topology, tracks, reads, "topology", bandIdBase);
   }
-  function arrangeTopology(inputNodes, inputTracks, inputReads, options) {
-    const state = emptyState(configFrom(options, inputReads.length > 0));
+  function arrangeTopology(inputNodes, inputTracks, inputReads, spec, host) {
+    const state = emptyState(configFrom(spec, host));
     if (inputNodes.length === 0 || inputTracks.length === 0) {
       return void 0;
     }
@@ -9567,7 +9581,7 @@
     generateTrackIndexSequences(state, state.tracks);
     generateTrackIndexSequences(state, state.reads);
     generateNodeWidth(state);
-    if (state.config.mergeNodes) {
+    if (state.config.merge) {
       generateNodeSuccessors(state);
       generateNodeOrder(state);
       reverseReversedReads(state);
@@ -9585,7 +9599,8 @@
     reverseReversedReads(state);
     generateTrackIndexSequences(state, state.reads);
     return {
-      options: state.config,
+      spec,
+      host,
       nodes: state.nodes,
       tracks: state.tracks,
       reads: state.reads,
@@ -9594,18 +9609,23 @@
       trackForRuler: state.trackForRuler
     };
   }
-  function selectReads(topology, { mappingQualityCutoff = 0, focusReadNames = null, facet }) {
-    const focus = focusReadNames ? new Set(focusReadNames) : null;
-    return topology.reads.filter((read) => (read.mapping_quality ?? 0) >= mappingQualityCutoff && (focus === null || read.name !== void 0 && focus.has(read.name)) && (facet === void 0 || facetHoldsRead(facet, read)));
+  function readFilter(spec, host) {
+    return {
+      predicates: spec.reads?.filter ?? [],
+      focus: host.focusReadNames ? new Set(host.focusReadNames) : null
+    };
+  }
+  function selectReads(topology, { predicates, focus }, panel) {
+    return topology.reads.filter((read) => predicates.every((p) => (read[p.field] ?? 0) >= p.gte) && (focus === null || read.name !== void 0 && focus.has(read.name)) && (panel === void 0 || facetHoldsRead(panel, read)));
   }
   function facetHoldsRead(facet, read) {
-    return facet.by === "haplotype_sample" ? "reads" in facet : (read[facet.by] ?? null) === facet.key;
+    return facet.field === "sample" ? "reads" in facet : (read[facet.field] ?? null) === facet.key;
   }
   function references(topology) {
     return new Set(topology.tracks.filter((track, i) => i === 0 || track.name === topology.trackForRuler));
   }
   function selectTracks(topology, facet) {
-    if (facet?.by !== "haplotype_sample") {
+    if (facet?.field !== "sample") {
       return topology.tracks;
     }
     const kept = references(topology);
@@ -9627,34 +9647,34 @@
   function sortedGroups(items, keyOf2) {
     return [...groupBy(items, keyOf2)].sort(([a], [b]) => a === null || b === null ? Number(a === null) - Number(b === null) : a.localeCompare(b, void 0, { numeric: true }));
   }
-  function facetReads(topology, by, options = {}) {
-    return sortedGroups(selectReads(topology, { ...options, facet: void 0 }), (read) => read[by] ?? null).map(([key, reads]) => ({
-      facet: { by, key },
+  function facetReads(topology, field, spec = {}, host = {}) {
+    return sortedGroups(selectReads(topology, readFilter(spec, host), void 0), (read) => read[field] ?? null).map(([key, reads]) => ({
+      facet: { field, key },
       tracks: topology.tracks,
       reads
     }));
   }
-  function facetHaplotypes(topology, options = {}) {
+  function facetSamples(topology, spec = {}, host = {}) {
     const kept = references(topology);
     const samples = sortedGroups(topology.tracks.filter((track) => !kept.has(track)), sampleOf);
     if (samples.length === 0) {
       return [];
     }
     const ofSample = samples.map(([key]) => {
-      const facet2 = { by: "haplotype_sample", key };
+      const facet2 = { field: "sample", key };
       return { facet: facet2, tracks: selectTracks(topology, facet2), reads: [] };
     });
-    const facet = { by: "haplotype_sample", reads: true };
-    const reads = selectReads(topology, { ...options, facet });
+    const facet = { field: "sample", reads: true };
+    const reads = selectReads(topology, readFilter(spec, host), facet);
     return reads.length === 0 ? ofSample : [...ofSample, { facet, tracks: selectTracks(topology, facet), reads }];
   }
   var FACET_LABEL_HEIGHT = 30;
   var FACET_GAP = 40;
-  function placeFacets(topology, options = {}) {
-    const { facetBy, ...placement } = options;
-    const subsets = facetBy === void 0 || facetBy === null ? [] : facetBy === "haplotype_sample" ? facetHaplotypes(topology, placement) : facetReads(topology, facetBy, placement);
+  function placeFacets(topology, spec = {}, host = {}) {
+    const field = spec.facet?.field;
+    const subsets = field === void 0 ? [] : field === "sample" ? facetSamples(topology, spec, host) : facetReads(topology, field, spec, host);
     if (subsets.length === 0) {
-      const layout = placeTubeMap(topology, placement);
+      const layout = placeTubeMap(topology, spec, host);
       return {
         panels: [
           {
@@ -9667,12 +9687,12 @@
         bounds: layout.bounds
       };
     }
-    const banded = facetBy === "haplotype_sample" ? "haplotypes" : "reads";
+    const banded = field === "sample" ? "tubes" : "reads";
     let nextBandId;
     let bottom = 0;
     const panels = subsets.map(({ facet, tracks, reads }, i) => {
       const layout = placeSubset(topology, tracks, reads, nextBandId === void 0 ? void 0 : { [banded]: nextBandId });
-      for (const id of layout.coarsenedEdgeMeta.keys()) {
+      for (const id of layout.bandMeta.keys()) {
         if (nextBandId === void 0 || id >= nextBandId) {
           nextBandId = id + 1;
         }
@@ -9698,7 +9718,7 @@
     };
   }
   function place(topology, tracks, reads, x, bandIdBase = {}) {
-    const state = emptyState(topology.options);
+    const state = emptyState(configFrom(topology.spec, topology.host));
     topology.nodes.forEach((node, i) => {
       state.nodes[i] = { ...node };
     });
@@ -9707,31 +9727,31 @@
     state.nodeMap = topology.nodeMap;
     state.maxOrder = topology.maxOrder;
     state.trackForRuler = topology.trackForRuler;
-    const { layers, ignoreStrand } = state.config;
-    const haplotypeBandIdBase = bandIdBase.haplotypes ?? COARSENED_ID_BASE;
-    const haplotypeBands = statOf(layers, "haplotypes") === "coarsen" ? bandHaplotypes(state, haplotypeBandIdBase) : void 0;
+    const { stats, unstrand } = state.config;
+    const haplotypeBandIdBase = bandIdBase.tubes ?? BAND_ID_BASE;
+    const haplotypeBands = stats.tubes === "band" ? bandHaplotypes(state, haplotypeBandIdBase) : void 0;
     if (haplotypeBands !== void 0) {
       state.tracks = [haplotypeBands.ref];
     }
     calculateTrackWidth(state);
     generateLaneAssignment(state);
     generateReadOnlyNodeAttributes(state);
-    const readBands = statOf(layers, "reads") === "coarsen" && state.reads.length > 0 ? buildCoarsenedSyntheticBands(state, state.reads, "read", bandIdBase.reads ?? haplotypeBandIdBase + (haplotypeBands?.bands.length ?? 0)) : void 0;
+    const readBands = stats.reads === "band" && state.reads.length > 0 ? buildBands(state, state.reads, "read", bandIdBase.reads ?? haplotypeBandIdBase + (haplotypeBands?.bands.length ?? 0)) : void 0;
     if (readBands !== void 0) {
       state.reads = readBands.bands;
     }
-    const coarsened = {};
-    for (const [data, unit, banding] of [
-      ["haplotypes", "haplotype", haplotypeBands],
+    const banded = {};
+    for (const [part, unit, banding] of [
+      ["tubes", "haplotype", haplotypeBands],
       ["reads", "read", readBands]
     ]) {
       if (banding !== void 0) {
         reverseReversedReads(state, banding.bands);
         generateTrackIndexSequences(state, banding.bands);
-        coarsened[data] = {
+        banded[part] = {
           unit,
           total: banding.total,
-          reverse: !ignoreStrand && banding.bands.some((b) => b.is_reverse)
+          reverse: !unstrand && banding.bands.some((b) => b.is_reverse)
         };
       }
     }
@@ -9753,8 +9773,8 @@
       bounds: getImageDimensions(state),
       maxOrder: state.maxOrder,
       trackForRuler: state.trackForRuler,
-      coarsenedEdgeMeta: state.coarsenedEdgeMeta,
-      coarsened
+      bandMeta: state.bandMeta,
+      banded
     };
   }
   function isReverse(nodeName3) {
@@ -10799,13 +10819,14 @@
   }
   function calculateTrackWidth(state) {
     const NARROW_WIDTH = 4;
-    const WIDE_WIDTH = state.config.trackWidth;
-    if (state.config.freqWidth === "linear") {
+    const sizing = state.config.tubeWidth;
+    if (sizing.by !== "log") {
       for (const track of state.tracks) {
-        track.width = track.type === "read" ? NARROW_WIDTH : Math.max(1, Math.round(track.freq ?? 1)) * WIDE_WIDTH;
+        track.width = track.type === "read" ? NARROW_WIDTH : sizing.by === "value" ? sizing.px : Math.max(1, Math.round(track.freq ?? 1)) * sizing.pxPerHaplotype;
       }
       return;
     }
+    const WIDE_WIDTH = sizing.invalid;
     for (const track of state.tracks) {
       track.width = track.freq !== void 0 ? Math.round((Math.log(Math.max(track.freq, 1)) + 1) * NARROW_WIDTH) : track.type === "read" ? NARROW_WIDTH : WIDE_WIDTH;
     }
@@ -10907,13 +10928,13 @@
       rectangle(xStart, xEnd, yStart, last.isForward);
     });
   }
-  var COARSENED_ID_BASE = 1e9;
-  function buildCoarsenedSyntheticBands(state, source, unit, firstId) {
+  var BAND_ID_BASE = 1e9;
+  function buildBands(state, source, unit, firstId) {
     const edges = /* @__PURE__ */ new Map();
     let total = 0;
     const span = state.nodes.length;
     const edgeKey2 = (s, d) => (s + span) * (2 * span + 1) + d + span;
-    const ignoreStrand = state.config.ignoreStrand;
+    const unstrand = state.config.unstrand;
     for (const [sourceIndex, item] of source.entries()) {
       const weight = Math.max(item.freq ?? 1, 1);
       total += weight;
@@ -10926,7 +10947,7 @@
         const dSigned = seq[i2 + 1];
         const srcNode = state.nodes[Math.abs(sSigned)];
         const dstNode = state.nodes[Math.abs(dSigned)];
-        const key = ignoreStrand ? Math.min(edgeKey2(sSigned, dSigned), edgeKey2(-dSigned, -sSigned)) : edgeKey2(sSigned, dSigned);
+        const key = unstrand ? Math.min(edgeKey2(sSigned, dSigned), edgeKey2(-dSigned, -sSigned)) : edgeKey2(sSigned, dSigned);
         const existing = edges.get(key);
         if (existing === void 0) {
           edges.set(key, {
@@ -10970,7 +10991,7 @@
       const shareText = share === void 0 ? "" : ` (${formatShare(share)})`;
       const crossingsText = edge.crossings === edge.count ? "" : `, ${edge.crossings.toLocaleString()} crossings`;
       const label = `${edge.count.toLocaleString()} ${unit}${edge.count === 1 ? "" : "s"}${shareText}${crossingsText}: Node ${edge.sName} \u2192 Node ${edge.dName}`;
-      state.coarsenedEdgeMeta.set(id, { count: edge.count, label });
+      state.bandMeta.set(id, { count: edge.count, label });
       const srcLen = state.nodes[Math.abs(edge.sSigned)].sequenceLength;
       synthetic.push({
         id,
@@ -11015,7 +11036,7 @@
     if (altHaplotypes.length === 0) {
       return void 0;
     }
-    const { bands, total } = buildCoarsenedSyntheticBands(state, altHaplotypes, "haplotype", firstId);
+    const { bands, total } = buildBands(state, altHaplotypes, "haplotype", firstId);
     return bands.length > 0 ? { ref, bands, total } : void 0;
   }
   function orientedLike(refVisits, walk) {
@@ -11106,37 +11127,36 @@
     return [nodeLeftX, nodeRightX];
   }
   function generateNodeWidth(state) {
-    switch (state.config.nodeWidthOption) {
-      case "compressed":
+    const sizing = state.config.nodeWidth;
+    switch (sizing.by) {
+      case "log":
         state.nodes.forEach((node) => {
           node.width = 1 + Math.log2(Math.max(node.sequenceLength, 1));
           node.pixelWidth = Math.round((node.width - 1) * DEFAULT_CHAR_WIDTH);
         });
         break;
-      case "small": {
-        const basesPerCharacter = state.config.basesPerPixel * DEFAULT_CHAR_WIDTH;
+      case "linear": {
+        const basesPerCharacter = sizing.basesPerPixel * DEFAULT_CHAR_WIDTH;
         state.nodes.forEach((node) => {
           node.width = node.sequenceLength / basesPerCharacter;
           node.pixelWidth = Math.max(Math.round((node.width - 1) * DEFAULT_CHAR_WIDTH), 0);
         });
         break;
       }
-      case "fixed":
+      case "value":
         state.nodes.forEach((node) => {
-          node.width = 10;
-          node.pixelWidth = Math.round(node.width * DEFAULT_CHAR_WIDTH);
+          node.width = sizing.px / DEFAULT_CHAR_WIDTH;
+          node.pixelWidth = Math.round(sizing.px);
         });
         break;
-      case "normal": {
-        const charWidth = state.config.charWidth;
+      case "character": {
+        const charWidth = sizing.charWidth;
         state.nodes.forEach((node) => {
           node.width = node.sequenceLength;
           node.pixelWidth = Math.round(charWidth * Math.max(node.sequenceLength - 1, 0));
         });
         break;
       }
-      default:
-        throw new Error(`${state.config.nodeWidthOption} not implemented`);
     }
   }
   var TRACK_END = 0;
@@ -11310,7 +11330,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareCurvesByXYStartValue(a, b) {
     return b.xStart - a.xStart || a.yStart - b.yStart;
   }
@@ -11466,7 +11486,7 @@
     return d;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -11513,7 +11533,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@2.2.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
@@ -11555,14 +11575,14 @@
   }
   var READ_FACET_NOUNS = { read_group: "read group", sample_name: "sample" };
   function facetLabel(facet, panel) {
-    if (facet.by === "haplotype_sample") {
+    if (facet.field === "sample") {
       if ("reads" in facet) {
         return `Reads \xB7 ${counted(panel.readCount, "read")}`;
       }
       const name2 = facet.key === null ? "No PanSN sample" : `Sample ${facet.key}`;
       return `${name2} \xB7 ${counted(panel.haplotypeCount, "haplotype")}`;
     }
-    const noun = READ_FACET_NOUNS[facet.by];
+    const noun = READ_FACET_NOUNS[facet.field];
     const name = facet.key === null ? `No ${noun}` : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${facet.key}`;
     return `${name} \xB7 ${counted(panel.readCount, "read")}`;
   }
@@ -11633,18 +11653,20 @@
     }
   }
   globalThis.tubemapLayout = function(requestJson) {
-    const { nodes, tracks, reads, topology, placement, steps } = JSON.parse(requestJson);
-    const arranged = layoutTopology(nodes, tracks, reads, topology);
+    const { nodes, tracks, reads, spec, steps } = JSON.parse(requestJson);
+    const arranged = layoutTopology(nodes, tracks, reads, spec);
     if (arranged === void 0) {
       return JSON.stringify(null);
     }
-    const faceted = placeFacets(arranged, placement);
+    const faceted = placeFacets(arranged, spec);
+    const stranded = !(spec.transform ?? []).some((step) => step.type === "unstrand");
     const shapes = columns(["panel", "group", "track_id", "type", "shape", "n", "reverse"]);
     const shapeXY = { x: [], y: [] };
     const trackTable = columns([
       "id",
       "name",
       "type",
+      "part",
       "source_track_id",
       "freq",
       "width",
@@ -11654,6 +11676,7 @@
       "read_group",
       "band_count",
       "band_label",
+      "share",
       "read_color"
     ]);
     const nodeTable = columns([
@@ -11701,21 +11724,27 @@
           continue;
         }
         seenTracks.add(t.id);
-        const band = layout.coarsenedEdgeMeta.get(t.id);
+        const band = layout.bandMeta.get(t.id);
+        const type = t.type ?? "haplotype";
+        const share = t.haplotypeShare;
+        const isReverse2 = type === "read" && !stranded ? void 0 : t.is_reverse;
         pushRow(trackTable, {
           id: t.id,
           name: t.name ?? "",
-          type: t.type ?? "haplotype",
+          type,
+          // a band of haplotypes is laid out as a read and drawn as a tube
+          part: type === "haplotype" || share !== void 0 ? "tubes" : "reads",
           source_track_id: t.sourceTrackID,
           freq: t.freq,
           width: t.width,
-          is_reverse: t.is_reverse,
+          is_reverse: isReverse2,
           mapping_quality: t.mapping_quality,
           sample_name: t.sample_name,
           read_group: t.read_group,
           band_count: band?.count,
           band_label: band?.label,
-          read_color: t.type === "read" ? readColor(t) : void 0
+          share: share === void 0 ? void 0 : share.count / share.total,
+          read_color: type === "read" && share === void 0 ? readColor({ ...t, is_reverse: isReverse2 }) : void 0
         });
       }
       layout.nodes.forEach((n) => {
