@@ -9,3 +9,4 @@
 ^\.github$
 ^\.git$
 ^DEVELOPMENT\.md$
+^docs$

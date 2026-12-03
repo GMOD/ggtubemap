@@ -12,3 +12,13 @@ test_that("the README and the read_gfa() example name the format 8 genome-wide H
     "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"
   )
 })
+
+test_that("docs/spec.md's example lays out", {
+  page <- test_path("../../docs/spec.md")
+  skip_if_not(file.exists(page), "not in a source checkout")
+  text <- paste(readLines(page, warn = FALSE), collapse = "\n")
+  example <- regmatches(text, regexpr("```r\n[\\s\\S]*?```", text, perl = TRUE))
+  tm <- eval(parse(text = gsub("^```r\n|```$", "", example)))
+  expect_s3_class(tm, "tubemap")
+  expect_identical(tm$spec$facet$field, "sample_name")
+})

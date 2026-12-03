@@ -86,6 +86,11 @@ as `@jbrowse/tubemap-core`'s `TubeMapSpec` spells them:
   `filter` of predicates, such as `list(field = "mapping_quality", gte = 20)`
 - `facet`: one panel per `sample_name`, `read_group` or PanSN `sample`
 
+[The spec, as R spells it](docs/spec.md) is the schema reference: every
+argument, its default, and how a part is written as a `list()`; tubemap-core's
+[spec reference](https://github.com/GMOD/tubemap-core/blob/main/docs/spec.md)
+lists every key of each part.
+
 ```r
 tubemap_layout(
   tubemap_example("brca1"),

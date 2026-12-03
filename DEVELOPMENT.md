@@ -57,3 +57,9 @@ tools/bundle.sh ../tubemap-core
 
 The header then holds the checkout's commit; `pnpm bundle` puts the release
 back.
+
+`Rscript tools/autogen.R` rewrites the generated sections of `docs/spec.md`, the
+argument tables, from the roxygen of `tubemap_layout()` and `read_gfa()`; edit
+the roxygen, not the page. The Check workflow runs it with `--check`, which
+writes nothing and fails when the page is stale. `tools/autogen.R` is shared
+with ggbandage's `scripts/autogen.R`; only its `SCRIPT` and `PAGES` differ.
