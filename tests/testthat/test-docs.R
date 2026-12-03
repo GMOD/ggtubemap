@@ -1,6 +1,6 @@
-test_that("the README and the read_gfa() example name the format 8 genome-wide HPRC walk file", {
+test_that("the README, the docs and the read_gfa() example name the format 8 genome-wide HPRC walk file", {
   skip_if_not(file.exists(test_path("../../README.md")), "not in a source checkout")
-  files <- test_path("../..", c("README.md", "R/data.R", "man/read_gfa.Rd", "tools/readme-figures.R"))
+  files <- test_path("../..", c("README.md", "docs/walk-files.md", "docs/plotting.md", "R/data.R", "man/read_gfa.Rd", "tools/readme-figures.R"))
   text <- unlist(lapply(files, readLines, warn = FALSE))
   urls <- unique(unlist(regmatches(text, gregexpr("https://[^\"' )`]+\\.walks(\\.bed)?\\.gz", text))))
   expect_identical(

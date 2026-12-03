@@ -1,0 +1,142 @@
+# Plotting
+
+These build on [Usage](../README.md#usage); the examples that cut a walk file reuse
+`walks` and `str` from [From a walk file](walk-files.md).
+
+## Colour by anything
+
+Each shape row has its track's `name`, `part`, `strand`, `mapping_quality`,
+`sample_name`, `read_group`, `freq` and, on a band, `share`. Add a column and
+map it:
+
+```r
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
+autoplot(micb, haplotypes = aes(fill = phase)) +
+  scale_fill_manual(values = c("0" = "black", "1" = "#d97706", "2" = "#0e7490"))
+```
+
+![91 HPRC haplotypes through MICB, coloured by haplotype 1 or 2](../man/figures/micb.png)
+
+The same works on a cut from a walk file, here eight samples' sixteen haplotypes
+through the tandem repeat:
+
+```r
+samples <- c("HG00097", "HG00099", "HG00126", "HG00128", "HG00133", "HG002", "HG00140", "HG00146")
+phased <- tubemap_layout(
+  read_gfa(walks, region = "chr6:160,653,940-160,654,130",
+           haplotypes = paste0(rep(samples, each = 2), "#", 1:2)),
+  nodes = list(encoding = list(width = list(scale = list(type = "log"))))
+)
+phased$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", phased$shapes$name)
+autoplot(phased, haplotypes = aes(fill = phase),
+         xlim = tubemap_x(phased, c(160653940, 160654130))) +
+  scale_fill_manual(values = c("0" = "black", "1" = "#d97706", "2" = "#0e7490"))
+```
+
+![Eight samples' sixteen haplotypes through the tandem repeat, coloured by haplotype 1 or 2 against GRCh38 in black](../man/figures/hprc-str-phased.png)
+
+Pass mappings through `autoplot()`'s `haplotypes` and `reads` arguments rather
+than adding another tube layer, which would draw over the nodes. A `fill` on the
+reads alone, such as `reads = aes(fill = mapping_quality)`, takes the fill
+scale, and the haplotypes keep their default colours.
+
+## Reads
+
+Reads come with the graph in sequenceTubeMap's extracted form, as in the `brca1`
+and `hprc-chrM` examples. `autoplot()` colours forward reads red and reverse
+reads blue, as JBrowse's alignments track does, fades them by mapping quality,
+and marks their substitutions, deletions and insertions. `xlim` and `ylim` zoom
+in by layout pixel:
+
+```r
+br <- tubemap_layout(tubemap_example("brca1"))
+autoplot(br, xlim = c(250, 900))
+```
+
+![Reads stacked under the BRCA1 reference, substitutions printed on them](../man/figures/brca1.png)
+
+## Ruler and positions
+
+`autoplot()` draws a ruler along the top in the coordinates of the first track
+with an `index_of_first_base`. `read_gfa()` gives every track one, taken from a
+walk's start or from a path named `name[start-end]` or `name:start-end`, and 0
+for other paths. Draw the ruler on a custom plot with `scale_x_tubemap(tm)`.
+
+`tubemap_x()` turns positions on that track into layout x, to mark a region:
+
+```r
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+autoplot(micb) +
+  annotate("rect", xmin = tubemap_x(micb, 31500700), xmax = tubemap_x(micb, 31500800),
+           ymin = -Inf, ymax = Inf, fill = "gold", alpha = 0.3)
+```
+
+## Facets
+
+`facet` stacks one panel per `sample_name`, `read_group` or PanSN `sample`,
+every panel sharing the same x:
+
+```r
+chrm <- tubemap_layout(tubemap_example("hprc-chrM"),
+                       nodes = list(encoding = list(width = list(scale = list(type = "log")))), facet = "sample_name")
+autoplot(chrm)
+```
+
+![43 mitochondrial haplotypes, with each sample's reads in a separate panel](../man/figures/hprc-chrM-facets.png)
+
+## With ggbandage
+
+[ggbandage](https://github.com/GMOD/ggbandage) cuts the same walk file for its
+Bandage-style layouts, and patchwork stacks the two. This reuses `walks` and
+`str` from [From a walk file](walk-files.md):
+
+```r
+library(patchwork)
+cut <- tempfile(fileext = ".gfa")
+writeLines(
+  ggbandage::bandage_gfa(walks, "chr6:160,653,940-160,654,130",
+                         haplotypes = c("CHM13#0", "HG00097#1", "HG00099#1", "HG00133#2", "HG00140#1"),
+                         context = 0),
+  cut
+)
+g <- ggbandage::bandage_layout(cut, walks = "HG00133#2#CM090065.1", width = 600)
+tm <- tubemap_layout(str, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+autoplot(tm, xlim = tubemap_x(tm, c(160653940, 160654130))) / autoplot(g)
+```
+
+![The tandem repeat as a tube map over ggbandage's force-directed layout of the same cut, HG00133#2 lifted](../man/figures/with-ggbandage.png)
+
+## Custom plots
+
+`autoplot()` builds the plot from these layers, each taking the layout:
+
+```r
+ggplot() +
+  geom_tubemap_haplotypes(tm) +
+  geom_tubemap_reads(tm) +
+  geom_tubemap_nodes(tm) +
+  geom_tubemap_sequence(tm) +
+  geom_tubemap_mismatches(tm) +
+  geom_tubemap_branches(tm) +
+  coord_tubemap(tm) +
+  theme_tubemap()
+```
+
+`coord_tubemap()` reverses the y scale and fixes the aspect ratio at 1, because
+the layout's y runs downward and its curves assume square pixels.
+
+## Output size
+
+Text and node outlines are sized in layout pixels and scale with the plot, so a
+map looks the same at any size. The text layers drop sequence that would print
+smaller than 1.5 pt, as the viewer hides it when zoomed out.
+
+`tubemap_size()` gives the inches at which the map prints at a chosen pixels per
+inch; at the default 96 it matches sequenceTubeMap at 100%:
+
+```r
+size <- tubemap_size(tm, legend = 0.5)
+ggsave("tubemap.pdf", autoplot(tm), width = size[["width"]],
+       height = size[["height"]], device = cairo_pdf)
+```
