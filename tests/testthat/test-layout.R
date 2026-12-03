@@ -233,6 +233,22 @@ test_that("a tube's width is a value, or its frequency on a log or linear scale"
 test_that("a key or step the grammar lacks fails rather than being dropped", {
   example <- tubemap_example("example-6")
   expect_error(tubemap_layout(example, tubes = list(stats = "band")), "`tubes` has no `stats`")
+  expect_error(tubemap_layout(example, tubes = list(stat = "bands")), "`tubes$stat`", fixed = TRUE)
+  expect_error(tubemap_layout(example, tubes = "band"), "named list")
+  expect_error(tubemap_layout(example, nodes = list(encoding = list(widht = list(value = 84)))),
+               "has no `widht`")
+  expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(values = 84)))),
+               "has no `values`")
+  expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(domain = c(0, 100)))))),
+               "together")
+  expect_error(tubemap_layout(example, tubes = list(encoding = list(stroke_width = list(value = 6)))),
+               "has no `stroke_width`")
+  expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapq", gte = 20))),
+               "reads$filter field", fixed = TRUE)
+  expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapping_quality", gt = 20))),
+               "has no `gt`")
+  expect_error(tubemap_layout(example, transform = list(list(types = "unstrand"))), "has no `types`")
+  expect_error(tubemap_layout(example, reads = example$reads[1:3]), "reads = list(data = )", fixed = TRUE)
   expect_error(tubemap_layout(example, transform = "fold"), "read_gfa(fold = )", fixed = TRUE)
   expect_error(tubemap_layout(example, transform = "ignore_strand"), "no step `ignore_strand`")
   expect_error(tubemap_layout(example, facet = "haplotype_sample"))
@@ -244,4 +260,12 @@ test_that("unset, the transform merges nothing; the R default states merge", {
   unmerged <- tubemap_layout(example, transform = NULL)
   expect_equal(merged$spec$transform, list(list(type = "merge")))
   expect_gt(length(unique(unmerged$nodes$name)), length(unique(merged$nodes$name)))
+})
+
+test_that("printing counts haplotype bands as bands, not reads", {
+  graph <- jsonlite::fromJSON(test_path("golden", "example-2.input.json"),
+                              simplifyVector = FALSE)
+  out <- capture.output(print(tubemap_layout(graph, tubes = list(stat = "band"),
+                                             reads = list(show = FALSE))))
+  expect_match(out, " 0 reads, [0-9]+ bands ")
 })

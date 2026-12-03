@@ -176,10 +176,10 @@ tubemap_layout <- function(graph, transform = "merge", nodes = NULL,
                            curve_steps = 16) {
   folded <- isTRUE(graph$fold$folded)
   if (folded && missing(transform)) transform <- character()
-  check_part(nodes, "nodes", "encoding")
-  check_part(tubes, "tubes", c("stat", "encoding"))
-  check_part(reads, "reads", c("data", "show", "stat", "filter"))
-  read_data <- if ("data" %in% names(reads)) reads$data else graph$reads
+  check_nodes(nodes)
+  check_tubes(tubes)
+  check_reads(reads)
+  read_data <- if ("data" %in% names(reads)) reads[["data"]] else graph$reads
   if (folded && length(read_data)) {
     warning(
       sprintf("The %d reads are not drawn: they map to the graph's own nodes, which `fold` merged.",
@@ -188,7 +188,7 @@ tubemap_layout <- function(graph, transform = "merge", nodes = NULL,
     )
     read_data <- NULL
   }
-  if (folded && is.null(nodes$encoding$width)) {
+  if (folded && is.null(nodes[["encoding"]][["width"]])) {
     nodes$encoding$width <- folded_width(graph)
   }
   spec <- compact(list(
@@ -219,22 +219,158 @@ tubemap_layout <- function(graph, transform = "merge", nodes = NULL,
 }
 
 # The grammar has these keys and no others, so a misspelt one fails rather
-# than being dropped by the layout unread
-check_part <- function(part, name, keys) {
-  unknown <- setdiff(names(part), keys)
+# than being dropped by the layout unread. Read with [[ ]], since $ would take
+# a misspelling that begins a key for the key.
+check_keys <- function(x, path, keys) {
+  if (!is.list(x) || is.data.frame(x) || (length(x) && is.null(names(x)))) {
+    stop(sprintf("`%s` is a named list of %s.", path,
+                 paste0("`", keys, "`", collapse = ", ")),
+         call. = FALSE)
+  }
+  unknown <- setdiff(names(x), keys)
   if (length(unknown)) {
-    stop(sprintf("`%s` has no %s; it takes %s.", name,
+    stop(sprintf("`%s` has no %s; it takes %s.", path,
                  paste0("`", unknown, "`", collapse = ", "),
                  paste0("`", keys, "`", collapse = ", ")),
          call. = FALSE)
   }
 }
 
+check_value <- function(x, path, values) {
+  if (!is.null(x) && !(length(x) == 1 && x %in% values)) {
+    stop(sprintf("`%s` is one of %s.", path, paste0("`", values, "`", collapse = ", ")),
+         call. = FALSE)
+  }
+}
+
+check_number <- function(x, path) {
+  if (!is.null(x) && !(is.numeric(x) && length(x) == 1 && !is.na(x))) {
+    stop(sprintf("`%s` is a number.", path), call. = FALSE)
+  }
+}
+
+# A linear scale through zero states both ends, each as c(0, n)
+check_linear <- function(scale, path) {
+  stated <- c("domain", "range") %in% names(scale)
+  if (any(stated) && !all(stated)) {
+    stop(sprintf("`%s` states `domain` and `range` together.", path), call. = FALSE)
+  }
+  for (end in c("domain", "range")[stated]) {
+    pair <- scale[[end]]
+    if (!(is.numeric(pair) && length(pair) == 2 && pair[1] == 0 && pair[2] > 0)) {
+      stop(sprintf("`%s$%s` is c(0, n), n above 0.", path, end), call. = FALSE)
+    }
+  }
+}
+
+check_nodes <- function(nodes) {
+  if (is.null(nodes)) {
+    return()
+  }
+  check_keys(nodes, "nodes", "encoding")
+  encoding <- nodes[["encoding"]]
+  if (is.null(encoding)) {
+    return()
+  }
+  check_keys(encoding, "nodes$encoding", "width")
+  width <- encoding[["width"]]
+  path <- "nodes$encoding$width"
+  if (is.null(width)) {
+    return()
+  }
+  if ("value" %in% names(width)) {
+    check_keys(width, path, "value")
+    check_number(width[["value"]], paste0(path, "$value"))
+  } else {
+    check_keys(width, path, c("field", "scale"))
+    check_value(width[["field"]], paste0(path, "$field"), "length")
+    scale <- width[["scale"]]
+    if (!is.null(scale)) {
+      check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
+      check_value(scale[["type"]], paste0(path, "$scale$type"), c("linear", "log"))
+      if (identical(scale[["type"]], "log")) {
+        check_keys(scale, paste0(path, "$scale"), "type")
+      }
+      check_linear(scale, paste0(path, "$scale"))
+    }
+  }
+}
+
+check_tubes <- function(tubes) {
+  if (is.null(tubes)) {
+    return()
+  }
+  check_keys(tubes, "tubes", c("stat", "encoding"))
+  check_value(tubes[["stat"]], "tubes$stat", c("identity", "band"))
+  encoding <- tubes[["encoding"]]
+  if (is.null(encoding)) {
+    return()
+  }
+  check_keys(encoding, "tubes$encoding", "strokeWidth")
+  width <- encoding[["strokeWidth"]]
+  path <- "tubes$encoding$strokeWidth"
+  if (is.null(width)) {
+    return()
+  }
+  if ("value" %in% names(width)) {
+    check_keys(width, path, "value")
+    check_number(width[["value"]], paste0(path, "$value"))
+    return()
+  }
+  check_keys(width, path, c("field", "scale"))
+  check_value(width[["field"]], paste0(path, "$field"), "frequency")
+  if (is.null(width[["field"]])) {
+    stop(sprintf("`%s` is a `value`, or by `field = \"frequency\"`.", path), call. = FALSE)
+  }
+  scale <- width[["scale"]]
+  if (!is.null(scale)) {
+    check_keys(scale, paste0(path, "$scale"), c("type", "invalid", "domain", "range"))
+    check_value(scale[["type"]], paste0(path, "$scale$type"), c("log", "linear"))
+    if (identical(scale[["type"]], "linear")) {
+      check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
+      check_linear(scale, paste0(path, "$scale"))
+    } else {
+      check_keys(scale, paste0(path, "$scale"), c("type", "invalid"))
+      check_number(scale[["invalid"]], paste0(path, "$scale$invalid"))
+    }
+  }
+}
+
+check_reads <- function(reads) {
+  if (is.null(reads)) {
+    return()
+  }
+  if (!is.list(reads) || is.data.frame(reads) || is.null(names(reads))) {
+    stop("`reads` is the reads part; give the reads themselves as `reads = list(data = )`.",
+         call. = FALSE)
+  }
+  check_keys(reads, "reads", c("data", "show", "stat", "filter"))
+  show <- reads[["show"]]
+  if (!is.null(show) && !(is.logical(show) && length(show) == 1 && !is.na(show))) {
+    stop("`reads$show` is TRUE or FALSE.", call. = FALSE)
+  }
+  check_value(reads[["stat"]], "reads$stat", c("identity", "band"))
+  for (predicate in read_filter(reads[["filter"]])) {
+    check_keys(predicate, "reads$filter", c("field", "gte"))
+    check_value(predicate[["field"]], "reads$filter field", "mapping_quality")
+    if (is.null(predicate[["field"]]) || is.null(predicate[["gte"]])) {
+      stop("A read filter is `list(field = \"mapping_quality\", gte = )`.", call. = FALSE)
+    }
+    check_number(predicate[["gte"]], "reads$filter gte")
+  }
+}
+
+# One predicate stated alone, or a list of them
+read_filter <- function(filter) {
+  if (!is.null(filter) && !is.null(names(filter))) list(filter) else filter
+}
+
 transform_steps <- function(transform) {
   steps <- lapply(as.list(transform), function(step) {
     if (is.list(step)) step else list(type = step)
   })
-  types <- vapply(steps, function(step) as.character(step$type), "")
+  for (step in steps) check_keys(step, "transform", "type")
+  types <- vapply(steps, function(step) as.character(step[["type"]]), "")
   if ("fold" %in% types) {
     stop("A tube map's fold runs as the graph is read: `read_gfa(fold = )`.", call. = FALSE)
   }
@@ -247,13 +383,10 @@ transform_steps <- function(transform) {
   steps
 }
 
-# The reads part without its data, which goes out beside the spec, and with
-# one predicate stated alone made a list of them
+# The reads part without its data, which goes out beside the spec
 read_part <- function(reads) {
   part <- reads[setdiff(names(reads), "data")]
-  if (!is.null(part$filter) && !is.null(names(part$filter))) {
-    part$filter <- list(part$filter)
-  }
+  if (!is.null(part[["filter"]])) part$filter <- read_filter(part[["filter"]])
   if (length(part)) part
 }
 
@@ -262,8 +395,8 @@ facet_part <- function(facet) {
     return(NULL)
   }
   part <- if (is.list(facet)) facet else list(field = facet)
-  check_part(part, "facet", "field")
-  part$field <- match.arg(part$field, c("sample_name", "read_group", "sample"))
+  check_keys(part, "facet", "field")
+  part$field <- match.arg(part[["field"]], c("sample_name", "read_group", "sample"))
   part
 }
 
@@ -277,23 +410,26 @@ folded_width <- function(graph) {
                     range = c(0, 1)))
 }
 
+node_width <- function(spec) spec[["nodes"]][["encoding"]][["width"]]
+
 # Whether nodes are drawn a base per character, the width bases print at:
 # by length with no scale stated
 by_base <- function(spec) {
-  width <- spec$nodes$encoding$width
-  is.null(width$value) && is.null(width$scale$domain) &&
-    !identical(width$scale$type, "log")
+  width <- node_width(spec)
+  is.null(width[["value"]]) && is.null(width[["scale"]][["domain"]]) &&
+    !identical(width[["scale"]][["type"]], "log")
 }
 
 # What a node's width stands for, in words
 width_words <- function(spec) {
-  width <- spec$nodes$encoding$width
-  if (!is.null(width$value)) {
-    sprintf("every node %g px", width$value)
-  } else if (identical(width$scale$type, "log")) {
+  width <- node_width(spec)
+  scale <- width[["scale"]]
+  if (!is.null(width[["value"]])) {
+    sprintf("every node %g px", width[["value"]])
+  } else if (identical(scale[["type"]], "log")) {
     "log widths"
-  } else if (!is.null(width$scale$domain)) {
-    sprintf("%g bp a px", width$scale$domain[2] / width$scale$range[2])
+  } else if (!is.null(scale[["domain"]])) {
+    sprintf("%g bp a px", scale[["domain"]][2] / scale[["range"]][2])
   } else {
     "a base per character"
   }
@@ -506,10 +642,12 @@ node_bases <- function(nodes) {
 print.tubemap <- function(x, ...) {
   b <- x$bounds
   haplotypes <- sum(x$tracks$type == "haplotype")
-  reads <- sum(x$tracks$type == "read")
+  banded <- !is.na(x$tracks$band_count)
+  reads <- sum(x$tracks$part == "reads" & !banded)
   cat(sprintf(
-    "<tubemap> %d nodes, %d haplotypes, %d reads in %d panel%s; %.0f x %.0f layout px (%s)\n",
-    length(unique(x$nodes$name)), haplotypes, reads, nrow(x$panels),
+    "<tubemap> %d nodes, %d haplotypes, %d reads%s in %d panel%s; %.0f x %.0f layout px (%s)\n",
+    length(unique(x$nodes$name)), haplotypes, reads,
+    if (any(banded)) sprintf(", %d bands", sum(banded)) else "", nrow(x$panels),
     if (nrow(x$panels) == 1) "" else "s",
     b$maxX - b$minX, b$maxY - b$minY, width_words(x$spec)
   ))
