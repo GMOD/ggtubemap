@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 3.0.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 4.0.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -9387,7 +9387,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -9402,7 +9402,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -9446,7 +9446,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name) {
     const [sample, haplotype, contig] = name?.split("#") ?? [];
@@ -9456,7 +9456,7 @@
     return { sample, haplotype: Number(haplotype), contig };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var READ_FACET_FIELDS = ["read_group", "sample_name"];
   var FACET_FIELDS = [...READ_FACET_FIELDS, "sample"];
   function topologySpec(spec) {
@@ -9474,7 +9474,7 @@
       return { by: "value", px: width.value };
     }
     const scale = width.scale;
-    return scale?.type === "log" ? { by: "log" } : scale !== void 0 && "domain" in scale ? { by: "linear", basesPerPixel: scale.domain[1] / scale.range[1] } : { by: "character", charWidth };
+    return scale !== void 0 && "domain" in scale ? { by: "linear", basesPerPixel: scale.domain[1] / scale.range[1] } : scale?.type === "identity" ? { by: "character", charWidth } : { by: "log" };
   }
   function tubeSizing(width) {
     if ("value" in width) {
@@ -11330,7 +11330,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareCurvesByXYStartValue(a, b) {
     return b.xStart - a.xStart || a.yStart - b.yStart;
   }
@@ -11486,7 +11486,7 @@
     return d;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -11533,7 +11533,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@3.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",

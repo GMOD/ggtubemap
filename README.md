@@ -77,8 +77,9 @@ as `@jbrowse/tubemap-core`'s `TubeMapSpec` spells them:
 - `transform`, the steps before layout: `"merge"` (the default) joins chains of
   nodes with no branch between, and `"unstrand"` draws reads and bands of
   either strand as forward
-- `nodes`, a node's width: a base per character unless its `encoding$width`
-  states a `log` scale, a linear one by `domain` and `range`, or a `value`
+- `nodes`, a node's width: an `identity` scale by default here, a base per
+  character, or its `encoding$width` states a `log` scale, the grammar's own
+  default, a linear one by `domain` and `range`, or a `value`
 - `tubes`, the haplotypes: `stat = "band"` draws one band per edge, and
   `encoding$strokeWidth` a tube's width, a `value` or by `frequency`
 - `reads`: their `data`, by default the graph's, `show`, `stat = "band"` and a

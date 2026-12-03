@@ -15,8 +15,8 @@ importers:
         specifier: ^9.2.0
         version: 9.2.0
       '@jbrowse/tubemap-core':
-        specifier: 3.0.0
-        version: 3.0.0
+        specifier: 4.0.0
+        version: 4.0.0
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -190,8 +190,8 @@ packages:
     engines: {node: '>=20'}
     deprecated: 'Renamed to @gmod/gfa-tabix: https://github.com/GMOD/gfa-tabix-js/blob/main/docs/migrating-to-10.md'
 
-  '@jbrowse/tubemap-core@3.0.0':
-    resolution: {integrity: sha512-N+tyoHYx6rb3w1KanDj/lmXgUiKu5YL212rp5I9QWdVS/ZUqJLwonR8sKu8A7wOEMQvUJc3NyDIawt3X4j63mQ==}
+  '@jbrowse/tubemap-core@4.0.0':
+    resolution: {integrity: sha512-gnxJgki6HTA9AEBaDRhuLT205mzMhNhlEAZIARbsj8IEen7bgLKIywR4T14po9qZC0L9kLJMMMi1wb5i4k48/Q==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -296,7 +296,7 @@ snapshots:
       '@gmod/bgzf-filehandle': 6.8.5
       generic-filehandle2: 2.5.1
 
-  '@jbrowse/tubemap-core@3.0.0': {}
+  '@jbrowse/tubemap-core@4.0.0': {}
 
   esbuild@0.28.2:
     optionalDependencies:

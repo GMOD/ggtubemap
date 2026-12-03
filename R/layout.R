@@ -120,13 +120,14 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   merges nothing by default, since its branches name its nodes; the fold
 #'   itself is [read_gfa()]'s `fold`.
 #' @param nodes The nodes part: `list(encoding = list(width = ))`, ggplot2's
-#'   `width` aesthetic, a node's length along the map. Unset, a base per
-#'   character, the only width at which bases print; `list(scale = list(type
-#'   = "log"))` the log of its length; `list(scale = list(domain = c(0, 100),
-#'   range = c(0, 1)))` 100 bases to the layout pixel; `list(value = 84)`
-#'   every node 84 pixels. A folded graph is drawn by default at the linear
-#'   scale that spans its reference across about 1,100 pixels, so a variant's
-#'   size reads off the map.
+#'   `width` aesthetic, a node's length along the map. `list(scale = list(type
+#'   = "identity"))`, the default here, draws a base per character, the only
+#'   width at which bases print; `list(scale = list(type = "log"))`, the
+#'   grammar's default where no width is stated, the log of its length;
+#'   `list(scale = list(domain = c(0, 100), range = c(0, 1)))` 100 bases to
+#'   the layout pixel; `list(value = 84)` every node 84 pixels. A folded graph
+#'   is drawn by default at the linear scale that spans its reference across
+#'   about 1,100 pixels, so a variant's size reads off the map.
 #' @param tubes The haplotypes part: `stat = "band"` draws one band per edge in
 #'   place of the haplotypes beside the reference, each shaded by its `share`
 #'   of them; `encoding = list(strokeWidth = )` sets a tube's width in layout
@@ -171,7 +172,8 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   nodes = list(encoding = list(width = list(scale = list(type = "log")))),
 #'   reads = list(stat = "band", filter = list(list(field = "mapping_quality", gte = 20)))
 #' )
-tubemap_layout <- function(graph, transform = "merge", nodes = NULL,
+tubemap_layout <- function(graph, transform = "merge",
+                           nodes = list(encoding = list(width = list(scale = list(type = "identity")))),
                            tubes = NULL, reads = NULL, facet = NULL,
                            curve_steps = 16) {
   folded <- isTRUE(graph$fold$folded)
@@ -188,8 +190,8 @@ tubemap_layout <- function(graph, transform = "merge", nodes = NULL,
     )
     read_data <- NULL
   }
-  if (folded && is.null(nodes[["encoding"]][["width"]])) {
-    nodes$encoding$width <- folded_width(graph)
+  if (folded && missing(nodes)) {
+    nodes <- list(encoding = list(width = folded_width(graph)))
   }
   spec <- compact(list(
     transform = transform_steps(transform),
@@ -250,9 +252,9 @@ check_number <- function(x, path) {
 }
 
 # A linear scale through zero states both ends, each as c(0, n)
-check_linear <- function(scale, path) {
+check_linear <- function(scale, path, required = FALSE) {
   stated <- c("domain", "range") %in% names(scale)
-  if (any(stated) && !all(stated)) {
+  if ((required || any(stated)) && !all(stated)) {
     stop(sprintf("`%s` states `domain` and `range` together.", path), call. = FALSE)
   }
   for (end in c("domain", "range")[stated]) {
@@ -287,11 +289,12 @@ check_nodes <- function(nodes) {
     scale <- width[["scale"]]
     if (!is.null(scale)) {
       check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
-      check_value(scale[["type"]], paste0(path, "$scale$type"), c("linear", "log"))
-      if (identical(scale[["type"]], "log")) {
+      check_value(scale[["type"]], paste0(path, "$scale$type"), c("identity", "linear", "log"))
+      if (identical(scale[["type"]], "linear") || any(c("domain", "range") %in% names(scale))) {
+        check_linear(scale, paste0(path, "$scale"), required = TRUE)
+      } else {
         check_keys(scale, paste0(path, "$scale"), "type")
       }
-      check_linear(scale, paste0(path, "$scale"))
     }
   }
 }
@@ -415,9 +418,7 @@ node_width <- function(spec) spec[["nodes"]][["encoding"]][["width"]]
 # Whether nodes are drawn a base per character, the width bases print at:
 # by length with no scale stated
 by_base <- function(spec) {
-  width <- node_width(spec)
-  is.null(width[["value"]]) && is.null(width[["scale"]][["domain"]]) &&
-    !identical(width[["scale"]][["type"]], "log")
+  identical(node_width(spec)[["scale"]][["type"]], "identity")
 }
 
 # What a node's width stands for, in words
@@ -426,12 +427,12 @@ width_words <- function(spec) {
   scale <- width[["scale"]]
   if (!is.null(width[["value"]])) {
     sprintf("every node %g px", width[["value"]])
-  } else if (identical(scale[["type"]], "log")) {
-    "log widths"
   } else if (!is.null(scale[["domain"]])) {
     sprintf("%g bp a px", scale[["domain"]][2] / scale[["range"]][2])
-  } else {
+  } else if (identical(scale[["type"]], "identity")) {
     "a base per character"
+  } else {
+    "log widths"
   }
 }
 

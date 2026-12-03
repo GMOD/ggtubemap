@@ -269,3 +269,16 @@ test_that("printing counts haplotype bands as bands, not reads", {
                                              reads = list(show = FALSE))))
   expect_match(out, " 0 reads, [0-9]+ bands ")
 })
+
+test_that("R states a base per character by default, and an unset width is the grammar's log", {
+  example <- tubemap_example("example-6")
+  identity <- tubemap_layout(example)
+  expect_equal(identity$spec$nodes$encoding$width$scale$type, "identity")
+  expect_true(ggtubemap:::by_base(identity$spec))
+  unset <- tubemap_layout(example, nodes = NULL)
+  logged <- tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+  expect_equal(unset$nodes$pixel_width, logged$nodes$pixel_width)
+  expect_false(ggtubemap:::by_base(unset$spec))
+  expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(type = "linear"))))),
+               "together")
+})

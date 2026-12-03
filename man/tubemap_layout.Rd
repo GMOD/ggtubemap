@@ -7,7 +7,7 @@
 tubemap_layout(
   graph,
   transform = "merge",
-  nodes = NULL,
+  nodes = list(encoding = list(width = list(scale = list(type = "identity")))),
   tubes = NULL,
   reads = NULL,
   facet = NULL,
@@ -30,11 +30,13 @@ merges nothing by default, since its branches name its nodes; the fold
 itself is \code{\link[=read_gfa]{read_gfa()}}'s \code{fold}.}
 
 \item{nodes}{The nodes part: \code{list(encoding = list(width = ))}, ggplot2's
-\code{width} aesthetic, a node's length along the map. Unset, a base per
-character, the only width at which bases print; \code{list(scale = list(type = "log"))} the log of its length; \code{list(scale = list(domain = c(0, 100), range = c(0, 1)))} 100 bases to the layout pixel; \code{list(value = 84)}
-every node 84 pixels. A folded graph is drawn by default at the linear
-scale that spans its reference across about 1,100 pixels, so a variant's
-size reads off the map.}
+\code{width} aesthetic, a node's length along the map. \code{list(scale = list(type = "identity"))}, the default here, draws a base per character, the only
+width at which bases print; \code{list(scale = list(type = "log"))}, the
+grammar's default where no width is stated, the log of its length;
+\code{list(scale = list(domain = c(0, 100), range = c(0, 1)))} 100 bases to
+the layout pixel; \code{list(value = 84)} every node 84 pixels. A folded graph
+is drawn by default at the linear scale that spans its reference across
+about 1,100 pixels, so a variant's size reads off the map.}
 
 \item{tubes}{The haplotypes part: \code{stat = "band"} draws one band per edge in
 place of the haplotypes beside the reference, each shaded by its \code{share}
