@@ -102,7 +102,7 @@ if (requireNamespace("ggbandage", quietly = TRUE)) {
   writeLines(ggbandage::bandage_gfa(walks, "chr6:160,653,940-160,654,130",
                                     haplotypes = c("CHM13#0", haplotypes[c(1, 3, 10, 13)]),
                                     context = 0), cut)
-  g <- ggbandage::bandage_layout(cut, walks = "HG00133#2#CM090065.1", width = 600)
+  g <- ggbandage::bandage_layout(cut, walks = "HG00133#2#CM090065.1", width = 600, height = 200)
   ggsave("man/figures/with-ggbandage.png",
          autoplot(tm, xlim = tubemap_x(tm, c(160653940, 160654130))) / ggplot2::autoplot(g) + plot_layout(heights = c(1, 2)),
          width = 9, height = 8, dpi = 150, device = ragg::agg_png)
