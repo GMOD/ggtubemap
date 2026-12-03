@@ -87,10 +87,21 @@ tubemap_layout(
 - [DEVELOPMENT.md](DEVELOPMENT.md): the layout bundle, the files shared with
   ggbandage and the update workflows
 
+## How it works
+
+The layout, the cut and the fold are JavaScript libraries, bundled into
+`inst/js/tubemap-core.js`, which R runs in the embedded V8 engine:
+
+- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core): sequenceTubeMap's
+  layout, without the DOM
+- [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks): cuts a region
+  from a walk file, by the same rules as the browser readers
+- [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold): folds small
+  variants into the reference
+- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): writes the walk files
+
 ## See also
 
-- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core) -
-  sequenceTubeMap's layout, without the DOM
 - [ggbandage](https://github.com/GMOD/ggbandage) - Bandage-style graph figures
   as ggplot2 layers
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer) -
