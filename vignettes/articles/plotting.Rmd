@@ -2,8 +2,8 @@
 title: "Plotting"
 ---
 
-The examples here build on [Usage](https://github.com/GMOD/ggtubemap#usage).
-The examples that cut a walk file reuse `walks` and `str` from
+These examples build on [Usage](https://github.com/GMOD/ggtubemap#usage), and
+the ones that cut a walk file reuse `walks` and `str` from
 [From a walk file](walk-files.html).
 
 ## Colour by anything
@@ -47,7 +47,7 @@ scale, and the haplotypes are drawn in their default colours.
 
 ## Reads
 
-Reads come with the graph in the extracted form of sequenceTubeMap, as in the
+Reads come with the graph in sequenceTubeMap's extracted format, as in the
 `brca1` and `hprc-chrM` examples. `autoplot()` colours forward reads red and
 reverse reads blue, as the JBrowse alignments track does. It fades reads by
 mapping quality and marks their substitutions, deletions and insertions. Set
@@ -102,7 +102,7 @@ autoplot(chrm, haplotypes = aes(fill = I("grey85")), mismatches = FALSE)
 
 ## With ggbandage
 
-[ggbandage](https://github.com/GMOD/ggbandage) cuts the same walk file for its
+[ggbandage](https://github.com/GMOD/ggbandage) reads the same walk file for its
 Bandage-style layouts, and patchwork stacks a ggbandage plot over a tube map:
 
 ```r
@@ -187,9 +187,9 @@ tubemap_layout(
   `transform` step: `read_gfa(fold = )` folds the graph as it reads it
 - `facet` takes the field name alone, or `list(field = )`
 - `reads$filter` takes one predicate alone or a list of them
-- `reads$data` holds the reads, in the extracted form of sequenceTubeMap. By
-  default it holds the reads given with the graph. The layout takes the reads
-  beside the spec rather than inside it
+- `reads$data` holds the reads, in sequenceTubeMap's extracted format. By
+  default it holds the reads given with the graph. The layout receives the
+  reads separately from the spec
 - `tubemap_layout()` stops on a key the part does not have, and the error lists
   the keys the part takes, such as
   `` `reads` has no `colour`; it takes `data`, `show`, `stat`, `filter` ``. It
