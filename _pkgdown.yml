@@ -8,3 +8,22 @@ articles:
     contents:
       - articles/walk-files
       - articles/plotting
+home:
+  sidebar:
+    structure: [links, credits, license, citation, authors, dev]
+    components:
+      credits:
+        title: Derived from
+        text: >
+          [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap), by
+          Wolfgang Beyer and the vg team:
+          [Beyer et al. 2019](https://doi.org/10.1093/bioinformatics/btz597),
+          Bioinformatics 35(24)
+footer:
+  structure:
+    left: [gmod]
+    right: [built_with]
+  components:
+    gmod: >
+      Part of [GMOD](https://gmod.org), with [JBrowse](https://jbrowse.org).
+      Tube maps after [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap).
