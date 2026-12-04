@@ -26,6 +26,9 @@ read_bed_genes <- function(path) {
 # of the rows with a span. A gene with no name is named by its span, one with
 # no exons is one exon, and a strand that is neither + nor - is "."
 gene_table <- function(genes) {
+  if (is.character(genes) && length(genes) != 1) {
+    stop("`genes` takes one file, or a data frame", call. = FALSE)
+  }
   table <- if (is.character(genes)) read_bed_genes(genes) else as.data.frame(genes)
   absent <- setdiff(c("name", "start", "end"), names(table))
   if (length(absent)) {
@@ -38,7 +41,7 @@ gene_table <- function(genes) {
   contig <- if (!is.null(table$contig)) as.character(table$contig)[spans]
   name <- as.character(table$name)[spans]
   unnamed <- is.na(name) | name %in% c("", ".")
-  name[unnamed] <- sprintf("%s:%.0f-%.0f", contig %||% "", start[spans], end[spans])[unnamed]
+  name[unnamed] <- sprintf("%s:%.0f-%.0f", contig %||% "", start[spans] + 1, end[spans])[unnamed]
   strand <- as.character(table$strand %||% rep(".", nrow(table)))[spans]
   strand[!strand %in% c("+", "-")] <- "."
   out <- data.frame(name = name, start = start[spans], end = end[spans],
@@ -50,18 +53,24 @@ gene_table <- function(genes) {
       cbind(start = out$start[k], end = out$end[k])
     } else {
       given <- as.matrix(given)
-      cbind(start = as.numeric(given[, 1]), end = as.numeric(given[, 2]))
+      named <- all(c("start", "end") %in% colnames(given))
+      if (!named && NCOL(given) < 2) {
+        stop("each of `genes`' `exons` takes a `start` and an `end` column", call. = FALSE)
+      }
+      columns <- if (named) c("start", "end") else 1:2
+      cbind(start = as.numeric(given[, columns[1]]), end = as.numeric(given[, columns[2]]))
     }
   }))
   out
 }
 
-# One row for the rows of one name that overlap, such as a gene's
+# One row for the rows of one name and strand that overlap, such as a gene's
 # transcripts: their whole span and every exon
 merge_by_name <- function(table) {
   if (nrow(table) > 0) {
-    table <- table[order(table$name, table$start), , drop = FALSE]
-    reach <- stats::ave(table$end, table$name, FUN = function(end) {
+    key <- paste(table$name, table$strand)
+    table <- table[order(key, table$start), , drop = FALSE]
+    reach <- stats::ave(table$end, sort(key), FUN = function(end) {
       c(-Inf, cummax(end)[-length(end)])
     })
     rows <- split(seq_len(nrow(table)), cumsum(table$start >= reach))

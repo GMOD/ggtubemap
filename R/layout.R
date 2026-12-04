@@ -576,7 +576,7 @@ tube_pieces <- function(tubemap, tracks, stub = 20) {
 
 # Branch labels sit in rows above the map, each centred over its branch where
 # it fits, in text an 80th of the map's width. The
-# bounds grow to hold the rows
+# bounds grow to hold the rows, and a label wider than the map
 place_branches <- function(tubemap, graph) {
   branches <- graph$branches
   if (!is.null(branches)) {
@@ -607,6 +607,7 @@ place_branches <- function(tubemap, graph) {
     tubemap$pieces <- tube_pieces(tubemap, graph$tracks)
     if (length(row_end)) {
       tubemap$bounds$minY <- b$minY - size * 1.6 * length(row_end)
+      tubemap$bounds$maxX <- max(b$maxX, row_end)
     }
   }
   tubemap

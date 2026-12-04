@@ -124,7 +124,7 @@ test_that("a BED file's header and spanless rows are skipped, transcripts of a g
     "chr1\t5200\t5600"
   ), bed)
   tm <- folded(genes = bed)
-  expect_equal(tm$genes$name, c("IN", "chr1:5200-5600", "IN"))
+  expect_equal(tm$genes$name, c("IN", "chr1:5201-5600", "IN"))
   expect_equal(tm$genes$start, c(1500, 5200, 6000))
   expect_equal(tm$genes$end, c(4800, 5600, 6500))
   expect_equal(sum(tm$exons$y == tm$genes$y[1] & tm$exons$xmax <= tm$genes$xmax[1]), 2)
@@ -166,4 +166,52 @@ test_that("the lane of a map that is not folded is in the map's own text size", 
                        nodes = list(encoding = list(width = list(scale = list(type = "log")))),
                        genes = genes)
   expect_equal(tm$gene_size, 14)
+})
+
+test_that("rows of one name on opposite strands stay two genes", {
+  both <- data.frame(name = c("X", "X"), start = c(1500, 2000), end = c(2500, 3000),
+                     strand = c("+", "-"))
+  tm <- folded(genes = both)
+  expect_equal(tm$genes$strand, c("+", "-"))
+  expect_equal(tm$genes$end, c(2500, 3000))
+})
+
+test_that("exons are read by their column names where they have them", {
+  swapped <- genes[1, ]
+  swapped$exons <- I(list(data.frame(end = c(1700, 3400), start = c(1500, 3200))))
+  expect_equal(folded(genes = swapped)$exons, folded(genes = genes[1, ])$exons)
+  short <- genes[1, ]
+  short$exons <- I(list(1500))
+  expect_error(folded(genes = short), "exons")
+  expect_error(folded(genes = c("a.bed", "b.bed")), "one file")
+})
+
+test_that("genes leave each track's allele as it was, and draw under a panel per sample", {
+  graph <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
+  plain <- tubemap_layout(graph, facet = "sample")
+  tm <- tubemap_layout(graph, facet = "sample", genes = genes)
+  expect_equal(tm$shapes$allele, plain$shapes$allele)
+  expect_false(any(grepl("IN", tm$shapes$allele)))
+  expect_true(all(tm$genes$y > plain$bounds$maxY))
+  expect_gt(tubemap_size(tm)[["height"]], tubemap_size(plain)[["height"]])
+  expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(tm)))
+})
+
+test_that("a dispersed cluster, and a branch of no size, name no genes", {
+  branches <- data.frame(
+    kind = c("insertion", "other"), inserted_bp = c(900, 0), deleted_bp = c(0, 0),
+    ref_start = c(1000, 2000), ref_end = c(5000, 2000), cluster = c(TRUE, FALSE),
+    label = c("a", "b")
+  )
+  named <- name_branch_genes(branches, gene_table(genes[1, ]))
+  expect_equal(named$genes, c(NA_character_, NA_character_))
+  expect_equal(named$label, c("a", "b"))
+})
+
+test_that("the bounds hold a branch label that gene names make wider than the map", {
+  many <- data.frame(name = paste0("LONGGENENAME", 1:12), start = 1100 + 300 * (0:11),
+                     end = 1300 + 300 * (0:11))
+  tm <- folded(genes = many)
+  b <- tm$branches[!is.na(tm$branches$x), ]
+  expect_true(all(b$label_x + b$label_width / 2 <= tm$bounds$maxX))
 })
