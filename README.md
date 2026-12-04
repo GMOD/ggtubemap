@@ -44,14 +44,14 @@ autoplot(tm)
 
 ![Nine assemblies through a 3 kb region, each node's bases printed in it](man/figures/example-6.png)
 
+- `tubemap_layout()` lays out a graph, from `read_gfa()` or a list of `nodes`
+  and `tracks`, and returns the map as data frames in layout pixels, which
+  `autoplot()` draws
+- `tubemap_example()` loads one of four bundled graphs: `example-6`, `brca1`,
+  `micb-kir3dl1` and `hprc-chrM`
 
-`tubemap_layout()` takes a graph, from `read_gfa()` or as a list of `nodes` and
-`tracks`, and returns the map as data frames in layout pixels; `autoplot()`
-draws them. `tubemap_example()` loads one of four bundled graphs: `example-6`,
-`brca1`, `micb-kir3dl1` and `hprc-chrM`.
-
-`read_gfa()` reads a GFA file's `P` and `W` lines, or cuts one region from a
-whole-genome walk file, local or a URL:
+`read_gfa()` reads the paths of a GFA file, or one region of a whole-genome walk
+file, from disk or a URL:
 
 ```r
 walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"
@@ -64,9 +64,9 @@ tm <- tubemap_layout(str)
 autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
 ```
 
-The layout's arguments `transform`, `nodes`, `tubes`, `reads` and `facet` are
-the parts of a spec in the graph grammar that
-[bandage-core](https://github.com/GMOD/bandage-core) and ggbandage share:
+The arguments `transform`, `nodes`, `tubes`, `reads` and `facet` each set one
+part of the graph spec that [bandage-core](https://github.com/GMOD/bandage-core)
+and ggbandage also use:
 
 ```r
 tubemap_layout(
@@ -88,14 +88,14 @@ for every function.
   reads, facets, output size and writing the spec
 - [Reference](https://gmod.org/ggtubemap/reference/): every function and its
   arguments
-- [DEVELOPMENT.md](DEVELOPMENT.md): for contributors, and how it works
+- [DEVELOPMENT.md](DEVELOPMENT.md): for contributors, and how ggtubemap works
 
 ## See also
 
 - [ggbandage](https://github.com/GMOD/ggbandage): Bandage-style graph figures
   in ggplot2
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
-  these graphs in JBrowse 2
+  the same graphs in JBrowse 2
 - [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of the
   tube map app
 - [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)
