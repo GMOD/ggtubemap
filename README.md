@@ -84,21 +84,10 @@ tubemap_layout(
   facets, ggbandage, custom plots and output size
 - [The spec, as R spells it](docs/spec.md): every argument of
   `tubemap_layout()` and `read_gfa()` and how a spec part is written in R
+- [How it works](docs/how-it-works.md): the JavaScript libraries ggtubemap
+  runs in V8
 - [DEVELOPMENT.md](DEVELOPMENT.md): the layout bundle, the files shared with
   ggbandage and the update workflows
-
-## How it works
-
-The layout, the cut and the fold are JavaScript libraries, bundled into
-`inst/js/tubemap-core.js`, which R runs in the embedded V8 engine:
-
-- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core): sequenceTubeMap's
-  layout, without the DOM
-- [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks): cuts a region
-  from a walk file, by the same rules as the browser readers
-- [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold): folds small
-  variants into the reference
-- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): writes the walk files
 
 ## See also
 
