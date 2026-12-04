@@ -97,7 +97,4 @@ tubemap_layout(
   JBrowse 2 plugin that browses these graphs by locus
 - [haplotubemap](https://github.com/cmdcolin/haplotubemap) - our fork of the
   tube map app
-
-Tutorials on [jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/)
-
-- [HPRC part 1: graph alleles and haplotypes](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc/)
+- [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)
