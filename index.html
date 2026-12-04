@@ -108,8 +108,14 @@
 <div class="float">
 <img src="reference/figures/example-6.png" alt="Nine assemblies through a 3 kb region, each node’s bases printed in it"><div class="figcaption">Nine assemblies through a 3 kb region, each node’s bases printed in it</div>
 </div>
-<p><code><a href="reference/tubemap_layout.html">tubemap_layout()</a></code> takes a graph, from <code><a href="reference/read_gfa.html">read_gfa()</a></code> or as a list of <code>nodes</code> and <code>tracks</code>, and returns the map as data frames in layout pixels; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws them. <code><a href="reference/tubemap_example.html">tubemap_example()</a></code> loads one of four bundled graphs: <code>example-6</code>, <code>brca1</code>, <code>micb-kir3dl1</code> and <code>hprc-chrM</code>.</p>
-<p><code><a href="reference/read_gfa.html">read_gfa()</a></code> reads a GFA file’s <code>P</code> and <code>W</code> lines, or cuts one region from a whole-genome walk file, local or a URL:</p>
+<ul>
+<li>
+<code><a href="reference/tubemap_layout.html">tubemap_layout()</a></code> lays out a graph, from <code><a href="reference/read_gfa.html">read_gfa()</a></code> or a list of <code>nodes</code> and <code>tracks</code>, and returns the map as data frames in layout pixels, which <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws</li>
+<li>
+<code><a href="reference/tubemap_example.html">tubemap_example()</a></code> loads one of four bundled graphs: <code>example-6</code>, <code>brca1</code>, <code>micb-kir3dl1</code> and <code>hprc-chrM</code>
+</li>
+</ul>
+<p><code><a href="reference/read_gfa.html">read_gfa()</a></code> reads the paths of a GFA file, or one region of a whole-genome walk file, from disk or a URL:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">walks</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">str</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_gfa.html">read_gfa</a></span><span class="op">(</span></span>
@@ -119,7 +125,7 @@
 <span><span class="op">)</span></span>
 <span><span class="va">tm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">str</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span>, xlim <span class="op">=</span> <span class="fu"><a href="reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">tm</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">160653972</span>, <span class="fl">160654042</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>The layout’s arguments <code>transform</code>, <code>nodes</code>, <code>tubes</code>, <code>reads</code> and <code>facet</code> are the parts of a spec in the graph grammar that <a href="https://github.com/GMOD/bandage-core" class="external-link">bandage-core</a> and ggbandage share:</p>
+<p>The arguments <code>transform</code>, <code>nodes</code>, <code>tubes</code>, <code>reads</code> and <code>facet</code> each set one part of the graph spec that <a href="https://github.com/GMOD/bandage-core" class="external-link">bandage-core</a> and ggbandage also use:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span>,</span>
@@ -140,7 +146,7 @@
 <li>
 <a href="https://gmod.org/ggtubemap/reference/">Reference</a>: every function and its arguments</li>
 <li>
-<a href="DEVELOPMENT.html">DEVELOPMENT.md</a>: for contributors, and how it works</li>
+<a href="DEVELOPMENT.html">DEVELOPMENT.md</a>: for contributors, and how ggtubemap works</li>
 </ul>
 </div>
 <div class="section level2">
@@ -150,7 +156,7 @@
 <li>
 <a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a>: Bandage-style graph figures in ggplot2</li>
 <li>
-<a href="https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer" class="external-link">jbrowse-plugin-graphgenomeviewer</a>: these graphs in JBrowse 2</li>
+<a href="https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer" class="external-link">jbrowse-plugin-graphgenomeviewer</a>: the same graphs in JBrowse 2</li>
 <li>
 <a href="https://github.com/cmdcolin/haplotubemap" class="external-link">haplotubemap</a>: our fork of the tube map app</li>
 <li><a href="https://jbrowse.org/jb2/docs/tutorials/#pangenomes" class="external-link">Pangenome tutorials on jbrowse.org</a></li>

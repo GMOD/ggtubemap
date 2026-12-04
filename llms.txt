@@ -42,20 +42,20 @@ it](reference/figures/example-6.png)
 
 Nine assemblies through a 3 kb region, each node’s bases printed in it
 
-[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
-takes a graph, from
-[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) or as a
-list of `nodes` and `tracks`, and returns the map as data frames in
-layout pixels;
-[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-draws them.
-[`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
-loads one of four bundled graphs: `example-6`, `brca1`, `micb-kir3dl1`
-and `hprc-chrM`.
+- [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  lays out a graph, from
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) or a
+  list of `nodes` and `tracks`, and returns the map as data frames in
+  layout pixels, which
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws
+- [`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
+  loads one of four bundled graphs: `example-6`, `brca1`, `micb-kir3dl1`
+  and `hprc-chrM`
 
-[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads a
-GFA file’s `P` and `W` lines, or cuts one region from a whole-genome
-walk file, local or a URL:
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
+the paths of a GFA file, or one region of a whole-genome walk file, from
+disk or a URL:
 
 ``` r
 
@@ -69,10 +69,10 @@ tm <- tubemap_layout(str)
 autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
 ```
 
-The layout’s arguments `transform`, `nodes`, `tubes`, `reads` and
-`facet` are the parts of a spec in the graph grammar that
-[bandage-core](https://github.com/GMOD/bandage-core) and ggbandage
-share:
+The arguments `transform`, `nodes`, `tubes`, `reads` and `facet` each
+set one part of the graph spec that
+[bandage-core](https://github.com/GMOD/bandage-core) and ggbandage also
+use:
 
 ``` r
 
@@ -97,14 +97,14 @@ page for every function.
 - [Reference](https://gmod.org/ggtubemap/reference/): every function and
   its arguments
 - [DEVELOPMENT.md](https://gmod.org/ggtubemap/DEVELOPMENT.md): for
-  contributors, and how it works
+  contributors, and how ggtubemap works
 
 ## See also
 
 - [ggbandage](https://github.com/GMOD/ggbandage): Bandage-style graph
   figures in ggplot2
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
-  these graphs in JBrowse 2
+  the same graphs in JBrowse 2
 - [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of
   the tube map app
 - [Pangenome tutorials on
