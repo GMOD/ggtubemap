@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,9 +74,17 @@
 <p>The header then holds the checkout’s commit; <code>pnpm bundle</code> puts the release back.</p>
 <p><code>.github/workflows/pkgdown.yaml</code> builds the pkgdown site on each push to main and publishes it to the <code>gh-pages</code> branch, served at <a href="https://gmod.org/ggtubemap/" class="uri">https://gmod.org/ggtubemap/</a>. The articles are <code>vignettes/articles/</code>, which the package does not ship. <code>Rscript -e 'pkgdown::build_site()'</code> builds the site into <code>site/</code>.</p>
 </div>
+<div class="section level2">
+<h2 id="releasing">Releasing<a class="anchor" aria-label="anchor" href="#releasing"></a></h2>
+<ul><li>Set <code>Version:</code> in DESCRIPTION to the release, such as <code>0.2.0</code>, and rename NEWS.md’s <code># ggtubemap (development version)</code> heading to <code># ggtubemap 0.2.0</code>
+</li>
+<li>Commit, then tag <code>v0.2.0</code> and push the tag. <code>release.yaml</code> runs R CMD check, builds the source tarball and publishes a GitHub release with that NEWS.md section as its notes</li>
+<li>Then set the version to <code>0.2.0.9000</code> and start a new <code># ggtubemap (development version)</code> section</li>
+</ul></div>
 </div>
 
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

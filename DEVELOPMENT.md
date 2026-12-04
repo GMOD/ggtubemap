@@ -88,3 +88,14 @@ main and publishes it to the `gh-pages` branch, served at
 <https://gmod.org/ggtubemap/>. The articles are `vignettes/articles/`,
 which the package does not ship. `Rscript -e 'pkgdown::build_site()'`
 builds the site into `site/`.
+
+## Releasing
+
+- Set `Version:` in DESCRIPTION to the release, such as `0.2.0`, and
+  rename NEWS.md’s `# ggtubemap (development version)` heading to
+  `# ggtubemap 0.2.0`
+- Commit, then tag `v0.2.0` and push the tag. `release.yaml` runs R CMD
+  check, builds the source tarball and publishes a GitHub release with
+  that NEWS.md section as its notes
+- Then set the version to `0.2.0.9000` and start a new
+  `# ggtubemap (development version)` section
