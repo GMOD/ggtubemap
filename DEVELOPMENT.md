@@ -1,6 +1,6 @@
 # Development
 
-## How it works
+## How ggtubemap works
 
 The layout, the cut and the fold are JavaScript libraries, bundled into
 `inst/js/tubemap-core.js`, which R runs in the embedded V8 engine:
@@ -79,8 +79,8 @@ back.
 
 `.github/workflows/pkgdown.yaml` builds the pkgdown site on each push to main
 and publishes it to the `gh-pages` branch, served at
-<https://gmod.org/ggtubemap/>. The articles are `vignettes/articles/`, which
-the package does not ship. `Rscript -e 'pkgdown::build_site()'` builds the site
+<https://gmod.org/ggtubemap/>. The articles in `vignettes/articles/` are
+left out of the package build. `Rscript -e 'pkgdown::build_site()'` builds the site
 into `site/`.
 
 ## Releasing

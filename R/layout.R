@@ -143,16 +143,16 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   nodes, which the fold merged.
 #' @param facet One panel per value of a field, stacked: `"sample_name"` or
 #'   `"read_group"` splits the reads, and `"sample"` the haplotypes, by the
-#'   sample in their PanSN names; on a folded graph, `"sample"` draws each
-#'   haplotype as its own track. A string, or `list(field = )`.
+#'   sample in their PanSN names; on a folded graph, `"sample"` draws a
+#'   separate track for each haplotype. A string, or `list(field = )`.
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
 #' @return A `tubemap` object: a list of data frames (`shapes`, `tracks`,
 #'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
 #'   `bounds` and the `spec` laid out. A track's `part` is `"tubes"` or
 #'   `"reads"`, the part it draws, so a band of haplotypes is a tube; a band's
 #'   `share` is the fraction of the banded haplotypes taking it. For a folded
-#'   graph, the shapes' `allele` names the variants each track takes, as the
-#'   branch labels do, or `"as GRCh38"` for none; `branches` is the graph's
+#'   graph, the shapes' `allele` lists the variants on each track's path, as
+#'   the branch labels name them, or `"as GRCh38"` for none; `branches` is the graph's
 #'   `branches` with where each is drawn
 #'   (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or tube of its
 #'   own) and where its label goes (`label_x`, `label_y`), and the `bounds`

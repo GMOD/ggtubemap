@@ -25,5 +25,6 @@ footer:
     right: [built_with]
   components:
     gmod: >
-      Part of [GMOD](https://gmod.org), with [JBrowse](https://jbrowse.org).
-      Tube maps after [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap).
+      ggtubemap is a [GMOD](https://gmod.org) project, like
+      [JBrowse](https://jbrowse.org), and draws tube maps as
+      [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap) does.
