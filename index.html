@@ -55,8 +55,8 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="ggtubemap">ggtubemap<a class="anchor" aria-label="anchor" href="#ggtubemap"></a>
 </h1></div>
-<p>R ggplot2 style plotting of <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a></p>
-<p>The layout and algorithms were extracted to <a href="https://github.com/GMOD/tubemap-core" class="external-link"><code>@jbrowse/tubemap-core</code></a> and it draws as ordinary ggplot2 layers, so a tube map takes scales, themes, <code>patchwork</code> and vector output like any other plot.</p>
+<p>R ggplot2 style plotting of <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>, the tube map view of pangenome graphs by Wolfgang Beyer and the vg team (<a href="https://doi.org/10.1093/bioinformatics/btz597" class="external-link">Beyer et al. 2019</a>).</p>
+<p>The layout and algorithms were extracted to <a href="https://github.com/GMOD/tubemap-core" class="external-link"><code>@jbrowse/tubemap-core</code></a> and it draws as ordinary ggplot2 layers, so a tube map takes scales, themes, <code>patchwork</code> and vector output like any other plot. ggtubemap is part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a> and its graph genome viewer.</p>
 <p>The package is not on CRAN yet, so install it from GitHub:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"GMOD/ggtubemap"</span><span class="op">)</span></span></code></pre></div>
@@ -66,42 +66,26 @@
 <table class="table">
 <tr>
 <td width="50%">
-<b><a href="#usage">Nine assemblies, bases printed</a></b><br><img src="reference/figures/example-6.png" alt="Nine assemblies through a 3 kb region, each node's bases printed in it" width="100%">
+<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants">A 45.5 kb deletion in 306 of 464 haplotypes</a></b><br><img src="reference/figures/fold-deletion.png" alt="51 kb of chr1 in 464 haplotypes folded at 1 kb to eight nodes, the 45.5 kb deletion 306 of them carry labelled" width="100%">
 </td>
 <td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html">A tandem repeat from the HPRC walk file</a></b><br><img src="reference/figures/hprc-str.png" alt="GRCh38, CHM13 and four HPRC haplotypes through the TA repeat near LPA, cut from the hosted walk file, each node's bases printed" width="100%">
-</td>
-</tr>
-<tr>
-<td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html">HLA-A in fourteen haplotypes</a></b><br><img src="reference/figures/hprc-hla.png" alt="GRCh38, CHM13 and twelve HPRC haplotypes through 400 bp of HLA-A, a bubble at nearly every node" width="100%">
-</td>
-<td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#colour-by-anything">Sixteen haplotypes by phase</a></b><br><img src="reference/figures/hprc-str-phased.png" alt="Eight samples' sixteen haplotypes through the tandem repeat, coloured by haplotype 1 or 2 against GRCh38 in black" width="100%">
+<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants">A 16.6 kb inversion in 439 of 464 haplotypes</a></b><br><img src="reference/figures/fold-inversion.png" alt="21 kb of chr16 folded at 1 kb to three nodes: 439 haplotypes loop back through the middle one, inverted, while GRCh38 and 24 others run it forward" width="100%">
 </td>
 </tr>
 <tr>
 <td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#colour-by-anything">91 haplotypes through MICB</a></b><br><img src="reference/figures/micb.png" alt="91 HPRC haplotypes through MICB, coloured by haplotype 1 or 2" width="100%">
+<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#colour-by-anything">The deletion’s genotype, a panel per sample</a></b><br><img src="reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's" width="100%">
+</td>
+<td width="50%">
+<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Which mitochondrial path each sample’s reads take</a></b><br><img src="reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes in grey under three samples' reads, a panel per sample: HG00735's reads take a branch near 262 that the other two samples' reads do not" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%">
+<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html">A tandem repeat, bases printed</a></b><br><img src="reference/figures/hprc-str.png" alt="GRCh38, CHM13 and four HPRC haplotypes through the TA repeat near LPA, cut from the hosted walk file, each node's bases printed" width="100%">
 </td>
 <td width="50%">
 <b><a href="https://gmod.org/ggtubemap/articles/plotting.html#reads">Reads under BRCA1</a></b><br><img src="reference/figures/brca1.png" alt="Reads stacked under the BRCA1 reference, substitutions printed on them" width="100%">
-</td>
-</tr>
-<tr>
-<td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">43 mitochondria, a panel per sample</a></b><br><img src="reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes, with each sample's reads in a separate panel" width="100%">
-</td>
-<td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#with-ggbandage">With ggbandage’s force layout</a></b><br><img src="reference/figures/with-ggbandage.png" alt="The tandem repeat as a tube map over ggbandage's force-directed layout of the same cut, HG00133#2 lifted" width="100%">
-</td>
-</tr>
-<tr>
-<td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants">A 45.5 kb deletion, small variants folded</a></b><br><img src="reference/figures/fold-deletion.png" alt="51 kb of chr1 in 464 haplotypes folded at 1 kb to eight nodes, the 45.5 kb deletion 306 of them carry labelled" width="100%">
-</td>
-<td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants">A 16.6 kb inversion, folded</a></b><br><img src="reference/figures/fold-inversion.png" alt="21 kb of chr16 folded at 1 kb to three nodes, 439 haplotypes looping back through the middle one" width="100%">
 </td>
 </tr>
 </table>
@@ -175,6 +159,13 @@
 </ul>
 </div>
 
+<div class="derived-from">
+<h2 data-toc-skip>Derived from</h2>
+<ul class="list-unstyled">
+<li><p><a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>, by Wolfgang Beyer and the vg team: <a href="https://doi.org/10.1093/bioinformatics/btz597" class="external-link">Beyer et al. 2019</a>, Bioinformatics 35(24)</p></li>
+</ul>
+</div>
+
 <div class="license">
 <h2 data-toc-skip>License</h2>
 <ul class="list-unstyled">
@@ -183,7 +174,6 @@
 </li>
 </ul>
 </div>
-
 
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>
@@ -207,7 +197,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Colin Diesh.</p>
+  <p>Part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a>. Tube maps after <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>.</p>
 </div>
 
 <div class="pkgdown-footer-right">

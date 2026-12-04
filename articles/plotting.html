@@ -74,33 +74,32 @@ that cut a walk file reuse <code>walks</code> and <code>str</code> from
 <p>Each shape row has its track’s <code>name</code>, <code>part</code>,
 <code>strand</code>, <code>mapping_quality</code>,
 <code>sample_name</code>, <code>read_group</code>, <code>freq</code>
-and, on a band, <code>share</code>. Add a column and map it:</p>
+and, on a band, <code>share</code>. A folded graph’s rows also have
+<code>allele</code>, the variants the track takes, such as
+<code>deletion 45.5 kb</code>. Map any of them, or a column of your
+own.</p>
+<p>A panel per sample shows each sample’s genotype. Here, at the chr1
+deletion from <a href="walk-files.html#fold-small-variants">From a walk
+file</a>, HG00099 carries the 45.5 kb deletion on both haplotypes, HG002
+on one and HG00290 on neither:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">micb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"micb-kir3dl1"</span><span class="op">)</span>, nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">micb</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">phase</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^[^#]+#([^#]+)#.*"</span>, <span class="st">"\\1"</span>, <span class="va">micb</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">name</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">micb</span>, haplotypes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">phase</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0"</span> <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"1"</span> <span class="op">=</span> <span class="st">"#d97706"</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="st">"#0e7490"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="float">
-<img src="../reference/figures/micb.png" alt="91 HPRC haplotypes through MICB, coloured by haplotype 1 or 2"><div class="figcaption">91 HPRC haplotypes through MICB, coloured by
-haplotype 1 or 2</div>
-</div>
-<p>The same works on a cut from a walk file, here eight samples’ sixteen
-haplotypes through the tandem repeat:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG00097"</span>, <span class="st">"HG00099"</span>, <span class="st">"HG00126"</span>, <span class="st">"HG00128"</span>, <span class="st">"HG00133"</span>, <span class="st">"HG002"</span>, <span class="st">"HG00140"</span>, <span class="st">"HG00146"</span><span class="op">)</span></span>
-<span><span class="va">phased</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">walks</span>, region <span class="op">=</span> <span class="st">"chr6:160,653,940-160,654,130"</span>,</span>
+<code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
+<span><span class="va">samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG00099"</span>, <span class="st">"HG002"</span>, <span class="st">"HG00290"</span><span class="op">)</span></span>
+<span><span class="va">genotypes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:72,298,000-72,349,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>           haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">samples</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, <span class="st">"#"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  facet <span class="op">=</span> <span class="st">"sample"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">phased</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">phase</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^[^#]+#([^#]+)#.*"</span>, <span class="st">"\\1"</span>, <span class="va">phased</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">name</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">phased</span>, haplotypes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">phase</span><span class="op">)</span>,</span>
-<span>         xlim <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">phased</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">160653940</span>, <span class="fl">160654130</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0"</span> <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"1"</span> <span class="op">=</span> <span class="st">"#d97706"</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="st">"#0e7490"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">allele</span> <span class="op">&lt;-</span> <span class="va">genotypes</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">allele</span></span>
+<span><span class="va">genotypes</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">carries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">allele</span> <span class="op">==</span> <span class="st">"GRCh38"</span>, <span class="st">"GRCh38"</span>,</span>
+<span>                                   <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">allele</span>, <span class="st">"deletion"</span><span class="op">)</span>, <span class="st">"the deletion"</span>, <span class="st">"no deletion"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">genotypes</span>, haplotypes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">carries</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"the deletion"</span> <span class="op">=</span> <span class="st">"#dc2626"</span>,</span>
+<span>                               <span class="st">"no deletion"</span> <span class="op">=</span> <span class="st">"#60a5fa"</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/hprc-str-phased.png" alt="Eight samples’ sixteen haplotypes through the tandem repeat, coloured by haplotype 1 or 2 against GRCh38 in black"><div class="figcaption">Eight samples’ sixteen haplotypes through the
-tandem repeat, coloured by haplotype 1 or 2 against GRCh38 in
-black</div>
+<img src="../reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of HG00290’s"><div class="figcaption">Three samples at the chr1 deletion, a panel
+each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s
+does, and neither of HG00290’s</div>
 </div>
 <p>Pass mappings through <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>’s
 <code>haplotypes</code> and <code>reads</code> arguments rather than
@@ -118,7 +117,7 @@ the <code>brca1</code> and <code>hprc-chrM</code> examples.
 blue, as JBrowse’s alignments track does, fades them by mapping quality,
 and marks their substitutions, deletions and insertions.
 <code>xlim</code> and <code>ylim</code> zoom in by layout pixel:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">br</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">br</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">900</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
@@ -137,7 +136,7 @@ or from a path named <code>name[start-end]</code> or
 custom plot with <code>scale_x_tubemap(tm)</code>.</p>
 <p><code><a href="../reference/tubemap_x.html">tubemap_x()</a></code> turns positions on that track into layout x,
 to mark a region:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">micb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"micb-kir3dl1"</span><span class="op">)</span>, nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">micb</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"rect"</span>, xmin <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">micb</span>, <span class="fl">31500700</span><span class="op">)</span>, xmax <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">micb</span>, <span class="fl">31500800</span><span class="op">)</span>,</span>
@@ -148,14 +147,19 @@ to mark a region:</p>
 </h2>
 <p><code>facet</code> stacks one panel per <code>sample_name</code>,
 <code>read_group</code> or PanSN <code>sample</code>, every panel
-sharing the same x:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+sharing the same x. On a folded graph, <code>"sample"</code> draws each
+haplotype as its own track, as in the genotypes above. Drawing the
+haplotypes grey leaves the reads in colour, so each sample’s reads show
+which path they follow:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"hprc-chrM"</span><span class="op">)</span>,</span>
-<span>                       nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, facet <span class="op">=</span> <span class="st">"sample_name"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">chrm</span><span class="op">)</span></span></code></pre></div>
+<span>                       nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                       facet <span class="op">=</span> <span class="st">"sample_name"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">chrm</span>, haplotypes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="st">"grey85"</span><span class="op">)</span><span class="op">)</span>, mismatches <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes, with each sample’s reads in a separate panel"><div class="figcaption">43 mitochondrial haplotypes, with each sample’s
-reads in a separate panel</div>
+<img src="../reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes in grey under three samples’ reads, a panel per sample: HG00735’s reads take a branch near 262 that the other two samples’ reads do not"><div class="figcaption">43 mitochondrial haplotypes in grey under three
+samples’ reads, a panel per sample: HG00735’s reads take a branch near
+262 that the other two samples’ reads do not</div>
 </div>
 </div>
 <div class="section level2">
@@ -164,7 +168,7 @@ reads in a separate panel</div>
 <p><a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a> cuts the
 same walk file for its Bandage-style layouts, and patchwork stacks the
 two. This reuses <code>walks</code> and <code>str</code> from <a href="walk-files.html">From a walk file</a>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span>
 <span><span class="va">cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".gfa"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
@@ -186,7 +190,7 @@ force-directed layout of the same cut, HG00133#2 lifted</div>
 </h2>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds the plot from these layers, each
 taking the layout:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_haplotypes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_reads</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
@@ -210,7 +214,7 @@ out.</p>
 <p><code><a href="../reference/tubemap_size.html">tubemap_size()</a></code> gives the inches at which the map prints
 at a chosen pixels per inch; at the default 96 it matches
 sequenceTubeMap at 100%:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_size.html">tubemap_size</a></span><span class="op">(</span><span class="va">tm</span>, legend <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="st">"tubemap.pdf"</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span>, width <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"width"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>       height <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"height"</span><span class="op">]</span><span class="op">]</span>, device <span class="op">=</span> <span class="va">cairo_pdf</span><span class="op">)</span></span></code></pre></div>
@@ -224,7 +228,7 @@ so the spec’s
 is
 <code>list(encoding = list(width = list(scale = list(type = "log"))))</code>.
 Every key below is one the layout reads:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"merge"</span>, <span class="st">"unstrand"</span><span class="op">)</span>,</span>
@@ -284,7 +288,7 @@ default.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Colin Diesh.</p>
+  <p>Part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a>. Tube maps after <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>.</p>
 </div>
 
 <div class="pkgdown-footer-right">

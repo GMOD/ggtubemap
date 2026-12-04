@@ -8,44 +8,40 @@ file](https://gmod.org/ggtubemap/articles/walk-files.md).
 
 Each shape row has its track’s `name`, `part`, `strand`,
 `mapping_quality`, `sample_name`, `read_group`, `freq` and, on a band,
-`share`. Add a column and map it:
+`share`. A folded graph’s rows also have `allele`, the variants the
+track takes, such as `deletion 45.5 kb`. Map any of them, or a column of
+your own.
+
+A panel per sample shows each sample’s genotype. Here, at the chr1
+deletion from [From a walk
+file](https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants),
+HG00099 carries the 45.5 kb deletion on both haplotypes, HG002 on one
+and HG00290 on neither:
 
 ``` r
 
-micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
-micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
-autoplot(micb, haplotypes = aes(fill = phase)) +
-  scale_fill_manual(values = c("0" = "black", "1" = "#d97706", "2" = "#0e7490"))
-```
-
-![91 HPRC haplotypes through MICB, coloured by haplotype 1 or
-2](../reference/figures/micb.png)
-
-91 HPRC haplotypes through MICB, coloured by haplotype 1 or 2
-
-The same works on a cut from a walk file, here eight samples’ sixteen
-haplotypes through the tandem repeat:
-
-``` r
-
-samples <- c("HG00097", "HG00099", "HG00126", "HG00128", "HG00133", "HG002", "HG00140", "HG00146")
-phased <- tubemap_layout(
-  read_gfa(walks, region = "chr6:160,653,940-160,654,130",
+genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
+samples <- c("HG00099", "HG002", "HG00290")
+genotypes <- tubemap_layout(
+  read_gfa(genome, region = "chr1:72,298,000-72,349,000", fold = 1000, cluster = TRUE,
            haplotypes = paste0(rep(samples, each = 2), "#", 1:2)),
-  nodes = list(encoding = list(width = list(scale = list(type = "log"))))
+  facet = "sample"
 )
-phased$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", phased$shapes$name)
-autoplot(phased, haplotypes = aes(fill = phase),
-         xlim = tubemap_x(phased, c(160653940, 160654130))) +
-  scale_fill_manual(values = c("0" = "black", "1" = "#d97706", "2" = "#0e7490"))
+allele <- genotypes$shapes$allele
+genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
+                                   ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
+autoplot(genotypes, haplotypes = aes(fill = carries)) +
+  scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
+                               "no deletion" = "#60a5fa"), name = NULL)
 ```
 
-![Eight samples’ sixteen haplotypes through the tandem repeat, coloured
-by haplotype 1 or 2 against GRCh38 in
-black](../reference/figures/hprc-str-phased.png)
+![Three samples at the chr1 deletion, a panel each: HG00099’s two
+haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of
+HG00290’s](../reference/figures/deletion-genotypes.png)
 
-Eight samples’ sixteen haplotypes through the tandem repeat, coloured by
-haplotype 1 or 2 against GRCh38 in black
+Three samples at the chr1 deletion, a panel each: HG00099’s two
+haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of
+HG00290’s
 
 Pass mappings through
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)’s
@@ -99,20 +95,26 @@ autoplot(micb) +
 ## Facets
 
 `facet` stacks one panel per `sample_name`, `read_group` or PanSN
-`sample`, every panel sharing the same x:
+`sample`, every panel sharing the same x. On a folded graph, `"sample"`
+draws each haplotype as its own track, as in the genotypes above.
+Drawing the haplotypes grey leaves the reads in colour, so each sample’s
+reads show which path they follow:
 
 ``` r
 
 chrm <- tubemap_layout(tubemap_example("hprc-chrM"),
-                       nodes = list(encoding = list(width = list(scale = list(type = "log")))), facet = "sample_name")
-autoplot(chrm)
+                       nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+                       facet = "sample_name")
+autoplot(chrm, haplotypes = aes(fill = I("grey85")), mismatches = FALSE)
 ```
 
-![43 mitochondrial haplotypes, with each sample’s reads in a separate
-panel](../reference/figures/hprc-chrM-facets.png)
+![43 mitochondrial haplotypes in grey under three samples’ reads, a
+panel per sample: HG00735’s reads take a branch near 262 that the other
+two samples’ reads do not](../reference/figures/hprc-chrM-facets.png)
 
-43 mitochondrial haplotypes, with each sample’s reads in a separate
-panel
+43 mitochondrial haplotypes in grey under three samples’ reads, a panel
+per sample: HG00735’s reads take a branch near 262 that the other two
+samples’ reads do not
 
 ## With ggbandage
 

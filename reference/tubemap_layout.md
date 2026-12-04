@@ -82,7 +82,8 @@ tubemap_layout(
 
   One panel per value of a field, stacked: `"sample_name"` or
   `"read_group"` splits the reads, and `"sample"` the haplotypes, by the
-  sample in their PanSN names. A string, or `list(field = )`.
+  sample in their PanSN names; on a folded graph, `"sample"` draws each
+  haplotype as its own track. A string, or `list(field = )`.
 
 - curve_steps:
 
@@ -94,17 +95,19 @@ A `tubemap` object: a list of data frames (`shapes`, `tracks`, `nodes`,
 `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the `bounds` and
 the `spec` laid out. A track's `part` is `"tubes"` or `"reads"`, the
 part it draws, so a band of haplotypes is a tube; a band's `share` is
-the fraction of the banded haplotypes taking it. For a folded graph,
-`branches` is the graph's `branches` with where each is drawn (`xmin`,
-`xmax`, `x` and `y`, `NA` for one with no box or tube of its own) and
-where its label goes (`label_x`, `label_y`), and the `bounds` hold the
-labels; `tubes` is the graph's `tubes`; and `pieces` has a row for each
-straight piece of a tube, cut where it enters and leaves the nodes its
-walk steps on: whether it `reads` a node or passes outside one, and its
-`direction`, 1 left to right and -1 right to left. `ruler` holds each
-node visit of the ruler track, the first track with an
-`index_of_first_base`, in coordinate order; it is empty when no track
-has one. `left_out` is the graph's `left_out`, the haplotypes
+the fraction of the banded haplotypes taking it. For a folded graph, the
+shapes' `allele` names the variants each track takes, as the branch
+labels do, or `"as GRCh38"` for none; `branches` is the graph's
+`branches` with where each is drawn (`xmin`, `xmax`, `x` and `y`, `NA`
+for one with no box or tube of its own) and where its label goes
+(`label_x`, `label_y`), and the `bounds` hold the labels; `tubes` is the
+graph's `tubes`; and `pieces` has a row for each straight piece of a
+tube, cut where it enters and leaves the nodes its walk steps on:
+whether it `reads` a node or passes outside one, and its `direction`, 1
+left to right and -1 right to left. `ruler` holds each node visit of the
+ruler track, the first track with an `index_of_first_base`, in
+coordinate order; it is empty when no track has one. `left_out` is the
+graph's `left_out`, the haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
