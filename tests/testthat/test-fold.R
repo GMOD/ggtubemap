@@ -310,3 +310,23 @@ test_that("only a folded graph has tube pieces", {
   expect_length(geom_tubemap_direction(tm), 0)
   expect_length(geom_tubemap_passes(tm), 0)
 })
+
+test_that("a folded graph's shapes name the variants each track takes", {
+  tm <- tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = 500))
+  alleles <- unique(tm$shapes[c("name", "allele")])
+  expect_identical(alleles$allele[match(c("REF#0#chr1", "DEL#1#chr1", "INS#1#chr1", "SNP#1#chr1"), alleles$name)],
+                   c("REF", "deletion 4 kb", "2 kb in place of 4 kb", "deletion 1 kb"))
+})
+
+test_that("a panel per sample splits a folded track into its haplotypes", {
+  g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
+  g$tracks <- g$tracks[1:2]
+  g$tracks[[2]] <- modifyList(g$tracks[[2]], list(name = "2 haplotypes", freq = 2L,
+                                                  haplotypes = c("DEL#1#chr1", "DUP#2#chr1")))
+  g$branches <- g$branches[1, ]
+  tm <- tubemap_layout(g, facet = "sample")
+  shown <- unique(tm$shapes[tm$shapes$name != "REF#0#chr1", c("name", "allele", "panel")])
+  expect_identical(shown$name, c("DEL#1#chr1", "DUP#2#chr1"))
+  expect_identical(shown$allele, rep("deletion 4 kb", 2))
+  expect_identical(shown$panel, 1:2)
+})

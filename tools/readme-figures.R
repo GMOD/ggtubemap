@@ -19,24 +19,14 @@ ex6 <- tubemap_layout(tubemap_example("example-6"))
 save("example-6.png", ex6, 9, xlim = c(0, 1300), legend = 0.6,
      extra = theme(legend.text = element_text(size = 6)))
 
-micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
-micb$shapes$phase <- ifelse(
-  startsWith(as.character(micb$shapes$name), "GRCh38"), "GRCh38",
-  paste("haplotype", sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name))
-)
-save("micb.png", micb, 9, haplotypes = aes(fill = phase),
-     extra = scale_fill_manual(values = c(GRCh38 = "black",
-                                          "haplotype 1" = "#d97706",
-                                          "haplotype 2" = "#0e7490"),
-                               name = NULL))
-
 brca1 <- tubemap_layout(tubemap_example("brca1"))
 save("brca1.png", brca1, 7, xlim = c(250, 900), legend = 0,
      extra = theme(legend.position = "none"))
 
 chrm <- tubemap_layout(tubemap_example("hprc-chrM"), nodes = list(encoding = list(width = list(scale = list(type = "log")))),
                        facet = "sample_name")
-save("hprc-chrM-facets.png", chrm, 9, mismatches = FALSE, legend = 0)
+save("hprc-chrM-facets.png", chrm, 9, haplotypes = aes(fill = I("grey85")), mismatches = FALSE,
+     legend = 0)
 
 walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"
 samples <- c("HG00097", "HG00099", "HG00126", "HG00128", "HG00133", "HG002",
@@ -54,21 +44,6 @@ hla <- read_gfa(walks, region = "chr6:29,942,850-29,943,250",
 hla_map <- tubemap_layout(hla, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 save("hprc-hla.png", hla_map, 9,
      xlim = tubemap_x(hla_map, c(29942850, 29943250)), legend = 0, extra = theme(legend.position = "none"))
-
-phased <- tubemap_layout(
-  read_gfa(walks, region = "chr6:160,653,940-160,654,130", haplotypes = haplotypes),
-  nodes = list(encoding = list(width = list(scale = list(type = "log"))))
-)
-phased$shapes$phase <- ifelse(
-  startsWith(as.character(phased$shapes$name), "GRCh38"), "GRCh38",
-  paste("haplotype", sub("^[^#]+#([^#]+)#.*", "\\1", phased$shapes$name))
-)
-save("hprc-str-phased.png", phased, 9, haplotypes = aes(fill = phase),
-     xlim = tubemap_x(phased, c(160653940, 160654130)),
-     extra = scale_fill_manual(values = c(GRCh38 = "black",
-                                          "haplotype 1" = "#d97706",
-                                          "haplotype 2" = "#0e7490"),
-                               name = NULL))
 
 genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
 
@@ -94,6 +69,19 @@ fold_figures <- function(name, region, crop, ...) {
 }
 fold_figures("fold-deletion", "chr1:72,298,000-72,349,000", 1700, cluster = TRUE)
 fold_figures("fold-inversion", "chr16:75,204,000-75,225,000", 1250)
+
+samples <- c("HG00099", "HG002", "HG00290")
+genotypes <- tubemap_layout(
+  read_gfa(genome, region = "chr1:72,298,000-72,349,000", fold = 1000, cluster = TRUE,
+           haplotypes = paste0(rep(samples, each = 2), "#", 1:2)),
+  facet = "sample"
+)
+allele <- genotypes$shapes$allele
+genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
+                                   ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
+save("deletion-genotypes.png", genotypes, 9, haplotypes = aes(fill = carries), legend = 0.5,
+     extra = scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
+                                          "no deletion" = "#60a5fa"), name = NULL))
 
 if (requireNamespace("ggbandage", quietly = TRUE)) {
   library(patchwork)

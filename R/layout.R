@@ -143,14 +143,17 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   nodes, which the fold merged.
 #' @param facet One panel per value of a field, stacked: `"sample_name"` or
 #'   `"read_group"` splits the reads, and `"sample"` the haplotypes, by the
-#'   sample in their PanSN names. A string, or `list(field = )`.
+#'   sample in their PanSN names; on a folded graph, `"sample"` draws each
+#'   haplotype as its own track. A string, or `list(field = )`.
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
 #' @return A `tubemap` object: a list of data frames (`shapes`, `tracks`,
 #'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
 #'   `bounds` and the `spec` laid out. A track's `part` is `"tubes"` or
 #'   `"reads"`, the part it draws, so a band of haplotypes is a tube; a band's
 #'   `share` is the fraction of the banded haplotypes taking it. For a folded
-#'   graph, `branches` is the graph's `branches` with where each is drawn
+#'   graph, the shapes' `allele` names the variants each track takes, as the
+#'   branch labels do, or `"as GRCh38"` for none; `branches` is the graph's
+#'   `branches` with where each is drawn
 #'   (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or tube of its
 #'   own) and where its label goes (`label_x`, `label_y`), and the `bounds`
 #'   hold the labels; `tubes` is the graph's `tubes`; and `pieces` has a row
@@ -193,6 +196,9 @@ tubemap_layout <- function(graph, transform = "merge",
   if (folded && missing(nodes)) {
     nodes <- list(encoding = list(width = folded_width(graph)))
   }
+  if (folded && identical(facet_part(facet)$field, "sample")) {
+    graph <- split_haplotypes(graph)
+  }
   spec <- compact(list(
     transform = transform_steps(transform),
     nodes = nodes,
@@ -217,7 +223,47 @@ tubemap_layout <- function(graph, transform = "merge",
     stop("No visible track is left to lay out.", call. = FALSE)
   }
   tubemap <- new_tubemap(out, spec, graph$left_out)
+  if (folded) {
+    tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
+  }
   place_branches(tubemap, graph)
+}
+
+split_haplotypes <- function(graph) {
+  members <- lapply(graph$tracks, function(t) t$haplotypes %||% t$name)
+  copies <- rep(seq_along(graph$tracks), lengths(members))
+  graph$tracks <- Map(function(i, name) {
+    t <- graph$tracks[[i]]
+    t$name <- name
+    t$freq <- 1L
+    t$haplotypes <- name
+    t
+  }, copies, unlist(members))
+  new_index <- split(seq_along(copies), copies)
+  if (!is.null(graph$branches)) {
+    graph$branches$tracks <- I(lapply(graph$branches$tracks, function(i) {
+      unname(unlist(new_index[as.character(i)]))
+    }))
+  }
+  if (!is.null(graph$tubes)) {
+    graph$tubes <- graph$tubes[copies, , drop = FALSE]
+    graph$tubes$name <- vapply(graph$tracks, `[[`, "", "name")
+    graph$tubes$track <- seq_along(copies)
+    graph$tubes$haplotypes <- 1L
+    rownames(graph$tubes) <- NULL
+  }
+  graph
+}
+
+track_alleles <- function(graph) {
+  reference <- sub("#.*", "", graph$tracks[[1]]$name)
+  names <- sub(", [0-9,]+ haplotypes?$", "", graph$branches$label)
+  vapply(seq_along(graph$tracks), function(i) {
+    taken <- vapply(graph$branches$tracks, function(t) i %in% t, logical(1))
+    if (i == 1) reference
+    else if (any(taken)) paste(names[taken], collapse = " + ")
+    else paste("as", reference)
+  }, "")
 }
 
 # The grammar has these keys and no others, so a misspelt one fails rather

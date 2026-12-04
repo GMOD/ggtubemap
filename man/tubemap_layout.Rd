@@ -54,7 +54,8 @@ nodes, which the fold merged.}
 
 \item{facet}{One panel per value of a field, stacked: \code{"sample_name"} or
 \code{"read_group"} splits the reads, and \code{"sample"} the haplotypes, by the
-sample in their PanSN names. A string, or \code{list(field = )}.}
+sample in their PanSN names; on a folded graph, \code{"sample"} draws each
+haplotype as its own track. A string, or \code{list(field = )}.}
 
 \item{curve_steps}{Straight pieces per Bézier when curves are flattened.}
 }
@@ -64,7 +65,9 @@ A \code{tubemap} object: a list of data frames (\code{shapes}, \code{tracks},
 \code{bounds} and the \code{spec} laid out. A track's \code{part} is \code{"tubes"} or
 \code{"reads"}, the part it draws, so a band of haplotypes is a tube; a band's
 \code{share} is the fraction of the banded haplotypes taking it. For a folded
-graph, \code{branches} is the graph's \code{branches} with where each is drawn
+graph, the shapes' \code{allele} names the variants each track takes, as the
+branch labels do, or \code{"as GRCh38"} for none; \code{branches} is the graph's
+\code{branches} with where each is drawn
 (\code{xmin}, \code{xmax}, \code{x} and \code{y}, \code{NA} for one with no box or tube of its
 own) and where its label goes (\code{label_x}, \code{label_y}), and the \code{bounds}
 hold the labels; \code{tubes} is the graph's \code{tubes}; and \code{pieces} has a row

@@ -11,6 +11,7 @@ Draws pangenome graphs as tube maps, the view of 'sequenceTubeMap', with 'ggplot
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://gmod.org/ggtubemap/}
   \item \url{https://github.com/GMOD/ggtubemap}
 }
 
