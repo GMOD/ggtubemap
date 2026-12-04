@@ -5,12 +5,13 @@ R ggplot2 style plotting of
 map view of pangenome graphs by Wolfgang Beyer and the vg team ([Beyer
 et al. 2019](https://doi.org/10.1093/bioinformatics/btz597)).
 
-The layout and algorithms were extracted to
-[`@jbrowse/tubemap-core`](https://github.com/GMOD/tubemap-core) and it
-draws as ordinary ggplot2 layers, so a tube map takes scales, themes,
-`patchwork` and vector output like any other plot. ggtubemap is a
-[GMOD](https://gmod.org) project, like [JBrowse](https://jbrowse.org)
-and its graph genome viewer.
+- The layout comes from
+  [`@jbrowse/tubemap-core`](https://github.com/GMOD/tubemap-core),
+  sequenceTubeMap’s layout extracted into a library
+- Figures are ordinary ggplot2 plots, so scales, themes, `patchwork` and
+  vector output work as usual
+- ggtubemap is a [GMOD](https://gmod.org) project, like
+  [JBrowse](https://jbrowse.org)
 
 The package is not on CRAN yet, so install it from GitHub:
 
