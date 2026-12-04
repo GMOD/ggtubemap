@@ -65,7 +65,7 @@
 
     
     
-<p>The examples here build on <a href="https://github.com/GMOD/ggtubemap#usage" class="external-link">Usage</a>. The examples
+<p>These examples build on <a href="https://github.com/GMOD/ggtubemap#usage" class="external-link">Usage</a>, and the ones
 that cut a walk file reuse <code>walks</code> and <code>str</code> from
 <a href="walk-files.html">From a walk file</a>.</p>
 <div class="section level2">
@@ -119,8 +119,8 @@ colours.</p>
 <div class="section level2">
 <h2 id="reads">Reads<a class="anchor" aria-label="anchor" href="#reads"></a>
 </h2>
-<p>Reads come with the graph in the extracted form of sequenceTubeMap,
-as in the <code>brca1</code> and <code>hprc-chrM</code> examples.
+<p>Reads come with the graph in sequenceTubeMap’s extracted format, as
+in the <code>brca1</code> and <code>hprc-chrM</code> examples.
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> colours forward reads red and reverse reads
 blue, as the JBrowse alignments track does. It fades reads by mapping
 quality and marks their substitutions, deletions and insertions. Set
@@ -181,7 +181,7 @@ samples’ reads, a panel per sample: HG00735’s reads take a branch near
 <div class="section level2">
 <h2 id="with-ggbandage">With ggbandage<a class="anchor" aria-label="anchor" href="#with-ggbandage"></a>
 </h2>
-<p><a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a> cuts the
+<p><a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a> reads the
 same walk file for its Bandage-style layouts, and patchwork stacks a
 ggbandage plot over a tube map:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -276,9 +276,9 @@ graph as it reads it</li>
 <code>reads$filter</code> takes one predicate alone or a list of
 them</li>
 <li>
-<code>reads$data</code> holds the reads, in the extracted form of
-sequenceTubeMap. By default it holds the reads given with the graph. The
-layout takes the reads beside the spec rather than inside it</li>
+<code>reads$data</code> holds the reads, in sequenceTubeMap’s
+extracted format. By default it holds the reads given with the graph.
+The layout receives the reads separately from the spec</li>
 <li>
 <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> stops on a key the part does not have,
 and the error lists the keys the part takes, such as

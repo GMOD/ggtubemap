@@ -4,11 +4,15 @@ A whole-genome pangenome is too large to load whole.
 [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) indexes it once as
 a walk file, and
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
-one region at a time from that file. A walk file is a `.walks.gz` with a
-`.walks.gz.idx` directory beside it, either local or at a URL. The walk
-file holds the walk of every haplotype, named in
-[PanSN](https://github.com/pangenome/PanSN-spec) form,
-`sample#haplotype#contig`. These commands build one from a `.gbz` graph:
+one region at a time from it, on disk or at a URL.
+
+- A walk file is a `.walks.gz` with a `.walks.gz.idx` directory beside
+  it
+- It holds the walk of every haplotype, named in
+  [PanSN](https://github.com/pangenome/PanSN-spec) form,
+  `sample#haplotype#contig`
+
+These commands build one from a `.gbz` graph:
 
 ``` console
 vg convert -f graph.gbz > graph.gfa
@@ -19,10 +23,10 @@ The commands write `graph.GRCh38.walks.gz` in walk format 8. ggtubemap
 reads only format 8, so rebuild an older walk file with gfa-to-tabix 5.0
 or later.
 
-- For the full steps, see JBrowse’s [Hosting your own
-  graph](https://jbrowse.org/jb2/docs/tutorials/pangenome_prepare_graph/)
-- For the other kind of index, see ggbandage’s [Region-specific
-  pangenomes](https://github.com/GMOD/ggbandage/blob/main/vignettes/region-pangenomes.Rmd)
+- For more on building walk files, see gfa-to-tabix’s [Haplotype
+  paths](https://github.com/GMOD/gfa-to-tabix#haplotype-paths)
+- For the other kind of index, see ggbandage’s [Your own
+  data](https://gmod.org/ggbandage/articles/region-pangenomes.html)
 
 The JBrowse HPRC demo hosts chr6 of the release 2.1 graph. This walk
 file was built with `--sequences`, so it holds the bases of each node
@@ -50,10 +54,9 @@ tandem repeat near LPA, each node’s bases printed
 - Range requests fetch only the blocks that hold the region, so this cut
   takes under a second
 - [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) cuts
-  the region by graph-walks’ cut presets, which follow the same rules as
-  BandageJS, the JBrowse graph plugin and sequenceTubeMap, so a region
-  holds the same graph in each of them. `context` widens or narrows the
-  cut
+  the region with graph-walks’ presets, by the same rules as BandageJS,
+  the JBrowse graph plugin and sequenceTubeMap, so a region gives the
+  same graph in each. `context` widens or narrows the cut
 - The walk of the reference sample comes first. Name the other
   haplotypes in `haplotypes` as `sample#haplotype`. By default,
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
@@ -225,8 +228,8 @@ Limitations of `fold`:
 - A haplotype can leave the window through a jump that has no steps in
   the cut. That haplotype is drawn as stopping, and the caption names a
   branch of kind `other` at the place it stops
-- Variants are not nested, so an insertion with a variant inside it is
-  another allele of the insertion
+- Variants are not nested. An insertion with a variant inside it is
+  drawn as another allele of the insertion
 - When an edge of the window falls inside an inversion, the label marks
   the inversion as continuing past the window and gives the length of
   the part inside

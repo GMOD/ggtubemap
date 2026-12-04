@@ -67,22 +67,26 @@
     
 <p>A whole-genome pangenome is too large to load whole. <a href="https://github.com/GMOD/gfa-to-tabix" class="external-link">gfa-to-tabix</a> indexes it
 once as a walk file, and <code><a href="../reference/read_gfa.html">read_gfa()</a></code> reads one region at a
-time from that file. A walk file is a <code>.walks.gz</code> with a
-<code>.walks.gz.idx</code> directory beside it, either local or at a
-URL. The walk file holds the walk of every haplotype, named in <a href="https://github.com/pangenome/PanSN-spec" class="external-link">PanSN</a> form,
-<code>sample#haplotype#contig</code>. These commands build one from a
-<code>.gbz</code> graph:</p>
+time from it, on disk or at a URL.</p>
+<ul>
+<li>A walk file is a <code>.walks.gz</code> with a
+<code>.walks.gz.idx</code> directory beside it</li>
+<li>It holds the walk of every haplotype, named in <a href="https://github.com/pangenome/PanSN-spec" class="external-link">PanSN</a> form,
+<code>sample#haplotype#contig</code>
+</li>
+</ul>
+<p>These commands build one from a <code>.gbz</code> graph:</p>
 <pre class="console"><code>vg convert -f graph.gbz &gt; graph.gfa
 gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph</code></pre>
 <p>The commands write <code>graph.GRCh38.walks.gz</code> in walk format
 8. ggtubemap reads only format 8, so rebuild an older walk file with
 gfa-to-tabix 5.0 or later.</p>
 <ul>
-<li>For the full steps, see JBrowse’s <a href="https://jbrowse.org/jb2/docs/tutorials/pangenome_prepare_graph/" class="external-link">Hosting
-your own graph</a>
+<li>For more on building walk files, see gfa-to-tabix’s <a href="https://github.com/GMOD/gfa-to-tabix#haplotype-paths" class="external-link">Haplotype
+paths</a>
 </li>
-<li>For the other kind of index, see ggbandage’s <a href="https://github.com/GMOD/ggbandage/blob/main/vignettes/region-pangenomes.Rmd" class="external-link">Region-specific
-pangenomes</a>
+<li>For the other kind of index, see ggbandage’s <a href="https://gmod.org/ggbandage/articles/region-pangenomes.html" class="external-link">Your
+own data</a>
 </li>
 </ul>
 <p>The JBrowse HPRC demo hosts chr6 of the release 2.1 graph. This walk
@@ -106,9 +110,9 @@ printed</div>
 <li>Range requests fetch only the blocks that hold the region, so this
 cut takes under a second</li>
 <li>
-<code><a href="../reference/read_gfa.html">read_gfa()</a></code> cuts the region by graph-walks’ cut presets,
-which follow the same rules as BandageJS, the JBrowse graph plugin and
-sequenceTubeMap, so a region holds the same graph in each of them.
+<code><a href="../reference/read_gfa.html">read_gfa()</a></code> cuts the region with graph-walks’ presets,
+by the same rules as BandageJS, the JBrowse graph plugin and
+sequenceTubeMap, so a region gives the same graph in each.
 <code>context</code> widens or narrows the cut</li>
 <li>The walk of the reference sample comes first. Name the other
 haplotypes in <code>haplotypes</code> as <code>sample#haplotype</code>.
@@ -260,8 +264,8 @@ both are drawn reversed</li>
 <li>A haplotype can leave the window through a jump that has no steps in
 the cut. That haplotype is drawn as stopping, and the caption names a
 branch of kind <code>other</code> at the place it stops</li>
-<li>Variants are not nested, so an insertion with a variant inside it is
-another allele of the insertion</li>
+<li>Variants are not nested. An insertion with a variant inside it is
+drawn as another allele of the insertion</li>
 <li>When an edge of the window falls inside an inversion, the label
 marks the inversion as continuing past the window and gives the length
 of the part inside</li>
