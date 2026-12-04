@@ -82,6 +82,10 @@ geom_tubemap_passes(tubemap, veil = 0.55)
 
   Label size in points.
 
+- colour:
+
+  Colour of the gene lines, arrowheads and names.
+
 - exon:
 
   Fill of the exon boxes.
