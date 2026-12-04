@@ -40,6 +40,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="ggtubemap-development-version">ggtubemap (development version)<a class="anchor" aria-label="anchor" href="#ggtubemap-development-version"></a></h2>
 <ul><li>On a folded graph, <code>facet = "sample"</code> draws a separate track for each haplotype, so each sample’s panel shows its genotype. The shapes’ <code>allele</code> column lists the variants on each track’s path, for colouring by</li>
+<li>
+<code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> takes <code>genes</code>, a BED file or a data frame, and places them in a lane under the map, which <code><a href="../reference/tubemap_layers.html">geom_tubemap_genes()</a></code> draws and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> adds. On a folded graph, the label of each branch says what the branch does to the genes, as “cuts GSTM2 · deletes GSTM1”</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="ggtubemap-010">ggtubemap 0.1.0<a class="anchor" aria-label="anchor" href="#ggtubemap-010"></a></h2>

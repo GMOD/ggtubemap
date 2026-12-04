@@ -17,6 +17,7 @@ tubemap_layout(
   tubes = NULL,
   reads = NULL,
   facet = NULL,
+  genes = NULL,
   curve_steps = 16
 )
 ```
@@ -85,6 +86,19 @@ tubemap_layout(
   sample in their PanSN names; on a folded graph, `"sample"` draws a
   separate track for each haplotype. A string, or `list(field = )`.
 
+- genes:
+
+  Genes to draw in a lane under the map, placed along the ruler track by
+  its coordinates: the path or URL of a BED file, plain or gzipped,
+  which is read whole, or a data frame with `name`, `start` and `end`,
+  0-based and half-open as BED's are, and optionally `contig`, `strand`
+  and `exons`, a list column of two-column matrices of `start` and
+  `end`. A BED12 file's blocks are its exons, a gene with none is one
+  exon, and rows of one name that overlap, a gene's transcripts, are one
+  gene. The contig may be spelled with or without `chr`. On a folded
+  graph each branch's label also says what it does to the genes, as
+  "deletes GSTM1".
+
 - curve_steps:
 
   Straight pieces per Bézier when curves are flattened.
@@ -106,7 +120,12 @@ tube, cut where it enters and leaves the nodes its walk steps on:
 whether it `reads` a node or passes outside one, and its `direction`, 1
 left to right and -1 right to left. `ruler` holds each node visit of the
 ruler track, the first track with an `index_of_first_base`, in
-coordinate order; it is empty when no track has one. `left_out` is the
+coordinate order; it is empty when no track has one. With `genes`,
+`genes` has a row for each gene on the map, with where it is drawn
+(`xmin`, `xmax`, `y`), where its name goes (`label_x`, `label_y`) and
+whether the map holds its 3' end (`three_prime`); `exons` has a row for
+each piece of an exon; a folded graph's `branches` gain `genes`, what
+each does to them; and the `bounds` hold the lane. `left_out` is the
 graph's `left_out`, the haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for, which

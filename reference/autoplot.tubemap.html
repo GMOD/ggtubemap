@@ -66,6 +66,7 @@ as usual.</p>
 <span>  ruler <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">ruler</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
 <span>  branches <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">NROW</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">branches</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
 <span>  direction <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">pieces</span><span class="op">)</span>,</span>
+<span>  genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">NROW</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">genes</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -119,6 +120,11 @@ with no box or tube of its own is named in the caption.</p></dd>
 tubes; by default on a folded graph, whose tubes are also drawn solid
 inside the nodes they read and pale where they pass one, by
 <code><a href="tubemap_layers.html">geom_tubemap_passes()</a></code>.</p></dd>
+
+
+<dt id="arg-genes">genes<a class="anchor" aria-label="anchor" href="#arg-genes"></a></dt>
+<dd><p>Draw <code><a href="tubemap_layers.html">geom_tubemap_genes()</a></code>'s gene lane under the map; by
+default when the layout was made with <code>genes</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

@@ -136,6 +136,7 @@ page for every function.
   [`geom_tubemap_mismatches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   [`geom_tubemap_panel_labels()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   [`geom_tubemap_branches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+  [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   [`geom_tubemap_direction()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   [`geom_tubemap_passes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   : Tube map layers

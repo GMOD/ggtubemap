@@ -101,6 +101,47 @@ autoplot(micb) +
            ymin = -Inf, ymax = Inf, fill = "gold", alpha = 0.3)
 ```
 
+## Genes
+
+Set `genes` in
+[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+to a BED file of genes on the reference to draw them in a lane under the
+map. On a folded graph, the label of each branch also says what the
+branch does to the genes:
+
+``` r
+
+genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
+genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+gstm <- tubemap_layout(
+  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000, cluster = TRUE),
+  genes = genes
+)
+autoplot(gstm)
+```
+
+![The GSTM1 deletion folded at 1 kb over a gene lane: the deletion’s
+label reads cuts GSTM2 · deletes GSTM1](../reference/figures/genes.png)
+
+The GSTM1 deletion folded at 1 kb over a gene lane: the deletion’s label
+reads cuts GSTM2 · deletes GSTM1
+
+- **Files:** BED, plain or gzipped, read whole. The blocks of a BED12
+  row are the exons of the gene, and the transcripts of a gene draw as
+  one gene.
+- **Data frames** with `name`, `start` and `end` work too.
+- **Labels:** `deletes` or `inverts` a gene the branch holds whole,
+  `cuts` or `breaks` one it ends inside, and `in an intron of` or
+  `in an exon of` one that holds the branch.
+- **Strand:** the arrowhead at the end of a gene is its strand on the
+  reference. GSTM5 runs past the right edge of the map, so an arrow
+  beside its name gives its strand.
+- **Custom plots:** `geom_tubemap_genes(gstm)` is the layer, and
+  `gstm$genes` and `gstm$exons` hold where each gene and exon is drawn.
+
+The file here is the one haplotubemap uses: the NCBI RefSeq
+protein-coding genes and named lncRNAs of GRCh38.
+
 ## Facets
 
 Set `facet` to `sample_name`, `read_group` or the PanSN `sample` to
@@ -169,6 +210,7 @@ ggplot() +
   geom_tubemap_sequence(tm) +
   geom_tubemap_mismatches(tm) +
   geom_tubemap_branches(tm) +
+  geom_tubemap_genes(tm) +
   coord_tubemap(tm) +
   theme_tubemap()
 ```

@@ -158,6 +158,50 @@ uses it to mark a region:</p>
 <span>           ymin <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, ymax <span class="op">=</span> <span class="cn">Inf</span>, fill <span class="op">=</span> <span class="st">"gold"</span>, alpha <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="genes">Genes<a class="anchor" aria-label="anchor" href="#genes"></a>
+</h2>
+<p>Set <code>genes</code> in <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> to a BED file
+of genes on the reference to draw them in a lane under the map. On a
+folded graph, the label of each branch also says what the branch does to
+the genes:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
+<span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
+<span><span class="va">gstm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:109,670,000-109,715,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  genes <span class="op">=</span> <span class="va">genes</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gstm</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/genes.png" alt="The GSTM1 deletion folded at 1 kb over a gene lane: the deletion’s label reads cuts GSTM2 · deletes GSTM1"><div class="figcaption">The GSTM1 deletion folded at 1 kb over a gene
+lane: the deletion’s label reads cuts GSTM2 · deletes GSTM1</div>
+</div>
+<ul>
+<li>
+<strong>Files:</strong> BED, plain or gzipped, read whole. The
+blocks of a BED12 row are the exons of the gene, and the transcripts of
+a gene draw as one gene.</li>
+<li>
+<strong>Data frames</strong> with <code>name</code>,
+<code>start</code> and <code>end</code> work too.</li>
+<li>
+<strong>Labels:</strong> <code>deletes</code> or
+<code>inverts</code> a gene the branch holds whole, <code>cuts</code> or
+<code>breaks</code> one it ends inside, and <code>in an intron of</code>
+or <code>in an exon of</code> one that holds the branch.</li>
+<li>
+<strong>Strand:</strong> the arrowhead at the end of a gene is its
+strand on the reference. GSTM5 runs past the right edge of the map, so
+an arrow beside its name gives its strand.</li>
+<li>
+<strong>Custom plots:</strong> <code>geom_tubemap_genes(gstm)</code>
+is the layer, and <code>gstm$genes</code> and <code>gstm$exons</code>
+hold where each gene and exon is drawn.</li>
+</ul>
+<p>The file here is the one haplotubemap uses: the NCBI RefSeq
+protein-coding genes and named lncRNAs of GRCh38.</p>
+</div>
+<div class="section level2">
 <h2 id="facets">Facets<a class="anchor" aria-label="anchor" href="#facets"></a>
 </h2>
 <p>Set <code>facet</code> to <code>sample_name</code>,
@@ -167,7 +211,7 @@ panel per value, with the same x in every panel. On a folded graph,
 as in the genotypes example above. In the plot below, the haplotypes are
 grey and the reads are in colour, so the panels show which path the
 reads of each sample follow:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"hprc-chrM"</span><span class="op">)</span>,</span>
 <span>                       nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                       facet <span class="op">=</span> <span class="st">"sample_name"</span><span class="op">)</span></span>
@@ -184,7 +228,7 @@ samples’ reads, a panel per sample: HG00735’s reads take a branch near
 <p><a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a> reads the
 same walk file for its Bandage-style layouts, and patchwork stacks a
 ggbandage plot over a tube map:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span>
 <span><span class="va">cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".gfa"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
@@ -206,7 +250,7 @@ force-directed layout of the same cut, HG00133#2 lifted</div>
 </h2>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds its plot from these layers, and each
 layer function takes the layout:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_haplotypes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_reads</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
@@ -214,6 +258,7 @@ layer function takes the layout:</p>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_sequence</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_mismatches</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_branches</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_genes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/coord_tubemap.html">coord_tubemap</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/theme_tubemap.html">theme_tubemap</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/coord_tubemap.html">coord_tubemap()</a></code> reverses the y scale and fixes the
@@ -231,7 +276,7 @@ sequence when zoomed out.</p>
 which the map prints at a chosen number of pixels per inch. At the
 default of 96 pixels per inch, the printed map matches sequenceTubeMap
 at 100%:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_size.html">tubemap_size</a></span><span class="op">(</span><span class="va">tm</span>, legend <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="st">"tubemap.pdf"</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span>, width <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"width"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>       height <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"height"</span><span class="op">]</span><span class="op">]</span>, device <span class="op">=</span> <span class="va">cairo_pdf</span><span class="op">)</span></span></code></pre></div>
@@ -245,7 +290,7 @@ nesting as the spec. The spec’s
 is
 <code>list(encoding = list(width = list(scale = list(type = "log"))))</code>.
 The layout reads every key in this example:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"merge"</span>, <span class="st">"unstrand"</span><span class="op">)</span>,</span>

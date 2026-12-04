@@ -23,6 +23,7 @@ autoplot(
   ruler = nrow(object$ruler) > 0,
   branches = NROW(object$branches) > 0,
   direction = !is.null(object$pieces),
+  genes = NROW(object$genes) > 0,
   ...
 )
 ```
@@ -83,6 +84,13 @@ autoplot(
   are also drawn solid inside the nodes they read and pale where they
   pass one, by
   [`geom_tubemap_passes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
+
+- genes:
+
+  Draw
+  [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)'s
+  gene lane under the map; by default when the layout was made with
+  `genes`.
 
 - ...:
 

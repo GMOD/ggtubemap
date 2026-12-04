@@ -66,6 +66,7 @@ below is one part of it, spelled as in <code>@jbrowse/tubemap-core</code>'s
 <span>  tubes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  facet <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  genes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  curve_steps <span class="op">=</span> <span class="fl">16</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -128,6 +129,19 @@ sample in their PanSN names; on a folded graph, <code>"sample"</code> draws a
 separate track for each haplotype. A string, or <code>list(field = )</code>.</p></dd>
 
 
+<dt id="arg-genes">genes<a class="anchor" aria-label="anchor" href="#arg-genes"></a></dt>
+<dd><p>Genes to draw in a lane under the map, placed along the ruler
+track by its coordinates: the path or URL of a BED file, plain or
+gzipped, which is read whole, or a data frame with <code>name</code>, <code>start</code> and
+<code>end</code>, 0-based and half-open as BED's are, and optionally <code>contig</code>,
+<code>strand</code> and <code>exons</code>, a list column of two-column matrices of <code>start</code> and
+<code>end</code>. A BED12 file's blocks are its exons, a gene with none is one
+exon, and rows of one name that overlap, a gene's transcripts, are one
+gene. The contig may be spelled with or without <code>chr</code>. On a folded graph
+each branch's label also says what it does to the genes, as "deletes
+GSTM1".</p></dd>
+
+
 <dt id="arg-curve-steps">curve_steps<a class="anchor" aria-label="anchor" href="#arg-curve-steps"></a></dt>
 <dd><p>Straight pieces per Bézier when curves are flattened.</p></dd>
 
@@ -150,7 +164,12 @@ nodes its walk steps on: whether it <code>reads</code> a node or passes outside 
 and its <code>direction</code>, 1 left to right and -1 right to left. <code>ruler</code> holds
 each node visit of the ruler track, the first track with an
 <code>index_of_first_base</code>, in coordinate order; it is empty when no track has
-one. <code>left_out</code> is the graph's <code>left_out</code>, the haplotypes <code><a href="read_gfa.html">read_gfa()</a></code>
+one. With <code>genes</code>, <code>genes</code> has a row for each gene on the map, with where
+it is drawn (<code>xmin</code>, <code>xmax</code>, <code>y</code>), where its name goes (<code>label_x</code>,
+<code>label_y</code>) and whether the map holds its 3' end (<code>three_prime</code>); <code>exons</code>
+has a row for each piece of an exon; a folded graph's <code>branches</code> gain
+<code>genes</code>, what each does to them; and the <code>bounds</code> hold the lane.
+<code>left_out</code> is the graph's <code>left_out</code>, the haplotypes <code><a href="read_gfa.html">read_gfa()</a></code>
 drew no track for, which <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> names under the map.</p>
     </div>
 

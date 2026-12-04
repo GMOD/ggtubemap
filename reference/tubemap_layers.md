@@ -32,6 +32,14 @@ geom_tubemap_panel_labels(tubemap, size = 8)
 
 geom_tubemap_branches(tubemap, mapping = NULL, ...)
 
+geom_tubemap_genes(
+  tubemap,
+  mapping = NULL,
+  colour = "#444444",
+  exon = "#c9941a",
+  ...
+)
+
 geom_tubemap_direction(tubemap, spacing = 60, ...)
 
 geom_tubemap_passes(tubemap, veil = 0.55)
@@ -73,6 +81,10 @@ geom_tubemap_passes(tubemap, veil = 0.55)
 - size:
 
   Label size in points.
+
+- exon:
+
+  Fill of the exon boxes.
 
 - spacing:
 
@@ -126,6 +138,13 @@ are in layout pixels and scale with the plot.
   insertion or inversion is edged in the colour of its kind. A cluster's
   label gives the range of lengths it stands for and how many alleles.
   Draws nothing for a graph that was not folded.
+
+- `geom_tubemap_genes()`: The genes
+  [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)'s
+  `genes` placed, in a lane under the map: a line along each gene, a box
+  on each exon and its name above. An arrowhead at the gene's 3' end
+  gives its strand; where the map ends before it, an arrow beside the
+  name does. Draws nothing for a layout made without `genes`.
 
 - `geom_tubemap_direction()`: Arrowheads along the tubes of a folded
   graph, pointing the way each walk runs, so the pass through an

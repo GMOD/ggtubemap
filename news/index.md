@@ -6,6 +6,14 @@
   haplotype, so each sample’s panel shows its genotype. The shapes’
   `allele` column lists the variants on each track’s path, for colouring
   by
+- [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  takes `genes`, a BED file or a data frame, and places them in a lane
+  under the map, which
+  [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+  draws and
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  adds. On a folded graph, the label of each branch says what the branch
+  does to the genes, as “cuts GSTM2 · deletes GSTM1”
 
 ## ggtubemap 0.1.0
 
