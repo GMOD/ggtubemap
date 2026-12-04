@@ -302,6 +302,7 @@ geom_tubemap_branches <- function(tubemap, mapping = NULL, ...) {
 #'   its name above. An arrowhead at the gene's 3' end gives its strand; where
 #'   the map ends before it, an arrow beside the name does. Draws nothing for
 #'   a layout made without `genes`.
+#' @param colour Colour of the gene lines, arrowheads and names.
 #' @param exon Fill of the exon boxes.
 #' @export
 geom_tubemap_genes <- function(tubemap, mapping = NULL, colour = "#444444",

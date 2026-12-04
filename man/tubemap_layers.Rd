@@ -67,6 +67,8 @@ sequenceTubeMap hides by default.}
 
 \item{size}{Label size in points.}
 
+\item{colour}{Colour of the gene lines, arrowheads and names.}
+
 \item{exon}{Fill of the exon boxes.}
 
 \item{spacing}{Layout pixels between arrowheads.}
