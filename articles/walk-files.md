@@ -1,27 +1,32 @@
 # From a walk file
 
-A whole-genome pangenome is too large to load, so
-[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) indexes it once and
-[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) cuts
-one region at a time. A walk file is a `.walks.gz` with its
-`.walks.gz.idx` directory beside it, local or a URL. It holds every
-haplotype’s walk, named in
+A whole-genome pangenome is too large to load whole.
+[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) indexes it once as
+a walk file, and
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
+one region at a time from that file. A walk file is a `.walks.gz` with a
+`.walks.gz.idx` directory beside it, either local or at a URL. The walk
+file holds the walk of every haplotype, named in
 [PanSN](https://github.com/pangenome/PanSN-spec) form,
-`sample#haplotype#contig`:
+`sample#haplotype#contig`. These commands build one from a `.gbz` graph:
 
 ``` console
 vg convert -f graph.gbz > graph.gfa
 gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
 ```
 
-That writes `graph.GRCh38.walks.gz`, in walk format 8. ggtubemap reads
-format 8 only, so rebuild an older walk file with gfa-to-tabix 5.0 or
-later. JBrowse’s [Hosting your own
-graph](https://jbrowse.org/jb2/docs/tutorials/pangenome_prepare_graph/)
-covers the steps, and ggbandage’s [Region-specific
-pangenomes](https://github.com/GMOD/ggbandage/blob/main/vignettes/region-pangenomes.Rmd)
-the other kind of index. The JBrowse HPRC demo hosts the release 2.1
-graph’s chr6, built with `--sequences` so its nodes print their bases:
+The commands write `graph.GRCh38.walks.gz` in walk format 8. ggtubemap
+reads only format 8, so rebuild an older walk file with gfa-to-tabix 5.0
+or later.
+
+- For the full steps, see JBrowse’s [Hosting your own
+  graph](https://jbrowse.org/jb2/docs/tutorials/pangenome_prepare_graph/)
+- For the other kind of index, see ggbandage’s [Region-specific
+  pangenomes](https://github.com/GMOD/ggbandage/blob/main/vignettes/region-pangenomes.Rmd)
+
+The JBrowse HPRC demo hosts chr6 of the release 2.1 graph. This walk
+file was built with `--sequences`, so it holds the bases of each node
+and the plot prints them:
 
 ``` r
 
@@ -42,30 +47,36 @@ printed](../reference/figures/hprc-str.png)
 GRCh38, CHM13 and four HPRC haplotypes through the TA repeat of a 190 bp
 tandem repeat near LPA, each node’s bases printed
 
-- Range requests fetch only the blocks the region needs: this cut takes
-  under a second
-- The cut follows the browser readers’ rules, those of BandageJS, the
-  JBrowse graph plugin and sequenceTubeMap, by graph-walks’ cut presets,
-  so a region holds the same graph in each; `context` widens or narrows
-  it
-- The reference sample’s walk comes first; `haplotypes` picks the others
-  by `sample#haplotype`, every one by default
-- A haplotype that takes no step on the reference over the region, such
-  as one that jumps across it, has no track; a warning says where it
-  leaves and rejoins the reference, and the map’s caption names it
-- `chr6` names the reference sample’s sequence on it, `GRCh38#0#chr6`
-- [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks) does the
-  cut in V8, and R serves each byte range
-- At a base per character the repeat is 6,200 layout pixels across, so
-  `xlim` shows part of it, between two positions on GRCh38; a log width,
+- Range requests fetch only the blocks that hold the region, so this cut
+  takes under a second
+- [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) cuts
+  the region by graph-walks’ cut presets, which follow the same rules as
+  BandageJS, the JBrowse graph plugin and sequenceTubeMap, so a region
+  holds the same graph in each of them. `context` widens or narrows the
+  cut
+- The walk of the reference sample comes first. Name the other
+  haplotypes in `haplotypes` as `sample#haplotype`. By default,
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
+  all of them
+- A haplotype with no step on the reference within the region, such as
+  one that jumps across the region, has no track. A warning gives the
+  places where the haplotype leaves and rejoins the reference, and the
+  caption of the map names it
+- `chr6` in `region` means `GRCh38#0#chr6`, the sequence of the
+  reference sample
+- [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks) runs the
+  cut in V8, and R serves each byte range it asks for
+- Drawn at a base per character, the repeat is 6,200 layout pixels
+  across. `xlim` shows the part between two positions on GRCh38. A log
+  width,
   `nodes = list(encoding = list(width = list(scale = list(type = "log"))))`,
-  fits it whole, without bases
-- The whole genome is in
-  `https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz`,
-  with the same nodes and walks but no bases
+  fits the whole repeat but prints no bases
+- The walk file for the whole genome is
+  `https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz`.
+  It has the same nodes and walks, without the bases
 
-Twelve haplotypes through 400 bp of HLA-A, a bubble at nearly every
-node:
+The next example draws twelve haplotypes through 400 bp of HLA-A, which
+has a bubble at nearly every node:
 
 ``` r
 
@@ -86,13 +97,15 @@ GRCh38, CHM13 and twelve HPRC haplotypes through 400 bp of HLA-A
 
 ## Fold small variants
 
-A structural variant spans thousands of small bubbles, and at any width
-that shows the bubbles it is off the page. Here are 51 kb of chr1 in the
-464 haplotypes of the whole-genome file, banded with
-`tubes = list(stat = "band")` because 464 tubes do not fit side by side.
-The layout is 1,889 nodes and 113,671 pixels wide, so the first picture
-shows all of it at 1.2% and the second its first 1,700 pixels, about 850
-bp, at the scale of the folded map below:
+A structural variant spans thousands of small bubbles. At a width that
+shows the bubbles, the variant runs off the page. The pictures below
+show 51 kb of chr1 in the 464 haplotypes of the whole-genome file. The
+tubes are banded with `tubes = list(stat = "band")`, because 464 tubes
+do not fit side by side.
+
+The layout has 1,889 nodes and is 113,671 pixels wide. The first picture
+shows all of it at 1.2%. The second shows its first 1,700 pixels, about
+850 bp, at the scale of the folded map below:
 
 ![51 kb of chr1 as the graph has it, 113,671 layout pixels drawn 9
 inches wide: a hairline](../reference/figures/fold-deletion-before.png)
@@ -106,12 +119,14 @@ dozen bases](../reference/figures/fold-deletion-before-crop.png)
 The first 1,700 of those 113,671 layout pixels: a bubble every few dozen
 bases
 
-`fold` gives the size in bp at which a variant is kept.
-[@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) merges every
-smaller bubble into the reference, so the nodes left are the stretches
-of reference between the breakpoints of the variants kept, and
-haplotypes that then take the same steps share one tube, as wide as the
-log of their count.
+`fold` sets the size in bp at which a variant is kept.
+
+- [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) merges every
+  smaller bubble into the reference
+- The nodes left are the stretches of reference between the breakpoints
+  of the kept variants
+- Haplotypes that then take the same steps share one tube, and the width
+  of the tube is the log of their count
 
 ``` r
 
@@ -128,41 +143,42 @@ one](../reference/figures/fold-deletion.png)
 The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306
 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
 
-- A folded graph’s nodes are as wide as they are long, at a linear scale
-  that fits the window, here 49 bp to the pixel;
+- In a folded graph, each node is drawn as wide as it is long, on a
+  linear scale that fits the window, here 49 bp to the pixel. To draw
+  100 bp to the pixel, pass
   `nodes = list(encoding = list(width = list(scale = list(domain = c(0, 100), range = c(0, 1)))))`
-  sets another, 100 bp to the pixel
-- `del$branches` has a row for each variant kept: `kind`, `inserted_bp`,
-  `deleted_bp`, `ref_start`, `ref_end`, how many `haplotypes` carry it,
-  in which `tracks`, and the `label` drawn, which gives its kind, size
-  and carriers.
+- `del$branches` has a row for each kept variant. Its columns are
+  `kind`, `inserted_bp`, `deleted_bp`, `ref_start`, `ref_end`,
+  `haplotypes` (how many have the variant), `tracks` (which tracks they
+  are) and `label`. The label is the text drawn on the map, and it gives
+  the kind, the size and the haplotypes with the variant.
   [`geom_tubemap_branches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   draws the labels, and
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-  adds it
-- `cluster = TRUE` draws every allele at one site that carries sequence
-  of its own as one branch, at any length. The insertion here is 56
-  alleles from 8.9 to 9.5 kb, and its label says so; without `cluster`
-  each is a box of its own
-- A branch with no box or tube of its own, such as a walk that starts
-  inside the window, is named in the caption
-- A tube is solid where it reads a node and pale where it only passes
-  one, as the deletion’s is over the 39 kb it leaves out
-- A tube stands for every haplotype that shares its route and
-  orientation, not for identical ones, and the legend gives their count.
-  `del$tubes` gives, for each, the least, median and most bp folded away
-  in one
+  adds that layer
+- With `cluster = TRUE`, every allele at one site that has non-reference
+  sequence is drawn as one branch, whatever its length. The insertion
+  here is 56 alleles from 8.9 to 9.5 kb, and its label gives that count
+  and range. Without `cluster`, each allele is a separate box
+- The caption names any branch that is not drawn as a separate box or
+  tube, such as a walk that starts inside the window
+- A tube is solid over a node its haplotypes include, and pale over a
+  node they pass without including. The tube of the deletion is pale
+  over the 39 kb that the deletion leaves out
+- Each tube stands for every haplotype that shares its route and
+  orientation. These haplotypes are not necessarily identical, and the
+  legend gives their count. For each tube, `del$tubes` gives the least,
+  median and most bp folded away in one haplotype
 
-An inversion stays a block the walk takes in reverse. 439 haplotypes
-pass these 16.6 kb of chr16 against the reference: their tube runs under
-the block to its far end, turns, comes back through it, turns again and
-goes on, pale on the two passes under the block and solid on the pass
-back through it.
-[`geom_tubemap_direction()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md),
-which
+After folding, an inversion is a block that the walk takes in reverse.
+In these 16.6 kb of chr16, 439 haplotypes pass the block against the
+reference. Their tube runs under the block to its far end, turns, comes
+back through the block, turns again and goes on. The tube is pale on the
+two passes under the block and solid on the pass back through it.
+[`geom_tubemap_direction()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+draws an arrowhead along each tube in the direction its walk runs, and
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-adds to a folded graph, points an arrowhead along each tube the way its
-walk runs.
+adds this layer to a folded graph.
 
 ``` r
 
@@ -178,8 +194,8 @@ arrowheads pointing left there](../reference/figures/fold-inversion.png)
 haplotypes looping back through the 16.6 kb block in the middle, its
 arrowheads pointing left there
 
-Before folding, this window is 1,653 nodes and 85,576 pixels wide. Its
-first 1,250 pixels are about 300 bp:
+Before folding, this window has 1,653 nodes and is 85,576 pixels wide.
+Its first 1,250 pixels cover about 300 bp:
 
 ![The first 1,250 of the 85,576 layout pixels of the chr16 window before
 folding](../reference/figures/fold-inversion-before-crop.png)
@@ -187,31 +203,33 @@ folding](../reference/figures/fold-inversion-before-crop.png)
 The first 1,250 of the 85,576 layout pixels of the chr16 window before
 folding
 
-`inv$tubes` says what that tube hides: 439 haplotypes, 8 bp to 795 bp
-folded away in each. 26 of them carry a 584 bp deletion that `fold = 50`
-draws.
+`inv$tubes` shows that the tube holds 439 haplotypes, with 8 bp to 795
+bp folded away in each. Of these, 26 have a 584 bp deletion, which the
+map draws with `fold = 50`.
 
-What `fold` does not do:
+Limitations of `fold`:
 
-- It folds a graph whose reference passes each node once, as a
-  Minigraph-Cactus graph’s does. Where the reference passes a node
-  twice, as in a pggb graph with a collapsed repeat, a run off the
-  reference may be a copy of reference sequence, so
+- `fold` needs a graph in which the reference passes each node once, as
+  in a Minigraph-Cactus graph. In a pggb graph with a collapsed repeat,
+  the reference can pass a node twice, so a run off the reference may be
+  a copy of reference sequence. On such a graph,
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) warns
   with the reason and returns the graph unfolded
-- Reads map to the graph’s own nodes, which the fold merged, so
+- Reads map to the nodes of the unfolded graph, which folding merges, so
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
-  drops the reads given with a folded graph and warns
+  warns and drops the reads given with a folded graph
 - A haplotype that lies wholly inside an inversion takes every step in
-  reverse, as does one written against the reference. The two cannot be
-  told apart: neither is reported as an inversion, and both are drawn
-  reversed
-- A haplotype that leaves the window through a jump the cut holds no
-  steps for is drawn stopping, and the caption names a branch of kind
-  `other` at the place it stops
-- Variants are not nested: one inside a kept insertion makes that
-  insertion another allele
-- An inversion the window cuts through is labelled as continuing past
-  the window, and its length is the part inside
-- `fold` needs `region` and a walk file, and folds onto the file’s
-  reference
+  reverse, and so does a haplotype written against the reference. The
+  two cases cannot be told apart, so neither is reported as an
+  inversion, and both are drawn reversed
+- A haplotype can leave the window through a jump that has no steps in
+  the cut. That haplotype is drawn as stopping, and the caption names a
+  branch of kind `other` at the place it stops
+- Variants are not nested, so an insertion with a variant inside it is
+  another allele of the insertion
+- When an edge of the window falls inside an inversion, the label marks
+  the inversion as continuing past the window and gives the length of
+  the part inside
+- `fold` needs `region` and a walk file.
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) folds
+  onto the reference of the walk file

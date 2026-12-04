@@ -65,23 +65,31 @@
 
     
     
-<p>These build on <a href="https://github.com/GMOD/ggtubemap#usage" class="external-link">Usage</a>; the examples
+<p>The examples here build on <a href="https://github.com/GMOD/ggtubemap#usage" class="external-link">Usage</a>. The examples
 that cut a walk file reuse <code>walks</code> and <code>str</code> from
 <a href="walk-files.html">From a walk file</a>.</p>
 <div class="section level2">
 <h2 id="colour-by-anything">Colour by anything<a class="anchor" aria-label="anchor" href="#colour-by-anything"></a>
 </h2>
-<p>Each shape row has its track’s <code>name</code>, <code>part</code>,
-<code>strand</code>, <code>mapping_quality</code>,
-<code>sample_name</code>, <code>read_group</code>, <code>freq</code>
-and, on a band, <code>share</code>. On a folded graph, each row also has
-<code>allele</code>, which lists the variants on its track’s path, such
-as <code>deletion 45.5 kb</code>. Map any of these columns, or a column
-you add.</p>
-<p>With a panel per sample, each panel shows that sample’s genotype. At
-the chr1 deletion from <a href="walk-files.html#fold-small-variants">From a walk file</a>, both of
-HG00099’s haplotypes have the 45.5 kb deletion, one of HG002’s has it
-and neither of HG00290’s does:</p>
+<p>Each row of a layout’s <code>$shapes</code> has these columns from
+its track:</p>
+<ul>
+<li>
+<code>name</code>, <code>part</code>, <code>strand</code>,
+<code>mapping_quality</code>, <code>sample_name</code>,
+<code>read_group</code> and <code>freq</code> on every row</li>
+<li>
+<code>share</code> on a band</li>
+<li>
+<code>allele</code> on a folded graph. It lists the variants on the
+path of the track, such as <code>deletion 45.5 kb</code>
+</li>
+</ul>
+<p>Map any of these columns, or a column you add. With one panel per
+sample, each panel shows the genotype of that sample. At the chr1
+deletion from <a href="walk-files.html#fold-small-variants">From a walk
+file</a>, both haplotypes of HG00099 have the 45.5 kb deletion, one
+haplotype of HG002 has it, and neither haplotype of HG00290 has it:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG00099"</span>, <span class="st">"HG002"</span>, <span class="st">"HG00290"</span><span class="op">)</span></span>
@@ -101,22 +109,23 @@ and neither of HG00290’s does:</p>
 each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s
 does, and neither of HG00290’s</div>
 </div>
-<p>Pass mappings through <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>’s
-<code>haplotypes</code> and <code>reads</code> arguments rather than
-adding another tube layer, which would draw over the nodes. A
-<code>fill</code> on the reads alone, such as
-<code>reads = aes(fill = mapping_quality)</code>, takes the fill scale,
-and the haplotypes keep their default colours.</p>
+<p>Pass mappings in the <code>haplotypes</code> and <code>reads</code>
+arguments of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>. A tube layer added to the plot
+would be drawn over the nodes. A <code>fill</code> mapped on the reads
+alone, such as <code>reads = aes(fill = mapping_quality)</code>, uses
+the fill scale, and the haplotypes are drawn in their default
+colours.</p>
 </div>
 <div class="section level2">
 <h2 id="reads">Reads<a class="anchor" aria-label="anchor" href="#reads"></a>
 </h2>
-<p>Reads come with the graph in sequenceTubeMap’s extracted form, as in
-the <code>brca1</code> and <code>hprc-chrM</code> examples.
+<p>Reads come with the graph in the extracted form of sequenceTubeMap,
+as in the <code>brca1</code> and <code>hprc-chrM</code> examples.
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> colours forward reads red and reverse reads
-blue, as JBrowse’s alignments track does, fades them by mapping quality,
-and marks their substitutions, deletions and insertions.
-<code>xlim</code> and <code>ylim</code> zoom in by layout pixel:</p>
+blue, as the JBrowse alignments track does. It fades reads by mapping
+quality and marks their substitutions, deletions and insertions. Set
+<code>xlim</code> and <code>ylim</code>, in layout pixels, to zoom
+in:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">br</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">br</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">900</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -128,14 +137,20 @@ substitutions printed on them</div>
 <div class="section level2">
 <h2 id="ruler-and-positions">Ruler and positions<a class="anchor" aria-label="anchor" href="#ruler-and-positions"></a>
 </h2>
-<p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws a ruler along the top in the
-coordinates of the first track with an <code>index_of_first_base</code>.
-<code><a href="../reference/read_gfa.html">read_gfa()</a></code> gives every track one, taken from a walk’s start
-or from a path named <code>name[start-end]</code> or
-<code>name:start-end</code>, and 0 for other paths. Draw the ruler on a
-custom plot with <code>scale_x_tubemap(tm)</code>.</p>
-<p><code><a href="../reference/tubemap_x.html">tubemap_x()</a></code> turns positions on that track into layout x,
-to mark a region:</p>
+<p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws a ruler along the top, in the
+coordinates of the first track that has an
+<code>index_of_first_base</code>. <code><a href="../reference/read_gfa.html">read_gfa()</a></code> gives every
+track an <code>index_of_first_base</code>:</p>
+<ul>
+<li>For a walk, it is the start of the walk</li>
+<li>For a path named <code>name[start-end]</code> or
+<code>name:start-end</code>, it comes from the start in the name</li>
+<li>For any other path, it is 0</li>
+</ul>
+<p>To draw the ruler on a custom plot, add
+<code>scale_x_tubemap(tm)</code>. <code><a href="../reference/tubemap_x.html">tubemap_x()</a></code> converts
+positions on the ruler’s track to layout x coordinates. This example
+uses it to mark a region:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">micb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"micb-kir3dl1"</span><span class="op">)</span>, nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">micb</span><span class="op">)</span> <span class="op">+</span></span>
@@ -145,12 +160,13 @@ to mark a region:</p>
 <div class="section level2">
 <h2 id="facets">Facets<a class="anchor" aria-label="anchor" href="#facets"></a>
 </h2>
-<p><code>facet</code> stacks one panel per <code>sample_name</code>,
-<code>read_group</code> or PanSN <code>sample</code>, every panel
-sharing the same x. On a folded graph, <code>facet = "sample"</code>
-draws a separate track for each haplotype, as in the genotypes above.
-With the haplotypes drawn grey and the reads in colour, the panels show
-which path each sample’s reads follow:</p>
+<p>Set <code>facet</code> to <code>sample_name</code>,
+<code>read_group</code> or the PanSN <code>sample</code> to stack one
+panel per value, with the same x in every panel. On a folded graph,
+<code>facet = "sample"</code> draws a separate track for each haplotype,
+as in the genotypes example above. In the plot below, the haplotypes are
+grey and the reads are in colour, so the panels show which path the
+reads of each sample follow:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"hprc-chrM"</span><span class="op">)</span>,</span>
 <span>                       nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -166,8 +182,8 @@ samples’ reads, a panel per sample: HG00735’s reads take a branch near
 <h2 id="with-ggbandage">With ggbandage<a class="anchor" aria-label="anchor" href="#with-ggbandage"></a>
 </h2>
 <p><a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a> cuts the
-same walk file for its Bandage-style layouts, and patchwork stacks the
-two. This reuses <code>walks</code> and <code>str</code> from <a href="walk-files.html">From a walk file</a>:</p>
+same walk file for its Bandage-style layouts, and patchwork stacks a
+ggbandage plot over a tube map:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span>
 <span><span class="va">cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".gfa"</span><span class="op">)</span></span>
@@ -188,8 +204,8 @@ force-directed layout of the same cut, HG00133#2 lifted</div>
 <div class="section level2">
 <h2 id="custom-plots">Custom plots<a class="anchor" aria-label="anchor" href="#custom-plots"></a>
 </h2>
-<p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds the plot from these layers, each
-taking the layout:</p>
+<p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds its plot from these layers, and each
+layer function takes the layout:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_haplotypes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
@@ -201,19 +217,20 @@ taking the layout:</p>
 <span>  <span class="fu"><a href="../reference/coord_tubemap.html">coord_tubemap</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/theme_tubemap.html">theme_tubemap</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/coord_tubemap.html">coord_tubemap()</a></code> reverses the y scale and fixes the
-aspect ratio at 1, because the layout’s y runs downward and its curves
-assume square pixels.</p>
+aspect ratio at 1, because y in the layout increases downward and the
+curves are drawn for square pixels.</p>
 </div>
 <div class="section level2">
 <h2 id="output-size">Output size<a class="anchor" aria-label="anchor" href="#output-size"></a>
 </h2>
 <p>Text and node outlines are sized in layout pixels and scale with the
-plot, so a map looks the same at any size. The text layers drop sequence
-that would print smaller than 1.5 pt, as the viewer hides it when zoomed
-out.</p>
-<p><code><a href="../reference/tubemap_size.html">tubemap_size()</a></code> gives the inches at which the map prints
-at a chosen pixels per inch; at the default 96 it matches
-sequenceTubeMap at 100%:</p>
+plot, so a map looks the same at any size. The text layers leave out
+sequence that would print smaller than 1.5 pt, as sequenceTubeMap hides
+sequence when zoomed out.</p>
+<p><code><a href="../reference/tubemap_size.html">tubemap_size()</a></code> gives the width and height in inches at
+which the map prints at a chosen number of pixels per inch. At the
+default of 96 pixels per inch, the printed map matches sequenceTubeMap
+at 100%:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_size.html">tubemap_size</a></span><span class="op">(</span><span class="va">tm</span>, legend <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="st">"tubemap.pdf"</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span>, width <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"width"</span><span class="op">]</span><span class="op">]</span>,</span>
@@ -222,12 +239,12 @@ sequenceTubeMap at 100%:</p>
 <div class="section level2">
 <h2 id="writing-a-part-in-r">Writing a part in R<a class="anchor" aria-label="anchor" href="#writing-a-part-in-r"></a>
 </h2>
-<p>A part is a named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, nested as the spec nests it,
-so the spec’s
+<p>In R, a part of the spec is a named <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> with the same
+nesting as the spec. The spec’s
 <code>{ "encoding": { "width": { "scale": { "type": "log" } } } }</code>
 is
 <code>list(encoding = list(width = list(scale = list(type = "log"))))</code>.
-Every key below is one the layout reads:</p>
+The layout reads every key in this example:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span>,</span>
@@ -246,11 +263,11 @@ Every key below is one the layout reads:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>
-<code>transform</code> takes a character vector of step names, or
-the spec’s list of steps, <code>list(list(type = "merge"))</code>. A
-fold is no step here: it runs as the graph is read,
-<code>read_gfa(fold = )</code>
-</li>
+<code>transform</code> takes a character vector of step names, or a
+list of steps in the spec’s form, such as
+<code>list(list(type = "merge"))</code>. Folding is not a
+<code>transform</code> step: <code>read_gfa(fold = )</code> folds the
+graph as it reads it</li>
 <li>
 <code>facet</code> takes the field name alone, or
 <code>list(field = )</code>
@@ -259,27 +276,29 @@ fold is no step here: it runs as the graph is read,
 <code>reads$filter</code> takes one predicate alone or a list of
 them</li>
 <li>
-<code>reads$data</code> holds the reads themselves,
-sequenceTubeMap’s extracted form, by default the graph’s; the layout
-takes them beside the spec, not in it</li>
-<li>A key the part does not have stops with the keys it takes, such as
-<code>`reads` has no `colour`; it takes `data`, `show`, `stat`, `filter`</code>,
-as does a value outside what its key takes</li>
-<li>The layout reads JSON, and a vector of length one goes out as a
-single value, not an array. Where the grammar wants an array of one,
-write <code>list(x)</code> or <code>I(x)</code>
+<code>reads$data</code> holds the reads, in the extracted form of
+sequenceTubeMap. By default it holds the reads given with the graph. The
+layout takes the reads beside the spec rather than inside it</li>
+<li>
+<code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> stops on a key the part does not have,
+and the error lists the keys the part takes, such as
+<code>`reads` has no `colour`; it takes `data`, `show`, `stat`, `filter`</code>.
+It also stops on a value that its key does not take</li>
+<li>The layout reads JSON, in which a vector of length one is sent as a
+single value, not as an array. Where the grammar needs an array of one
+value, write <code>list(x)</code> or <code>I(x)</code>
 </li>
-<li>The defaults differ from the grammar’s in two places:
-<code>transform</code> is <code>"merge"</code> and nodes are drawn a
-base per character, <code>identity</code>, so the map looks as
-sequenceTubeMap draws it. A folded graph merges nothing and draws its
-nodes at the linear scale that spans its reference across about 1,100
-pixels</li>
+<li>Two defaults differ from the grammar’s, so that the map looks as
+sequenceTubeMap draws it. <code>transform</code> is
+<code>"merge"</code>, and nodes are drawn at a base per character,
+<code>identity</code>. On a folded graph, the layout merges nothing and
+draws nodes on the linear scale that spans the reference across about
+1,100 pixels</li>
 </ul>
 <p><code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> returns the spec it laid out as
-<code>$spec</code>. tubemap-core’s <a href="https://github.com/GMOD/tubemap-core/blob/main/docs/spec.md" class="external-link">spec
-reference</a> lists every key of every part, what it takes and its
-default.</p>
+<code>$spec</code>. The <a href="https://github.com/GMOD/tubemap-core/blob/main/docs/spec.md" class="external-link">spec
+reference</a> of tubemap-core lists every key of every part, with the
+values it takes and its default.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
