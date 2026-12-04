@@ -83,6 +83,14 @@ save("deletion-genotypes.png", genotypes, 9, haplotypes = aes(fill = carries), l
      extra = scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
                                           "no deletion" = "#60a5fa"), name = NULL))
 
+genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+gstm <- tubemap_layout(
+  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000, cluster = TRUE),
+  genes = genes
+)
+save("genes.png", gstm, 9, legend = 0.7,
+     extra = theme(legend.text = element_text(size = 6)))
+
 if (requireNamespace("ggbandage", quietly = TRUE)) {
   library(patchwork)
   tm <- tubemap_layout(str, nodes = list(encoding = list(width = list(scale = list(type = "log")))))

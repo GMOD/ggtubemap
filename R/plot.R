@@ -28,6 +28,8 @@
 #'   tubes; by default on a folded graph, whose tubes are also drawn solid
 #'   inside the nodes they read and pale where they pass one, by
 #'   [geom_tubemap_passes()].
+#' @param genes Draw [geom_tubemap_genes()]'s gene lane under the map; by
+#'   default when the layout was made with `genes`.
 #' @param ... Unused.
 #' @return A ggplot. When neither `haplotypes` nor `reads` maps `fill`, it
 #'   carries [scale_fill_tubemap()], whose legend is dropped past 12
@@ -48,7 +50,8 @@ autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NU
                              mismatches = sequence, xlim = NULL, ylim = NULL,
                              ruler = nrow(object$ruler) > 0,
                              branches = NROW(object$branches) > 0,
-                             direction = !is.null(object$pieces), ...) {
+                             direction = !is.null(object$pieces),
+                             genes = NROW(object$genes) > 0, ...) {
   folded <- !is.null(object$pieces)
   levels <- nlevels(object$shapes$haplotype)
   default_fill <- is.null(haplotypes$fill) && is.null(reads$fill)
@@ -68,6 +71,7 @@ autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NU
     (if (mismatches) geom_tubemap_mismatches(object)) +
     geom_tubemap_panel_labels(object) +
     (if (branches) geom_tubemap_branches(object)) +
+    (if (genes) geom_tubemap_genes(object)) +
     (if (default_fill) {
       scale_fill_tubemap(guide = if (levels > 12) "none" else "legend")
     }) +

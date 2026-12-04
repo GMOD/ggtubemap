@@ -11,6 +11,7 @@ tubemap_layout(
   tubes = NULL,
   reads = NULL,
   facet = NULL,
+  genes = NULL,
   curve_steps = 16
 )
 }
@@ -57,6 +58,17 @@ nodes, which the fold merged.}
 sample in their PanSN names; on a folded graph, \code{"sample"} draws a
 separate track for each haplotype. A string, or \code{list(field = )}.}
 
+\item{genes}{Genes to draw in a lane under the map, placed along the ruler
+track by its coordinates: the path or URL of a BED file, plain or
+gzipped, which is read whole, or a data frame with \code{name}, \code{start} and
+\code{end}, 0-based and half-open as BED's are, and optionally \code{contig},
+\code{strand} and \code{exons}, a list column of two-column matrices of \code{start} and
+\code{end}. A BED12 file's blocks are its exons, a gene with none is one
+exon, and rows of one name that overlap, a gene's transcripts, are one
+gene. The contig may be spelled with or without \code{chr}. On a folded graph
+each branch's label also says what it does to the genes, as "deletes
+GSTM1".}
+
 \item{curve_steps}{Straight pieces per Bézier when curves are flattened.}
 }
 \value{
@@ -76,7 +88,12 @@ nodes its walk steps on: whether it \code{reads} a node or passes outside one,
 and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} holds
 each node visit of the ruler track, the first track with an
 \code{index_of_first_base}, in coordinate order; it is empty when no track has
-one. \code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}
+one. With \code{genes}, \code{genes} has a row for each gene on the map, with where
+it is drawn (\code{xmin}, \code{xmax}, \code{y}), where its name goes (\code{label_x},
+\code{label_y}) and whether the map holds its 3' end (\code{three_prime}); \code{exons}
+has a row for each piece of an exon; a folded graph's \code{branches} gain
+\code{genes}, what each does to them; and the \code{bounds} hold the lane.
+\code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}
 drew no track for, which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names under the map.
 }
 \description{

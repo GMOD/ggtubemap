@@ -10,6 +10,7 @@
 \alias{geom_tubemap_mismatches}
 \alias{geom_tubemap_panel_labels}
 \alias{geom_tubemap_branches}
+\alias{geom_tubemap_genes}
 \alias{geom_tubemap_direction}
 \alias{geom_tubemap_passes}
 \title{Tube map layers}
@@ -35,6 +36,14 @@ geom_tubemap_panel_labels(tubemap, size = 8)
 
 geom_tubemap_branches(tubemap, mapping = NULL, ...)
 
+geom_tubemap_genes(
+  tubemap,
+  mapping = NULL,
+  colour = "#444444",
+  exon = "#c9941a",
+  ...
+)
+
 geom_tubemap_direction(tubemap, spacing = 60, ...)
 
 geom_tubemap_passes(tubemap, veil = 0.55)
@@ -57,6 +66,8 @@ sequenceTubeMap hides by default.}
 \item{deletion_fill}{Fill of a deletion's bar.}
 
 \item{size}{Label size in points.}
+
+\item{exon}{Fill of the exon boxes.}
 
 \item{spacing}{Layout pixels between arrowheads.}
 
@@ -109,6 +120,12 @@ label to the branch, and the box of an insertion or inversion is edged in
 the colour of its kind. A cluster's label gives the range of lengths it
 stands for and how many alleles. Draws nothing for a graph that was not
 folded.
+
+\item \code{geom_tubemap_genes()}: The genes \code{\link[=tubemap_layout]{tubemap_layout()}}'s \code{genes} placed,
+in a lane under the map: a line along each gene, a box on each exon and
+its name above. An arrowhead at the gene's 3' end gives its strand; where
+the map ends before it, an arrow beside the name does. Draws nothing for
+a layout made without \code{genes}.
 
 \item \code{geom_tubemap_direction()}: Arrowheads along the tubes of a folded graph,
 pointing the way each walk runs, so the pass through an inversion reads

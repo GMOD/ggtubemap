@@ -145,6 +145,16 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   `"read_group"` splits the reads, and `"sample"` the haplotypes, by the
 #'   sample in their PanSN names; on a folded graph, `"sample"` draws a
 #'   separate track for each haplotype. A string, or `list(field = )`.
+#' @param genes Genes to draw in a lane under the map, placed along the ruler
+#'   track by its coordinates: the path or URL of a BED file, plain or
+#'   gzipped, which is read whole, or a data frame with `name`, `start` and
+#'   `end`, 0-based and half-open as BED's are, and optionally `contig`,
+#'   `strand` and `exons`, a list column of two-column matrices of `start` and
+#'   `end`. A BED12 file's blocks are its exons, a gene with none is one
+#'   exon, and rows of one name that overlap, a gene's transcripts, are one
+#'   gene. The contig may be spelled with or without `chr`. On a folded graph
+#'   each branch's label also says what it does to the genes, as "deletes
+#'   GSTM1".
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
 #' @return A `tubemap` object: a list of data frames (`shapes`, `tracks`,
 #'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
@@ -162,7 +172,12 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   and its `direction`, 1 left to right and -1 right to left. `ruler` holds
 #'   each node visit of the ruler track, the first track with an
 #'   `index_of_first_base`, in coordinate order; it is empty when no track has
-#'   one. `left_out` is the graph's `left_out`, the haplotypes [read_gfa()]
+#'   one. With `genes`, `genes` has a row for each gene on the map, with where
+#'   it is drawn (`xmin`, `xmax`, `y`), where its name goes (`label_x`,
+#'   `label_y`) and whether the map holds its 3' end (`three_prime`); `exons`
+#'   has a row for each piece of an exon; a folded graph's `branches` gain
+#'   `genes`, what each does to them; and the `bounds` hold the lane.
+#'   `left_out` is the graph's `left_out`, the haplotypes [read_gfa()]
 #'   drew no track for, which [autoplot.tubemap()] names under the map.
 #' @export
 #' @examples
@@ -178,7 +193,7 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 tubemap_layout <- function(graph, transform = "merge",
                            nodes = list(encoding = list(width = list(scale = list(type = "identity")))),
                            tubes = NULL, reads = NULL, facet = NULL,
-                           curve_steps = 16) {
+                           genes = NULL, curve_steps = 16) {
   folded <- isTRUE(graph$fold$folded)
   if (folded && missing(transform)) transform <- character()
   check_nodes(nodes)
@@ -226,7 +241,11 @@ tubemap_layout <- function(graph, transform = "merge",
   if (folded) {
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }
-  place_branches(tubemap, graph)
+  on_ruler <- if (!is.null(genes)) genes_on_ruler(genes, tubemap$ruler)
+  if (!is.null(on_ruler)) {
+    graph$branches <- name_branch_genes(graph$branches, on_ruler)
+  }
+  place_genes(place_branches(tubemap, graph), on_ruler)
 }
 
 split_haplotypes <- function(graph) {
@@ -658,7 +677,10 @@ new_tubemap <- function(out, spec, left_out = NULL) {
       branches = NULL,
       branch_size = NULL,
       tubes = NULL,
-      pieces = NULL
+      pieces = NULL,
+      genes = NULL,
+      exons = NULL,
+      gene_size = NULL
     ),
     class = "tubemap"
   )

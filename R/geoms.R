@@ -297,6 +297,50 @@ geom_tubemap_branches <- function(tubemap, mapping = NULL, ...) {
   )
 }
 
+#' @describeIn tubemap_layers The genes [tubemap_layout()]'s `genes` placed,
+#'   in a lane under the map: a line along each gene, a box on each exon and
+#'   its name above. An arrowhead at the gene's 3' end gives its strand; where
+#'   the map ends before it, an arrow beside the name does. Draws nothing for
+#'   a layout made without `genes`.
+#' @param exon Fill of the exon boxes.
+#' @export
+geom_tubemap_genes <- function(tubemap, mapping = NULL, colour = "#444444",
+                               exon = "#c9941a", ...) {
+  genes <- tubemap$genes
+  if (NROW(genes) == 0) {
+    list()
+  } else {
+    size <- tubemap$gene_size
+    half <- size * 0.4
+    headed <- genes[genes$three_prime, , drop = FALSE]
+    way <- ifelse(headed$strand == "+", 1, -1)
+    tip <- ifelse(way > 0, headed$xmax, headed$xmin)
+    heads <- data.frame(
+      group = rep(seq_len(nrow(headed)), each = 3),
+      x = as.vector(rbind(tip, tip + way * half * 1.4, tip)),
+      y = as.vector(rbind(headed$y - half, headed$y, headed$y + half))
+    )
+    list(
+      tubemap_layer(GeomSegment, genes, aes(x = xmin, xend = xmax, y = y, yend = y),
+                    list(colour = colour, linewidth = 0.3)),
+      if (nrow(tubemap$exons) > 0) {
+        tubemap_layer(GeomRect, tubemap$exons,
+                      aes(xmin = xmin, xmax = xmax, ymin = y - half, ymax = y + half),
+                      list(fill = exon))
+      },
+      if (nrow(heads) > 0) {
+        tubemap_layer(GeomPolygon, heads, aes(x = x, y = y, group = group),
+                      list(fill = colour))
+      },
+      tubemap_layer(GeomTubemapText, genes,
+                    merge_aes(aes(x = label_x, y = label_y, label = label), mapping),
+                    utils::modifyList(list(size = size, min_size = 0, vjust = 0.5,
+                                           family = "sans", fontface = 3,
+                                           colour = colour), list(...)))
+    )
+  }
+}
+
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
 #'   pointing the way each walk runs, so the pass through an inversion reads
 #'   against the reference.

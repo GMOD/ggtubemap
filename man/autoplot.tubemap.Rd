@@ -16,6 +16,7 @@
   ruler = nrow(object$ruler) > 0,
   branches = NROW(object$branches) > 0,
   direction = !is.null(object$pieces),
+  genes = NROW(object$genes) > 0,
   ...
 )
 }
@@ -50,6 +51,9 @@ with no box or tube of its own is named in the caption.}
 tubes; by default on a folded graph, whose tubes are also drawn solid
 inside the nodes they read and pale where they pass one, by
 \code{\link[=geom_tubemap_passes]{geom_tubemap_passes()}}.}
+
+\item{genes}{Draw \code{\link[=geom_tubemap_genes]{geom_tubemap_genes()}}'s gene lane under the map; by
+default when the layout was made with \code{genes}.}
 
 \item{...}{Unused.}
 }
