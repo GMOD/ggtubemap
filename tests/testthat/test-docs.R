@@ -1,6 +1,6 @@
 test_that("the README, the docs and the read_gfa() example name the format 8 genome-wide HPRC walk file", {
   skip_if_not(file.exists(test_path("../../README.md")), "not in a source checkout")
-  files <- test_path("../..", c("README.md", "docs/walk-files.md", "docs/plotting.md", "R/data.R", "man/read_gfa.Rd", "tools/readme-figures.R"))
+  files <- test_path("../..", c("README.md", "vignettes/articles/walk-files.Rmd", "vignettes/articles/plotting.Rmd", "R/data.R", "man/read_gfa.Rd", "tools/readme-figures.R"))
   text <- unlist(lapply(files, readLines, warn = FALSE))
   urls <- unique(unlist(regmatches(text, gregexpr("https://[^\"' )`]+\\.walks(\\.bed)?\\.gz", text))))
   expect_identical(
@@ -13,10 +13,11 @@ test_that("the README, the docs and the read_gfa() example name the format 8 gen
   )
 })
 
-test_that("docs/spec.md's example lays out", {
-  page <- test_path("../../docs/spec.md")
+test_that("the plotting article's spec example lays out", {
+  page <- test_path("../../vignettes/articles/plotting.Rmd")
   skip_if_not(file.exists(page), "not in a source checkout")
   text <- paste(readLines(page, warn = FALSE), collapse = "\n")
+  text <- substring(text, regexpr("## Writing a part in R", text, fixed = TRUE))
   example <- regmatches(text, regexpr("```r\n[\\s\\S]*?```", text, perl = TRUE))
   tm <- eval(parse(text = gsub("^```r\n|```$", "", example)))
   expect_s3_class(tm, "tubemap")

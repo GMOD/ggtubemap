@@ -1,4 +1,6 @@
-# From a walk file
+---
+title: "From a walk file"
+---
 
 
 A whole-genome pangenome is too large to load, so

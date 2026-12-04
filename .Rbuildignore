@@ -9,4 +9,6 @@
 ^\.github$
 ^\.git$
 ^DEVELOPMENT\.md$
-^docs$
+^_pkgdown\.yml$
+^site$
+^vignettes/articles$

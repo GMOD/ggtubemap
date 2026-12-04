@@ -15,7 +15,7 @@ Description: Draws pangenome graphs as tube maps, the view of
     plot. It also cuts a region out of a 'gfa-to-tabix' walk file by range
     requests.
 License: MIT + file LICENSE
-URL: https://github.com/GMOD/ggtubemap
+URL: https://gmod.org/ggtubemap/, https://github.com/GMOD/ggtubemap
 Depends:
     R (>= 4.4.0)
 Imports:

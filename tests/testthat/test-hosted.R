@@ -9,7 +9,7 @@ skip_unless_hosted <- function() {
 }
 
 hosted_walk_files <- function() {
-  files <- test_path("../..", c("README.md", "docs/walk-files.md", "docs/plotting.md", "R/data.R", "tools/readme-figures.R"))
+  files <- test_path("../..", c("README.md", "vignettes/articles/walk-files.Rmd", "vignettes/articles/plotting.Rmd", "R/data.R", "tools/readme-figures.R"))
   text <- unlist(lapply(files, readLines, warn = FALSE))
   unique(unlist(regmatches(text, gregexpr("https://[^\"' )]+\\.walks(\\.bed)?\\.gz", text))))
 }
@@ -59,8 +59,8 @@ test_that("haplotypes that skip the amylase window are described, and drawn with
   expect_length(g$tracks, 3)
 })
 
-# The two windows docs/walk-files.md folds, with the counts its figures and text give
-test_that("docs/walk-files.md's deletion and inversion fold to the branches it shows", {
+# The two windows the walk-files article folds, with the counts its figures and text give
+test_that("the walk-files article's deletion and inversion fold to the branches it shows", {
   skip_unless_hosted()
   url <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
   del <- expect_no_warning(

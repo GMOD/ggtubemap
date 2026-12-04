@@ -1,7 +1,9 @@
-# Plotting
+---
+title: "Plotting"
+---
 
-These build on [Usage](../README.md#usage); the examples that cut a walk file reuse
-`walks` and `str` from [From a walk file](walk-files.md).
+These build on [Usage](https://github.com/GMOD/ggtubemap#usage); the examples that cut a walk file reuse
+`walks` and `str` from [From a walk file](walk-files.html).
 
 ## Colour by anything
 
@@ -89,7 +91,7 @@ autoplot(chrm)
 
 [ggbandage](https://github.com/GMOD/ggbandage) cuts the same walk file for its
 Bandage-style layouts, and patchwork stacks the two. This reuses `walks` and
-`str` from [From a walk file](walk-files.md):
+`str` from [From a walk file](walk-files.html):
 
 ```r
 library(patchwork)
@@ -140,3 +142,51 @@ size <- tubemap_size(tm, legend = 0.5)
 ggsave("tubemap.pdf", autoplot(tm), width = size[["width"]],
        height = size[["height"]], device = cairo_pdf)
 ```
+
+## Writing a part in R
+
+A part is a named `list()`, nested as the spec nests it, so the spec's
+`{ "encoding": { "width": { "scale": { "type": "log" } } } }` is
+`list(encoding = list(width = list(scale = list(type = "log"))))`. Every key
+below is one the layout reads:
+
+```r
+tubemap_layout(
+  tubemap_example("brca1"),
+  transform = c("merge", "unstrand"),
+  nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+  tubes = list(
+    stat = "band",
+    encoding = list(strokeWidth = list(field = "frequency", scale = list(type = "linear")))
+  ),
+  reads = list(
+    show = TRUE,
+    stat = "band",
+    filter = list(list(field = "mapping_quality", gte = 20))
+  ),
+  facet = "sample_name"
+)
+```
+
+- `transform` takes a character vector of step names, or the spec's list of
+  steps, `list(list(type = "merge"))`. A fold is no step here: it runs as the
+  graph is read, `read_gfa(fold = )`
+- `facet` takes the field name alone, or `list(field = )`
+- `reads$filter` takes one predicate alone or a list of them
+- `reads$data` holds the reads themselves, sequenceTubeMap's extracted form, by
+  default the graph's; the layout takes them beside the spec, not in it
+- A key the part does not have stops with the keys it takes, such as
+  `` `reads` has no `colour`; it takes `data`, `show`, `stat`, `filter` ``, as
+  does a value outside what its key takes
+- The layout reads JSON, and a vector of length one goes out as a single
+  value, not an array. Where the grammar wants an array of one, write `list(x)`
+  or `I(x)`
+- The defaults differ from the grammar's in two places: `transform` is
+  `"merge"` and nodes are drawn a base per character, `identity`, so the map
+  looks as sequenceTubeMap draws it. A folded graph merges nothing and draws
+  its nodes at the linear scale that spans its reference across about 1,100
+  pixels
+
+`tubemap_layout()` returns the spec it laid out as `$spec`. tubemap-core's
+[spec reference](https://github.com/GMOD/tubemap-core/blob/main/docs/spec.md)
+lists every key of every part, what it takes and its default.

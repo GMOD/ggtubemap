@@ -1,0 +1,10 @@
+url: https://gmod.org/ggtubemap/
+destination: site
+template:
+  bootstrap: 5
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - articles/walk-files
+      - articles/plotting

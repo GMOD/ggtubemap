@@ -3,3 +3,4 @@ node_modules/
 .Rhistory
 .claude/settings.local.json
 .claude/worktrees/
+site/
