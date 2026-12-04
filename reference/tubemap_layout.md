@@ -1,0 +1,127 @@
+# Lay out a pangenome graph as a tube map
+
+Runs the sequenceTubeMap layout from `@jbrowse/tubemap-core` and returns
+every shape it draws as polygons in layout pixels, ready for the
+`geom_tubemap_*()` layers. How it lays out is a spec in the graph
+grammar bandage-core, ggbandage and the tube map viewers share: each
+argument below is one part of it, spelled as in
+`@jbrowse/tubemap-core`'s `TubeMapSpec`.
+
+## Usage
+
+``` r
+tubemap_layout(
+  graph,
+  transform = "merge",
+  nodes = list(encoding = list(width = list(scale = list(type = "identity")))),
+  tubes = NULL,
+  reads = NULL,
+  facet = NULL,
+  curve_steps = 16
+)
+```
+
+## Arguments
+
+- graph:
+
+  A list with `nodes` and `tracks`, as
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) or
+  [`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
+  return. `nodes` is a data frame or list with `name` and `seq` (or
+  `sequence_length`); `tracks` is a list, or a data frame with a list
+  column, each with a `name` and a `sequence` of node names, `-name` for
+  a reverse visit. The first track is the reference.
+
+- transform:
+
+  The steps run on the graph before layout, in order: `"merge"` joins
+  each chain of nodes with no branch between, and `"unstrand"` drops
+  strand, so a read or band of either strand draws as forward and the
+  two strands of an edge band together. A character vector or a list of
+  steps, as `list(list(type = "merge"))`. A folded graph merges nothing
+  by default, since its branches name its nodes; the fold itself is
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)'s
+  `fold`.
+
+- nodes:
+
+  The nodes part: `list(encoding = list(width = ))`, ggplot2's `width`
+  aesthetic, a node's length along the map.
+  `list(scale = list(type = "identity"))`, the default here, draws a
+  base per character, the only width at which bases print;
+  `list(scale = list(type = "log"))`, the grammar's default where no
+  width is stated, the log of its length;
+  `list(scale = list(domain = c(0, 100), range = c(0, 1)))` 100 bases to
+  the layout pixel; `list(value = 84)` every node 84 pixels. A folded
+  graph is drawn by default at the linear scale that spans its reference
+  across about 1,100 pixels, so a variant's size reads off the map.
+
+- tubes:
+
+  The haplotypes part: `stat = "band"` draws one band per edge in place
+  of the haplotypes beside the reference, each shaded by its `share` of
+  them; `encoding = list(strokeWidth = )` sets a tube's width in layout
+  pixels, as `list(value = 6)`, or by `frequency`, a walk's count of
+  identical haplotypes:
+  `list(field = "frequency", scale = list(type = "linear"))` draws n
+  haplotypes n tubes wide, and the default `"log"` scale grows slowly,
+  drawing a tube with none at its `invalid` width, 15.
+
+- reads:
+
+  The reads part: `data`, reads in sequenceTubeMap's extracted form, by
+  default the graph's; `show = FALSE` draws none; `stat = "band"` one
+  band per edge; and `filter`, the predicates a read must meet, as
+  `list(list(field = "mapping_quality", gte = 20))`. A graph
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)
+  folded draws no reads, with a warning: reads map to the graph's own
+  nodes, which the fold merged.
+
+- facet:
+
+  One panel per value of a field, stacked: `"sample_name"` or
+  `"read_group"` splits the reads, and `"sample"` the haplotypes, by the
+  sample in their PanSN names. A string, or `list(field = )`.
+
+- curve_steps:
+
+  Straight pieces per Bézier when curves are flattened.
+
+## Value
+
+A `tubemap` object: a list of data frames (`shapes`, `tracks`, `nodes`,
+`outlines`, `bases`, `mismatches`, `panels`, `ruler`), the `bounds` and
+the `spec` laid out. A track's `part` is `"tubes"` or `"reads"`, the
+part it draws, so a band of haplotypes is a tube; a band's `share` is
+the fraction of the banded haplotypes taking it. For a folded graph,
+`branches` is the graph's `branches` with where each is drawn (`xmin`,
+`xmax`, `x` and `y`, `NA` for one with no box or tube of its own) and
+where its label goes (`label_x`, `label_y`), and the `bounds` hold the
+labels; `tubes` is the graph's `tubes`; and `pieces` has a row for each
+straight piece of a tube, cut where it enters and leaves the nodes its
+walk steps on: whether it `reads` a node or passes outside one, and its
+`direction`, 1 left to right and -1 right to left. `ruler` holds each
+node visit of the ruler track, the first track with an
+`index_of_first_base`, in coordinate order; it is empty when no track
+has one. `left_out` is the graph's `left_out`, the haplotypes
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
+track for, which
+[`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
+names under the map.
+
+## Examples
+
+``` r
+tm <- tubemap_layout(tubemap_example("example-6"))
+tm
+#> <tubemap> 28 nodes, 9 haplotypes, 5 reads in 1 panel; 4053 x 243 layout px (a base per character)
+
+# one band per edge, as thick as the reads taking it, at least 20 MAPQ
+tubemap_layout(
+  tubemap_example("brca1"),
+  nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+  reads = list(stat = "band", filter = list(list(field = "mapping_quality", gte = 20)))
+)
+#> <tubemap> 3 nodes, 1 haplotypes, 0 reads, 3 bands in 1 panel; 260 x 162 layout px (log widths)
+```

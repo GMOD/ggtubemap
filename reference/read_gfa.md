@@ -1,0 +1,147 @@
+# Read a GFA file
+
+Reads the segments and the paths (`P` lines) and walks (`W` lines) of a
+GFA 1.0 or 1.1 file, for
+[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md).
+Links are not needed: the layout follows the paths. A walk is named in
+PanSN form, `sample#haplotype#contig`.
+
+## Usage
+
+``` r
+read_gfa(
+  path,
+  reference = NULL,
+  region = NULL,
+  haplotypes = NULL,
+  context = NULL,
+  fold = NULL,
+  cluster = FALSE
+)
+```
+
+## Arguments
+
+- path:
+
+  A GFA file, optionally gzipped, local or a URL; or a gfa-to-tabix 5.0
+  `.walks.gz` file with `region`.
+
+- reference:
+
+  The name of the path to draw as the reference, which the layout puts
+  first. By default the first path in the file.
+
+- region:
+
+  On a walk file, the locus to cut, such as
+  `"chr6:160,653,940-160,654,130"`.
+
+- haplotypes:
+
+  On a walk file, the `sample#haplotype` walks to keep, every one when
+  `NULL`. One with no step on the reference over `region` gets no track:
+  a warning says where it leaves the reference and rejoins it, and the
+  `context` that would draw it, and
+  [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
+  names it under the map.
+
+- context:
+
+  On a walk file, bp of reference kept past each end of `region`. `NULL`
+  keeps what the browser readers keep, graph-walks' `WALK_CONTEXT`.
+
+- fold:
+
+  On a walk file, the size in bp at which a variant is kept, such as
+  `1000`; `NULL` draws the graph as it is. Every smaller bubble is
+  merged into the reference, so the nodes are the stretches of reference
+  between the breakpoints of the variants kept, and walks that then take
+  the same steps become one track whose `freq` counts them. A graph
+  whose reference passes a node more than once, as a pggb graph's can,
+  is not folded: a warning says so and the graph comes back as it is.
+
+- cluster:
+
+  With `fold`, draw every allele of one site that carries sequence of
+  its own as one branch, at any length, whose label gives the range of
+  lengths it stands for and how many alleles. Each walk still leaves and
+  rejoins the reference where it does.
+
+## Value
+
+A list of `nodes` (a data frame of `name` and `seq`, or
+`sequence_length` where a segment's sequence is `*`) and `tracks`, and
+from a walk file `left_out`, a data frame of each `haplotype` that got
+no track and the `reason`.
+
+With `fold`, also `fold`, a list of whether the graph was `folded`, the
+`reason` when it was not, the `threshold`, `cluster` and the
+`haplotypes` counted, and `branches`, a data frame of the variants kept,
+in reference order:
+
+- `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
+  `other` with both `inserted_bp` and `deleted_bp` is a replacement
+
+- `inserted_bp` and `deleted_bp`
+
+- `ref_start` and `ref_end`, on the reference
+
+- `haplotypes`, how many carry it, and `tracks`, which of the folded
+  tracks do
+
+- `anchored`, `FALSE` for a branch with no node or step of its own to
+  label, such as a walk that ends inside the window
+
+- `open`, for an inversion the cut runs through or a branch that
+  continues past the window, and `beyond`, where on the reference such a
+  branch's far end is
+
+- `nodes`, the nodes that are its box, and `from` and `to`, the nodes on
+  either side of it
+
+- `cluster`, and for a cluster `cluster_members`, the alleles it joins,
+  and `cluster_min_length` and `cluster_max_length`
+
+- `label`, its kind, size and carriers in words, such as
+  `"deletion 45.5 kb, 306 haplotypes"`, which
+  [`geom_tubemap_branches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+  prints
+
+A folded track stands for every haplotype that takes its steps, and
+lists them in `haplotypes`; its `name` is their count. They share its
+route and orientation and nothing under the threshold, which `tubes`
+counts, a row per track: `haplotypes`, and the least, median and most bp
+by which a haplotype differs from the nodes drawn (`folded_away_bp_min`,
+`folded_away_bp_median`, `folded_away_bp_max`), with its two halves, the
+bp inserted and skipped, in the `inserted_bp_` and `skipped_bp_`
+columns, and a `label` that says so in words.
+
+## Details
+
+Each track's `index_of_first_base`, the coordinate the ruler starts
+from, is a walk's start, or the start in a path named as a subpath
+(`name[start-end]` or `name:start-end`), or else 0.
+
+With `region`, `path` is a
+[gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) `--walks` file, a
+`.walks.gz` with its `.walks.gz.idx` directory beside it, local or a
+URL, such as the HPRC release 2.1 walk file the JBrowse HPRC demo hosts.
+gfa-to-tabix 5.0 and later write these, in walk format 8. Range requests
+fetch only the blocks the region needs, and the reference sample's walk
+comes first.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
+g <- read_gfa(walks, region = "chr6:160,653,940-160,654,130",
+              haplotypes = c("HG00097#1", "HG00133#2"))
+
+# a 45.5 kb deletion, with everything under 1 kb folded away
+del <- read_gfa(walks, region = "chr1:72,298,000-72,349,000", fold = 1000,
+                cluster = TRUE)
+del$branches
+} # }
+```

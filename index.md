@@ -1,0 +1,106 @@
+# ggtubemap
+
+R ggplot2 style plotting of
+[sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap)
+
+The layout and algorithms were extracted to
+[`@jbrowse/tubemap-core`](https://github.com/GMOD/tubemap-core) and it
+draws as ordinary ggplot2 layers, so a tube map takes scales, themes,
+`patchwork` and vector output like any other plot.
+
+The package is not on CRAN yet, so install it from GitHub:
+
+``` r
+
+pak::pak("GMOD/ggtubemap")
+```
+
+## Gallery
+
+[TABLE]
+
+`tools/readme-figures.R` draws every figure.
+
+## Usage
+
+``` r
+
+library(ggtubemap)
+library(ggplot2)
+
+tm <- tubemap_layout(tubemap_example("example-6"))
+autoplot(tm)
+```
+
+![Nine assemblies through a 3 kb region, each node’s bases printed in
+it](reference/figures/example-6.png)
+
+Nine assemblies through a 3 kb region, each node’s bases printed in it
+
+[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+takes a graph, from
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) or as a
+list of `nodes` and `tracks`, and returns the map as data frames in
+layout pixels;
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws them.
+[`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
+loads one of four bundled graphs: `example-6`, `brca1`, `micb-kir3dl1`
+and `hprc-chrM`.
+
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads a
+GFA file’s `P` and `W` lines, or cuts one region from a whole-genome
+walk file, local or a URL:
+
+``` r
+
+walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"
+str <- read_gfa(
+  walks,
+  region = "chr6:160,653,940-160,654,130",
+  haplotypes = c("CHM13#0", "HG00097#1", "HG00099#1", "HG00133#2", "HG00140#1")
+)
+tm <- tubemap_layout(str)
+autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
+```
+
+The layout’s arguments `transform`, `nodes`, `tubes`, `reads` and
+`facet` are the parts of a spec in the graph grammar that
+[bandage-core](https://github.com/GMOD/bandage-core) and ggbandage
+share:
+
+``` r
+
+tubemap_layout(
+  tubemap_example("brca1"),
+  transform = c("merge", "unstrand"),
+  nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+  reads = list(stat = "band", filter = list(field = "mapping_quality", gte = 20))
+)
+```
+
+## Docs
+
+The [site](https://gmod.org/ggtubemap/) has the articles and a reference
+page for every function.
+
+- [From a walk
+  file](https://gmod.org/ggtubemap/articles/walk-files.html): cutting
+  and folding a region
+- [Plotting](https://gmod.org/ggtubemap/articles/plotting.html):
+  colours, reads, facets, output size and writing the spec
+- [Reference](https://gmod.org/ggtubemap/reference/): every function and
+  its arguments
+- [DEVELOPMENT.md](https://gmod.org/ggtubemap/DEVELOPMENT.md): for
+  contributors, and how it works
+
+## See also
+
+- [ggbandage](https://github.com/GMOD/ggbandage): Bandage-style graph
+  figures in ggplot2
+- [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
+  these graphs in JBrowse 2
+- [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of
+  the tube map app
+- [Pangenome tutorials on
+  jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)

@@ -1,0 +1,27 @@
+# Changelog
+
+## ggtubemap 0.1.0
+
+The first release.
+
+- [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  lays out a graph as a tube map with tubemap-core 4.0.0 and returns it
+  as data frames in layout pixels.
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  draws them, and the `geom_tubemap_*()` layers draw them one part at a
+  time
+- [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
+  a GFA file’s `P` and `W` lines, or cuts a region from a gfa-to-tabix
+  walk file, local or a URL. `fold` folds variants smaller than a size
+  in bp into the reference, to show the structural ones
+- `transform`, `nodes`, `tubes`, `reads` and `facet` are parts of a spec
+  in the graph grammar ggbandage and bandage-core share
+- [`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
+  loads four bundled graphs: `example-6`, `brca1`, `micb-kir3dl1` and
+  `hprc-chrM`
+- [`scale_x_tubemap()`](https://gmod.org/ggtubemap/reference/scale_x_tubemap.md)
+  draws a ruler above the map,
+  [`tubemap_x()`](https://gmod.org/ggtubemap/reference/tubemap_x.md)
+  gives the layout x of sequence positions, and
+  [`tubemap_size()`](https://gmod.org/ggtubemap/reference/tubemap_size.md)
+  the output size

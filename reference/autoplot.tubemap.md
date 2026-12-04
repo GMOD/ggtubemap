@@ -1,0 +1,112 @@
+# Draw a tube map
+
+Puts the
+[tubemap_layers](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+together in sequenceTubeMap's order: haplotypes, their bands, reads,
+node outlines, then sequence, read mismatches and facet labels. The
+result is an ordinary ggplot, so scales, themes and further layers add
+on as usual.
+
+## Usage
+
+``` r
+# S3 method for class 'tubemap'
+autoplot(
+  object,
+  haplotypes = NULL,
+  bands = NULL,
+  reads = NULL,
+  sequence = by_base(object$spec),
+  mismatches = sequence,
+  xlim = NULL,
+  ylim = NULL,
+  ruler = nrow(object$ruler) > 0,
+  branches = NROW(object$branches) > 0,
+  direction = !is.null(object$pieces),
+  ...
+)
+```
+
+## Arguments
+
+- object:
+
+  A
+  [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md).
+
+- haplotypes, bands, reads:
+
+  Aesthetics for the haplotype tubes, their bands and the read tubes,
+  added to the defaults of
+  [`geom_tubemap_haplotypes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md),
+  [`geom_tubemap_bands()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+  and
+  [`geom_tubemap_reads()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
+  Map these here rather than adding a second tube layer, which would
+  draw over the nodes. Both layers share one fill scale, so a `fill`
+  mapped on the reads alone takes it, and the haplotypes keep
+  [`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)'s
+  colours without a legend.
+
+- sequence:
+
+  Print each node's bases. By default, when nodes are drawn a base per
+  character, the only width at which bases fit.
+
+- mismatches:
+
+  Draw read mismatches; by default under the same rule.
+
+- xlim, ylim:
+
+  Limits in layout pixels, to zoom in on part of the map, as in
+  [`coord_tubemap()`](https://gmod.org/ggtubemap/reference/coord_tubemap.md).
+
+- ruler:
+
+  Draw
+  [`scale_x_tubemap()`](https://gmod.org/ggtubemap/reference/scale_x_tubemap.md)'s
+  ruler along the top; by default when a track carries coordinates.
+
+- branches:
+
+  Label the branches of a folded graph with
+  [`geom_tubemap_branches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md);
+  by default when the layout has any. A branch with no box or tube of
+  its own is named in the caption.
+
+- direction:
+
+  Draw
+  [`geom_tubemap_direction()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)'s
+  arrowheads along the tubes; by default on a folded graph, whose tubes
+  are also drawn solid inside the nodes they read and pale where they
+  pass one, by
+  [`geom_tubemap_passes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
+
+- ...:
+
+  Unused.
+
+## Value
+
+A ggplot. When neither `haplotypes` nor `reads` maps `fill`, it carries
+[`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md),
+whose legend is dropped past 12 haplotypes; a `fill` mapping brings its
+own scale. A haplotype
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
+track for is named in the caption, which `+ labs(caption = NULL)`
+removes.
+
+## Examples
+
+``` r
+tm <- tubemap_layout(tubemap_example("example-6"))
+ggplot2::autoplot(tm)
+
+
+# colour by a column of your own, here the haplotype in each PanSN name
+micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
+ggplot2::autoplot(micb, haplotypes = ggplot2::aes(fill = phase))
+```
