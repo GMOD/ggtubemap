@@ -40,7 +40,7 @@
 <div id="development" class="section level1">
 
 <div class="section level2">
-<h2 id="how-it-works">How it works<a class="anchor" aria-label="anchor" href="#how-it-works"></a></h2>
+<h2 id="how-ggtubemap-works">How ggtubemap works<a class="anchor" aria-label="anchor" href="#how-ggtubemap-works"></a></h2>
 <p>The layout, the cut and the fold are JavaScript libraries, bundled into <code>inst/js/tubemap-core.js</code>, which R runs in the embedded V8 engine:</p>
 <ul><li>
 <a href="https://github.com/GMOD/tubemap-core" class="external-link">@jbrowse/tubemap-core</a>: sequenceTubeMap’s layout, without the DOM</li>
@@ -72,7 +72,7 @@
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">pnpm</span> install</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="ex">tools/bundle.sh</span> ../tubemap-core</span></code></pre></div>
 <p>The header then holds the checkout’s commit; <code>pnpm bundle</code> puts the release back.</p>
-<p><code>.github/workflows/pkgdown.yaml</code> builds the pkgdown site on each push to main and publishes it to the <code>gh-pages</code> branch, served at <a href="https://gmod.org/ggtubemap/" class="uri">https://gmod.org/ggtubemap/</a>. The articles are <code>vignettes/articles/</code>, which the package does not ship. <code>Rscript -e 'pkgdown::build_site()'</code> builds the site into <code>site/</code>.</p>
+<p><code>.github/workflows/pkgdown.yaml</code> builds the pkgdown site on each push to main and publishes it to the <code>gh-pages</code> branch, served at <a href="https://gmod.org/ggtubemap/" class="uri">https://gmod.org/ggtubemap/</a>. The articles in <code>vignettes/articles/</code> are left out of the package build. <code>Rscript -e 'pkgdown::build_site()'</code> builds the site into <code>site/</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="releasing">Releasing<a class="anchor" aria-label="anchor" href="#releasing"></a></h2>
@@ -88,7 +88,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a>. Tube maps after <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>.</p>
+  <p>ggtubemap is a <a href="https://gmod.org" class="external-link">GMOD</a> project, like <a href="https://jbrowse.org" class="external-link">JBrowse</a>, and draws tube maps as <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a> does.</p>
 </div>
 
 <div class="pkgdown-footer-right">

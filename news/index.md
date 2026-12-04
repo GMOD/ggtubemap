@@ -2,9 +2,10 @@
 
 ## ggtubemap (development version)
 
-- On a folded graph, `facet = "sample"` draws each haplotype as its own
-  track, so a panel per sample shows its genotype, and the shapes’
-  `allele` names the variants each track takes, to colour by
+- On a folded graph, `facet = "sample"` draws a separate track for each
+  haplotype, so each sample’s panel shows its genotype. The shapes’
+  `allele` column lists the variants on each track’s path, for colouring
+  by
 
 ## ggtubemap 0.1.0
 

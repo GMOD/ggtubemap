@@ -74,14 +74,14 @@ that cut a walk file reuse <code>walks</code> and <code>str</code> from
 <p>Each shape row has its track’s <code>name</code>, <code>part</code>,
 <code>strand</code>, <code>mapping_quality</code>,
 <code>sample_name</code>, <code>read_group</code>, <code>freq</code>
-and, on a band, <code>share</code>. A folded graph’s rows also have
-<code>allele</code>, the variants the track takes, such as
-<code>deletion 45.5 kb</code>. Map any of them, or a column of your
-own.</p>
-<p>A panel per sample shows each sample’s genotype. Here, at the chr1
-deletion from <a href="walk-files.html#fold-small-variants">From a walk
-file</a>, HG00099 carries the 45.5 kb deletion on both haplotypes, HG002
-on one and HG00290 on neither:</p>
+and, on a band, <code>share</code>. On a folded graph, each row also has
+<code>allele</code>, which lists the variants on its track’s path, such
+as <code>deletion 45.5 kb</code>. Map any of these columns, or a column
+you add.</p>
+<p>With a panel per sample, each panel shows that sample’s genotype. At
+the chr1 deletion from <a href="walk-files.html#fold-small-variants">From a walk file</a>, both of
+HG00099’s haplotypes have the 45.5 kb deletion, one of HG002’s has it
+and neither of HG00290’s does:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG00099"</span>, <span class="st">"HG002"</span>, <span class="st">"HG00290"</span><span class="op">)</span></span>
@@ -147,10 +147,10 @@ to mark a region:</p>
 </h2>
 <p><code>facet</code> stacks one panel per <code>sample_name</code>,
 <code>read_group</code> or PanSN <code>sample</code>, every panel
-sharing the same x. On a folded graph, <code>"sample"</code> draws each
-haplotype as its own track, as in the genotypes above. Drawing the
-haplotypes grey leaves the reads in colour, so each sample’s reads show
-which path they follow:</p>
+sharing the same x. On a folded graph, <code>facet = "sample"</code>
+draws a separate track for each haplotype, as in the genotypes above.
+With the haplotypes drawn grey and the reads in colour, the panels show
+which path each sample’s reads follow:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"hprc-chrM"</span><span class="op">)</span>,</span>
 <span>                       nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -288,7 +288,7 @@ default.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a>. Tube maps after <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>.</p>
+  <p>ggtubemap is a <a href="https://gmod.org" class="external-link">GMOD</a> project, like <a href="https://jbrowse.org" class="external-link">JBrowse</a>, and draws tube maps as <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a> does.</p>
 </div>
 
 <div class="pkgdown-footer-right">

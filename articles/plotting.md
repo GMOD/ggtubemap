@@ -8,15 +8,15 @@ file](https://gmod.org/ggtubemap/articles/walk-files.md).
 
 Each shape row has its track’s `name`, `part`, `strand`,
 `mapping_quality`, `sample_name`, `read_group`, `freq` and, on a band,
-`share`. A folded graph’s rows also have `allele`, the variants the
-track takes, such as `deletion 45.5 kb`. Map any of them, or a column of
-your own.
+`share`. On a folded graph, each row also has `allele`, which lists the
+variants on its track’s path, such as `deletion 45.5 kb`. Map any of
+these columns, or a column you add.
 
-A panel per sample shows each sample’s genotype. Here, at the chr1
-deletion from [From a walk
+With a panel per sample, each panel shows that sample’s genotype. At the
+chr1 deletion from [From a walk
 file](https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants),
-HG00099 carries the 45.5 kb deletion on both haplotypes, HG002 on one
-and HG00290 on neither:
+both of HG00099’s haplotypes have the 45.5 kb deletion, one of HG002’s
+has it and neither of HG00290’s does:
 
 ``` r
 
@@ -95,10 +95,10 @@ autoplot(micb) +
 ## Facets
 
 `facet` stacks one panel per `sample_name`, `read_group` or PanSN
-`sample`, every panel sharing the same x. On a folded graph, `"sample"`
-draws each haplotype as its own track, as in the genotypes above.
-Drawing the haplotypes grey leaves the reads in colour, so each sample’s
-reads show which path they follow:
+`sample`, every panel sharing the same x. On a folded graph,
+`facet = "sample"` draws a separate track for each haplotype, as in the
+genotypes above. With the haplotypes drawn grey and the reads in colour,
+the panels show which path each sample’s reads follow:
 
 ``` r
 

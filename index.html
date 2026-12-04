@@ -56,7 +56,7 @@
 <div class="page-header"><h1 id="ggtubemap">ggtubemap<a class="anchor" aria-label="anchor" href="#ggtubemap"></a>
 </h1></div>
 <p>R ggplot2 style plotting of <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>, the tube map view of pangenome graphs by Wolfgang Beyer and the vg team (<a href="https://doi.org/10.1093/bioinformatics/btz597" class="external-link">Beyer et al. 2019</a>).</p>
-<p>The layout and algorithms were extracted to <a href="https://github.com/GMOD/tubemap-core" class="external-link"><code>@jbrowse/tubemap-core</code></a> and it draws as ordinary ggplot2 layers, so a tube map takes scales, themes, <code>patchwork</code> and vector output like any other plot. ggtubemap is part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a> and its graph genome viewer.</p>
+<p>The layout and algorithms were extracted to <a href="https://github.com/GMOD/tubemap-core" class="external-link"><code>@jbrowse/tubemap-core</code></a> and it draws as ordinary ggplot2 layers, so a tube map takes scales, themes, <code>patchwork</code> and vector output like any other plot. ggtubemap is a <a href="https://gmod.org" class="external-link">GMOD</a> project, like <a href="https://jbrowse.org" class="external-link">JBrowse</a> and its graph genome viewer.</p>
 <p>The package is not on CRAN yet, so install it from GitHub:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"GMOD/ggtubemap"</span><span class="op">)</span></span></code></pre></div>
@@ -77,7 +77,7 @@
 <b><a href="https://gmod.org/ggtubemap/articles/plotting.html#colour-by-anything">The deletion’s genotype, a panel per sample</a></b><br><img src="reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's" width="100%">
 </td>
 <td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Which mitochondrial path each sample’s reads take</a></b><br><img src="reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes in grey under three samples' reads, a panel per sample: HG00735's reads take a branch near 262 that the other two samples' reads do not" width="100%">
+<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Mitochondrial reads, a panel per sample</a></b><br><img src="reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes in grey under three samples' reads, a panel per sample: HG00735's reads take a branch near 262 that the other two samples' reads do not" width="100%">
 </td>
 </tr>
 <tr>
@@ -197,7 +197,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Part of <a href="https://gmod.org" class="external-link">GMOD</a>, with <a href="https://jbrowse.org" class="external-link">JBrowse</a>. Tube maps after <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a>.</p>
+  <p>ggtubemap is a <a href="https://gmod.org" class="external-link">GMOD</a> project, like <a href="https://jbrowse.org" class="external-link">JBrowse</a>, and draws tube maps as <a href="https://github.com/vgteam/sequenceTubeMap" class="external-link">sequenceTubeMap</a> does.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -8,9 +8,9 @@ et al. 2019](https://doi.org/10.1093/bioinformatics/btz597)).
 The layout and algorithms were extracted to
 [`@jbrowse/tubemap-core`](https://github.com/GMOD/tubemap-core) and it
 draws as ordinary ggplot2 layers, so a tube map takes scales, themes,
-`patchwork` and vector output like any other plot. ggtubemap is part of
-[GMOD](https://gmod.org), with [JBrowse](https://jbrowse.org) and its
-graph genome viewer.
+`patchwork` and vector output like any other plot. ggtubemap is a
+[GMOD](https://gmod.org) project, like [JBrowse](https://jbrowse.org)
+and its graph genome viewer.
 
 The package is not on CRAN yet, so install it from GitHub:
 
