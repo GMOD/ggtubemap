@@ -78,23 +78,18 @@ tubemap_layout(
 
 ## Docs
 
-- [From a walk file](docs/walk-files.md): cutting a region from a whole-genome
-  pangenome, and folding small variants to show structural ones
-- [Plotting](docs/plotting.md): colouring by any column, reads, the ruler,
-  facets, ggbandage, custom plots and output size
-- [The spec, as R spells it](docs/spec.md): every argument of
-  `tubemap_layout()` and `read_gfa()` and how a spec part is written in R
-- [How it works](docs/how-it-works.md): the JavaScript libraries ggtubemap
-  runs in V8
-- [DEVELOPMENT.md](DEVELOPMENT.md): the layout bundle, the files shared with
-  ggbandage and the update workflows
+- [From a walk file](docs/walk-files.md): cutting and folding a region
+- [Plotting](docs/plotting.md): colours, reads, facets and output size
+- [The spec](docs/spec.md): every argument and the key it sets
+- [How it works](docs/how-it-works.md): the libraries behind it
+- [DEVELOPMENT.md](DEVELOPMENT.md): for contributors
 
 ## See also
 
-- [ggbandage](https://github.com/GMOD/ggbandage) - Bandage-style graph figures
-  as ggplot2 layers
-- [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer) -
-  JBrowse 2 plugin that browses these graphs by locus
-- [haplotubemap](https://github.com/cmdcolin/haplotubemap) - our fork of the
+- [ggbandage](https://github.com/GMOD/ggbandage): Bandage-style graph figures
+  in ggplot2
+- [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
+  these graphs in JBrowse 2
+- [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of the
   tube map app
 - [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)
