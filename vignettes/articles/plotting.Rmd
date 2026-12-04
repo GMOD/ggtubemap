@@ -2,20 +2,25 @@
 title: "Plotting"
 ---
 
-These build on [Usage](https://github.com/GMOD/ggtubemap#usage); the examples that cut a walk file reuse
-`walks` and `str` from [From a walk file](walk-files.html).
+The examples here build on [Usage](https://github.com/GMOD/ggtubemap#usage).
+The examples that cut a walk file reuse `walks` and `str` from
+[From a walk file](walk-files.html).
 
 ## Colour by anything
 
-Each shape row has its track's `name`, `part`, `strand`, `mapping_quality`,
-`sample_name`, `read_group`, `freq` and, on a band, `share`. On a folded graph,
-each row also has `allele`, which lists the variants on its track's path, such
-as `deletion 45.5 kb`. Map any of these columns, or a column you add.
+Each row of a layout's `$shapes` has these columns from its track:
 
-With a panel per sample, each panel shows that sample's genotype. At the chr1
-deletion from [From a walk file](walk-files.html#fold-small-variants), both of
-HG00099's haplotypes have the 45.5 kb deletion, one of HG002's has it and
-neither of HG00290's does:
+- `name`, `part`, `strand`, `mapping_quality`, `sample_name`, `read_group` and
+  `freq` on every row
+- `share` on a band
+- `allele` on a folded graph. It lists the variants on the path of the track,
+  such as `deletion 45.5 kb`
+
+Map any of these columns, or a column you add. With one panel per sample, each
+panel shows the genotype of that sample. At the chr1 deletion from
+[From a walk file](walk-files.html#fold-small-variants), both haplotypes of
+HG00099 have the 45.5 kb deletion, one haplotype of HG002 has it, and neither
+haplotype of HG00290 has it:
 
 ```r
 genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
@@ -35,18 +40,18 @@ autoplot(genotypes, haplotypes = aes(fill = carries)) +
 
 ![Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's](../man/figures/deletion-genotypes.png)
 
-Pass mappings through `autoplot()`'s `haplotypes` and `reads` arguments rather
-than adding another tube layer, which would draw over the nodes. A `fill` on the
-reads alone, such as `reads = aes(fill = mapping_quality)`, takes the fill
-scale, and the haplotypes keep their default colours.
+Pass mappings in the `haplotypes` and `reads` arguments of `autoplot()`. A tube
+layer added to the plot would be drawn over the nodes. A `fill` mapped on the
+reads alone, such as `reads = aes(fill = mapping_quality)`, uses the fill
+scale, and the haplotypes are drawn in their default colours.
 
 ## Reads
 
-Reads come with the graph in sequenceTubeMap's extracted form, as in the `brca1`
-and `hprc-chrM` examples. `autoplot()` colours forward reads red and reverse
-reads blue, as JBrowse's alignments track does, fades them by mapping quality,
-and marks their substitutions, deletions and insertions. `xlim` and `ylim` zoom
-in by layout pixel:
+Reads come with the graph in the extracted form of sequenceTubeMap, as in the
+`brca1` and `hprc-chrM` examples. `autoplot()` colours forward reads red and
+reverse reads blue, as the JBrowse alignments track does. It fades reads by
+mapping quality and marks their substitutions, deletions and insertions. Set
+`xlim` and `ylim`, in layout pixels, to zoom in:
 
 ```r
 br <- tubemap_layout(tubemap_example("brca1"))
@@ -57,12 +62,18 @@ autoplot(br, xlim = c(250, 900))
 
 ## Ruler and positions
 
-`autoplot()` draws a ruler along the top in the coordinates of the first track
-with an `index_of_first_base`. `read_gfa()` gives every track one, taken from a
-walk's start or from a path named `name[start-end]` or `name:start-end`, and 0
-for other paths. Draw the ruler on a custom plot with `scale_x_tubemap(tm)`.
+`autoplot()` draws a ruler along the top, in the coordinates of the first track
+that has an `index_of_first_base`. `read_gfa()` gives every track an
+`index_of_first_base`:
 
-`tubemap_x()` turns positions on that track into layout x, to mark a region:
+- For a walk, it is the start of the walk
+- For a path named `name[start-end]` or `name:start-end`, it comes from the
+  start in the name
+- For any other path, it is 0
+
+To draw the ruler on a custom plot, add `scale_x_tubemap(tm)`. `tubemap_x()`
+converts positions on the ruler's track to layout x coordinates. This example
+uses it to mark a region:
 
 ```r
 micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
@@ -73,11 +84,12 @@ autoplot(micb) +
 
 ## Facets
 
-`facet` stacks one panel per `sample_name`, `read_group` or PanSN `sample`,
-every panel sharing the same x. On a folded graph, `facet = "sample"` draws a
-separate track for each haplotype, as in the genotypes above. With the
-haplotypes drawn grey and the reads in colour, the panels show which path each
-sample's reads follow:
+Set `facet` to `sample_name`, `read_group` or the PanSN `sample` to stack one
+panel per value, with the same x in every panel. On a folded graph,
+`facet = "sample"` draws a separate track for each haplotype, as in the
+genotypes example above. In the plot below, the haplotypes are grey and the
+reads are in colour, so the panels show which path the reads of each sample
+follow:
 
 ```r
 chrm <- tubemap_layout(tubemap_example("hprc-chrM"),
@@ -91,8 +103,7 @@ autoplot(chrm, haplotypes = aes(fill = I("grey85")), mismatches = FALSE)
 ## With ggbandage
 
 [ggbandage](https://github.com/GMOD/ggbandage) cuts the same walk file for its
-Bandage-style layouts, and patchwork stacks the two. This reuses `walks` and
-`str` from [From a walk file](walk-files.html):
+Bandage-style layouts, and patchwork stacks a ggbandage plot over a tube map:
 
 ```r
 library(patchwork)
@@ -112,7 +123,8 @@ autoplot(tm, xlim = tubemap_x(tm, c(160653940, 160654130))) / autoplot(g)
 
 ## Custom plots
 
-`autoplot()` builds the plot from these layers, each taking the layout:
+`autoplot()` builds its plot from these layers, and each layer function takes
+the layout:
 
 ```r
 ggplot() +
@@ -127,16 +139,17 @@ ggplot() +
 ```
 
 `coord_tubemap()` reverses the y scale and fixes the aspect ratio at 1, because
-the layout's y runs downward and its curves assume square pixels.
+y in the layout increases downward and the curves are drawn for square pixels.
 
 ## Output size
 
 Text and node outlines are sized in layout pixels and scale with the plot, so a
-map looks the same at any size. The text layers drop sequence that would print
-smaller than 1.5 pt, as the viewer hides it when zoomed out.
+map looks the same at any size. The text layers leave out sequence that would
+print smaller than 1.5 pt, as sequenceTubeMap hides sequence when zoomed out.
 
-`tubemap_size()` gives the inches at which the map prints at a chosen pixels per
-inch; at the default 96 it matches sequenceTubeMap at 100%:
+`tubemap_size()` gives the width and height in inches at which the map prints
+at a chosen number of pixels per inch. At the default of 96 pixels per inch,
+the printed map matches sequenceTubeMap at 100%:
 
 ```r
 size <- tubemap_size(tm, legend = 0.5)
@@ -146,10 +159,10 @@ ggsave("tubemap.pdf", autoplot(tm), width = size[["width"]],
 
 ## Writing a part in R
 
-A part is a named `list()`, nested as the spec nests it, so the spec's
-`{ "encoding": { "width": { "scale": { "type": "log" } } } }` is
-`list(encoding = list(width = list(scale = list(type = "log"))))`. Every key
-below is one the layout reads:
+In R, a part of the spec is a named `list()` with the same nesting as the spec.
+The spec's `{ "encoding": { "width": { "scale": { "type": "log" } } } }` is
+`list(encoding = list(width = list(scale = list(type = "log"))))`. The layout
+reads every key in this example:
 
 ```r
 tubemap_layout(
@@ -169,25 +182,28 @@ tubemap_layout(
 )
 ```
 
-- `transform` takes a character vector of step names, or the spec's list of
-  steps, `list(list(type = "merge"))`. A fold is no step here: it runs as the
-  graph is read, `read_gfa(fold = )`
+- `transform` takes a character vector of step names, or a list of steps in the
+  spec's form, such as `list(list(type = "merge"))`. Folding is not a
+  `transform` step: `read_gfa(fold = )` folds the graph as it reads it
 - `facet` takes the field name alone, or `list(field = )`
 - `reads$filter` takes one predicate alone or a list of them
-- `reads$data` holds the reads themselves, sequenceTubeMap's extracted form, by
-  default the graph's; the layout takes them beside the spec, not in it
-- A key the part does not have stops with the keys it takes, such as
-  `` `reads` has no `colour`; it takes `data`, `show`, `stat`, `filter` ``, as
-  does a value outside what its key takes
-- The layout reads JSON, and a vector of length one goes out as a single
-  value, not an array. Where the grammar wants an array of one, write `list(x)`
-  or `I(x)`
-- The defaults differ from the grammar's in two places: `transform` is
-  `"merge"` and nodes are drawn a base per character, `identity`, so the map
-  looks as sequenceTubeMap draws it. A folded graph merges nothing and draws
-  its nodes at the linear scale that spans its reference across about 1,100
-  pixels
+- `reads$data` holds the reads, in the extracted form of sequenceTubeMap. By
+  default it holds the reads given with the graph. The layout takes the reads
+  beside the spec rather than inside it
+- `tubemap_layout()` stops on a key the part does not have, and the error lists
+  the keys the part takes, such as
+  `` `reads` has no `colour`; it takes `data`, `show`, `stat`, `filter` ``. It
+  also stops on a value that its key does not take
+- The layout reads JSON, in which a vector of length one is sent as a single
+  value, not as an array. Where the grammar needs an array of one value, write
+  `list(x)` or `I(x)`
+- Two defaults differ from the grammar's, so that the map looks as
+  sequenceTubeMap draws it. `transform` is `"merge"`, and nodes are drawn at a
+  base per character, `identity`. On a folded graph, the layout merges nothing
+  and draws nodes on the linear scale that spans the reference across about
+  1,100 pixels
 
-`tubemap_layout()` returns the spec it laid out as `$spec`. tubemap-core's
+`tubemap_layout()` returns the spec it laid out as `$spec`. The
 [spec reference](https://github.com/GMOD/tubemap-core/blob/main/docs/spec.md)
-lists every key of every part, what it takes and its default.
+of tubemap-core lists every key of every part, with the values it takes and its
+default.
