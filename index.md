@@ -86,9 +86,6 @@ tubemap_layout(
 
 ## Docs
 
-The [site](https://gmod.org/ggtubemap/) has the articles and a reference
-page for every function.
-
 - [From a walk
   file](https://gmod.org/ggtubemap/articles/walk-files.html): cutting
   and folding a region
@@ -96,8 +93,6 @@ page for every function.
   colours, reads, facets, output size and writing the spec
 - [Reference](https://gmod.org/ggtubemap/reference/): every function and
   its arguments
-- [DEVELOPMENT.md](https://gmod.org/ggtubemap/DEVELOPMENT.md): for
-  contributors, and how ggtubemap works
 
 ## See also
 
