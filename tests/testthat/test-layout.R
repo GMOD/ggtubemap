@@ -237,8 +237,8 @@ test_that("haplotype bands match core's golden, and are tubes with a share", {
   expect_equal(levels(tm$shapes$haplotype), graph$tracks[[1]]$name)
   expect_true(all(bands$share > 0 & bands$share <= 1))
   expect_true(any(bands$strand == "-"))
-  expect_length(geom_tubemap_bands(tm)$data$group, sum(tm$shapes$part == "tubes" & !is.na(tm$shapes$share)))
-  expect_false(any(!is.na(geom_tubemap_reads(tm)$data$share)))
+  expect_length(geom_tubemap_bands(data = tm)$data$group, sum(tm$shapes$part == "tubes" & !is.na(tm$shapes$share)))
+  expect_false(any(!is.na(geom_tubemap_reads(data = tm)$data$share)))
 })
 
 test_that("unstranded bands match core's golden and carry no strand", {

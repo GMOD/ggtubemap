@@ -135,10 +135,11 @@ test_that("a graph that cannot be folded is drawn as it is, with a warning that 
   tm <- tubemap_layout(g)
   expect_true(ggtubemap:::by_base(tm$spec))
   expect_null(tm$branches)
-  expect_length(geom_tubemap_branches(tm), 0)
+  expect_equal(nrow(geom_tubemap_branches(data = tm)[[4]]$data), 0)
   expect_null(tm$pieces)
   p <- autoplot(tm)
-  expect_false(any(vapply(p$layers, function(l) identical(l$aes_params$fill, NA), NA)))
+  outlines <- Filter(function(l) inherits(l$geom, "GeomTubemapOutline"), p$layers)
+  expect_null(outlines[[1]]$aes_params$fill)
   expect_length(p$layers, length(autoplot(tubemap_layout(as_it_is))$layers))
 })
 
@@ -196,10 +197,10 @@ test_that("each branch is placed on the map and labelled above it", {
   expect_true(all(b$label_y > tm$bounds$minY & b$label_y < min(tm$outlines$y)))
   p <- autoplot(tm)
   expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(p)))
-  labels <- unlist(lapply(p$layers, function(l) l$data$label))
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, function(d) d$label))
   expect_true(all(b$label %in% labels))
   bare <- autoplot(tm, branches = FALSE)
-  expect_false(any(b$label %in% unlist(lapply(bare$layers, function(l) l$data$label))))
+  expect_false(any(b$label %in% unlist(lapply(ggplot2::ggplot_build(bare)$data, function(d) d$label))))
 })
 
 test_that("a branch with no box or tube of its own is named in the caption", {
@@ -210,7 +211,7 @@ test_that("a branch with no box or tube of its own is named in the caption", {
   tm <- tubemap_layout(g)
   expect_false(g$branches$anchored)
   expect_true(is.na(tm$branches$x))
-  expect_length(geom_tubemap_branches(tm), 0)
+  expect_equal(nrow(geom_tubemap_branches(data = tm)[[4]]$data), 0)
   expect_equal(autoplot(tm)$labels$caption,
                paste("No box of its own:", g$branches$label))
   expect_null(autoplot(tm, branches = FALSE)$labels$caption)
@@ -303,7 +304,7 @@ test_that("the pass through an inversion runs against the reference, and the pas
   expect_true(all(under$xmax > min(box$x) & under$xmin < max(box$x)))
   expect_true(all(under$ymin > max(box$y) | under$ymax < min(box$y)))
   expect_equal(sum(loop$reads), 3)
-  expect_equal(nrow(geom_tubemap_passes(tm)$data), sum(!d$reads))
+  expect_equal(nrow(geom_tubemap_passes(data = tm)$data), sum(!d$reads))
   p <- autoplot(tm)
   expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(p)))
   expect_length(autoplot(tm, direction = FALSE)$layers, length(p$layers) - 1)
@@ -312,8 +313,8 @@ test_that("the pass through an inversion runs against the reference, and the pas
 test_that("only a folded graph has tube pieces", {
   tm <- tubemap_layout(tubemap_example("example-6"))
   expect_null(tm$pieces)
-  expect_length(geom_tubemap_direction(tm), 0)
-  expect_length(geom_tubemap_passes(tm), 0)
+  expect_equal(nrow(geom_tubemap_direction(data = tm)$data), 0)
+  expect_equal(nrow(geom_tubemap_passes(data = tm)$data), 0)
 })
 
 test_that("a folded graph's shapes name the variants each track takes", {

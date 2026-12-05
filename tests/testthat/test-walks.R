@@ -213,5 +213,6 @@ test_that("a stretch not read is a hollow node as long as the stretch, with a ke
                "length only: sequence not read yet")
   read <- tubemap_layout(cut_own_ends(haplotypes = c("X#1", "Z#1")))
   expect_false(any(read$outlines$abridged))
-  expect_null(ggplot2::ggplot_build(ggplot2::autoplot(read))$plot$scales$get_scales("linetype"))
+  linetype <- ggplot2::ggplot_build(ggplot2::autoplot(read))$plot$scales$get_scales("linetype")
+  expect_true(is.null(linetype) || linetype$is_empty())
 })

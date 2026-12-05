@@ -111,7 +111,7 @@ genotypes <- tubemap_layout(
 allele <- genotypes$shapes$allele
 genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
                                    ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
-save("deletion-genotypes.png", genotypes, gallery, haplotypes = aes(fill = carries), legend = 0.5,
+save("deletion-genotypes.png", genotypes, gallery, tubes = aes(fill = carries), legend = 0.5,
      extra = scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
                                           "no deletion" = "#60a5fa"), name = NULL))
 

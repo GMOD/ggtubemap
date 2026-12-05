@@ -1,5 +1,25 @@
 # ggtubemap (development version)
 
+- Breaking: the layers take `mapping` and `data` first, as ggplot2's do, and
+  draw from the layout the plot was made from, `ggplot(tm) +
+  geom_tubemap_nodes()`, or from one given as `data = tm`; they took the
+  layout first. `ggplot(tm)` holds the layout's `shapes`, so an ordinary
+  ggplot2 layer draws from them, and `autoplot()` builds on `ggplot(tm)`.
+  ggtubemap exports `autoplot()`, so `library(ggplot2)` is not needed for it
+- Breaking: `geom_tubemap_haplotypes()` is `geom_tubemap_tubes()` and
+  `autoplot()`'s `haplotypes` is `tubes`, after the spec's part, the `part`
+  column and `tubemap_layout(tubes = )`; `read_gfa(haplotypes = )` is still
+  the walks kept
+- Breaking: `geom_tubemap_genes()`'s `exon` is `exon_fill`, and its `colour`,
+  by default `NULL` for `"#444444"`, colours the names only where `mapping`
+  maps no `colour`
+- `geom_tubemap_mismatches()`, `geom_tubemap_panel_labels()`,
+  `geom_tubemap_passes()` and `geom_tubemap_direction()` take `mapping` and
+  `...` as the other layers do, and a layer's own fixed aesthetics give way
+  to the ones `mapping` maps
+- `geom_tubemap_nodes()` adds no scale: `autoplot()` adds the `linetype`
+  scale that dashes a stretch not read in full, and a `linetype` scale added
+  after it replaces it
 - Breaking: a track's count of identical haplotypes is `frequency`, where it
   was `freq`, in the layout's `tracks` and `shapes`, in `read_gfa()`'s and
   `tubemap_example()`'s tracks and as `tubemap_layout()` takes them; a track

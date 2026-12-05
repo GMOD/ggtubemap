@@ -68,7 +68,7 @@ test_that("a BED12 file gives the same genes as a data frame", {
 
 test_that("genes draw as a layer, and autoplot adds it for a layout made with them", {
   tm <- folded(genes = genes)
-  expect_length(geom_tubemap_genes(folded()), 0)
+  expect_true(all(vapply(geom_tubemap_genes(data = folded()), function(l) nrow(l$data), 0) == 0))
   expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(tm)))
   with <- length(ggplot2::autoplot(tm)$layers)
   expect_equal(length(ggplot2::autoplot(tm, genes = FALSE)$layers), with - 4)

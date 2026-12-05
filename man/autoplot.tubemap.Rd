@@ -6,7 +6,7 @@
 \usage{
 \method{autoplot}{tubemap}(
   object,
-  haplotypes = NULL,
+  tubes = NULL,
   bands = NULL,
   reads = NULL,
   sequence = by_base(object$spec),
@@ -23,15 +23,15 @@
 \arguments{
 \item{object}{A \code{\link[=tubemap_layout]{tubemap_layout()}}.}
 
-\item{haplotypes, bands, reads}{Aesthetics for the haplotype tubes, their
+\item{tubes, bands, reads}{Aesthetics for the tubes of the haplotypes, their
 bands and the read tubes, added to the defaults of
-\code{\link[=geom_tubemap_haplotypes]{geom_tubemap_haplotypes()}}, \code{\link[=geom_tubemap_bands]{geom_tubemap_bands()}} and
+\code{\link[=geom_tubemap_tubes]{geom_tubemap_tubes()}}, \code{\link[=geom_tubemap_bands]{geom_tubemap_bands()}} and
 \code{\link[=geom_tubemap_reads]{geom_tubemap_reads()}}.
 Map these here rather than adding a second tube layer, which would draw
 over the nodes. Both layers share one fill scale: reads filled by
 haplotype, as by \code{follows}, share \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}} with the tubes,
 and any other \code{fill} mapped on the reads alone takes the scale while the
-haplotypes keep \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}'s colours without a legend.}
+tubes keep \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}'s colours without a legend.}
 
 \item{sequence}{Print each node's bases. By default, when nodes are drawn
 a base per character, the only width at which bases fit.}
@@ -59,26 +59,27 @@ default when the layout was made with \code{genes}.}
 \item{...}{Not used; a misspelt argument is an error.}
 }
 \value{
-A ggplot. When \code{haplotypes} maps no \code{fill} and \code{reads} maps none or
+A ggplot. When \code{tubes} maps no \code{fill} and \code{reads} maps none or
 one whose values are haplotypes, as \code{follows}, it carries
 \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}, whose legend is dropped past 12 haplotypes, so a
 read is coloured as the tube it follows; any other \code{fill} mapping brings
-its own scale. A haplotype
-\code{\link[=read_gfa]{read_gfa()}} drew no track for is named in the caption, which
-\code{+ labs(caption = NULL)} removes.
+its own scale. Where a walk was not read in full it carries the
+\code{linetype} scale that dashes its outline, which another \code{linetype} scale
+replaces. A haplotype \code{\link[=read_gfa]{read_gfa()}} drew no track for is named in the
+caption, which \code{+ labs(caption = NULL)} removes.
 }
 \description{
-Puts the \link{tubemap_layers} together in sequenceTubeMap's order: haplotypes,
-their bands, reads, node outlines, then sequence, read mismatches and facet labels. The
-result is an ordinary ggplot, so scales, themes and further layers add on
-as usual.
+Puts the \link{tubemap_layers} together in sequenceTubeMap's order: the tubes,
+their bands, reads, node outlines, then sequence, read mismatches and facet
+labels. The result is an ordinary ggplot of the layout, \code{ggplot(object)},
+so scales, themes and further layers add on as usual.
 }
 \examples{
 tm <- tubemap_layout(tubemap_example("example-6"))
-ggplot2::autoplot(tm)
+autoplot(tm)
 
 # colour by a column of your own, here the haplotype in each PanSN name
 micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\\\1", micb$shapes$name)
-ggplot2::autoplot(micb, haplotypes = ggplot2::aes(fill = phase))
+autoplot(micb, tubes = ggplot2::aes(fill = phase))
 }

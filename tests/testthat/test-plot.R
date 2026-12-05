@@ -15,13 +15,14 @@ test_that("autoplot draws tubes, then nodes, then text", {
 
 test_that("compressed widths leave the sequence out", {
   tm <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
-  expect_false("GeomTubemapText" %in% built_layers(autoplot(tm)))
+  expect_length(autoplot(tm, sequence = TRUE, mismatches = FALSE)$layers,
+                length(autoplot(tm)$layers) + 1)
 })
 
 test_that("a haplotypes mapping replaces the fill and its scale", {
   tm <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   tm$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", tm$shapes$name)
-  p <- autoplot(tm, haplotypes = aes(fill = phase))
+  p <- autoplot(tm, tubes = aes(fill = phase))
   fills <- unique(ggplot_build(p)$data[[1]]$fill)
   expect_length(fills, length(unique(tm$shapes$phase[tm$shapes$type == "haplotype"])))
 })
@@ -197,4 +198,67 @@ test_that("autoplot zooms without replacing its scale or coord", {
   tm <- tubemap_layout(tubemap_example("brca1"))
   p <- expect_silent(autoplot(tm, xlim = c(250, 900)))
   expect_equal(p$coordinates$limits$x, c(250, 900))
+})
+
+test_that("the layers draw from ggplot(<tubemap>) or a tube map given as data", {
+  tm <- tubemap_layout(tubemap_example("example-6"))
+  from_plot <- layer_data(ggplot(tm) + geom_tubemap_nodes(), 1)
+  from_data <- layer_data(ggplot() + geom_tubemap_nodes(data = tm), 1)
+  expect_equal(from_plot, from_data)
+  expect_equal(nrow(from_plot), sum(!tm$outlines$abridged))
+  shapes <- layer_data(ggplot(tm) + geom_polygon(aes(x, y, group = group, fill = haplotype)), 1)
+  expect_equal(nrow(shapes), nrow(tm$shapes))
+  expect_error(ggplot_build(ggplot() + geom_tubemap_tubes()), "ggplot\\(<tubemap>\\)")
+  expect_identical(ggtubemap::autoplot, ggplot2::autoplot)
+})
+
+test_that("a gene's colour is the lines' and heads', and the names' where none is mapped", {
+  tm <- tubemap_layout(read_gfa(test_path("testdata", "stepless.REF.walks.gz"),
+                                region = "chr1:1-7000", fold = 500),
+                       genes = data.frame(name = c("A", "B"), start = c(500, 4000),
+                                          end = c(3500, 6000), strand = c("+", "-")))
+  built <- function(...) ggplot_build(ggplot(tm) + geom_tubemap_genes(...))$data
+  plain <- built()
+  expect_equal(unique(plain[[1]]$colour), "#444444")
+  expect_equal(unique(plain[[4]]$colour), "#444444")
+  mapped <- built(aes(colour = strand), colour = "navy", exon_fill = "pink")
+  expect_equal(unique(mapped[[1]]$colour), "navy")
+  expect_equal(unique(mapped[[2]]$fill), "pink")
+  expect_equal(unique(mapped[[3]]$fill), "navy")
+  expect_length(unique(mapped[[4]]$colour), 2)
+})
+
+test_that("mismatches, panel labels and passes take a mapping and fixed aesthetics", {
+  hla <- tubemap_layout(tubemap_example("hla-a-grch38"))
+  text <- ggplot_build(ggplot(hla) + geom_tubemap_mismatches(colour = "red"))$data[[2]]
+  expect_gt(nrow(text), 0)
+  expect_equal(unique(text$colour), "red")
+  by_strand <- ggplot_build(ggplot(hla) + geom_tubemap_mismatches(aes(colour = strand)))$data[[2]]
+  expect_gt(length(unique(by_strand$colour)), 1)
+  faceted <- tubemap_layout(tubemap_example("hprc-chrM"), facet = "sample_name",
+                            nodes = list(encoding = list(width = list(scale = list(type = "log")))))
+  labels <- ggplot_build(ggplot(faceted) + geom_tubemap_panel_labels(colour = "blue"))$data[[2]]
+  expect_equal(nrow(labels), sum(!is.na(faceted$panels$label)))
+  expect_equal(unique(labels$colour), "blue")
+  inverted <- tubemap_layout(read_gfa(test_path("testdata", "stepless.REF.walks.gz"),
+                                      region = "chr1:1-7000", fold = 500))
+  veil <- ggplot_build(ggplot(inverted) + geom_tubemap_passes(aes(fill = I("black")), alpha = 0.2))$data[[1]]
+  expect_gt(nrow(veil), 0)
+  expect_equal(unique(veil$fill), "black")
+  expect_equal(unique(veil$alpha), 0.2)
+})
+
+test_that("the nodes layer adds no scale, and autoplot's dashed key gives way to the user's", {
+  abridged <- suppressMessages(tubemap_layout(read_gfa(
+    test_path("testdata", "ecoli_pggb_abridged.K12.walks.gz"),
+    region = "chr:1004500-1004961", unabridged = FALSE
+  )))
+  expect_false(any(vapply(geom_tubemap_nodes(), function(l) inherits(l, "Scale"), NA)))
+  p <- autoplot(abridged)
+  expect_equal(p$scales$get_scales("linetype")$palette.cache %||%
+                 p$scales$get_scales("linetype")$palette(1), c("length only: sequence not read yet" = "22"))
+  solid <- suppressMessages(p + scale_linetype_manual(values = "solid"))
+  dashes <- ggplot_build(solid)$data
+  expect_true(any(vapply(dashes, function(d) "solid" %in% d$linetype, NA)))
+  expect_null(autoplot(tubemap_layout(tubemap_example("example-6")))$scales$get_scales("linetype"))
 })

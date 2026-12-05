@@ -2,7 +2,7 @@
 % Please edit documentation in R/geoms.R
 \name{tubemap_layers}
 \alias{tubemap_layers}
-\alias{geom_tubemap_haplotypes}
+\alias{geom_tubemap_tubes}
 \alias{geom_tubemap_bands}
 \alias{geom_tubemap_reads}
 \alias{geom_tubemap_nodes}
@@ -15,43 +15,46 @@
 \alias{geom_tubemap_passes}
 \title{Tube map layers}
 \usage{
-geom_tubemap_haplotypes(tubemap, mapping = NULL, seam = TRUE, ...)
+geom_tubemap_tubes(mapping = NULL, data = NULL, seam = TRUE, ...)
 
-geom_tubemap_bands(tubemap, mapping = NULL, seam = TRUE, ...)
+geom_tubemap_bands(mapping = NULL, data = NULL, seam = TRUE, ...)
 
-geom_tubemap_reads(tubemap, mapping = NULL, seam = TRUE, ...)
+geom_tubemap_reads(mapping = NULL, data = NULL, seam = TRUE, ...)
 
-geom_tubemap_nodes(tubemap, mapping = NULL, ...)
+geom_tubemap_nodes(mapping = NULL, data = NULL, ...)
 
-geom_tubemap_sequence(tubemap, mapping = NULL, min_size = 1.5, ...)
+geom_tubemap_sequence(mapping = NULL, data = NULL, min_size = 1.5, ...)
 
 geom_tubemap_mismatches(
-  tubemap,
+  mapping = NULL,
+  data = NULL,
   soft_clips = FALSE,
   min_size = 1.5,
-  deletion_fill = "grey50"
-)
-
-geom_tubemap_panel_labels(tubemap, size = 8)
-
-geom_tubemap_branches(tubemap, mapping = NULL, ...)
-
-geom_tubemap_genes(
-  tubemap,
-  mapping = NULL,
-  colour = "#444444",
-  exon = "#c9941a",
+  deletion_fill = "grey50",
   ...
 )
 
-geom_tubemap_direction(tubemap, spacing = 60, ...)
+geom_tubemap_panel_labels(mapping = NULL, data = NULL, size = 8, ...)
 
-geom_tubemap_passes(tubemap, veil = 0.55)
+geom_tubemap_branches(mapping = NULL, data = NULL, ...)
+
+geom_tubemap_genes(
+  mapping = NULL,
+  data = NULL,
+  colour = NULL,
+  exon_fill = "#c9941a",
+  ...
+)
+
+geom_tubemap_direction(mapping = NULL, data = NULL, spacing = 60, ...)
+
+geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.55, ...)
 }
 \arguments{
-\item{tubemap}{A \code{\link[=tubemap_layout]{tubemap_layout()}}.}
-
 \item{mapping}{Aesthetics for the layer, added to its defaults.}
+
+\item{data}{A \code{\link[=tubemap_layout]{tubemap_layout()}} to draw, by default the plot's; or a data
+frame of the rows to draw, with the columns the layer maps.}
 
 \item{seam}{Stroke each opaque tube in its own fill, so no hairline of
 background shows between neighbouring tubes.}
@@ -67,9 +70,10 @@ sequenceTubeMap hides by default.}
 
 \item{size}{Label size in points.}
 
-\item{colour}{Colour of the gene lines, arrowheads and names.}
+\item{colour}{Colour of the gene lines and arrowheads, by default
+\code{"#444444"}, and of the names where \code{mapping} maps no \code{colour}.}
 
-\item{exon}{Fill of the exon boxes.}
+\item{exon_fill}{Fill of the exon boxes.}
 
 \item{spacing}{Layout pixels between arrowheads.}
 
@@ -77,10 +81,12 @@ sequenceTubeMap hides by default.}
 0 to 1.}
 }
 \description{
-Each layer draws one part of a \code{\link[=tubemap_layout]{tubemap_layout()}}. They take the layout
-as their first argument and ignore the plot's data and aesthetics, so they
-combine freely with each other and with ordinary ggplot2 layers.
-\code{\link[=autoplot.tubemap]{autoplot.tubemap()}} puts them together with sequenceTubeMap's defaults.
+Each layer draws one part of a \code{\link[=tubemap_layout]{tubemap_layout()}}: the layout the plot was
+made from, as \code{ggplot(tm) + geom_tubemap_nodes()}, or one given as \code{data}.
+They map their own columns and ignore the plot's aesthetics, so they
+combine freely with each other and with ordinary ggplot2 layers, which
+draw from the layout's \code{shapes}. \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} puts them together
+with sequenceTubeMap's defaults.
 }
 \details{
 Shape tables carry their track's \code{name}, \code{haplotype}, \code{part}, \code{strand},
@@ -91,7 +97,8 @@ with the plot.
 }
 \section{Functions}{
 \itemize{
-\item \code{geom_tubemap_haplotypes()}: The haplotype tubes, filled by \code{haplotype}.
+\item \code{geom_tubemap_tubes()}: The tubes of the haplotypes, filled by
+\code{haplotype}; under \code{tubes = list(stat = "band")}, the reference's alone.
 
 \item \code{geom_tubemap_bands()}: The bands of haplotypes, under \code{tubes = list(stat = "band")}, one per edge, shaded from pale to dark by their \code{share} of the
 banded haplotypes, half log so rare bands separate and half linear so
@@ -104,8 +111,9 @@ opacity by mapping quality unless \code{mapping} says otherwise.
 
 \item \code{geom_tubemap_nodes()}: The node outlines, translucent white with a
 black edge 2 layout pixels wide. A stretch of a walk that \code{\link[=read_gfa]{read_gfa()}}
-did not read in full is a hollow node with a dashed grey edge, as long as
-the stretch, with a key that says it is length only.
+did not read in full is a hollow node with a grey edge, as long as the
+stretch, mapped to \code{linetype} under the key "length only: sequence not
+read yet", which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} draws dashed.
 
 \item \code{geom_tubemap_sequence()}: Each node's bases, 14 layout pixels high, in a
 monospaced font. Bases that would print smaller than \code{min_size} points
@@ -113,10 +121,11 @@ are left out.
 
 \item \code{geom_tubemap_mismatches()}: Each read's differences from the graph:
 substituted bases in text, deletions as grey bars, insertions as \code{*}.
+\code{mapping} and \code{...} style the text.
 
 \item \code{geom_tubemap_panel_labels()}: Each facet panel's label above it, with a
 dashed rule between panels, as sequenceTubeMap draws them. Labels are
-\code{size} points at any scale.
+\code{size} points at any scale; \code{mapping} and \code{...} style them.
 
 \item \code{geom_tubemap_branches()}: The branches \code{\link[=read_gfa]{read_gfa()}}'s \code{fold} kept, each
 labelled above the map with its kind, size and how many haplotypes carry
@@ -130,7 +139,7 @@ folded.
 in a lane under the map: a line along each gene, a box on each exon and
 its name above. An arrowhead at the gene's 3' end gives its strand; where
 the map ends before it, an arrow beside the name does. Draws nothing for
-a layout made without \code{genes}.
+a layout made without \code{genes}. \code{mapping} and \code{...} style the names.
 
 \item \code{geom_tubemap_direction()}: Arrowheads along the tubes of a folded graph,
 pointing the way each walk runs, so the pass through an inversion reads
@@ -144,3 +153,11 @@ round the block. Draw the nodes over it with \code{fill = NA}, as
 \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} does for a folded graph.
 
 }}
+\examples{
+tm <- tubemap_layout(tubemap_example("example-6"))
+ggplot2::ggplot(tm) +
+  geom_tubemap_tubes() +
+  geom_tubemap_nodes() +
+  coord_tubemap(tm) +
+  theme_tubemap()
+}

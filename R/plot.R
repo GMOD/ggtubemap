@@ -1,20 +1,20 @@
 #' Draw a tube map
 #'
-#' Puts the [tubemap_layers] together in sequenceTubeMap's order: haplotypes,
-#' their bands, reads, node outlines, then sequence, read mismatches and facet labels. The
-#' result is an ordinary ggplot, so scales, themes and further layers add on
-#' as usual.
+#' Puts the [tubemap_layers] together in sequenceTubeMap's order: the tubes,
+#' their bands, reads, node outlines, then sequence, read mismatches and facet
+#' labels. The result is an ordinary ggplot of the layout, `ggplot(object)`,
+#' so scales, themes and further layers add on as usual.
 #'
 #' @param object A [tubemap_layout()].
-#' @param haplotypes,bands,reads Aesthetics for the haplotype tubes, their
+#' @param tubes,bands,reads Aesthetics for the tubes of the haplotypes, their
 #'   bands and the read tubes, added to the defaults of
-#'   [geom_tubemap_haplotypes()], [geom_tubemap_bands()] and
+#'   [geom_tubemap_tubes()], [geom_tubemap_bands()] and
 #'   [geom_tubemap_reads()].
 #'   Map these here rather than adding a second tube layer, which would draw
 #'   over the nodes. Both layers share one fill scale: reads filled by
 #'   haplotype, as by `follows`, share [scale_fill_tubemap()] with the tubes,
 #'   and any other `fill` mapped on the reads alone takes the scale while the
-#'   haplotypes keep [scale_fill_tubemap()]'s colours without a legend.
+#'   tubes keep [scale_fill_tubemap()]'s colours without a legend.
 #' @param sequence Print each node's bases. By default, when nodes are drawn
 #'   a base per character, the only width at which bases fit.
 #' @param mismatches Draw read mismatches; by default under the same rule.
@@ -32,23 +32,24 @@
 #' @param genes Draw [geom_tubemap_genes()]'s gene lane under the map; by
 #'   default when the layout was made with `genes`.
 #' @param ... Not used; a misspelt argument is an error.
-#' @return A ggplot. When `haplotypes` maps no `fill` and `reads` maps none or
+#' @return A ggplot. When `tubes` maps no `fill` and `reads` maps none or
 #'   one whose values are haplotypes, as `follows`, it carries
 #'   [scale_fill_tubemap()], whose legend is dropped past 12 haplotypes, so a
 #'   read is coloured as the tube it follows; any other `fill` mapping brings
-#'   its own scale. A haplotype
-#'   [read_gfa()] drew no track for is named in the caption, which
-#'   `+ labs(caption = NULL)` removes.
+#'   its own scale. Where a walk was not read in full it carries the
+#'   `linetype` scale that dashes its outline, which another `linetype` scale
+#'   replaces. A haplotype [read_gfa()] drew no track for is named in the
+#'   caption, which `+ labs(caption = NULL)` removes.
 #' @exportS3Method ggplot2::autoplot
 #' @examples
 #' tm <- tubemap_layout(tubemap_example("example-6"))
-#' ggplot2::autoplot(tm)
+#' autoplot(tm)
 #'
 #' # colour by a column of your own, here the haplotype in each PanSN name
 #' micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 #' micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
-#' ggplot2::autoplot(micb, haplotypes = ggplot2::aes(fill = phase))
-autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NULL,
+#' autoplot(micb, tubes = ggplot2::aes(fill = phase))
+autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
                              sequence = by_base(object$spec),
                              mismatches = sequence, xlim = NULL, ylim = NULL,
                              ruler = nrow(object$ruler) > 0,
@@ -63,27 +64,28 @@ autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NU
   folded <- !is.null(object$pieces)
   levels <- nlevels(object$shapes$haplotype)
   reads_by_haplotype <- is.null(reads$fill) || by_haplotype(object, reads$fill)
-  default_fill <- is.null(haplotypes$fill) && reads_by_haplotype
-  if (is.null(haplotypes$fill) && !reads_by_haplotype) {
+  default_fill <- is.null(tubes$fill) && reads_by_haplotype
+  if (is.null(tubes$fill) && !reads_by_haplotype) {
     object$shapes$.haplotype_fill <-
       scale_fill_tubemap()$palette(levels)[object$shapes$haplotype]
-    haplotypes <- merge_aes(aes(fill = I(.haplotype_fill)), haplotypes)
+    tubes <- with_defaults(aes(fill = I(.haplotype_fill)), tubes)
   }
-  ggplot() +
-    geom_tubemap_haplotypes(object, haplotypes) +
-    (if (has_bands(object)) geom_tubemap_bands(object, bands)) +
-    geom_tubemap_reads(object, reads) +
-    (if (folded) geom_tubemap_passes(object)) +
-    (if (direction) geom_tubemap_direction(object)) +
-    (if (folded) geom_tubemap_nodes(object, fill = NA) else geom_tubemap_nodes(object)) +
-    (if (sequence) geom_tubemap_sequence(object)) +
-    (if (mismatches) geom_tubemap_mismatches(object)) +
-    geom_tubemap_panel_labels(object) +
-    (if (branches) geom_tubemap_branches(object)) +
-    (if (genes) geom_tubemap_genes(object)) +
+  ggplot(object) +
+    geom_tubemap_tubes(tubes) +
+    (if (has_bands(object)) geom_tubemap_bands(bands)) +
+    geom_tubemap_reads(reads) +
+    (if (folded) geom_tubemap_passes()) +
+    (if (direction) geom_tubemap_direction()) +
+    (if (folded) geom_tubemap_nodes(fill = NA) else geom_tubemap_nodes()) +
+    (if (sequence) geom_tubemap_sequence()) +
+    (if (mismatches) geom_tubemap_mismatches()) +
+    geom_tubemap_panel_labels() +
+    (if (branches) geom_tubemap_branches()) +
+    (if (genes) geom_tubemap_genes()) +
     (if (default_fill) {
       scale_fill_tubemap(guide = if (levels > 12) "none" else "legend")
     }) +
+    (if (any(object$outlines$abridged %in% TRUE)) length_only_scale()) +
     (if (ruler) scale_x_tubemap(object)) +
     labs(caption = tubemap_caption(object, branches)) +
     coord_tubemap(object, xlim = xlim, ylim = ylim) +

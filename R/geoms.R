@@ -3,9 +3,15 @@
 #' @importFrom grid setChildren makeContent
 NULL
 
-merge_aes <- function(base, extra) {
-  base[names(extra)] <- extra
-  base
+with_defaults <- function(mapping, defaults) {
+  defaults[names(mapping)] <- mapping
+  defaults
+}
+
+# A layer's fixed aesthetics: its defaults for those `mapping` leaves
+# unmapped, then the caller's
+fixed <- function(defaults, mapping, ...) {
+  utils::modifyList(defaults[setdiff(names(defaults), names(mapping))], list(...))
 }
 
 tubemap_layer <- function(geom, data, mapping, params, show.legend = FALSE) {
@@ -81,7 +87,41 @@ makeContent.tubemap_outline <- function(x) {
   )))
 }
 
-tube_layer <- function(data, mapping, seam, params) {
+#' @exportS3Method ggplot2::fortify
+fortify.tubemap <- function(model, data, ...) {
+  structure(model$shapes, tubemap = model)
+}
+
+layout_of <- function(data) {
+  model <- attr(data, "tubemap")
+  if (is.null(model)) {
+    stop("A tube map layer draws from `ggplot(<tubemap>)` or `data = <tubemap>`.", call. = FALSE)
+  }
+  model
+}
+
+# What a layer draws from: its own `data`, a tube map's rows, or the rows of
+# the plot's tube map
+table_from <- function(data, pick) {
+  if (inherits(data, "tubemap")) {
+    pick(data)
+  } else if (is.null(data)) {
+    function(plot_data) pick(layout_of(plot_data))
+  } else {
+    data
+  }
+}
+
+# A table the layout leaves out is no rows, with the columns a layer maps
+rows_of <- function(table, columns) {
+  if (all(columns %in% names(table))) {
+    table
+  } else {
+    as.data.frame(stats::setNames(rep(list(numeric()), length(columns)), columns))
+  }
+}
+
+tube_layer <- function(mapping, data, pick, seam, params) {
   if (seam && is.null(mapping$colour)) {
     # a hairline in each tube's own fill closes the gap antialiasing leaves
     # between tubes that share an edge; a translucent tube takes none, or its
@@ -91,15 +131,17 @@ tube_layer <- function(data, mapping, seam, params) {
     ))$colour
     params$linewidth <- params$linewidth %||% 0.1
   }
-  tubemap_layer(GeomPolygon, data, mapping, params, show.legend = NA)
+  tubemap_layer(GeomPolygon, table_from(data, pick), mapping, params, show.legend = NA)
 }
 
 #' Tube map layers
 #'
-#' Each layer draws one part of a [tubemap_layout()]. They take the layout
-#' as their first argument and ignore the plot's data and aesthetics, so they
-#' combine freely with each other and with ordinary ggplot2 layers.
-#' [autoplot.tubemap()] puts them together with sequenceTubeMap's defaults.
+#' Each layer draws one part of a [tubemap_layout()]: the layout the plot was
+#' made from, as `ggplot(tm) + geom_tubemap_nodes()`, or one given as `data`.
+#' They map their own columns and ignore the plot's aesthetics, so they
+#' combine freely with each other and with ordinary ggplot2 layers, which
+#' draw from the layout's `shapes`. [autoplot.tubemap()] puts them together
+#' with sequenceTubeMap's defaults.
 #'
 #' Shape tables carry their track's `name`, `haplotype`, `part`, `strand`,
 #' `mapping_quality`, `sample_name`, `read_group` and `frequency`. A band also
@@ -107,21 +149,31 @@ tube_layer <- function(data, mapping, seam, params) {
 #' mapped. Text sizes and outline widths are in layout pixels and scale
 #' with the plot.
 #'
-#' @param tubemap A [tubemap_layout()].
 #' @param mapping Aesthetics for the layer, added to its defaults.
+#' @param data A [tubemap_layout()] to draw, by default the plot's; or a data
+#'   frame of the rows to draw, with the columns the layer maps.
 #' @param seam Stroke each opaque tube in its own fill, so no hairline of
 #'   background shows between neighbouring tubes.
 #' @param ... Fixed aesthetics, such as `fill = "grey40"` or `size = 12`.
+#' @examples
+#' tm <- tubemap_layout(tubemap_example("example-6"))
+#' ggplot2::ggplot(tm) +
+#'   geom_tubemap_tubes() +
+#'   geom_tubemap_nodes() +
+#'   coord_tubemap(tm) +
+#'   theme_tubemap()
 #' @name tubemap_layers
 NULL
 
-#' @describeIn tubemap_layers The haplotype tubes, filled by `haplotype`.
+#' @describeIn tubemap_layers The tubes of the haplotypes, filled by
+#'   `haplotype`; under `tubes = list(stat = "band")`, the reference's alone.
 #' @export
-geom_tubemap_haplotypes <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
-  data <- tubemap$shapes[tubemap$shapes$part == "tubes" & is.na(tubemap$shapes$share), ,
-                         drop = FALSE]
-  mapping <- merge_aes(aes(x = x, y = y, group = group, fill = haplotype), mapping)
-  tube_layer(data, mapping, seam, list(...))
+geom_tubemap_tubes <- function(mapping = NULL, data = NULL, seam = TRUE, ...) {
+  tube_layer(
+    with_defaults(mapping, aes(x = x, y = y, group = group, fill = haplotype)), data,
+    function(tm) tm$shapes[tm$shapes$part == "tubes" & is.na(tm$shapes$share), , drop = FALSE],
+    seam, list(...)
+  )
 }
 
 #' @describeIn tubemap_layers The bands of haplotypes, under `tubes = list(stat
@@ -130,13 +182,17 @@ geom_tubemap_haplotypes <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
 #'   common ones do too: oranges forward and purples on the reverse strand, as
 #'   pantubemap shades them.
 #' @export
-geom_tubemap_bands <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
-  data <- tubemap$shapes[tubemap$shapes$part == "tubes" & !is.na(tubemap$shapes$share), ,
-                         drop = FALSE]
-  data$.band_fill <- share_fill(data$band_count, data$band_count / data$share,
-                                data$strand %in% "-")
-  mapping <- merge_aes(aes(x = x, y = y, group = group, fill = I(.band_fill)), mapping)
-  tube_layer(data, mapping, seam, list(...))
+geom_tubemap_bands <- function(mapping = NULL, data = NULL, seam = TRUE, ...) {
+  tube_layer(
+    with_defaults(mapping, aes(x = x, y = y, group = group, fill = I(.band_fill))), data,
+    function(tm) {
+      bands <- tm$shapes[tm$shapes$part == "tubes" & !is.na(tm$shapes$share), , drop = FALSE]
+      bands$.band_fill <- share_fill(bands$band_count, bands$band_count / bands$share,
+                                     bands$strand %in% "-")
+      bands
+    },
+    seam, list(...)
+  )
 }
 
 share_fill <- function(count, total, reverse) {
@@ -158,122 +214,139 @@ share_fill <- function(count, total, reverse) {
 #'   as JBrowse colours strands, shaded by read so neighbours differ, with
 #'   opacity by mapping quality unless `mapping` says otherwise.
 #' @export
-geom_tubemap_reads <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
-  data <- tubemap$shapes[tubemap$shapes$part == "reads", , drop = FALSE]
-  data$.read_fill <- tubemap$tracks$read_color[match(data$track_id, tubemap$tracks$id)]
-  data$.mapq_alpha <- ifelse(is.na(data$mapping_quality), 1,
-                             0.25 + 0.75 * pmin(data$mapping_quality, 60) / 60)
-  mapping <- merge_aes(
-    aes(x = x, y = y, group = group, fill = I(.read_fill),
-        alpha = I(.mapq_alpha)),
-    mapping
+geom_tubemap_reads <- function(mapping = NULL, data = NULL, seam = TRUE, ...) {
+  tube_layer(
+    with_defaults(mapping, aes(x = x, y = y, group = group, fill = I(.read_fill),
+                               alpha = I(.mapq_alpha))),
+    data,
+    function(tm) {
+      reads <- tm$shapes[tm$shapes$part == "reads", , drop = FALSE]
+      reads$.read_fill <- tm$tracks$read_color[match(reads$track_id, tm$tracks$id)]
+      reads$.mapq_alpha <- ifelse(is.na(reads$mapping_quality), 1,
+                                  0.25 + 0.75 * pmin(reads$mapping_quality, 60) / 60)
+      reads
+    },
+    seam, list(...)
   )
-  tube_layer(data, mapping, seam, list(...))
 }
 
 #' @describeIn tubemap_layers The node outlines, translucent white with a
 #'   black edge 2 layout pixels wide. A stretch of a walk that [read_gfa()]
-#'   did not read in full is a hollow node with a dashed grey edge, as long as
-#'   the stretch, with a key that says it is length only.
+#'   did not read in full is a hollow node with a grey edge, as long as the
+#'   stretch, mapped to `linetype` under the key "length only: sequence not
+#'   read yet", which [autoplot.tubemap()] draws dashed.
 #' @export
-geom_tubemap_nodes <- function(tubemap, mapping = NULL, ...) {
-  mapping <- merge_aes(aes(x = x, y = y, group = group), mapping)
-  abridged <- tubemap$outlines$abridged %in% TRUE
-  read <- tubemap_layer(GeomTubemapOutline, tubemap$outlines[!abridged, , drop = FALSE],
-                        mapping, list(...))
-  if (any(abridged)) {
-    list(
-      read,
-      tubemap_layer(GeomTubemapOutline, tubemap$outlines[abridged, , drop = FALSE],
-                    merge_aes(mapping, aes(linetype = LENGTH_ONLY_KEY)),
-                    utils::modifyList(list(colour = "grey50", fill = NA), list(...)),
-                    show.legend = c(linetype = TRUE)),
-      scale_linetype_manual(
-        name = NULL, values = stats::setNames("22", LENGTH_ONLY_KEY),
-        guide = guide_legend(override.aes = list(linewidth = 0.5))
-      )
-    )
-  } else {
-    read
+geom_tubemap_nodes <- function(mapping = NULL, data = NULL, ...) {
+  mapping <- with_defaults(mapping, aes(x = x, y = y, group = group))
+  outlines <- function(abridged) {
+    function(tm) tm$outlines[(tm$outlines$abridged %in% TRUE) == abridged, , drop = FALSE]
   }
+  list(
+    tubemap_layer(GeomTubemapOutline, table_from(data, outlines(FALSE)), mapping, list(...)),
+    tubemap_layer(GeomTubemapOutline, table_from(data, outlines(TRUE)),
+                  with_defaults(aes(linetype = LENGTH_ONLY_KEY), mapping),
+                  fixed(list(colour = "grey50", fill = NA), mapping, ...),
+                  show.legend = c(linetype = TRUE))
+  )
 }
 
 LENGTH_ONLY_KEY <- "length only: sequence not read yet"
+
+length_only_scale <- function() {
+  scale_linetype_manual(
+    name = NULL, values = stats::setNames("22", LENGTH_ONLY_KEY),
+    guide = guide_legend(override.aes = list(linewidth = 0.5))
+  )
+}
 
 #' @describeIn tubemap_layers Each node's bases, 14 layout pixels high, in a
 #'   monospaced font. Bases that would print smaller than `min_size` points
 #'   are left out.
 #' @param min_size Smallest text, in points, that a text layer draws.
 #' @export
-geom_tubemap_sequence <- function(tubemap, mapping = NULL, min_size = 1.5, ...) {
-  mapping <- merge_aes(aes(x = x, y = y, label = base), mapping)
-  tubemap_layer(GeomTubemapText, tubemap$bases, mapping,
+geom_tubemap_sequence <- function(mapping = NULL, data = NULL, min_size = 1.5, ...) {
+  tubemap_layer(GeomTubemapText, table_from(data, function(tm) tm$bases),
+                with_defaults(mapping, aes(x = x, y = y, label = base)),
                 list(min_size = min_size, ...))
 }
 
 #' @describeIn tubemap_layers Each read's differences from the graph:
 #'   substituted bases in text, deletions as grey bars, insertions as `*`.
+#'   `mapping` and `...` style the text.
 #' @param soft_clips Mark insertions at a read's ends, which
 #'   sequenceTubeMap hides by default.
 #' @param deletion_fill Fill of a deletion's bar.
 #' @export
-geom_tubemap_mismatches <- function(tubemap, soft_clips = FALSE, min_size = 1.5,
-                                    deletion_fill = "grey50") {
-  mm <- tubemap$mismatches
-  if (nrow(mm) == 0) {
-    return(list())
+geom_tubemap_mismatches <- function(mapping = NULL, data = NULL, soft_clips = FALSE,
+                                    min_size = 1.5, deletion_fill = "grey50", ...) {
+  of_type <- function(type) {
+    function(tm) {
+      mm <- rows_of(tm$mismatches, c("type", "soft_clip", "x", "x_end", "y", "height", "seq"))
+      mm[mm$type %in% type & (soft_clips | !(mm$soft_clip %in% TRUE)), , drop = FALSE]
+    }
   }
-  if (!soft_clips) {
-    mm <- mm[!mm$soft_clip, , drop = FALSE]
-  }
-  deletions <- mm[mm$type == "deletion", , drop = FALSE]
-  substitutions <- mm[mm$type == "substitution", , drop = FALSE]
-  insertions <- mm[mm$type == "insertion", , drop = FALSE]
-  text <- function(data, label, dx) {
-    tubemap_layer(GeomTubemapText, data,
-                  merge_aes(aes(x = x + dx, y = y + height), label),
-                  list(min_size = min_size, size = 12, hjust = 0))
+  text <- function(type, defaults) {
+    tubemap_layer(GeomTubemapText, table_from(data, of_type(type)),
+                  with_defaults(mapping, defaults),
+                  fixed(list(min_size = min_size, size = 12, hjust = 0), mapping, ...))
   }
   list(
-    if (nrow(deletions) > 0) {
-      tubemap_layer(GeomRect, deletions,
-                    aes(xmin = x, xmax = x_end, ymin = y, ymax = y + height),
-                    list(fill = deletion_fill))
-    },
-    if (nrow(substitutions) > 0) text(substitutions, aes(label = seq), 1),
-    if (nrow(insertions) > 0) text(insertions, aes(label = "*"), -3)
+    tubemap_layer(GeomRect, table_from(data, of_type("deletion")),
+                  aes(xmin = x, xmax = x_end, ymin = y, ymax = y + height),
+                  list(fill = deletion_fill)),
+    text("substitution", aes(x = x + 1, y = y + height, label = seq)),
+    text("insertion", aes(x = x - 3, y = y + height, label = "*"))
   )
 }
 
 #' @describeIn tubemap_layers Each facet panel's label above it, with a
 #'   dashed rule between panels, as sequenceTubeMap draws them. Labels are
-#'   `size` points at any scale.
+#'   `size` points at any scale; `mapping` and `...` style them.
 #' @param size Label size in points.
 #' @export
-geom_tubemap_panel_labels <- function(tubemap, size = 8) {
-  panels <- tubemap$panels[!is.na(tubemap$panels$label), , drop = FALSE]
-  if (nrow(panels) == 0) {
-    return(list())
+geom_tubemap_panel_labels <- function(mapping = NULL, data = NULL, size = 8, ...) {
+  labelled <- function(tm) {
+    panels <- tm$panels[!is.na(tm$panels$label), , drop = FALSE]
+    panels$x <- rep(tm$bounds$minX, nrow(panels))
+    panels$xend <- rep(tm$bounds$maxX, nrow(panels))
+    panels$label_y <- panels$rule_y + 4
+    rows_of(panels, c("x", "xend", "rule_y", "label_y", "label"))
   }
-  b <- tubemap$bounds
-  panels$x <- b$minX
-  panels$label_y <- panels$rule_y + 4
-  rules <- panels[-1, , drop = FALSE]
   list(
-    if (nrow(rules) > 0) {
-      tubemap_layer(GeomSegment, rules,
-                    aes(x = x, xend = b$maxX, y = rule_y, yend = rule_y),
-                    list(colour = "#bbbbbb", linetype = "dashed", linewidth = 0.3))
-    },
-    tubemap_layer(GeomTubemapText, panels, aes(x = x, y = label_y, label = label),
-                  list(points = TRUE, min_size = 0, size = size, hjust = 0,
-                       vjust = 1, family = "sans", fontface = 2,
-                       colour = "#333333"))
+    tubemap_layer(GeomSegment, table_from(data, function(tm) labelled(tm)[-1, , drop = FALSE]),
+                  aes(x = x, xend = xend, y = rule_y, yend = rule_y),
+                  list(colour = "#bbbbbb", linetype = "dashed", linewidth = 0.3)),
+    tubemap_layer(GeomTubemapText, table_from(data, labelled),
+                  with_defaults(mapping, aes(x = x, y = label_y, label = label)),
+                  fixed(list(points = TRUE, min_size = 0, size = size, hjust = 0, vjust = 1,
+                             family = "sans", fontface = 2, colour = "#333333"),
+                        mapping, ...))
   )
 }
 
 branch_colours <- c(insertion = "#1f77b4", deletion = "#d62728",
                     inversion = "#8e44ad", other = "#e67e22")
+
+branch_columns <- c("x", "y", "label_x", "label_y", "label_width", "label", "kind")
+
+placed_branches <- function(tm) {
+  branches <- rows_of(tm$branches, branch_columns)
+  branches <- branches[!is.na(branches$x), , drop = FALSE]
+  branches$.branch_colour <- unname(branch_colours[branches$kind])
+  branches$.size <- rep(tm$branch_size %||% 0, nrow(branches))
+  branches
+}
+
+branch_boxes <- function(tm) {
+  branches <- placed_branches(tm)
+  boxes <- tm$outlines[tm$outlines$panel == 1, , drop = FALSE]
+  box_branch <- rep(seq_len(nrow(branches)), lengths(branches$nodes))
+  boxes$.branch_colour <- branches$.branch_colour[
+    box_branch[match(boxes$name, unlist(branches$nodes))]
+  ]
+  boxes$.size <- rep(tm$branch_size %||% 0, nrow(boxes))
+  boxes[!is.na(boxes$.branch_colour), , drop = FALSE]
+}
 
 #' @describeIn tubemap_layers The branches [read_gfa()]'s `fold` kept, each
 #'   labelled above the map with its kind, size and how many haplotypes carry
@@ -283,85 +356,82 @@ branch_colours <- c(insertion = "#1f77b4", deletion = "#d62728",
 #'   stands for and how many alleles. Draws nothing for a graph that was not
 #'   folded.
 #' @export
-geom_tubemap_branches <- function(tubemap, mapping = NULL, ...) {
-  branches <- tubemap$branches
-  branches <- branches[!is.na(branches$x), , drop = FALSE]
-  if (NROW(branches) == 0) {
-    return(list())
-  }
-  branches$.branch_colour <- unname(branch_colours[branches$kind])
-  size <- tubemap$branch_size
-  boxes <- tubemap$outlines[tubemap$outlines$panel == 1, , drop = FALSE]
-  box_branch <- rep(seq_len(nrow(branches)), lengths(branches$nodes))
-  boxes$.branch_colour <- branches$.branch_colour[
-    box_branch[match(boxes$name, unlist(branches$nodes))]
-  ]
-  boxes <- boxes[!is.na(boxes$.branch_colour), , drop = FALSE]
+geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
   list(
-    if (nrow(boxes) > 0) {
-      tubemap_layer(GeomTubemapOutline, boxes,
-                    aes(x = x, y = y, group = group, colour = I(.branch_colour)),
-                    list(fill = NA, linewidth = size / 5))
-    },
-    tubemap_layer(GeomSegment, branches,
-                  aes(x = x, xend = x, y = label_y + size * 0.3, yend = y,
+    tubemap_layer(GeomTubemapOutline, table_from(data, branch_boxes),
+                  aes(x = x, y = y, group = group, colour = I(.branch_colour),
+                      linewidth = I(.size / 5)),
+                  list(fill = NA)),
+    tubemap_layer(GeomSegment, table_from(data, placed_branches),
+                  aes(x = x, xend = x, y = label_y + .size * 0.3, yend = y,
                       colour = I(.branch_colour)),
                   list(linewidth = 0.3)),
-    tubemap_layer(GeomRect, branches,
+    tubemap_layer(GeomRect, table_from(data, placed_branches),
                   aes(xmin = label_x - label_width / 2, xmax = label_x + label_width / 2,
-                      ymin = label_y - size * 0.6, ymax = label_y + size * 0.6),
+                      ymin = label_y - .size * 0.6, ymax = label_y + .size * 0.6),
                   list(fill = "white", alpha = 0.85)),
-    tubemap_layer(GeomTubemapText, branches,
-                  merge_aes(aes(x = label_x, y = label_y, label = label,
-                                colour = I(.branch_colour)), mapping),
-                  utils::modifyList(list(size = size, min_size = 0, vjust = 0.5,
-                                         family = "sans"), list(...)))
+    tubemap_layer(GeomTubemapText, table_from(data, placed_branches),
+                  with_defaults(mapping, aes(x = label_x, y = label_y, label = label,
+                                             colour = I(.branch_colour), size = I(.size))),
+                  fixed(list(min_size = 0, vjust = 0.5, family = "sans"), mapping, ...))
   )
+}
+
+gene_columns <- c("xmin", "xmax", "y", "label_x", "label_y", "label", "strand", "three_prime")
+
+placed_genes <- function(tm) {
+  genes <- rows_of(tm$genes, gene_columns)
+  genes$.size <- rep(tm$gene_size %||% 0, nrow(genes))
+  genes
+}
+
+gene_heads <- function(tm) {
+  headed <- placed_genes(tm)
+  headed <- headed[headed$three_prime %in% TRUE, , drop = FALSE]
+  half <- (tm$gene_size %||% 0) * 0.4
+  way <- ifelse(headed$strand == "+", 1, -1)
+  tip <- ifelse(way > 0, headed$xmax, headed$xmin)
+  data.frame(
+    group = rep(seq_len(nrow(headed)), each = 3),
+    x = as.vector(rbind(tip, tip + way * half * 1.4, tip)),
+    y = as.vector(rbind(headed$y - half, headed$y, headed$y + half))
+  )
+}
+
+gene_exons <- function(tm) {
+  exons <- rows_of(tm$exons, c("xmin", "xmax", "y"))
+  exons$.half <- rep((tm$gene_size %||% 0) * 0.4, nrow(exons))
+  exons
 }
 
 #' @describeIn tubemap_layers The genes [tubemap_layout()]'s `genes` placed,
 #'   in a lane under the map: a line along each gene, a box on each exon and
 #'   its name above. An arrowhead at the gene's 3' end gives its strand; where
 #'   the map ends before it, an arrow beside the name does. Draws nothing for
-#'   a layout made without `genes`.
-#' @param colour Colour of the gene lines, arrowheads and names.
-#' @param exon Fill of the exon boxes.
+#'   a layout made without `genes`. `mapping` and `...` style the names.
+#' @param colour Colour of the gene lines and arrowheads, by default
+#'   `"#444444"`, and of the names where `mapping` maps no `colour`.
+#' @param exon_fill Fill of the exon boxes.
 #' @export
-geom_tubemap_genes <- function(tubemap, mapping = NULL, colour = "#444444",
-                               exon = "#c9941a", ...) {
-  genes <- tubemap$genes
-  if (NROW(genes) == 0) {
-    list()
-  } else {
-    size <- tubemap$gene_size
-    half <- size * 0.4
-    headed <- genes[genes$three_prime, , drop = FALSE]
-    way <- ifelse(headed$strand == "+", 1, -1)
-    tip <- ifelse(way > 0, headed$xmax, headed$xmin)
-    heads <- data.frame(
-      group = rep(seq_len(nrow(headed)), each = 3),
-      x = as.vector(rbind(tip, tip + way * half * 1.4, tip)),
-      y = as.vector(rbind(headed$y - half, headed$y, headed$y + half))
-    )
-    list(
-      tubemap_layer(GeomSegment, genes, aes(x = xmin, xend = xmax, y = y, yend = y),
-                    list(colour = colour, linewidth = 0.3)),
-      if (nrow(tubemap$exons) > 0) {
-        tubemap_layer(GeomRect, tubemap$exons,
-                      aes(xmin = xmin, xmax = xmax, ymin = y - half, ymax = y + half),
-                      list(fill = exon))
-      },
-      if (nrow(heads) > 0) {
-        tubemap_layer(GeomPolygon, heads, aes(x = x, y = y, group = group),
-                      list(fill = colour))
-      },
-      tubemap_layer(GeomTubemapText, genes,
-                    merge_aes(aes(x = label_x, y = label_y, label = label), mapping),
-                    utils::modifyList(list(size = size, min_size = 0, vjust = 0.5,
-                                           family = "sans", fontface = 3,
-                                           colour = colour), list(...)))
-    )
-  }
+geom_tubemap_genes <- function(mapping = NULL, data = NULL, colour = NULL,
+                               exon_fill = "#c9941a", ...) {
+  ink <- colour %||% "#444444"
+  list(
+    tubemap_layer(GeomSegment, table_from(data, placed_genes),
+                  aes(x = xmin, xend = xmax, y = y, yend = y),
+                  list(colour = ink, linewidth = 0.3)),
+    tubemap_layer(GeomRect, table_from(data, gene_exons),
+                  aes(xmin = xmin, xmax = xmax, ymin = y - .half, ymax = y + .half),
+                  list(fill = exon_fill)),
+    tubemap_layer(GeomPolygon, table_from(data, gene_heads), aes(x = x, y = y, group = group),
+                  list(fill = ink)),
+    tubemap_layer(GeomTubemapText, table_from(data, placed_genes),
+                  with_defaults(mapping, aes(x = label_x, y = label_y, label = label,
+                                             size = I(.size))),
+                  fixed(list(min_size = 0, vjust = 0.5, family = "sans", fontface = 3,
+                             colour = ink),
+                        mapping, ...))
+  )
 }
 
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
@@ -369,26 +439,26 @@ geom_tubemap_genes <- function(tubemap, mapping = NULL, colour = "#444444",
 #'   against the reference.
 #' @param spacing Layout pixels between arrowheads.
 #' @export
-geom_tubemap_direction <- function(tubemap, spacing = 60, ...) {
-  d <- tubemap$pieces
-  d <- d[d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
-  if (NROW(d) == 0) {
-    return(list())
+geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ...) {
+  heads <- function(tm) {
+    d <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "direction"))
+    d <- d[d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
+    rows_of(do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
+      n <- max(1, floor((d$xmax[i] - d$xmin[i]) / spacing))
+      centre <- d$xmin[i] + (seq_len(n) - 0.5) * (d$xmax[i] - d$xmin[i]) / n
+      half <- (d$ymax[i] - d$ymin[i]) * 0.3
+      middle <- (d$ymin[i] + d$ymax[i]) / 2
+      data.frame(
+        group = rep(paste(i, seq_len(n)), each = 3),
+        x = as.vector(rbind(centre - half * d$direction[i], centre + half * d$direction[i],
+                            centre - half * d$direction[i])),
+        y = rep(middle + c(-half, 0, half), n)
+      )
+    })), c("group", "x", "y"))
   }
-  heads <- do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
-    n <- max(1, floor((d$xmax[i] - d$xmin[i]) / spacing))
-    centre <- d$xmin[i] + (seq_len(n) - 0.5) * (d$xmax[i] - d$xmin[i]) / n
-    half <- (d$ymax[i] - d$ymin[i]) * 0.3
-    middle <- (d$ymin[i] + d$ymax[i]) / 2
-    data.frame(
-      group = rep(paste(i, seq_len(n)), each = 3),
-      x = as.vector(rbind(centre - half * d$direction[i], centre + half * d$direction[i],
-                          centre - half * d$direction[i])),
-      y = rep(middle + c(-half, 0, half), n)
-    )
-  }))
-  tubemap_layer(GeomPolygon, heads, aes(x = x, y = y, group = group),
-                utils::modifyList(list(fill = "white", alpha = 0.9), list(...)))
+  tubemap_layer(GeomPolygon, table_from(data, heads),
+                with_defaults(mapping, aes(x = x, y = y, group = group)),
+                fixed(list(fill = "white", alpha = 0.9), mapping, ...))
 }
 
 #' @describeIn tubemap_layers A veil over each tube of a folded graph where
@@ -400,14 +470,14 @@ geom_tubemap_direction <- function(tubemap, spacing = 60, ...) {
 #' @param veil How much of a passing tube's colour the veil takes away, from
 #'   0 to 1.
 #' @export
-geom_tubemap_passes <- function(tubemap, veil = 0.55) {
-  passes <- tubemap$pieces[!tubemap$pieces$reads %in% TRUE, , drop = FALSE]
-  if (NROW(passes) == 0) {
-    return(list())
+geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.55, ...) {
+  passes <- function(tm) {
+    pieces <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "reads"))
+    pieces[!pieces$reads %in% TRUE, , drop = FALSE]
   }
-  tubemap_layer(GeomRect, passes,
-                aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-                list(fill = "white", alpha = veil))
+  tubemap_layer(GeomRect, table_from(data, passes),
+                with_defaults(mapping, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax)),
+                fixed(list(fill = "white", alpha = veil), mapping, ...))
 }
 
 # The branches with no box or tube of their own, such as a walk that starts

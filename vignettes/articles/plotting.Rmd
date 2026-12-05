@@ -35,17 +35,17 @@ genotypes <- tubemap_layout(
 allele <- genotypes$shapes$allele
 genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
                                    ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
-autoplot(genotypes, haplotypes = aes(fill = carries)) +
+autoplot(genotypes, tubes = aes(fill = carries)) +
   scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
                                "no deletion" = "#60a5fa"), name = NULL)
 ```
 
 ![Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's](../man/figures/deletion-genotypes.png)
 
-Pass mappings in the `haplotypes` and `reads` arguments of `autoplot()`. A tube
+Pass mappings in the `tubes` and `reads` arguments of `autoplot()`. A tube
 layer added to the plot would be drawn over the nodes. A `fill` mapped on the
 reads alone, such as `reads = aes(fill = mapping_quality)`, uses the fill
-scale, and the haplotypes are drawn in their default colours.
+scale, and the tubes are drawn in their default colours.
 
 ## Reads
 
@@ -146,7 +146,7 @@ autoplot(gstm) +
 - **Strand:** the arrowhead at the end of a gene is its strand on the
   reference. GSTM5 runs past the right edge of the map, so an arrow beside its
   name gives its strand.
-- **Custom plots:** `geom_tubemap_genes(gstm)` is the layer, and `gstm$genes`
+- **Custom plots:** `geom_tubemap_genes()` is the layer, and `gstm$genes`
   and `gstm$exons` hold where each gene and exon is drawn.
 
 The file here is the one pantubemap uses: the NCBI RefSeq protein-coding
@@ -203,21 +203,24 @@ autoplot(tm, xlim = tubemap_x(tm, c(160653940, 160654130))) / autoplot(g)
 
 ## Custom plots
 
-`autoplot()` builds its plot from these layers, and each layer function takes
-the layout:
+`autoplot()` builds its plot from these layers on `ggplot(tm)`, and each layer
+draws from the plot's layout, or from a layout given as `data`:
 
 ```r
-ggplot() +
-  geom_tubemap_haplotypes(tm) +
-  geom_tubemap_reads(tm) +
-  geom_tubemap_nodes(tm) +
-  geom_tubemap_sequence(tm) +
-  geom_tubemap_mismatches(tm) +
-  geom_tubemap_branches(tm) +
-  geom_tubemap_genes(tm) +
+ggplot(tm) +
+  geom_tubemap_tubes() +
+  geom_tubemap_reads() +
+  geom_tubemap_nodes() +
+  geom_tubemap_sequence() +
+  geom_tubemap_mismatches() +
+  geom_tubemap_branches() +
+  geom_tubemap_genes() +
   coord_tubemap(tm) +
   theme_tubemap()
 ```
+
+An ordinary ggplot2 layer on `ggplot(tm)` draws from the layout's `shapes`, as
+`geom_polygon(aes(x, y, group = group, fill = haplotype))` does.
 
 `coord_tubemap()` reverses the y scale and fixes the aspect ratio at 1, because
 y in the layout increases downward and the curves are drawn for square pixels.
