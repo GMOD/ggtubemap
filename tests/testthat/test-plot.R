@@ -248,7 +248,7 @@ test_that("mismatches, panel labels and passes take a mapping and fixed aestheti
   expect_equal(unique(veil$alpha), 0.2)
 })
 
-test_that("the nodes layer adds no scale, and autoplot's dashed key gives way to the user's", {
+test_that("the nodes layer dashes a stretch not read in full, alone as in autoplot, and its dashed key gives way to the user's", {
   abridged <- suppressMessages(tubemap_layout(read_gfa(
     test_path("testdata", "ecoli_pggb_abridged.K12.walks.gz"),
     region = "chr:1004500-1004961", unabridged = FALSE
@@ -261,4 +261,12 @@ test_that("the nodes layer adds no scale, and autoplot's dashed key gives way to
   dashes <- ggplot_build(solid)$data
   expect_true(any(vapply(dashes, function(d) "solid" %in% d$linetype, NA)))
   expect_null(autoplot(tubemap_layout(tubemap_example("example-6")))$scales$get_scales("linetype"))
+  dashed_in <- function(p) unique(unlist(lapply(ggplot_build(p)$data, function(d) d$linetype)))
+  expect_true("22" %in% dashed_in(ggplot(abridged) + geom_tubemap_nodes()))
+  expect_true("22" %in% dashed_in(ggplot() + geom_tubemap_nodes(data = abridged)))
+  expect_true("22" %in% dashed_in(ggplot(abridged) + list(geom_tubemap_nodes())))
+  stated <- ggplot(abridged) + scale_linetype_manual(values = "dotted") + geom_tubemap_nodes()
+  expect_true("dotted" %in% dashed_in(stated))
+  expect_no_warning(ggplot_build(ggplot(tubemap_layout(tubemap_example("example-6"))) + geom_tubemap_nodes()))
+  expect_null((ggplot(tubemap_layout(tubemap_example("example-6"))) + geom_tubemap_nodes())$scales$get_scales("linetype"))
 })

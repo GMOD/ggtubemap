@@ -234,20 +234,34 @@ geom_tubemap_reads <- function(mapping = NULL, data = NULL, seam = TRUE, ...) {
 #'   black edge 2 layout pixels wide. A stretch of a walk that [read_gfa()]
 #'   did not read in full is a hollow node with a grey edge, as long as the
 #'   stretch, mapped to `linetype` under the key "length only: sequence not
-#'   read yet", which [autoplot.tubemap()] draws dashed.
+#'   read yet" and drawn dashed. Where the map has such a stretch and the plot
+#'   no `linetype` scale, adding the layer adds the scale that dashes it, which
+#'   a `linetype` scale added later replaces.
 #' @export
 geom_tubemap_nodes <- function(mapping = NULL, data = NULL, ...) {
   mapping <- with_defaults(mapping, aes(x = x, y = y, group = group))
   outlines <- function(abridged) {
     function(tm) tm$outlines[(tm$outlines$abridged %in% TRUE) == abridged, , drop = FALSE]
   }
-  list(
-    tubemap_layer(GeomTubemapOutline, table_from(data, outlines(FALSE)), mapping, list(...)),
-    tubemap_layer(GeomTubemapOutline, table_from(data, outlines(TRUE)),
-                  with_defaults(aes(linetype = LENGTH_ONLY_KEY), mapping),
-                  fixed(list(colour = "grey50", fill = NA), mapping, ...),
-                  show.legend = c(linetype = TRUE))
+  structure(
+    list(
+      tubemap_layer(GeomTubemapOutline, table_from(data, outlines(FALSE)), mapping, list(...)),
+      tubemap_layer(GeomTubemapOutline, table_from(data, outlines(TRUE)),
+                    with_defaults(aes(linetype = LENGTH_ONLY_KEY), mapping),
+                    fixed(list(colour = "grey50", fill = NA), mapping, ...),
+                    show.legend = c(linetype = TRUE))
+    ),
+    class = "tubemap_nodes",
+    data = data
   )
+}
+
+#' @exportS3Method ggplot2::ggplot_add
+ggplot_add.tubemap_nodes <- function(object, plot, ...) {
+  data <- attr(object, "data")
+  tm <- if (inherits(data, "tubemap")) data else if (is.null(data)) attr(plot$data, "tubemap")
+  dashed <- any(tm$outlines$abridged %in% TRUE) && !plot$scales$has_scale("linetype")
+  plot + c(unclass(object)) + (if (dashed) length_only_scale())
 }
 
 LENGTH_ONLY_KEY <- "length only: sequence not read yet"

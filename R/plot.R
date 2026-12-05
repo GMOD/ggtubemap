@@ -85,7 +85,6 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     (if (default_fill) {
       scale_fill_tubemap(guide = if (levels > 12) "none" else "legend")
     }) +
-    (if (any(object$outlines$abridged %in% TRUE)) length_only_scale()) +
     (if (ruler) scale_x_tubemap(object)) +
     labs(caption = tubemap_caption(object, branches)) +
     coord_tubemap(object, xlim = xlim, ylim = ylim) +

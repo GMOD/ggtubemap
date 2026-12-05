@@ -17,9 +17,10 @@
   `geom_tubemap_passes()` and `geom_tubemap_direction()` take `mapping` and
   `...` as the other layers do, and a layer's own fixed aesthetics give way
   to the ones `mapping` maps
-- `geom_tubemap_nodes()` adds no scale: `autoplot()` adds the `linetype`
-  scale that dashes a stretch not read in full, and a `linetype` scale added
-  after it replaces it
+- `geom_tubemap_nodes()` dashes a stretch not read in full on its own, as in
+  `autoplot()`: where the map has one and the plot has no `linetype` scale,
+  adding the layer adds the scale that dashes it, and a `linetype` scale added
+  after the layer replaces it
 - Breaking: a track's count of identical haplotypes is `frequency`, where it
   was `freq`, in the layout's `tracks` and `shapes`, in `read_gfa()`'s and
   `tubemap_example()`'s tracks and as `tubemap_layout()` takes them; a track
