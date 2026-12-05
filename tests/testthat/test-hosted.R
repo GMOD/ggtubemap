@@ -90,3 +90,17 @@ test_that("the walk-files article's deletion and inversion fold to the branches 
   expect_equal(sum(!tm$pieces$reads & tm$pieces$track_id == inv$branches$tracks[[1]] - 1), 2)
   expect_lt(tm$bounds$maxX - tm$bounds$minX, 2000)
 })
+
+test_that("the gene file the Plotting article names still gives the labels the article quotes", {
+  skip_unless_hosted()
+  text <- readLines(test_path("../../vignettes/articles/plotting.Rmd"), warn = FALSE)
+  genes <- unique(unlist(regmatches(text, gregexpr("https://[^\"' )]+genes\\.bed\\.gz", text))))
+  expect_length(genes, 1)
+  genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
+  tm <- tubemap_layout(
+    read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000, cluster = TRUE),
+    genes = genes
+  )
+  expect_equal(tm$genes$label, c("GSTM2", "GSTM1", "GSTM5 \u2192"))
+  expect_true(any(tm$branches$genes == "cuts GSTM2 \u00b7 deletes GSTM1", na.rm = TRUE))
+})

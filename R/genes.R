@@ -64,6 +64,15 @@ gene_table <- function(genes) {
   out
 }
 
+# The spans with those that overlap or touch joined into one
+merge_spans <- function(spans) {
+  spans <- spans[order(spans[, "start"]), , drop = FALSE]
+  reach <- c(-Inf, cummax(spans[, "end"])[-nrow(spans)])
+  group <- cumsum(spans[, "start"] > reach)
+  cbind(start = as.numeric(tapply(spans[, "start"], group, min)),
+        end = as.numeric(tapply(spans[, "end"], group, max)))
+}
+
 # One row for the rows of one name and strand that overlap, such as a gene's
 # transcripts: their whole span and every exon
 merge_by_name <- function(table) {
@@ -76,7 +85,7 @@ merge_by_name <- function(table) {
     rows <- split(seq_len(nrow(table)), cumsum(table$start >= reach))
     merged <- table[vapply(rows, `[`, 0L, 1), , drop = FALSE]
     merged$end <- vapply(rows, function(i) max(table$end[i]), 0)
-    merged$exons <- I(lapply(rows, function(i) unique(do.call(rbind, table$exons[i]))))
+    merged$exons <- I(lapply(rows, function(i) merge_spans(do.call(rbind, table$exons[i]))))
     table <- merged
   }
   table
@@ -100,6 +109,13 @@ genes_on_ruler <- function(genes, ruler) {
     rep(TRUE, nrow(table))
   } else {
     bare_contig(table$contig) == bare_contig(ruler$track[1])
+  }
+  if (nrow(table) > 0 && !any(on_contig)) {
+    warning(
+      sprintf("No gene in `genes` is on %s; its contigs are %s.", ruler$track[1],
+              paste(utils::head(unique(table$contig), 5), collapse = ", ")),
+      call. = FALSE
+    )
   }
   shown <- on_contig & table$start < max(ruler$start + ruler$length) &
     table$end > min(ruler$start)

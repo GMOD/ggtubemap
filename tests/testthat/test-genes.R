@@ -215,3 +215,19 @@ test_that("the bounds hold a branch label that gene names make wider than the ma
   b <- tm$branches[!is.na(tm$branches$x), ]
   expect_true(all(b$label_x + b$label_width / 2 <= tm$bounds$maxX))
 })
+
+test_that("a gene file with no gene on the ruler's contig warns, naming its contigs", {
+  elsewhere <- genes[4, ]
+  expect_warning(tm <- folded(genes = elsewhere), "No gene in `genes` is on REF#0#chr1; its contigs are chr2")
+  expect_null(tm$genes)
+  expect_no_warning(folded(genes = genes[0, ]))
+})
+
+test_that("the exons of a gene's transcripts that overlap draw as one", {
+  transcripts <- genes[c(1, 1), ]
+  transcripts$exons <- I(list(cbind(start = c(1500, 3200), end = c(1700, 3400)),
+                              cbind(start = c(1600, 4000), end = c(1900, 4200))))
+  tm <- folded(genes = transcripts)
+  expect_equal(nrow(tm$genes), 1)
+  expect_equal(tm$exons$xmin, tubemap_x(tm, c(1500, 3200, 4000)) - 0.5 * diff(tubemap_x(tm, 0:1)))
+})
