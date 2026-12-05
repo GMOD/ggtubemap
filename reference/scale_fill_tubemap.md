@@ -13,6 +13,7 @@ scale_fill_tubemap(
   reference = "grey15",
   palette = function(n) grDevices::hcl.colors(n, "Dark 3"),
   na.value = "grey80",
+  name = "haplotype",
   labels = function(x) ifelse(is.na(x), "no one haplotype", x),
   drop = FALSE,
   ...
@@ -34,11 +35,19 @@ scale_fill_tubemap(
   Colour of a missing value, such as a read's `follows` when no one
   haplotype holds it.
 
+- name:
+
+  The legend's title.
+
 - labels:
 
   The legend's labels, by default the levels with `NA` as "no one
-  haplotype", which is what an `NA` in a read's `follows` means. Give
-  your own when the `NA`s come from another column.
+  haplotype", which is what an `NA` in a read's `follows` means. A
+  function of the levels; or a character vector named by haplotype,
+  which relabels each level named whole, by its PanSN `sample#haplotype`
+  or by its sample, as
+  `c(GRCh38 = "reference", "HG002#1" = "has GSTM1")`, and leaves the
+  rest.
 
 - drop:
 
@@ -55,4 +64,9 @@ scale_fill_tubemap(
 ``` r
 hla <- tubemap_layout(tubemap_example("hla-a"))
 ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
+
+ggplot2::autoplot(hla) +
+  scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))
+#> Scale for fill is already present.
+#> Adding another scale for fill, which will replace the existing scale.
 ```

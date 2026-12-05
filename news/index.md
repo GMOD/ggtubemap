@@ -8,6 +8,15 @@
   `autoplot(tm, reads = aes(fill = follows)) + scale_fill_tubemap()`
   colours each read as the haplotype it follows
 - [`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)
+  takes `name`, and `labels` named by haplotype, whole, by PanSN
+  `sample#haplotype` or by sample, as `c(CHM13 = "CHM13: lacks GSTM1")`,
+  so a legend can say what each haplotype carries
+- The README gallery shows a few haplotypes each, at one width: GSTM1’s
+  deletion over a gene lane, C4’s copy number, the chr16 inversion and
+  the TA repeat near LPA. The walk-files article shows the inversion and
+  C4 drawn with `haplotypes`, and the Plotting article’s genes example
+  draws three
+- [`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)
   keeps every level’s key and colour, whether or not the plot draws it,
   so a zoom or a subset no longer recolours the haplotypes;
   `drop = TRUE` restores the old behaviour. It draws `NA` grey, labelled

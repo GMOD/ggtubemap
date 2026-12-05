@@ -245,6 +245,46 @@ the chr16 window before folding</div>
 <p><code>inv$tubes</code> shows that the tube holds 439 haplotypes, with
 8 bp to 795 bp folded away in each. Of these, 26 have a 584 bp deletion,
 which the map draws with <code>fold = 50</code>.</p>
+<div class="section level3">
+<h3 id="a-few-haplotypes">A few haplotypes<a class="anchor" aria-label="anchor" href="#a-few-haplotypes"></a>
+</h3>
+<p>Folded with all 464 haplotypes, the map groups them into tubes as
+wide as the log of their count. Name a few with <code>haplotypes</code>
+instead, and each gets a tube of its own at one width, so the map reads
+as a handful of routes. Here GRCh38 and CHM13 run the chr16 block
+forward, and HG00097#1 runs it backwards:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr16:75,204,000-75,225,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>                haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG00097#1"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span>name <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>CHM13 <span class="op">=</span> <span class="st">"CHM13: forward"</span>,</span>
+<span>                                             <span class="st">"HG00097#1"</span> <span class="op">=</span> <span class="st">"HG00097#1: inverted"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/inversion-haplotypes.png" alt="GRCh38 and CHM13 run the 16.6 kb block forward; HG00097#1 loops back through it, its arrowheads pointing left"><div class="figcaption">GRCh38 and CHM13 run the 16.6 kb block forward;
+HG00097#1 loops back through it, its arrowheads pointing left</div>
+</div>
+<p>The same view shows copy number. GRCh38 has two copies of C4, each in
+a 32.7 kb RCCX module, and the C4B copy carries a 6.4 kb HERV in an
+intron:</p>
+<ul>
+<li>HG01081#1 has a third copy, and takes a 32.7 kb detour</li>
+<li>HG00146#2 has one copy, and skips 32.7 kb</li>
+<li>HG00133#1 has both copies, but its C4B lacks the HERV, and skips 6.4
+kb</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">c4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr6:31,970,000-32,050,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>               haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG01081#1"</span>, <span class="st">"HG00146#2"</span>, <span class="st">"HG00133#1"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">c4</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span>name <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"GRCh38: two copies of C4"</span>,</span>
+<span>                                             <span class="st">"HG01081#1"</span> <span class="op">=</span> <span class="st">"HG01081#1: three copies"</span>,</span>
+<span>                                             <span class="st">"HG00146#2"</span> <span class="op">=</span> <span class="st">"HG00146#2: one copy"</span>,</span>
+<span>                                             <span class="st">"HG00133#1"</span> <span class="op">=</span> <span class="st">"HG00133#1: C4B without the HERV"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/c4.png" alt="C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour for a third copy, HG00146#2 skips 32.7 kb for one copy, and HG00133#1 skips the 6.4 kb HERV"><div class="figcaption">C4 in four haplotypes: HG01081#1 takes a 32.7 kb
+detour for a third copy, HG00146#2 skips 32.7 kb for one copy, and
+HG00133#1 skips the 6.4 kb HERV</div>
+</div>
 <p>Limitations of <code>fold</code>:</p>
 <ul>
 <li>
@@ -274,7 +314,9 @@ of the part inside</li>
 <code><a href="../reference/read_gfa.html">read_gfa()</a></code> folds onto the reference of the walk file</li>
 </ul>
 </div>
-  </main>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 

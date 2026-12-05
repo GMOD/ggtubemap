@@ -200,18 +200,26 @@ uses it to mark a region:</p>
 <p>Set <code>genes</code> in <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> to a BED file
 of genes on the reference to draw them in a lane under the map. On a
 folded graph, the label of each branch also says what the branch does to
-the genes:</p>
+the genes. Here GRCh38 and HG002#1 carry GSTM1, and CHM13, like most
+haplotypes, skips the 18.4 kb that hold it.
+<code>scale_fill_tubemap(labels = )</code> names each haplotype by what
+it carries:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
 <span><span class="va">gstm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:109,670,000-109,715,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:109,670,000-109,715,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>           haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG002#1"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  genes <span class="op">=</span> <span class="va">genes</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gstm</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gstm</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span>name <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"GRCh38: has GSTM1"</span>,</span>
+<span>                                             <span class="st">"HG002#1"</span> <span class="op">=</span> <span class="st">"HG002#1: has GSTM1"</span>,</span>
+<span>                                             CHM13 <span class="op">=</span> <span class="st">"CHM13: lacks GSTM1"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/genes.png" alt="The GSTM1 deletion folded at 1 kb over a gene lane: the deletion’s label reads cuts GSTM2 · deletes GSTM1"><div class="figcaption">The GSTM1 deletion folded at 1 kb over a gene
-lane: the deletion’s label reads cuts GSTM2 · deletes GSTM1</div>
+<img src="../reference/figures/genes.png" alt="GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1"><div class="figcaption">GRCh38 and HG002#1 run through the block that
+holds GSTM1, and CHM13 skips it: the deletion’s label reads cuts GSTM2 ·
+deletes GSTM1</div>
 </div>
 <ul>
 <li>
