@@ -84,7 +84,7 @@ combine freely with each other and with ordinary ggplot2 layers.
 }
 \details{
 Shape tables carry their track's \code{name}, \code{haplotype}, \code{part}, \code{strand},
-\code{mapping_quality}, \code{sample_name}, \code{read_group} and \code{freq}. A band also
+\code{mapping_quality}, \code{sample_name}, \code{read_group} and \code{frequency}. A band also
 carries \code{share}, and a read \code{read} and \code{follows}. Any of those can be
 mapped. Text sizes and outline widths are in layout pixels and scale
 with the plot.

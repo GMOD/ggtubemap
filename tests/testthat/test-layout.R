@@ -232,6 +232,9 @@ test_that("haplotype bands match core's golden, and are tubes with a share", {
   bands <- tm$tracks[!is.na(tm$tracks$share), ]
   expect_equal(nrow(bands), length(g$bands))
   expect_true(all(bands$part == "tubes"))
+  expect_true(all(bands$type == "haplotype"))
+  expect_true(all(is.na(tm$shapes$haplotype[!is.na(tm$shapes$share)])))
+  expect_equal(levels(tm$shapes$haplotype), graph$tracks[[1]]$name)
   expect_true(all(bands$share > 0 & bands$share <= 1))
   expect_true(any(bands$strand == "-"))
   expect_length(geom_tubemap_bands(tm)$data$group, sum(tm$shapes$part == "tubes" & !is.na(tm$shapes$share)))
@@ -271,8 +274,8 @@ test_that("a tube's width is a value, or its frequency on a log or linear scale"
   graph <- list(
     nodes = data.frame(name = c("1", "2", "3", "4"), seq = c("ACGT", "A", "G", "TTGCA")),
     tracks = list(
-      list(name = "ref", sequence = c("1", "2", "4"), freq = 1),
-      list(name = "alt", sequence = c("1", "3", "4"), freq = 6)
+      list(name = "ref", sequence = c("1", "2", "4"), frequency = 1),
+      list(name = "alt", sequence = c("1", "3", "4"), frequency = 6)
     )
   )
   widths <- function(...) {
@@ -288,7 +291,7 @@ test_that("a tube's width is a value, or its frequency on a log or linear scale"
     c(4, 24)
   )
   graph$tracks <- lapply(graph$tracks, function(t) {
-    t$freq <- NULL
+    t$frequency <- NULL
     t
   })
   expect_equal(
@@ -336,7 +339,17 @@ test_that("printing counts haplotype bands as bands, not reads", {
                               simplifyVector = FALSE)
   out <- capture.output(print(tubemap_layout(graph, tubes = list(stat = "band"),
                                              reads = list(show = FALSE))))
-  expect_match(out, " 0 reads, [0-9]+ bands ")
+  expect_match(out, " 1 haplotypes, 0 reads, [0-9]+ bands ")
+})
+
+test_that("a track's count of identical haplotypes is its frequency, in and out", {
+  brca1 <- tubemap_example("brca1")
+  expect_false(any(vapply(brca1$tracks, function(t) "freq" %in% names(t), NA)))
+  expect_true(any(vapply(brca1$tracks, function(t) "frequency" %in% names(t), NA)))
+  tm <- tubemap_layout(brca1)
+  expect_true("frequency" %in% names(tm$tracks))
+  expect_true("frequency" %in% names(tm$shapes))
+  expect_false("freq" %in% c(names(tm$tracks), names(tm$shapes)))
 })
 
 test_that("R states a base per character by default, and an unset width is the grammar's log", {

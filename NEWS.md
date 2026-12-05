@@ -1,5 +1,12 @@
 # ggtubemap (development version)
 
+- Breaking: a track's count of identical haplotypes is `frequency`, where it
+  was `freq`, in the layout's `tracks` and `shapes`, in `read_gfa()`'s and
+  `tubemap_example()`'s tracks and as `tubemap_layout()` takes them; a track
+  given with sequenceTubeMap's `freq` is still read
+- Breaking: a band of haplotypes is a track of type `haplotype`, where it was
+  `read`, and its shapes have no `haplotype`, so the haplotype levels are the
+  tracks drawn as tubes alone
 - Breaking: positions a person reads or gives are 1-based, as a `region` is.
   The ruler labels bases from 1, `tubemap_x()` takes 1-based positions, the
   layout's `ruler$start` and `genes$start` are 1-based, and a folded graph's
@@ -18,7 +25,7 @@
   arrowheads and hollow nodes of a folded map, and its layout has no
   `branches` or `pieces`
 - `tubemap_layout()` refuses `tubes = list(stat = "band")` on a folded graph,
-  whose tracks each stand for `freq` haplotypes: a band counted each as one,
+  whose tracks each stand for `frequency` haplotypes: a band counted each as one,
   and the layout failed
 - A gene with an `NA` contig is taken to be on the ruler's, as one in a table
   with no `contig` is, where a table of only such genes failed

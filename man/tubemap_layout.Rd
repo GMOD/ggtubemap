@@ -42,9 +42,9 @@ about 1,100 pixels, so a variant's size reads off the map.}
 \item{tubes}{The haplotypes part: \code{stat = "band"} draws one band per edge in
 place of the haplotypes beside the reference, each shaded by its \code{share}
 of them, on any graph but a folded one, whose tracks each stand for
-\code{freq} haplotypes; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
-pixels, as \code{list(value = 6)}, or by \code{frequency}, a walk's count of
-identical haplotypes: \code{list(field = "frequency", scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
+\code{frequency} haplotypes; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
+pixels, as \code{list(value = 6)}, or by \code{frequency}, a track's \code{frequency},
+its count of identical haplotypes: \code{list(field = "frequency", scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
 scale grows slowly, drawing a tube with none at its \code{invalid} width, 15.}
 
 \item{reads}{The reads part: \code{data}, reads in sequenceTubeMap's extracted

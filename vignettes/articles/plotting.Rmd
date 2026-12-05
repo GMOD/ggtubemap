@@ -11,7 +11,7 @@ the ones that cut a walk file reuse `walks` and `str` from
 Each row of a layout's `$shapes` has these columns from its track:
 
 - `name`, `part`, `strand`, `mapping_quality`, `sample_name`, `read_group` and
-  `freq` on every row
+  `frequency` on every row
 - `share` on a band
 - `read` and `follows` on a read: its place among the reads given, and the one
   haplotype whose path takes every node and edge of the read

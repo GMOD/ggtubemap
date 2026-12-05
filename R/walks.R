@@ -31,6 +31,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
       stringsAsFactors = FALSE
     ),
     tracks = lapply(out$tracks, function(t) {
+      t <- rename_fields(t, "freq", "frequency")
       t$sequence <- unlist(t$sequence)
       if (!is.null(t$haplotypes)) t$haplotypes <- unlist(t$haplotypes)
       t

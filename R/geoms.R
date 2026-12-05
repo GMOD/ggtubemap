@@ -102,7 +102,7 @@ tube_layer <- function(data, mapping, seam, params) {
 #' [autoplot.tubemap()] puts them together with sequenceTubeMap's defaults.
 #'
 #' Shape tables carry their track's `name`, `haplotype`, `part`, `strand`,
-#' `mapping_quality`, `sample_name`, `read_group` and `freq`. A band also
+#' `mapping_quality`, `sample_name`, `read_group` and `frequency`. A band also
 #' carries `share`, and a read `read` and `follows`. Any of those can be
 #' mapped. Text sizes and outline widths are in layout pixels and scale
 #' with the plot.
