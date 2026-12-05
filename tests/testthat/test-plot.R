@@ -33,6 +33,24 @@ test_that("a reads fill takes the scale and the haplotypes keep their colours", 
   expect_gt(length(unique(data[[2]]$fill)), 1)
 })
 
+test_that("reads filled by follows take their haplotype's colour, and grey for no one", {
+  tm <- tubemap_layout(tubemap_example("hla-a"))
+  built <- ggplot_build(autoplot(tm, reads = aes(fill = follows)) + scale_fill_tubemap())
+  tubes <- tm$shapes[tm$shapes$part == "tubes", ]
+  reads <- tm$shapes[tm$shapes$part == "reads", ]
+  tube_fill <- tapply(built$data[[1]]$fill, as.character(tubes$haplotype), unique)
+  read_fill <- tapply(built$data[[2]]$fill, ifelse(is.na(reads$follows), "none", as.character(reads$follows)), unique)
+  expect_equal(read_fill[["CHM13#0#chr6"]], tube_fill[["CHM13#0#chr6"]])
+  expect_equal(read_fill[["HG00408#1#CM085956.1"]], tube_fill[["HG00408#1#CM085956.1"]])
+  expect_equal(read_fill[["none"]], "grey80")
+})
+
+test_that("scale_fill_tubemap takes its own labels and drop", {
+  scale <- scale_fill_tubemap(labels = function(x) sub("#.*", "", x), drop = TRUE)
+  expect_true(scale$drop)
+  expect_equal(scale$labels("CHM13#0#chr6"), "CHM13")
+})
+
 test_that("forward reads draw in reds and reverse reads in blues, shaded by read", {
   tm <- tubemap_layout(tubemap_example("brca1"))
   reads <- ggplot_build(autoplot(tm))$data[[2]]

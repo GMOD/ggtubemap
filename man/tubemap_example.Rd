@@ -4,7 +4,9 @@
 \alias{tubemap_example}
 \title{Example graphs}
 \usage{
-tubemap_example(name = c("example-6", "brca1", "micb-kir3dl1", "hprc-chrM"))
+tubemap_example(
+  name = c("example-6", "brca1", "hla-a", "hla-a-grch38", "micb-kir3dl1", "hprc-chrM")
+)
 }
 \arguments{
 \item{name}{Which graph.}
@@ -20,8 +22,13 @@ tracks and reads as the viewer extracts them from vg.
 \itemize{
 \item \code{example-6}: a 3 kb region across 9 assemblies, with 5 reads
 \item \code{brca1}: one reference path through BRCA1 under 161 reads
+\item \code{hla-a}: 171 bp at the end of HLA-A exon 3 in GRCh38, CHM13 and
+HG00408#1, cut from the HPRC chr6 walk file, under 79 NA12878 reads that
+vg giraffe mapped to the graph of the whole gene.
+\code{tools/hla-a-example.R}, in the package's repository, builds it
+\item \code{hla-a-grch38}: the same reads mapped to GRCh38 alone, under its path
 \item \code{micb-kir3dl1}: 91 HPRC haplotypes, PanSN-named
-\item \code{hprc-chrM}: 43 HPRC mitochondrial haplotypes and 112 reads
+\item \code{hprc-chrM}: 43 HPRC mitochondrial haplotypes and 79 reads
 }
 }
 \examples{

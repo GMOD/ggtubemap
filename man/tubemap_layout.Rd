@@ -76,7 +76,13 @@ A \code{tubemap} object: a list of data frames (\code{shapes}, \code{tracks},
 \code{nodes}, \code{outlines}, \code{bases}, \code{mismatches}, \code{panels}, \code{ruler}), the
 \code{bounds} and the \code{spec} laid out. A track's \code{part} is \code{"tubes"} or
 \code{"reads"}, the part it draws, so a band of haplotypes is a tube; a band's
-\code{share} is the fraction of the banded haplotypes taking it. For a folded
+\code{share} is the fraction of the banded haplotypes taking it. A read's
+shapes and mismatches carry \code{read}, its place among the reads given, so a
+value per read joins as \code{values[shapes$read]}; its shapes also carry
+\code{follows}, the one haplotype laid out whose path takes every node of the
+read and every edge between them, in either direction, or \code{NA} when
+several or none do. \code{follows} does not look at the read's mismatches. A
+band of reads has neither. For a folded
 graph, the shapes' \code{allele} lists the variants on each track's path, as
 the branch labels name them, or \code{"as GRCh38"} for none; \code{branches} is the graph's
 \code{branches} with where each is drawn

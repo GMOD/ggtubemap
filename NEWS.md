@@ -1,5 +1,23 @@
 # ggtubemap (development version)
 
+- A read's shapes carry `follows`, the one haplotype laid out whose path takes
+  every node and edge of the read, and `read`, its place among the reads
+  given, which mismatches carry too. `autoplot(tm, reads = aes(fill =
+  follows)) + scale_fill_tubemap()` colours each read as the haplotype it
+  follows
+- `scale_fill_tubemap()` keeps every level's key and colour, whether or not
+  the plot draws it, so a zoom or a subset no longer recolours the
+  haplotypes; `drop = TRUE` restores the old behaviour. It draws `NA` grey,
+  labelled "no one haplotype"
+- `tubemap_example("hla-a")` is 171 bp at the end of HLA-A exon 3 cut from the
+  HPRC chr6 walk file, under NA12878's reads mapped to the graph. It replaces
+  `brca1` in the Reads section of the Plotting article: with one reference
+  path, `brca1` leaves its reads nothing to choose between.
+  `tubemap_example("hla-a-grch38")` is the same reads mapped to GRCh38 alone,
+  where 60 of the 79 reads carry 361 mismatches between them, against 6 on
+  the graph
+- The Facets section of the Plotting article colours `hprc-chrM`'s reads by
+  the haplotype they follow, a panel per sample
 - On a folded graph, `facet = "sample"` draws a separate track for each
   haplotype, so each sample's panel shows its genotype. The shapes' `allele`
   column lists the variants on each track's path, for colouring by

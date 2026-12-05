@@ -143,6 +143,75 @@ test_that("read mismatches carry their read", {
   expect_true(all(mm$x_end >= mm$x))
 })
 
+test_that("a read follows the one haplotype that holds all its nodes", {
+  graph <- list(
+    nodes = data.frame(name = as.character(1:4), seq = c("AAAA", "C", "G", "TTTT")),
+    tracks = list(list(name = "a", sequence = c("1", "2", "4")),
+                  list(name = "b", sequence = c("1", "3", "4")))
+  )
+  reads <- list(list(sequence = c("1", "2"), name = "on a"),
+                list(sequence = c("-4", "-3"), name = "on b"),
+                list(sequence = "1", name = "on both"))
+  tm <- tubemap_layout(graph, reads = list(data = reads))
+  on_reads <- tm$shapes[tm$shapes$part == "reads", ]
+  expect_equal(on_reads$name, vapply(reads, `[[`, "", "name")[on_reads$read])
+  follows <- tapply(as.character(on_reads$follows), on_reads$name, unique)
+  expect_equal(follows[["on a"]], "a")
+  expect_equal(follows[["on b"]], "b")
+  expect_true(is.na(follows[["on both"]]))
+  expect_equal(levels(tm$shapes$follows), c("a", "b"))
+  expect_true(all(is.na(tm$shapes$read[tm$shapes$part == "tubes"])))
+})
+
+test_that("a read follows a haplotype only along its edges, either way round", {
+  graph <- list(
+    nodes = data.frame(name = as.character(1:4), seq = c("AAAA", "C", "G", "TTTT")),
+    tracks = list(list(name = "a", sequence = c("1", "2", "3")),
+                  list(name = "b", sequence = c("1", "4")))
+  )
+  reads <- list(list(sequence = c("1", "3"), name = "skips 2"),
+                list(sequence = c("-3", "-2"), name = "a backwards"))
+  follows <- read_follows(normalize_tracks(graph$tracks, "haplotype"), c("a", "b"),
+                          normalize_tracks(reads, "read"))
+  expect_equal(follows, c(NA, "a"))
+})
+
+test_that("hprc-chrM's reads follow only their own sample's haplotype", {
+  graph <- tubemap_example("hprc-chrM")
+  haplotype_names <- vapply(graph$tracks, `[[`, "", "name")
+  graph$tracks <- graph$tracks[haplotype_names == "GRCh38#0#chrM" |
+                                 grepl("^(HG00438|HG00735|HG02886)#", haplotype_names)]
+  tm <- tubemap_layout(graph, facet = "sample_name")
+  on_reads <- tm$shapes[tm$shapes$part == "reads" & !is.na(tm$shapes$follows), ]
+  expect_equal(length(unique(on_reads$read)), 51)
+  expect_true(all(startsWith(as.character(on_reads$follows), paste0(on_reads$sample_name, "#"))))
+})
+
+test_that("hla-a's reads carry far fewer mismatches on the graph than on GRCh38", {
+  graph <- tubemap_layout(tubemap_example("hla-a"))
+  grch38 <- tubemap_layout(tubemap_example("hla-a-grch38"))
+  expect_equal(length(tubemap_example("hla-a-grch38")$reads), 79)
+  expect_equal(nrow(graph$mismatches), 6)
+  expect_equal(nrow(grch38$mismatches), 361)
+  expect_equal(length(unique(grch38$mismatches$read)), 60)
+})
+
+test_that("follows names a haplotype when the tubes are banded", {
+  tm <- tubemap_layout(tubemap_example("hla-a"), tubes = list(stat = "band"))
+  followed <- unique(as.character(tm$shapes$follows[tm$shapes$part == "reads"]))
+  expect_setequal(followed, c("CHM13#0#chr6", "HG00408#1#CM085956.1", NA))
+})
+
+test_that("hla-a's reads follow CHM13 or HG00408#1, never GRCh38", {
+  tm <- tubemap_layout(tubemap_example("hla-a"))
+  on_reads <- tm$shapes[tm$shapes$part == "reads", ]
+  follows <- tapply(as.character(on_reads$follows), on_reads$read, unique)
+  expect_equal(c(table(follows)), c("CHM13#0#chr6" = 26, "HG00408#1#CM085956.1" = 27))
+  expect_equal(sum(is.na(follows)), 26)
+  expect_true(all(tm$mismatches$name == tm$tracks$name[match(tm$mismatches$read_id, tm$tracks$id)]))
+  expect_true(all(!is.na(tm$mismatches$read)))
+})
+
 test_that("nothing to draw is an error", {
   graph <- list(nodes = data.frame(name = "1", seq = "A"), tracks = list())
   expect_error(tubemap_layout(graph), "No visible track")

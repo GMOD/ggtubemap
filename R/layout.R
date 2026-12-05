@@ -160,7 +160,13 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
 #'   `bounds` and the `spec` laid out. A track's `part` is `"tubes"` or
 #'   `"reads"`, the part it draws, so a band of haplotypes is a tube; a band's
-#'   `share` is the fraction of the banded haplotypes taking it. For a folded
+#'   `share` is the fraction of the banded haplotypes taking it. A read's
+#'   shapes and mismatches carry `read`, its place among the reads given, so a
+#'   value per read joins as `values[shapes$read]`; its shapes also carry
+#'   `follows`, the one haplotype laid out whose path takes every node of the
+#'   read and every edge between them, in either direction, or `NA` when
+#'   several or none do. `follows` does not look at the read's mismatches. A
+#'   band of reads has neither. For a folded
 #'   graph, the shapes' `allele` lists the variants on each track's path, as
 #'   the branch labels name them, or `"as GRCh38"` for none; `branches` is the graph's
 #'   `branches` with where each is drawn
@@ -237,7 +243,7 @@ tubemap_layout <- function(graph, transform = "merge",
   if (is.null(out)) {
     stop("No visible track is left to lay out.", call. = FALSE)
   }
-  tubemap <- new_tubemap(out, spec, graph$left_out)
+  tubemap <- with_reads(new_tubemap(out, spec, graph$left_out), tracks, request$reads)
   if (folded) {
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }
@@ -246,6 +252,36 @@ tubemap_layout <- function(graph, transform = "merge",
     graph$branches <- name_branch_genes(graph$branches, on_ruler)
   }
   place_genes(place_branches(tubemap, graph), on_ruler)
+}
+
+with_reads <- function(tubemap, tracks, reads) {
+  ids <- vapply(reads, function(r) as.numeric(r$id), numeric(1))
+  read <- match(tubemap$shapes$track_id, ids)
+  haplotype_names <- vapply(tracks, function(t) as.character(t$name %||% ""), "")
+  tubemap$shapes$read <- read
+  tubemap$shapes$follows <- factor(
+    read_follows(tracks, haplotype_names, reads)[read],
+    levels = union(levels(tubemap$shapes$haplotype), haplotype_names)
+  )
+  tubemap$mismatches$read <- match(tubemap$mismatches$read_id, ids)
+  tubemap
+}
+
+read_follows <- function(tracks, haplotype_names, reads) {
+  nodes_of <- function(steps) unique(sub("^-", "", steps))
+  flip <- function(steps) ifelse(startsWith(steps, "-"), sub("^-", "", steps), paste0("-", steps))
+  edges_of <- function(steps) paste(steps[-length(steps)], steps[-1])
+  steps <- lapply(tracks, function(t) as.character(t$sequence))
+  track_edges <- lapply(steps, function(s) c(edges_of(s), edges_of(rev(flip(s)))))
+  track_nodes <- lapply(steps, nodes_of)
+  holders <- split(rep(seq_along(tracks), lengths(track_nodes)), unlist(track_nodes))
+  vapply(reads, function(r) {
+    read_steps <- as.character(r$sequence)
+    held <- Reduce(intersect, holders[nodes_of(read_steps)], seq_along(tracks))
+    walked <- Filter(function(i) all(edges_of(read_steps) %in% track_edges[[i]]), held)
+    fits <- unique(haplotype_names[unlist(walked)])
+    if (length(fits) == 1) fits else NA_character_
+  }, "")
 }
 
 split_haplotypes <- function(graph) {

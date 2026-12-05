@@ -7,6 +7,9 @@
 scale_fill_tubemap(
   reference = "grey15",
   palette = function(n) grDevices::hcl.colors(n, "Dark 3"),
+  na.value = "grey80",
+  labels = function(x) ifelse(is.na(x), "no one haplotype", x),
+  drop = FALSE,
   ...
 )
 }
@@ -15,9 +18,25 @@ scale_fill_tubemap(
 
 \item{palette}{A function of \code{n} giving the other colours.}
 
+\item{na.value}{Colour of a missing value, such as a read's \code{follows} when
+no one haplotype holds it.}
+
+\item{labels}{The legend's labels, by default the levels with \code{NA} as "no
+one haplotype", which is what an \code{NA} in a read's \code{follows} means. Give
+your own when the \code{NA}s come from another column.}
+
+\item{drop}{Drop levels with no data; by default every level keeps its key
+and its colour.}
+
 \item{...}{Passed to \code{\link[ggplot2:discrete_scale]{ggplot2::discrete_scale()}}.}
 }
 \description{
 The reference, which the layout always takes as the first haplotype, in
-near-black, and the rest from a qualitative palette.
+near-black, and the rest from a qualitative palette. Every level keeps its
+colour whether or not it is drawn, so reads filled by \code{follows} match the
+tubes they follow, and a read that follows no one haplotype is grey.
+}
+\examples{
+hla <- tubemap_layout(tubemap_example("hla-a"))
+ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
 }

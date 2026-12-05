@@ -25,9 +25,9 @@ pak::pak("GMOD/ggtubemap")
 <tr><td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants">A 45.5 kb deletion in 306 of 464 haplotypes</a></b><br><img src="man/figures/fold-deletion.png" alt="51 kb of chr1 in 464 haplotypes folded at 1 kb to eight nodes, the 45.5 kb deletion 306 of them carry labelled" width="100%"></td>
 <td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants">A 16.6 kb inversion in 439 of 464 haplotypes</a></b><br><img src="man/figures/fold-inversion.png" alt="21 kb of chr16 folded at 1 kb to three nodes: 439 haplotypes loop back through the middle one, inverted, while GRCh38 and 24 others run it forward" width="100%"></td></tr>
 <tr><td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/plotting.html#colour-by-anything">The deletion's genotype, a panel per sample</a></b><br><img src="man/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's" width="100%"></td>
-<td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Mitochondrial reads, a panel per sample</a></b><br><img src="man/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes in grey under three samples' reads, a panel per sample: HG00735's reads take a branch near 262 that the other two samples' reads do not" width="100%"></td></tr>
+<td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Mitochondrial reads find their own sample's haplotype</a></b><br><img src="man/figures/hprc-chrM-facets.png" alt="Reads simulated from three samples' mitochondrial haplotypes, a panel per sample, each read coloured by the haplotype it follows: every read that follows one haplotype follows its own sample's" width="100%"></td></tr>
 <tr><td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html">A tandem repeat, bases printed</a></b><br><img src="man/figures/hprc-str.png" alt="GRCh38, CHM13 and four HPRC haplotypes through the TA repeat near LPA, cut from the hosted walk file, each node's bases printed" width="100%"></td>
-<td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/plotting.html#reads">Reads under BRCA1</a></b><br><img src="man/figures/brca1.png" alt="Reads stacked under the BRCA1 reference, substitutions printed on them" width="100%"></td></tr>
+<td width="50%"><b><a href="https://gmod.org/ggtubemap/articles/plotting.html#reads">NA12878's HLA-A reads on GRCh38 and on the HPRC graph</a></b><br><img src="man/figures/hla-a-vs-grch38.png" alt="The same NA12878 reads over HLA-A exon 3 twice: on GRCh38 alone they carry 358 mismatches, on the HPRC graph 3, coloured by the haplotype they follow: CHM13 or HG00408#1, never GRCh38" width="100%"></td></tr>
 </table>
 
 `tools/readme-figures.R` draws every figure.
@@ -47,8 +47,8 @@ autoplot(tm)
 - `tubemap_layout()` lays out a graph, from `read_gfa()` or a list of `nodes`
   and `tracks`, and returns the map as data frames in layout pixels, which
   `autoplot()` draws
-- `tubemap_example()` loads one of four bundled graphs: `example-6`, `brca1`,
-  `micb-kir3dl1` and `hprc-chrM`
+- `tubemap_example()` loads one of six bundled graphs: `example-6`,
+  `brca1`, `hla-a`, `hla-a-grch38`, `micb-kir3dl1` and `hprc-chrM`
 
 `read_gfa()` reads the paths of a GFA file, or one region of a whole-genome walk
 file, from disk or a URL:

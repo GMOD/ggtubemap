@@ -19,14 +19,42 @@ ex6 <- tubemap_layout(tubemap_example("example-6"))
 save("example-6.png", ex6, 9, xlim = c(0, 1300), legend = 0.6,
      extra = theme(legend.text = element_text(size = 6)))
 
-brca1 <- tubemap_layout(tubemap_example("brca1"))
-save("brca1.png", brca1, 7, xlim = c(250, 900), legend = 0,
+hla_reads <- tubemap_layout(tubemap_example("hla-a"))
+hla_x <- tubemap_x(hla_reads, c(29943400, 29943500))
+save("hla-a.png", hla_reads, 9, reads = aes(fill = follows), xlim = hla_x,
+     legend = 0.5, extra = scale_fill_tubemap())
+grch38_reads <- tubemap_layout(tubemap_example("hla-a-grch38"))
+grch38_x <- tubemap_x(grch38_reads, c(29943400, 29943500))
+save("hla-a-grch38.png", grch38_reads, 9, xlim = grch38_x, legend = 0,
      extra = theme(legend.position = "none"))
 
-chrm <- tubemap_layout(tubemap_example("hprc-chrM"), nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+mismatch_count <- function(tubemap, xlim) {
+  shown <- tubemap$mismatches[tubemap$mismatches$x >= xlim[1] & tubemap$mismatches$x <= xlim[2], ]
+  sprintf("%d mismatches on %d reads", nrow(shown), length(unique(shown$read)))
+}
+panel_height <- function(tubemap, xlim, legend) {
+  width <- tubemap_size(tubemap, px_per_in = 1, xlim = xlim, ruler = FALSE)[["width"]]
+  tubemap_size(tubemap, width / 9, legend = legend, xlim = xlim)[["height"]] + 0.3
+}
+heights <- c(panel_height(grch38_reads, grch38_x, 0), panel_height(hla_reads, hla_x, 0.5))
+ggsave("man/figures/hla-a-vs-grch38.png",
+       patchwork::wrap_plots(
+         autoplot(grch38_reads, xlim = grch38_x) + theme(legend.position = "none") +
+           ggtitle(paste("On GRCh38 alone:", mismatch_count(grch38_reads, grch38_x))),
+         autoplot(hla_reads, reads = aes(fill = follows), xlim = hla_x) + scale_fill_tubemap() +
+           ggtitle(paste("On the HPRC graph:", mismatch_count(hla_reads, hla_x))),
+         ncol = 1, heights = heights
+       ),
+       width = 9.2, height = sum(heights), dpi = 150, device = ragg::agg_png)
+
+chrm_graph <- tubemap_example("hprc-chrM")
+chrm_names <- vapply(chrm_graph$tracks, `[[`, "", "name")
+chrm_graph$tracks <- chrm_graph$tracks[chrm_names == "GRCh38#0#chrM" |
+                                         grepl("^(HG00438|HG00735|HG02886)#", chrm_names)]
+chrm <- tubemap_layout(chrm_graph, nodes = list(encoding = list(width = list(scale = list(type = "log")))),
                        facet = "sample_name")
-save("hprc-chrM-facets.png", chrm, 9, haplotypes = aes(fill = I("grey85")), mismatches = FALSE,
-     legend = 0)
+save("hprc-chrM-facets.png", chrm, 9, reads = aes(fill = follows), mismatches = FALSE,
+     legend = 0.5, extra = scale_fill_tubemap())
 
 walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"
 samples <- c("HG00097", "HG00099", "HG00126", "HG00128", "HG00133", "HG002",
