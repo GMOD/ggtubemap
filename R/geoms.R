@@ -172,12 +172,33 @@ geom_tubemap_reads <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
 }
 
 #' @describeIn tubemap_layers The node outlines, translucent white with a
-#'   black edge 2 layout pixels wide.
+#'   black edge 2 layout pixels wide. A stretch of a walk that [read_gfa()]
+#'   did not read in full is a hollow node with a dashed grey edge, as long as
+#'   the stretch, with a key that says it is length only.
 #' @export
 geom_tubemap_nodes <- function(tubemap, mapping = NULL, ...) {
   mapping <- merge_aes(aes(x = x, y = y, group = group), mapping)
-  tubemap_layer(GeomTubemapOutline, tubemap$outlines, mapping, list(...))
+  abridged <- tubemap$outlines$abridged %in% TRUE
+  read <- tubemap_layer(GeomTubemapOutline, tubemap$outlines[!abridged, , drop = FALSE],
+                        mapping, list(...))
+  if (any(abridged)) {
+    list(
+      read,
+      tubemap_layer(GeomTubemapOutline, tubemap$outlines[abridged, , drop = FALSE],
+                    merge_aes(mapping, aes(linetype = LENGTH_ONLY_KEY)),
+                    utils::modifyList(list(colour = "grey50", fill = NA), list(...)),
+                    show.legend = c(linetype = TRUE)),
+      scale_linetype_manual(
+        name = NULL, values = stats::setNames("22", LENGTH_ONLY_KEY),
+        guide = guide_legend(override.aes = list(linewidth = 0.5))
+      )
+    )
+  } else {
+    read
+  }
 }
+
+LENGTH_ONLY_KEY <- "length only: sequence not read yet"
 
 #' @describeIn tubemap_layers Each node's bases, 14 layout pixels high, in a
 #'   monospaced font. Bases that would print smaller than `min_size` points

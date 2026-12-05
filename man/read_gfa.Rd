@@ -9,6 +9,7 @@ read_gfa(
   reference = NULL,
   region = NULL,
   haplotypes = NULL,
+  unabridged = "auto",
   context = NULL,
   fold = NULL,
   cluster = FALSE
@@ -30,8 +31,25 @@ gets no track: a warning says where it leaves the reference and rejoins
 it, and the \code{context} that would draw it, and \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names
 it under the map.}
 
+\item{unabridged}{On a walk file, which abridged walks to read in full. A
+walk file stores the costliest walks of a dense stretch apart, and a cut
+that does not read one knows only the length of each stretch where it is
+off the reference.
+\itemize{
+\item \code{"auto"} reads every one where the cut then stays within the size a
+browser draws, and none where it does not
+\item \code{TRUE} reads every one, however large the cut
+\item \code{FALSE} reads none
+\item a character vector reads the walks it names, each by sample
+(\code{"HG002"}), haplotype (\code{"HG002#1"}) or walk (\code{"HG002#1#chr6"})
+}
+
+A stretch not read is one node of its length with no sequence, \code{TRUE} in
+the \code{abridged} column of \code{nodes}, and a message lists the walks that
+have one.}
+
 \item{context}{On a walk file, bp of reference kept past each end of
-\code{region}. \code{NULL} keeps what the browser readers keep, graph-walks'
+\code{region}. \code{NULL} keeps what the browser readers keep, gfa-tabix's
 \code{WALK_CONTEXT}.}
 
 \item{fold}{On a walk file, the size in bp at which a variant is kept, such
@@ -51,7 +69,9 @@ leaves and rejoins the reference where it does.}
 A list of \code{nodes} (a data frame of \code{name} and \code{seq}, or
 \code{sequence_length} where a segment's sequence is \code{*}) and \code{tracks}, and
 from a walk file \code{left_out}, a data frame of each \code{haplotype} that got no
-track and the \code{reason}.
+track and the \code{reason}, and \code{abridged}, a data frame of each \code{walk} not
+read in full, the \code{bp} of it not read and a \code{label} saying so. There
+\code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch of such a walk.
 
 With \code{fold}, also \code{fold}, a list of whether the graph was \code{folded}, the
 \code{reason} when it was not, the \code{threshold}, \code{cluster} and the \code{haplotypes}

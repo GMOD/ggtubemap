@@ -46,7 +46,7 @@ autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
 
 - Range requests fetch only the blocks that hold the region, so this cut takes
   under a second
-- `read_gfa()` cuts the region with graph-walks' presets, by the same rules
+- `read_gfa()` cuts the region with gfa-tabix's presets, by the same rules
   as panbandage, the JBrowse graph plugin and sequenceTubeMap, so a region gives
   the same graph in each. `context` widens or narrows the cut
 - The walk of the reference sample comes first. Name the other haplotypes in
@@ -56,7 +56,17 @@ autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
   haplotype leaves and rejoins the reference, and the caption of the map names
   it
 - `chr6` in `region` means `GRCh38#0#chr6`, the sequence of the reference sample
-- [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks) runs the cut in
+- A walk file stores the costliest walks of a dense stretch apart, and a cut
+  that does not read one knows only the length of each stretch where it is off
+  the reference. `read_gfa()` reads them all where the cut then stays within
+  the size a browser draws, and none where it does not
+- A stretch not read is a hollow node with a dashed grey edge, as long as the
+  stretch, with the key "length only: sequence not read yet". A message lists
+  the walks that have one, and the graph's `abridged` holds them
+- `unabridged = TRUE` reads every walk in full however large the cut, `FALSE`
+  reads none, and `unabridged = c("HG002", "HG00097#1")` reads those of a
+  sample or a haplotype
+- [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js) runs the cut in
   V8, and R serves each byte range it asks for
 - Drawn at a base per character, the repeat is 6,200 layout pixels across.
   `xlim` shows the part between two positions on GRCh38. A log width,

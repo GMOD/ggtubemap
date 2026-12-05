@@ -8,12 +8,12 @@ importers:
 
   .:
     devDependencies:
+      '@gmod/gfa-tabix':
+        specifier: ^10.2.0
+        version: 10.2.0
       '@jbrowse/graph-fold':
         specifier: ^2.0.0
         version: 2.0.0
-      '@jbrowse/graph-walks':
-        specifier: ^9.2.0
-        version: 9.2.0
       '@jbrowse/tubemap-core':
         specifier: 4.0.0
         version: 4.0.0
@@ -182,13 +182,12 @@ packages:
   '@gmod/bgzf-filehandle@6.8.5':
     resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
 
+  '@gmod/gfa-tabix@10.2.0':
+    resolution: {integrity: sha512-mmnb17gNXmYG2Cb9sg8rjBgFFFpAOot6jE6hG4bJx9X+E6oFOERUZXxTs9aXGpsYkiH2eYRslh7D3gsxPIgn9Q==}
+    engines: {node: '>=20'}
+
   '@jbrowse/graph-fold@2.0.0':
     resolution: {integrity: sha512-mEp4hWam8LPgLiOyj5bvw4mnJqeNXAoFb+Ch1No2Gp9FSCQInsSFycwGqHn3XDSFPdY7xZKUj1BHgzKbdZzOhg==}
-
-  '@jbrowse/graph-walks@9.2.0':
-    resolution: {integrity: sha512-Rc+rxC6i/CEh0OcUkZGLXYV5Z0Q+LdfiXJUF3T1qhqY9sl7Sye72g3/2HjtQ5x2hasztLIv06gzCeQuDCulzJQ==}
-    engines: {node: '>=20'}
-    deprecated: 'Renamed to @gmod/gfa-tabix: https://github.com/GMOD/gfa-tabix-js/blob/main/docs/migrating-to-10.md'
 
   '@jbrowse/tubemap-core@4.0.0':
     resolution: {integrity: sha512-gnxJgki6HTA9AEBaDRhuLT205mzMhNhlEAZIARbsj8IEen7bgLKIywR4T14po9qZC0L9kLJMMMi1wb5i4k48/Q==}
@@ -289,12 +288,12 @@ snapshots:
       generic-filehandle2: 2.5.1
       pako-esm2: 2.0.2
 
-  '@jbrowse/graph-fold@2.0.0': {}
-
-  '@jbrowse/graph-walks@9.2.0':
+  '@gmod/gfa-tabix@10.2.0':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       generic-filehandle2: 2.5.1
+
+  '@jbrowse/graph-fold@2.0.0': {}
 
   '@jbrowse/tubemap-core@4.0.0': {}
 

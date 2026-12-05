@@ -163,3 +163,55 @@ test_that("a graph with no bases draws at normal node widths", {
   expect_equal(nrow(tm$bases), 0)
   expect_no_error(ggplot2::ggplot_build(autoplot(tm)))
 })
+
+own_ends <- test_path("testdata", "ownends.R.walks.gz")
+cut_own_ends <- function(...) read_gfa(own_ends, region = "c:1-30", context = 0, ...)
+
+test_that("unabridged reads every abridged walk in full by default, and with TRUE", {
+  expect_no_message(auto <- cut_own_ends())
+  expect_no_message(all <- cut_own_ends(unabridged = TRUE))
+  expect_equal(auto, all)
+  expect_equal(nrow(auto$abridged), 0)
+  expect_false(any(auto$nodes$abridged))
+})
+
+test_that("unabridged = FALSE leaves each abridged walk length only, and says which", {
+  expect_message(
+    g <- cut_own_ends(unabridged = FALSE),
+    "5 walks over c:1-30 are length only, the sequence not read yet:\n- S#1#c: 70 kb not read yet[\\s\\S]*`unabridged = TRUE` reads them in full",
+    perl = TRUE
+  )
+  expect_equal(g$abridged$walk, c("S#1#c", "V#1#c", "X#1#c", "Y#1#c", "Z#1#c"))
+  expect_equal(g$abridged$bp, c(70010, 20, 30, 40, 10))
+  expect_equal(g$abridged$label[2], "V#1#c: 20 bp not read yet")
+  stretches <- g$nodes[g$nodes$abridged, ]
+  expect_equal(sum(stretches$sequence_length), sum(g$abridged$bp))
+  expect_true("X#1#c:12-42" %in% unlist(lapply(g$tracks, `[[`, "sequence")))
+})
+
+test_that("unabridged takes the walks to read in full by sample, haplotype or walk", {
+  left <- function(names) suppressMessages(cut_own_ends(unabridged = names))$abridged$walk
+  expect_equal(left("V"), c("S#1#c", "X#1#c", "Y#1#c", "Z#1#c"))
+  expect_equal(left(c("S#1", "X#1#c")), c("V#1#c", "Y#1#c", "Z#1#c"))
+  expect_message(cut_own_ends(unabridged = c("S", "V", "X", "Y")), "1 walk over c:1-30 is length only")
+})
+
+test_that("unabridged is refused when it is no walk to read, or there is no region", {
+  for (bad in list(NA, NULL, 1, character(), NA_character_, "", c(TRUE, FALSE))) {
+    expect_error(cut_own_ends(unabridged = bad), '`unabridged` is "auto", TRUE, FALSE or a character vector')
+  }
+  expect_error(read_gfa("graph.gfa", unabridged = TRUE), "`unabridged` reads walks of a `region`")
+})
+
+test_that("a stretch not read is a hollow node as long as the stretch, with a key", {
+  g <- suppressMessages(cut_own_ends(unabridged = FALSE, haplotypes = c("X#1", "Z#1")))
+  tm <- tubemap_layout(g)
+  expect_equal(tm$nodes$name[tm$nodes$abridged], c("X#1#c:12-42", "Z#1#c:24-34"))
+  expect_setequal(unique(tm$outlines$name[tm$outlines$abridged]), c("X#1#c:12-42", "Z#1#c:24-34"))
+  built <- ggplot2::ggplot_build(ggplot2::autoplot(tm))
+  expect_equal(built$plot$scales$get_scales("linetype")$get_labels(),
+               "length only: sequence not read yet")
+  read <- tubemap_layout(cut_own_ends(haplotypes = c("X#1", "Z#1")))
+  expect_false(any(read$outlines$abridged))
+  expect_null(ggplot2::ggplot_build(ggplot2::autoplot(read))$plot$scales$get_scales("linetype"))
+})

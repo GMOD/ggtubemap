@@ -53,6 +53,7 @@ normalize_nodes <- function(nodes) {
   if (is.data.frame(nodes)) {
     nodes <- rename_fields(nodes, "sequence_length", "sequenceLength")
     nodes$name <- as.character(nodes$name)
+    nodes$abridged <- NULL
     jsonlite::toJSON(nodes, dataframe = "rows", digits = NA)
   } else {
     lapply(nodes, function(n) {
@@ -185,6 +186,8 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   `genes`, what each does to them; and the `bounds` hold the lane.
 #'   `left_out` is the graph's `left_out`, the haplotypes [read_gfa()]
 #'   drew no track for, which [autoplot.tubemap()] names under the map.
+#'   `nodes` and `outlines` have `abridged`, `TRUE` for a stretch of a walk
+#'   that [read_gfa()] did not read in full, which is drawn hollow.
 #' @export
 #' @examples
 #' tm <- tubemap_layout(tubemap_example("example-6"))
@@ -244,6 +247,9 @@ tubemap_layout <- function(graph, transform = "merge",
     stop("No visible track is left to lay out.", call. = FALSE)
   }
   tubemap <- with_reads(new_tubemap(out, spec, graph$left_out), tracks, request$reads)
+  abridged <- abridged_nodes(graph$nodes)
+  tubemap$nodes$abridged <- tubemap$nodes$name %in% abridged
+  tubemap$outlines$abridged <- tubemap$outlines$name %in% abridged
   if (folded) {
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }
@@ -252,6 +258,10 @@ tubemap_layout <- function(graph, transform = "merge",
     graph$branches <- name_branch_genes(graph$branches, on_ruler)
   }
   place_genes(place_branches(tubemap, graph), on_ruler)
+}
+
+abridged_nodes <- function(nodes) {
+  if (is.data.frame(nodes)) as.character(nodes$name[nodes$abridged %in% TRUE]) else character()
 }
 
 with_reads <- function(tubemap, tracks, reads) {

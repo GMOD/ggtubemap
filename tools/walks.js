@@ -1,8 +1,16 @@
 // A region of a gfa-to-tabix --walks file as a tube map's nodes and tracks.
 // V8 has no file system or network, so each byte range and file size comes
-// from R through console.r.call, and @jbrowse/graph-walks does the cut.
+// from R through console.r.call, and @gmod/gfa-tabix does the cut.
+import {
+  abridgedText,
+  abridgedWalks,
+  bpString,
+  CUT_PRESETS,
+  departureKind,
+  WalkFile,
+  walksKept,
+} from '@gmod/gfa-tabix'
 import { bpLabel, foldGraph, variationLabel } from '@jbrowse/graph-fold'
-import { CUT_PRESETS, departureKind, WalkReader, walksKept } from '@jbrowse/graph-walks'
 
 import { rangeFile } from './v8-host.mjs'
 
@@ -30,50 +38,63 @@ function tracksOf({ nodes, walks }, reference) {
 
 // A figure's cut: the browser readers' rules, so a region draws the graph they
 // draw, with the budgets a browser window sets lifted, since R asks for one
-// region and waits for it; every abridged walk read in full
+// region and waits for it; `unabridged` is the reader's option of that name
 globalThis.cutWalks = async function ({
   file,
   refName,
   start,
   end,
   haplotypes,
+  unabridged,
   context,
   fold,
   cluster,
 }) {
-  const reader = WalkReader.open(file, openFile)
-  const { references } = await reader.header()
+  const reader = new WalkFile({
+    walksFilehandle: openFile(file),
+    idxFilehandle: openFile(file.replace(/(?=$|[?#])/, '.idx')),
+  })
+  const { references } = await reader.getHeader()
   const sample = references[0] ?? ''
-  const anchor = await reader.sequenceFor(sample, refName)
+  const anchor = await reader.getSequenceName(sample, refName)
   if (anchor === undefined) {
-    const names = await reader.referenceSequences()
+    const names = await reader.getReferenceSequences()
     throw new Error(
       `the walk file has no sequence ${refName} on ${sample}; it holds ${names.slice(0, 5).join(', ')}${names.length > 5 ? ', ...' : ''}`,
     )
   }
-  const { graph, kept, fragments, departures } = await reader.cut(
-    anchor,
-    { start, end },
-    {
+  const cutRange = await reader
+    .getCutForRange(anchor, start, end, {
       ...CUT_PRESETS.figure,
       ...(context === undefined ? {} : { context }),
       keep: walksKept(haplotypes, anchor),
-      expand: () => true,
+      unabridged,
       sequences: true,
       links: 'none',
-    },
-  )
+    })
+    .catch(error => {
+      throw error.regionTooLarge === true ? tooLarge(error, end - start) : error
+    })
+  const { graph, kept, fragments, departures } = cutRange
   const tables = graph.tables(kept, fragments, [])
   const seq = tables.nodes.names.map(name => graph.sequences.get(Number(name)) ?? null)
+  const placeholders = tables.nodes.placeholders
   const nodes = {
     name: tables.nodes.names,
     seq,
     sequence_length: [...tables.nodes.lengths],
+    abridged: tables.nodes.names.map((_, i) => placeholders?.[i] === 1),
   }
+  const stillAbridged = abridgedWalks(cutRange.tables())
   const cut = {
     nodes,
     tracks: tracksOf(tables, anchor),
     absent: absentDepartures(fragments, departures),
+    abridged: {
+      walk: stillAbridged.map(walk => walk.name),
+      bp: stillAbridged.map(walk => walk.bp),
+      label: stillAbridged.map(walk => abridgedText(walk)),
+    },
   }
   return JSON.stringify(
     fold === undefined
@@ -86,6 +107,16 @@ globalThis.cutWalks = async function ({
   )
 }
 
+function tooLarge(error, windowBp) {
+  const smaller =
+    error.zoomHelps && error.fitsBp < windowBp
+      ? `a region of about ${bpString(error.fitsBp)}`
+      : 'a smaller region'
+  return new Error(
+    `the region is too large to read every walk in full: ${smaller} fits, as do fewer \`haplotypes\`, and \`unabridged = "auto"\` draws this one with the walks that do not fit as length only`,
+  )
+}
+
 // A cut as cutWalks returns it, with graph-fold's options beside its fields,
 // folded: for a caller that has the cut already
 globalThis.foldCut = function (requestJson) {
@@ -93,11 +124,12 @@ globalThis.foldCut = function (requestJson) {
   return JSON.stringify(foldedCut(cut, { threshold, cluster, referenceRevisits }))
 }
 
-function foldedCut({ nodes, tracks, absent }, options) {
+function foldedCut({ nodes, tracks, absent, abridged }, options) {
   return {
     ...foldedWindow(nodes, tracks, options),
     drawn: tracks.map(t => t.name),
     absent,
+    abridged,
   }
 }
 

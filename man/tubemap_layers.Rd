@@ -103,7 +103,9 @@ as JBrowse colours strands, shaded by read so neighbours differ, with
 opacity by mapping quality unless \code{mapping} says otherwise.
 
 \item \code{geom_tubemap_nodes()}: The node outlines, translucent white with a
-black edge 2 layout pixels wide.
+black edge 2 layout pixels wide. A stretch of a walk that \code{\link[=read_gfa]{read_gfa()}}
+did not read in full is a hollow node with a dashed grey edge, as long as
+the stretch, with a key that says it is length only.
 
 \item \code{geom_tubemap_sequence()}: Each node's bases, 14 layout pixels high, in a
 monospaced font. Bases that would print smaller than \code{min_size} points

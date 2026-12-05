@@ -54,8 +54,22 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   gets no track: a warning says where it leaves the reference and rejoins
 #'   it, and the `context` that would draw it, and [autoplot.tubemap()] names
 #'   it under the map.
+#' @param unabridged On a walk file, which abridged walks to read in full. A
+#'   walk file stores the costliest walks of a dense stretch apart, and a cut
+#'   that does not read one knows only the length of each stretch where it is
+#'   off the reference.
+#'   - `"auto"` reads every one where the cut then stays within the size a
+#'     browser draws, and none where it does not
+#'   - `TRUE` reads every one, however large the cut
+#'   - `FALSE` reads none
+#'   - a character vector reads the walks it names, each by sample
+#'     (`"HG002"`), haplotype (`"HG002#1"`) or walk (`"HG002#1#chr6"`)
+#'
+#'   A stretch not read is one node of its length with no sequence, `TRUE` in
+#'   the `abridged` column of `nodes`, and a message lists the walks that
+#'   have one.
 #' @param context On a walk file, bp of reference kept past each end of
-#'   `region`. `NULL` keeps what the browser readers keep, graph-walks'
+#'   `region`. `NULL` keeps what the browser readers keep, gfa-tabix's
 #'   `WALK_CONTEXT`.
 #' @param fold On a walk file, the size in bp at which a variant is kept, such
 #'   as `1000`; `NULL` draws the graph as it is. Every smaller bubble is
@@ -71,7 +85,9 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #' @return A list of `nodes` (a data frame of `name` and `seq`, or
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no
-#'   track and the `reason`.
+#'   track and the `reason`, and `abridged`, a data frame of each `walk` not
+#'   read in full, the `bp` of it not read and a `label` saying so. There
+#'   `nodes` has an `abridged` column too, `TRUE` for a stretch of such a walk.
 #'
 #'   With `fold`, also `fold`, a list of whether the graph was `folded`, the
 #'   `reason` when it was not, the `threshold`, `cluster` and the `haplotypes`
@@ -117,11 +133,15 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #' del$branches
 #' }
 read_gfa <- function(path, reference = NULL, region = NULL, haplotypes = NULL,
-                     context = NULL, fold = NULL, cluster = FALSE) {
+                     unabridged = "auto", context = NULL, fold = NULL,
+                     cluster = FALSE) {
   check_fold(fold, cluster, region, reference)
+  check_unabridged(unabridged, region)
   if (!is.null(region)) {
-    return(order_tracks(cut_walks(path, region, haplotypes, context, fold, cluster),
-                        reference))
+    return(order_tracks(
+      cut_walks(path, region, haplotypes, unabridged, context, fold, cluster),
+      reference
+    ))
   }
   if (is_walk_file(path)) {
     stop("A walk file holds a whole genome's graph; give the `region` to cut.",

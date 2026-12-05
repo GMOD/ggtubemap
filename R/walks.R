@@ -1,12 +1,12 @@
-# A region of a walk file, cut in V8 by @jbrowse/graph-walks, which reads the
+# A region of a walk file, cut in V8 by @gmod/gfa-tabix, which reads the
 # file's directory by its name with .idx after it
-cut_walks <- function(path, region, haplotypes, context, fold = NULL,
-                      cluster = FALSE) {
+cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = NULL,
+                      fold = NULL, cluster = FALSE) {
   check_walk_file(path)
   json <- js_call(
     "cutWalks",
     c(
-      list(file = path),
+      list(file = path, unabridged = unabridged_option(unabridged)),
       if (!is.null(context)) list(context = context),
       if (length(haplotypes)) list(haplotypes = as.list(haplotypes)),
       if (!is.null(fold)) list(fold = fold, cluster = cluster),
@@ -19,12 +19,15 @@ cut_walks <- function(path, region, haplotypes, context, fold = NULL,
   absent <- left_out(haplotypes, drawn, as_frame(out$absent))
   warn_absent(absent, region)
   warn_unfolded(out$fold, region)
+  abridged <- abridged_frame(out$abridged)
+  say_abridged(abridged, region)
   nodes <- out$nodes
   c(list(
     nodes = data.frame(
       name = unlist(nodes$name),
       seq = vapply(nodes$seq, function(s) if (is.null(s)) NA_character_ else s, ""),
       sequence_length = as.numeric(unlist(nodes$sequence_length)),
+      abridged = if (is.null(nodes$abridged)) FALSE else as.logical(unlist(nodes$abridged)),
       stringsAsFactors = FALSE
     ),
     tracks = lapply(out$tracks, function(t) {
@@ -38,11 +41,59 @@ cut_walks <- function(path, region, haplotypes, context, fold = NULL,
                                    "no step on the reference here",
                                    "no walk near here in the file")),
       stringsAsFactors = FALSE
-    )
+    ),
+    abridged = abridged
   ), if (!is.null(out$fold)) {
     list(fold = out$fold, branches = branch_frame(out$branches),
          tubes = tube_frame(out$tubes))
   })
+}
+
+is_auto <- function(unabridged) identical(unabridged, "auto")
+
+check_unabridged <- function(unabridged, region) {
+  names <- is.character(unabridged) && length(unabridged) > 0 &&
+    !anyNA(unabridged) && all(nzchar(unabridged))
+  if (!isTRUE(unabridged) && !isFALSE(unabridged) && !names) {
+    stop(
+      "`unabridged` is \"auto\", TRUE, FALSE or a character vector of the walks to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or a walk (\"HG002#1#chr6\").",
+      call. = FALSE
+    )
+  }
+  if (is.null(region) && !is_auto(unabridged)) {
+    stop("`unabridged` reads walks of a `region` cut from a walk file; give both.",
+         call. = FALSE)
+  }
+}
+
+# The reader takes names as an array, however many there are
+unabridged_option <- function(unabridged) {
+  if (is.character(unabridged) && !is_auto(unabridged)) as.list(unabridged) else unabridged
+}
+
+abridged_frame <- function(abridged) {
+  data.frame(
+    walk = as.character(unlist(abridged$walk)),
+    bp = as.numeric(unlist(abridged$bp)),
+    label = as.character(unlist(abridged$label)),
+    stringsAsFactors = FALSE
+  )
+}
+
+# The walks a cut left abridged, each drawn as a hollow node of its length
+say_abridged <- function(abridged, region) {
+  count <- nrow(abridged)
+  if (count > 0) {
+    shown <- utils::head(abridged$label, 5)
+    message(sprintf(
+      "%s over %s %s length only, the sequence not read yet:\n%s%s\n`unabridged = TRUE` reads %s in full.",
+      if (count == 1) "1 walk" else sprintf("%d walks", count), region,
+      if (count == 1) "is" else "are",
+      paste0("- ", shown, collapse = "\n"),
+      if (count > 5) sprintf("\n- and %d more", count - 5) else "",
+      if (count == 1) "it" else "them"
+    ))
+  }
 }
 
 # A window graph-fold hands back as it came is drawn unfolded, and says why

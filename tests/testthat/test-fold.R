@@ -72,7 +72,7 @@ test_that("walks that fold to the same steps are one track that counts and lists
 
 test_that("without fold a cut is as it was, with no fold or branches", {
   g <- read_gfa(stepless, region = "chr1:1-7000")
-  expect_named(g, c("nodes", "tracks", "left_out"))
+  expect_named(g, c("nodes", "tracks", "left_out", "abridged"))
   expect_length(g$tracks, 4)
 })
 
