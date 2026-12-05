@@ -45,15 +45,16 @@
 <ul><li>
 <a href="https://github.com/GMOD/tubemap-core" class="external-link">@jbrowse/tubemap-core</a>: sequenceTubeMap’s layout, without the DOM</li>
 <li>
-<a href="https://github.com/GMOD/graph-walks" class="external-link">@jbrowse/graph-walks</a>: cuts a region from a walk file, by the same rules as the browser readers</li>
+<a href="https://github.com/GMOD/gfa-tabix-js" class="external-link">@gmod/gfa-tabix</a>: cuts a region from a walk file, by the same rules as the browser readers</li>
 <li>
 <a href="https://github.com/GMOD/graph-fold" class="external-link">@jbrowse/graph-fold</a>: folds small variants into the reference</li>
 <li>
 <a href="https://github.com/GMOD/gfa-to-tabix" class="external-link">gfa-to-tabix</a>: writes the walk files</li>
 </ul><p><code><a href="reference/read_gfa.html">read_gfa()</a></code> reads a GFA file’s <code>P</code> and <code>W</code> lines, or cuts a region from a walk file and, with <code>fold</code>, folds the small variants in it. <code><a href="reference/tubemap_layout.html">tubemap_layout()</a></code> hands the graph and the spec to tubemap-core, which returns the map as tables in layout pixels, and R turns them into data frames for the <code>geom_tubemap_*()</code> layers.</p>
-<p>Git tracks the layout bundle <code>inst/js/tubemap-core.js</code>. <code>pnpm bundle</code> builds it from <code>tools/bridge.js</code> and the <code>@jbrowse/tubemap-core</code> release pinned in <code>package.json</code>, and writes that version into its header. The bundle also holds <code>tools/walks.js</code>, the walk-file cut, with <code>@jbrowse/graph-walks</code>, and <code>tools/v8-host.mjs</code> for the web globals R’s V8 lacks, and <code>@jbrowse/graph-fold</code>, which folds a cut for <code><a href="reference/read_gfa.html">read_gfa()</a></code>’s <code>fold</code>. R serves the cut every byte range and file size it asks for, through <code>fetch_range()</code> and <code>fetch_size()</code>.</p>
+<p>Git tracks the layout bundle <code>inst/js/tubemap-core.js</code>. <code>pnpm bundle</code> builds it from <code>tools/bridge.js</code> and the <code>@jbrowse/tubemap-core</code> release pinned in <code>package.json</code>, and writes that version into its header. The bundle also holds <code>tools/walks.js</code>, the walk-file cut, with <code>@gmod/gfa-tabix</code>, and <code>tools/v8-host.mjs</code> for the web globals R’s V8 lacks, and <code>@jbrowse/graph-fold</code>, which folds a cut for <code><a href="reference/read_gfa.html">read_gfa()</a></code>’s <code>fold</code>. R serves the cut every byte range and file size it asks for, through <code>fetch_range()</code> and <code>fetch_size()</code>.</p>
 <p>ggtubemap copies some files from <a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a>: <code>R/import-standalone-*.R</code>, its byte-range, locus and V8 helpers, and <code>tools/v8-host.mjs</code>. Each copy’s header names the ggbandage commit it came from. ggbandage’s <a href="https://github.com/GMOD/ggbandage/blob/main/docs/developing.md" class="external-link">developing.md</a> says why the bytes come from R and how it reads walk files.</p>
-<p>The walk-file fixtures in <code>tests/testthat/testdata</code> are ggbandage’s, in walk format 8; its <code>tests/testthat/testdata/build.sh</code> rebuilds them with gfa-to-tabix.</p>
+<p>The walk-file fixtures in <code>tests/testthat/testdata</code> are ggbandage’s, in walk format 8; its <code>tests/testthat/testdata/build.sh</code> rebuilds them with gfa-to-tabix. <code>ownends.R.walks.gz</code>, whose region <code>c:1-30</code> has five abridged walks, is gfa-tabix’s <code>test_data</code> fixture of that name.</p>
+<p><code><a href="reference/read_gfa.html">read_gfa()</a></code>’s <code>unabridged</code> reaches the cut as gfa-tabix’s option of the same name. A walk left abridged steps a placeholder node for each stretch it has off the reference: <code>abridged</code> in the graph’s and the layout’s <code>nodes</code>, drawn hollow by <code><a href="reference/tubemap_layers.html">geom_tubemap_nodes()</a></code>. <code>fold</code> folds a placeholder as it does any node, so a folded map does not mark one.</p>
 <ul><li>
 <code>tools/check-standalone.sh</code> fails where a copy differs from that commit, and with <code>--latest</code>, where ggbandage’s main has changed the file since</li>
 <li>
@@ -63,7 +64,7 @@
 <p><code>pnpm update-deps [version]</code> runs <code>update-core</code>, then moves the other bundled packages to their latest releases and the packages they depend on to the newest their ranges allow, and lists what changed.</p>
 <ul><li>The <code>Update bundled packages</code> workflow runs <code>update-deps</code> daily, committing to main when R CMD check passes</li>
 <li>
-<code>@jbrowse</code> releases go in the day they come out. Others wait three days, the <code>minimumReleaseAge</code> in <code>pnpm-workspace.yaml</code>
+<code>@jbrowse</code> releases and gfa-tabix’s go in the day they come out. Others wait three days, the <code>minimumReleaseAge</code> in <code>pnpm-workspace.yaml</code>
 </li>
 <li>The <code>Check</code> workflow runs R CMD check on every other push, and fails if <code>pnpm bundle</code> would change the tracked bundle</li>
 <li>The <code>Hosted files</code> workflow cuts the README’s tandem repeat weekly from every jbrowse.org walk file the README, <code>docs/</code>, <code>R/data.R</code> and <code>tools/readme-figures.R</code> name, since R CMD check never touches the network. Run it locally with <code>GGTUBEMAP_HOSTED=true Rscript -e 'testthat::test_local(filter = "hosted")'</code>

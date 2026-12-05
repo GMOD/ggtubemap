@@ -136,7 +136,10 @@ haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
-names under the map.
+names under the map. `nodes` and `outlines` have `abridged`, `TRUE` for
+a stretch of a walk that
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) did not
+read in full, which is drawn hollow.
 
 ## Examples
 

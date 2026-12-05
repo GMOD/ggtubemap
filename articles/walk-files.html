@@ -110,8 +110,8 @@ printed</div>
 <li>Range requests fetch only the blocks that hold the region, so this
 cut takes under a second</li>
 <li>
-<code><a href="../reference/read_gfa.html">read_gfa()</a></code> cuts the region with graph-walks’ presets,
-by the same rules as panbandage, the JBrowse graph plugin and
+<code><a href="../reference/read_gfa.html">read_gfa()</a></code> cuts the region with gfa-tabix’s presets, by
+the same rules as panbandage, the JBrowse graph plugin and
 sequenceTubeMap, so a region gives the same graph in each.
 <code>context</code> widens or narrows the cut</li>
 <li>The walk of the reference sample comes first. Name the other
@@ -124,9 +124,23 @@ caption of the map names it</li>
 <li>
 <code>chr6</code> in <code>region</code> means
 <code>GRCh38#0#chr6</code>, the sequence of the reference sample</li>
+<li>A walk file stores the costliest walks of a dense stretch apart, and
+a cut that does not read one knows only the length of each stretch where
+it is off the reference. <code><a href="../reference/read_gfa.html">read_gfa()</a></code> reads them all where
+the cut then stays within the size a browser draws, and none where it
+does not</li>
+<li>A stretch not read is a hollow node with a dashed grey edge, as long
+as the stretch, with the key “length only: sequence not read yet”. A
+message lists the walks that have one, and the graph’s
+<code>abridged</code> holds them</li>
 <li>
-<a href="https://github.com/GMOD/graph-walks" class="external-link"><span class="citation">@jbrowse/graph-walks</span></a> runs the cut in V8, and
-R serves each byte range it asks for</li>
+<code>unabridged = TRUE</code> reads every walk in full however
+large the cut, <code>FALSE</code> reads none, and
+<code>unabridged = c("HG002", "HG00097#1")</code> reads those of a
+sample or a haplotype</li>
+<li>
+<a href="https://github.com/GMOD/gfa-tabix-js" class="external-link"><span class="citation">@gmod/gfa-tabix</span></a> runs the cut in V8, and R
+serves each byte range it asks for</li>
 <li>Drawn at a base per character, the repeat is 6,200 layout pixels
 across. <code>xlim</code> shows the part between two positions on
 GRCh38. A log width,

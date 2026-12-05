@@ -2,6 +2,28 @@
 
 ## ggtubemap (development version)
 
+- [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) takes
+  `unabridged`, which abridged walks of a walk file to read in full:
+  `"auto"`, the default, reads every one where the cut then stays within
+  the size a browser draws and none where it does not; `TRUE` reads
+  every one, as
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)
+  always did before; `FALSE` reads none; and a character vector reads
+  the walks of the samples, haplotypes or walks it names. It comes
+  straight after `haplotypes`, so `context`, `fold` and `cluster` given
+  by position move one place
+- A stretch of a walk not read in full is one node of its length:
+  `abridged` is `TRUE` for it in the graph’s `nodes` and the layout’s
+  `nodes` and `outlines`,
+  [`geom_tubemap_nodes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+  draws it hollow with a dashed grey edge and the key “length only:
+  sequence not read yet”, and
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) lists
+  the walks that have one in a message and in the graph’s `abridged`. A
+  folded map does not mark one
+- The walk-file cut is
+  [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js)’s, the new
+  name of [@jbrowse](https://github.com/jbrowse)/graph-walks
 - A read’s shapes carry `follows`, the one haplotype laid out whose path
   takes every node and edge of the read, and `read`, its place among the
   reads given, which mismatches carry too.

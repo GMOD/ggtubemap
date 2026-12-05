@@ -122,7 +122,10 @@ with the plot.
   with opacity by mapping quality unless `mapping` says otherwise.
 
 - `geom_tubemap_nodes()`: The node outlines, translucent white with a
-  black edge 2 layout pixels wide.
+  black edge 2 layout pixels wide. A stretch of a walk that
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) did
+  not read in full is a hollow node with a dashed grey edge, as long as
+  the stretch, with a key that says it is length only.
 
 - `geom_tubemap_sequence()`: Each node's bases, 14 layout pixels high,
   in a monospaced font. Bases that would print smaller than `min_size`

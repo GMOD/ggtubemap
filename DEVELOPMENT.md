@@ -7,8 +7,8 @@ The layout, the cut and the fold are JavaScript libraries, bundled into
 
 - [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core):
   sequenceTubeMap’s layout, without the DOM
-- [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks): cuts a
-  region from a walk file, by the same rules as the browser readers
+- [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js): cuts a region
+  from a walk file, by the same rules as the browser readers
 - [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold): folds small
   variants into the reference
 - [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): writes the walk
@@ -26,8 +26,8 @@ Git tracks the layout bundle `inst/js/tubemap-core.js`. `pnpm bundle`
 builds it from `tools/bridge.js` and the `@jbrowse/tubemap-core` release
 pinned in `package.json`, and writes that version into its header. The
 bundle also holds `tools/walks.js`, the walk-file cut, with
-`@jbrowse/graph-walks`, and `tools/v8-host.mjs` for the web globals R’s
-V8 lacks, and `@jbrowse/graph-fold`, which folds a cut for
+`@gmod/gfa-tabix`, and `tools/v8-host.mjs` for the web globals R’s V8
+lacks, and `@jbrowse/graph-fold`, which folds a cut for
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
 `fold`. R serves the cut every byte range and file size it asks for,
 through `fetch_range()` and `fetch_size()`.
@@ -42,7 +42,17 @@ says why the bytes come from R and how it reads walk files.
 
 The walk-file fixtures in `tests/testthat/testdata` are ggbandage’s, in
 walk format 8; its `tests/testthat/testdata/build.sh` rebuilds them with
-gfa-to-tabix.
+gfa-to-tabix. `ownends.R.walks.gz`, whose region `c:1-30` has five
+abridged walks, is gfa-tabix’s `test_data` fixture of that name.
+
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
+`unabridged` reaches the cut as gfa-tabix’s option of the same name. A
+walk left abridged steps a placeholder node for each stretch it has off
+the reference: `abridged` in the graph’s and the layout’s `nodes`, drawn
+hollow by
+[`geom_tubemap_nodes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
+`fold` folds a placeholder as it does any node, so a folded map does not
+mark one.
 
 - `tools/check-standalone.sh` fails where a copy differs from that
   commit, and with `--latest`, where ggbandage’s main has changed the
@@ -63,8 +73,9 @@ on to the newest their ranges allow, and lists what changed.
 
 - The `Update bundled packages` workflow runs `update-deps` daily,
   committing to main when R CMD check passes
-- `@jbrowse` releases go in the day they come out. Others wait three
-  days, the `minimumReleaseAge` in `pnpm-workspace.yaml`
+- `@jbrowse` releases and gfa-tabix’s go in the day they come out.
+  Others wait three days, the `minimumReleaseAge` in
+  `pnpm-workspace.yaml`
 - The `Check` workflow runs R CMD check on every other push, and fails
   if `pnpm bundle` would change the tracked bundle
 - The `Hosted files` workflow cuts the README’s tandem repeat weekly
