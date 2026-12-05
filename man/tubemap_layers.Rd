@@ -96,7 +96,7 @@ with the plot.
 \item \code{geom_tubemap_bands()}: The bands of haplotypes, under \code{tubes = list(stat = "band")}, one per edge, shaded from pale to dark by their \code{share} of the
 banded haplotypes, half log so rare bands separate and half linear so
 common ones do too: oranges forward and purples on the reverse strand, as
-haplotubemap shades them.
+pantubemap shades them.
 
 \item \code{geom_tubemap_reads()}: The reads, forward in reds and reverse in blues
 as JBrowse colours strands, shaded by read so neighbours differ, with

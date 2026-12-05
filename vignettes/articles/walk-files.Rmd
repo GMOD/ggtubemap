@@ -47,7 +47,7 @@ autoplot(tm, xlim = tubemap_x(tm, c(160653972, 160654042)))
 - Range requests fetch only the blocks that hold the region, so this cut takes
   under a second
 - `read_gfa()` cuts the region with graph-walks' presets, by the same rules
-  as BandageJS, the JBrowse graph plugin and sequenceTubeMap, so a region gives
+  as panbandage, the JBrowse graph plugin and sequenceTubeMap, so a region gives
   the same graph in each. `context` widens or narrows the cut
 - The walk of the reference sample comes first. Name the other haplotypes in
   `haplotypes` as `sample#haplotype`. By default, `read_gfa()` reads all of them

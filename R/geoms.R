@@ -128,7 +128,7 @@ geom_tubemap_haplotypes <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
 #'   = "band")`, one per edge, shaded from pale to dark by their `share` of the
 #'   banded haplotypes, half log so rare bands separate and half linear so
 #'   common ones do too: oranges forward and purples on the reverse strand, as
-#'   haplotubemap shades them.
+#'   pantubemap shades them.
 #' @export
 geom_tubemap_bands <- function(tubemap, mapping = NULL, seam = TRUE, ...) {
   data <- tubemap$shapes[tubemap$shapes$part == "tubes" & !is.na(tubemap$shapes$share), ,
