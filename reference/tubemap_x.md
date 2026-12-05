@@ -1,8 +1,8 @@
 # Layout x of sequence positions
 
-Finds where positions along the ruler track, the first track with an
-`index_of_first_base`, fall in layout pixels: the centre of the base,
-where
+Finds where 1-based positions along the ruler track, the first track
+with an `index_of_first_base`, fall in layout pixels: the centre of the
+base, where
 [`geom_tubemap_sequence()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
 prints it. Use it to place annotations on the map, or to line other
 plots up with it.
@@ -22,7 +22,8 @@ tubemap_x(tubemap, position)
 
 - position:
 
-  Positions in the ruler track's coordinates.
+  1-based positions in the ruler track's coordinates, as a `region`
+  gives them.
 
 ## Value
 

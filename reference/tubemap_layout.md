@@ -62,9 +62,10 @@ tubemap_layout(
 
   The haplotypes part: `stat = "band"` draws one band per edge in place
   of the haplotypes beside the reference, each shaded by its `share` of
-  them; `encoding = list(strokeWidth = )` sets a tube's width in layout
-  pixels, as `list(value = 6)`, or by `frequency`, a walk's count of
-  identical haplotypes:
+  them, on any graph but a folded one, whose tracks each stand for
+  `frequency` haplotypes; `encoding = list(strokeWidth = )` sets a
+  tube's width in layout pixels, as `list(value = 6)`, or by
+  `frequency`, a track's `frequency`, its count of identical haplotypes:
   `list(field = "frequency", scale = list(type = "linear"))` draws n
   haplotypes n tubes wide, and the default `"log"` scale grows slowly,
   drawing a tube with none at its `invalid` width, 15.
@@ -94,8 +95,9 @@ tubemap_layout(
   0-based and half-open as BED's are, and optionally `contig`, `strand`
   and `exons`, a list column of two-column matrices of `start` and
   `end`. A BED12 file's blocks are its exons, a gene with none is one
-  exon, and rows of one name that overlap, a gene's transcripts, are one
-  gene. The contig may be spelled with or without `chr`. On a folded
+  exon, and rows of one name and strand that overlap or touch, a gene's
+  transcripts, are one gene. The contig may be spelled with or without
+  `chr`, and a gene with none is taken to be on the ruler's. On a folded
   graph each branch's label also says what it does to the genes, as
   "deletes GSTM1".
 
@@ -121,18 +123,19 @@ variants on each track's path, as the branch labels name them, or
 each is drawn (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or
 tube of its own) and where its label goes (`label_x`, `label_y`), and
 the `bounds` hold the labels; `tubes` is the graph's `tubes`; and
-`pieces` has a row for each straight piece of a tube, cut where it
-enters and leaves the nodes its walk steps on: whether it `reads` a node
-or passes outside one, and its `direction`, 1 left to right and -1 right
-to left. `ruler` holds each node visit of the ruler track, the first
-track with an `index_of_first_base`, in coordinate order; it is empty
-when no track has one. With `genes`, `genes` has a row for each gene on
-the map, with where it is drawn (`xmin`, `xmax`, `y`), where its name
-goes (`label_x`, `label_y`) and whether the map holds its 3' end
-(`three_prime`); `exons` has a row for each piece of an exon; a folded
-graph's `branches` gain `genes`, what each does to them; and the
-`bounds` hold the lane. `left_out` is the graph's `left_out`, the
-haplotypes
+`pieces` has a row for each straight piece of a tube in each `panel`,
+cut where it enters and leaves the nodes its walk steps on: whether it
+`reads` a node or passes outside one, and its `direction`, 1 left to
+right and -1 right to left. `ruler` holds each node visit of the ruler
+track, the first track with an `index_of_first_base`, in coordinate
+order, with the 1-based `start` of each; it is empty when no track has
+one. With `genes`, `genes` has a row for each gene on the map, its
+`start` and `end` 1-based and closed, with where it is drawn (`xmin`,
+`xmax`, `y`), where its name goes (`label_x`, `label_y`) and whether the
+map holds its 3' end (`three_prime`); `exons` has a row for each piece
+of an exon; a folded graph's `branches` gain `genes`, what each does to
+them; and the `bounds` hold the lane. `left_out` is the graph's
+`left_out`, the haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)

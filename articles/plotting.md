@@ -10,7 +10,7 @@ file](https://gmod.org/ggtubemap/articles/walk-files.md).
 Each row of a layout’s `$shapes` has these columns from its track:
 
 - `name`, `part`, `strand`, `mapping_quality`, `sample_name`,
-  `read_group` and `freq` on every row
+  `read_group` and `frequency` on every row
 - `share` on a band
 - `read` and `follows` on a read: its place among the reads given, and
   the one haplotype whose path takes every node and edge of the read
@@ -36,7 +36,7 @@ genotypes <- tubemap_layout(
 allele <- genotypes$shapes$allele
 genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
                                    ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
-autoplot(genotypes, haplotypes = aes(fill = carries)) +
+autoplot(genotypes, tubes = aes(fill = carries)) +
   scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
                                "no deletion" = "#60a5fa"), name = NULL)
 ```
@@ -49,12 +49,12 @@ Three samples at the chr1 deletion, a panel each: HG00099’s two
 haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of
 HG00290’s
 
-Pass mappings in the `haplotypes` and `reads` arguments of
+Pass mappings in the `tubes` and `reads` arguments of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html). A
 tube layer added to the plot would be drawn over the nodes. A `fill`
 mapped on the reads alone, such as
 `reads = aes(fill = mapping_quality)`, uses the fill scale, and the
-haplotypes are drawn in their default colours.
+tubes are drawn in their default colours.
 
 ## Reads
 
@@ -78,16 +78,16 @@ package’s repository, builds it.
 A read’s `follows` is the one haplotype whose path takes every node of
 the read and every edge between them, in either direction. It is one
 among the haplotypes laid out, here three of the 464, and it does not
-look at the read’s mismatches. Fill the reads by it, and
-[`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)
-gives each read the colour of the haplotype it follows, and grey to one
-that several haplotypes, or none, take:
+look at the read’s mismatches. Fill the reads by it, and they share the
+tubes’ scale,
+[`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md),
+which gives each read the colour of the haplotype it follows, and grey
+to one that several haplotypes, or none, take:
 
 ``` r
 
 hla <- tubemap_layout(tubemap_example("hla-a"))
-autoplot(hla, reads = aes(fill = follows), xlim = tubemap_x(hla, c(29943400, 29943500))) +
-  scale_fill_tubemap()
+autoplot(hla, reads = aes(fill = follows), xlim = tubemap_x(hla, c(29943400, 29943500)))
 ```
 
 ![NA12878’s reads over HLA-A exon 3, coloured by the haplotype they
@@ -190,8 +190,10 @@ skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1
 - **Strand:** the arrowhead at the end of a gene is its strand on the
   reference. GSTM5 runs past the right edge of the map, so an arrow
   beside its name gives its strand.
-- **Custom plots:** `geom_tubemap_genes(gstm)` is the layer, and
-  `gstm$genes` and `gstm$exons` hold where each gene and exon is drawn.
+- **Custom plots:**
+  [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
+  is the layer, and `gstm$genes` and `gstm$exons` hold where each gene
+  and exon is drawn.
 
 The file here is the one pantubemap uses: the NCBI RefSeq protein-coding
 genes and named lncRNAs of GRCh38.
@@ -216,7 +218,7 @@ chrm$tracks <- chrm$tracks[haplotype_names == "GRCh38#0#chrM" |
                              grepl("^(HG00438|HG00735|HG02886)#", haplotype_names)]
 tm <- tubemap_layout(chrm, nodes = list(encoding = list(width = list(scale = list(type = "log")))),
                      facet = "sample_name")
-autoplot(tm, reads = aes(fill = follows), mismatches = FALSE) + scale_fill_tubemap()
+autoplot(tm, reads = aes(fill = follows), mismatches = FALSE)
 ```
 
 ![Reads simulated from three samples’ mitochondrial haplotypes, a panel
@@ -263,22 +265,26 @@ of the same cut, HG00133#2 lifted
 ## Custom plots
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-builds its plot from these layers, and each layer function takes the
-layout:
+builds its plot from these layers on `ggplot(tm)`, and each layer draws
+from the plot’s layout, or from a layout given as `data`:
 
 ``` r
 
-ggplot() +
-  geom_tubemap_haplotypes(tm) +
-  geom_tubemap_reads(tm) +
-  geom_tubemap_nodes(tm) +
-  geom_tubemap_sequence(tm) +
-  geom_tubemap_mismatches(tm) +
-  geom_tubemap_branches(tm) +
-  geom_tubemap_genes(tm) +
+ggplot(tm) +
+  geom_tubemap_tubes() +
+  geom_tubemap_reads() +
+  geom_tubemap_nodes() +
+  geom_tubemap_sequence() +
+  geom_tubemap_mismatches() +
+  geom_tubemap_branches() +
+  geom_tubemap_genes() +
   coord_tubemap(tm) +
   theme_tubemap()
 ```
+
+An ordinary ggplot2 layer on `ggplot(tm)` draws from the layout’s
+`shapes`, as `geom_polygon(aes(x, y, group = group, fill = haplotype))`
+does.
 
 [`coord_tubemap()`](https://gmod.org/ggtubemap/reference/coord_tubemap.md)
 reverses the y scale and fixes the aspect ratio at 1, because y in the

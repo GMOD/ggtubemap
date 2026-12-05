@@ -115,7 +115,7 @@ have one.</p></dd>
 as <code>1000</code>; <code>NULL</code> draws the graph as it is. Every smaller bubble is
 merged into the reference, so the nodes are the stretches of reference
 between the breakpoints of the variants kept, and walks that then take
-the same steps become one track whose <code>freq</code> counts them. A graph whose
+the same steps become one track whose <code>frequency</code> counts them. A graph whose
 reference passes a node more than once, as a pggb graph's can, is not
 folded: a warning says so and the graph comes back as it is.</p></dd>
 
@@ -141,14 +141,17 @@ counted, and <code>branches</code>, a data frame of the variants kept, in refere
 order:</p><ul><li><p><code>kind</code>, one of <code>insertion</code>, <code>deletion</code>, <code>inversion</code> and <code>other</code>; an
 <code>other</code> with both <code>inserted_bp</code> and <code>deleted_bp</code> is a replacement</p></li>
 <li><p><code>inserted_bp</code> and <code>deleted_bp</code></p></li>
-<li><p><code>ref_start</code> and <code>ref_end</code>, on the reference</p></li>
+<li><p><code>ref_start</code> and <code>ref_end</code>, the first and last base of the reference it
+takes the place of, 1-based; an insertion, between two bases, has the
+base before it as <code>ref_end</code> and the one after as <code>ref_start</code></p></li>
 <li><p><code>haplotypes</code>, how many carry it, and <code>tracks</code>, which of the folded
 tracks do</p></li>
 <li><p><code>anchored</code>, <code>FALSE</code> for a branch with no node or step of its own to
 label, such as a walk that ends inside the window</p></li>
 <li><p><code>open</code>, for an inversion the cut runs through or a branch that
 continues past the window, and <code>beyond</code>, where on the reference such
-a branch's far end is</p></li>
+a branch's far end is: it leaves or rejoins the reference after that
+base</p></li>
 <li><p><code>nodes</code>, the nodes that are its box, and <code>from</code> and <code>to</code>, the nodes on
 either side of it</p></li>
 <li><p><code>cluster</code>, and for a cluster <code>cluster_members</code>, the alleles it joins,
@@ -167,9 +170,10 @@ and a <code>label</code> that says so in words.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Each track's <code>index_of_first_base</code>, the coordinate the ruler starts from, is
-a walk's start, or the start in a path named as a subpath (<code>name[start-end]</code>
-or <code>name:start-end</code>), or else 0.</p>
+    <p>Each track's <code>index_of_first_base</code>, the coordinate the ruler starts from,
+0-based as in sequenceTubeMap's tracks and GFA's walks, is a walk's start,
+or the start in a path named as a subpath (<code>name[start-end]</code> or
+<code>name:start-end</code>), or else 0. The ruler and <code><a href="tubemap_x.html">tubemap_x()</a></code> count from 1.</p>
 <p>With <code>region</code>, <code>path</code> is a <a href="https://github.com/GMOD/gfa-to-tabix" class="external-link">gfa-to-tabix</a>
 <code>--walks</code> file, a <code>.walks.gz</code> with its <code>.walks.gz.idx</code> directory beside it,
 local or a URL, such as the HPRC release 2.1 walk file the JBrowse HPRC demo

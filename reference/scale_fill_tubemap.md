@@ -43,11 +43,13 @@ scale_fill_tubemap(
 
   The legend's labels, by default the levels with `NA` as "no one
   haplotype", which is what an `NA` in a read's `follows` means. A
-  function of the levels; or a character vector named by haplotype,
-  which relabels each level named whole, by its PanSN `sample#haplotype`
-  or by its sample, as
-  `c(GRCh38 = "reference", "HG002#1" = "has GSTM1")`, and leaves the
-  rest.
+  function of the levels; a character vector named by haplotype, which
+  relabels each level named whole, by its PanSN `sample#haplotype` or by
+  its sample, as `c(GRCh38 = "reference", "HG002#1" = "has GSTM1")`, and
+  leaves the rest; an unnamed character vector, a label per level in
+  order, as in
+  [`ggplot2::discrete_scale()`](https://ggplot2.tidyverse.org/reference/discrete_scale.html);
+  or `NULL` for none.
 
 - drop:
 
@@ -63,7 +65,7 @@ scale_fill_tubemap(
 
 ``` r
 hla <- tubemap_layout(tubemap_example("hla-a"))
-ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
+ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows))
 
 ggplot2::autoplot(hla) +
   scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))

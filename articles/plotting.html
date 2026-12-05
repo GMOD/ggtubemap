@@ -77,7 +77,7 @@ its track:</p>
 <li>
 <code>name</code>, <code>part</code>, <code>strand</code>,
 <code>mapping_quality</code>, <code>sample_name</code>,
-<code>read_group</code> and <code>freq</code> on every row</li>
+<code>read_group</code> and <code>frequency</code> on every row</li>
 <li>
 <code>share</code> on a band</li>
 <li>
@@ -105,7 +105,7 @@ haplotype of HG002 has it, and neither haplotype of HG00290 has it:</p>
 <span><span class="va">allele</span> <span class="op">&lt;-</span> <span class="va">genotypes</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">allele</span></span>
 <span><span class="va">genotypes</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">carries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">allele</span> <span class="op">==</span> <span class="st">"GRCh38"</span>, <span class="st">"GRCh38"</span>,</span>
 <span>                                   <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">allele</span>, <span class="st">"deletion"</span><span class="op">)</span>, <span class="st">"the deletion"</span>, <span class="st">"no deletion"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">genotypes</span>, haplotypes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">carries</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">genotypes</span>, tubes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">carries</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"the deletion"</span> <span class="op">=</span> <span class="st">"#dc2626"</span>,</span>
 <span>                               <span class="st">"no deletion"</span> <span class="op">=</span> <span class="st">"#60a5fa"</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
@@ -113,12 +113,11 @@ haplotype of HG002 has it, and neither haplotype of HG00290 has it:</p>
 each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s
 does, and neither of HG00290’s</div>
 </div>
-<p>Pass mappings in the <code>haplotypes</code> and <code>reads</code>
+<p>Pass mappings in the <code>tubes</code> and <code>reads</code>
 arguments of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>. A tube layer added to the plot
 would be drawn over the nodes. A <code>fill</code> mapped on the reads
 alone, such as <code>reads = aes(fill = mapping_quality)</code>, uses
-the fill scale, and the haplotypes are drawn in their default
-colours.</p>
+the fill scale, and the tubes are drawn in their default colours.</p>
 </div>
 <div class="section level2">
 <h2 id="reads">Reads<a class="anchor" aria-label="anchor" href="#reads"></a>
@@ -139,14 +138,13 @@ it.</p>
 <p>A read’s <code>follows</code> is the one haplotype whose path takes
 every node of the read and every edge between them, in either direction.
 It is one among the haplotypes laid out, here three of the 464, and it
-does not look at the read’s mismatches. Fill the reads by it, and
-<code><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap()</a></code> gives each read the colour of the
-haplotype it follows, and grey to one that several haplotypes, or none,
-take:</p>
+does not look at the read’s mismatches. Fill the reads by it, and they
+share the tubes’ scale, <code><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap()</a></code>, which gives
+each read the colour of the haplotype it follows, and grey to one that
+several haplotypes, or none, take:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hla</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"hla-a"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">hla</span>, reads <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">follows</span><span class="op">)</span>, xlim <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">hla</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">29943400</span>, <span class="fl">29943500</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">hla</span>, reads <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">follows</span><span class="op">)</span>, xlim <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">hla</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">29943400</span>, <span class="fl">29943500</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="../reference/figures/hla-a.png" alt="NA12878’s reads over HLA-A exon 3, coloured by the haplotype they follow: of the 79 reads, 26 follow CHM13 and 27 follow HG00408#1, the rest in grey lie on nodes they share, and none follows GRCh38"><div class="figcaption">NA12878’s reads over HLA-A exon 3, coloured by
 the haplotype they follow: of the 79 reads, 26 follow CHM13 and 27
@@ -239,9 +237,9 @@ or <code>in an exon of</code> one that holds the branch.</li>
 strand on the reference. GSTM5 runs past the right edge of the map, so
 an arrow beside its name gives its strand.</li>
 <li>
-<strong>Custom plots:</strong> <code>geom_tubemap_genes(gstm)</code>
-is the layer, and <code>gstm$genes</code> and <code>gstm$exons</code>
-hold where each gene and exon is drawn.</li>
+<strong>Custom plots:</strong> <code><a href="../reference/tubemap_layers.html">geom_tubemap_genes()</a></code> is
+the layer, and <code>gstm$genes</code> and <code>gstm$exons</code> hold
+where each gene and exon is drawn.</li>
 </ul>
 <p>The file here is the one pantubemap uses: the NCBI RefSeq
 protein-coding genes and named lncRNAs of GRCh38.</p>
@@ -265,7 +263,7 @@ the haplotype it <a href="#reads">follows</a>:</p>
 <span>                             <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^(HG00438|HG00735|HG02886)#"</span>, <span class="va">haplotype_names</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">tm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">chrm</span>, nodes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>encoding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                     facet <span class="op">=</span> <span class="st">"sample_name"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span>, reads <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">follows</span><span class="op">)</span>, mismatches <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span>, reads <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">follows</span><span class="op">)</span>, mismatches <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="../reference/figures/hprc-chrM-facets.png" alt="Reads simulated from three samples’ mitochondrial haplotypes, a panel per sample, each read coloured by the haplotype it follows: every read that follows one haplotype follows its own sample’s"><div class="figcaption">Reads simulated from three samples’
 mitochondrial haplotypes, a panel per sample, each read coloured by the
@@ -303,19 +301,24 @@ force-directed layout of the same cut, HG00133#2 lifted</div>
 <div class="section level2">
 <h2 id="custom-plots">Custom plots<a class="anchor" aria-label="anchor" href="#custom-plots"></a>
 </h2>
-<p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds its plot from these layers, and each
-layer function takes the layout:</p>
+<p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds its plot from these layers on
+<code>ggplot(tm)</code>, and each layer draws from the plot’s layout, or
+from a layout given as <code>data</code>:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_haplotypes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_reads</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_nodes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_sequence</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_mismatches</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_branches</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_genes</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_tubes</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_reads</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_nodes</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_sequence</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_mismatches</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_branches</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_genes</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/coord_tubemap.html">coord_tubemap</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/theme_tubemap.html">theme_tubemap</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>An ordinary ggplot2 layer on <code>ggplot(tm)</code> draws from the
+layout’s <code>shapes</code>, as
+<code>geom_polygon(aes(x, y, group = group, fill = haplotype))</code>
+does.</p>
 <p><code><a href="../reference/coord_tubemap.html">coord_tubemap()</a></code> reverses the y scale and fixes the
 aspect ratio at 1, because y in the layout increases downward and the
 curves are drawn for square pixels.</p>

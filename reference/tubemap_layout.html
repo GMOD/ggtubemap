@@ -107,9 +107,10 @@ about 1,100 pixels, so a variant's size reads off the map.</p></dd>
 <dt id="arg-tubes">tubes<a class="anchor" aria-label="anchor" href="#arg-tubes"></a></dt>
 <dd><p>The haplotypes part: <code>stat = "band"</code> draws one band per edge in
 place of the haplotypes beside the reference, each shaded by its <code>share</code>
-of them; <code>encoding = list(strokeWidth = )</code> sets a tube's width in layout
-pixels, as <code>list(value = 6)</code>, or by <code>frequency</code>, a walk's count of
-identical haplotypes: <code>list(field = "frequency", scale = list(type = "linear"))</code> draws n haplotypes n tubes wide, and the default <code>"log"</code>
+of them, on any graph but a folded one, whose tracks each stand for
+<code>frequency</code> haplotypes; <code>encoding = list(strokeWidth = )</code> sets a tube's width in layout
+pixels, as <code>list(value = 6)</code>, or by <code>frequency</code>, a track's <code>frequency</code>,
+its count of identical haplotypes: <code>list(field = "frequency", scale = list(type = "linear"))</code> draws n haplotypes n tubes wide, and the default <code>"log"</code>
 scale grows slowly, drawing a tube with none at its <code>invalid</code> width, 15.</p></dd>
 
 
@@ -136,8 +137,9 @@ gzipped, which is read whole, or a data frame with <code>name</code>, <code>star
 <code>end</code>, 0-based and half-open as BED's are, and optionally <code>contig</code>,
 <code>strand</code> and <code>exons</code>, a list column of two-column matrices of <code>start</code> and
 <code>end</code>. A BED12 file's blocks are its exons, a gene with none is one
-exon, and rows of one name that overlap, a gene's transcripts, are one
-gene. The contig may be spelled with or without <code>chr</code>. On a folded graph
+exon, and rows of one name and strand that overlap or touch, a gene's
+transcripts, are one gene. The contig may be spelled with or without
+<code>chr</code>, and a gene with none is taken to be on the ruler's. On a folded graph
 each branch's label also says what it does to the genes, as "deletes
 GSTM1".</p></dd>
 
@@ -165,12 +167,13 @@ the branch labels name them, or <code>"as GRCh38"</code> for none; <code>branche
 (<code>xmin</code>, <code>xmax</code>, <code>x</code> and <code>y</code>, <code>NA</code> for one with no box or tube of its
 own) and where its label goes (<code>label_x</code>, <code>label_y</code>), and the <code>bounds</code>
 hold the labels; <code>tubes</code> is the graph's <code>tubes</code>; and <code>pieces</code> has a row
-for each straight piece of a tube, cut where it enters and leaves the
+for each straight piece of a tube in each <code>panel</code>, cut where it enters and leaves the
 nodes its walk steps on: whether it <code>reads</code> a node or passes outside one,
 and its <code>direction</code>, 1 left to right and -1 right to left. <code>ruler</code> holds
 each node visit of the ruler track, the first track with an
-<code>index_of_first_base</code>, in coordinate order; it is empty when no track has
-one. With <code>genes</code>, <code>genes</code> has a row for each gene on the map, with where
+<code>index_of_first_base</code>, in coordinate order, with the 1-based <code>start</code> of
+each; it is empty when no track has one. With <code>genes</code>, <code>genes</code> has a row
+for each gene on the map, its <code>start</code> and <code>end</code> 1-based and closed, with where
 it is drawn (<code>xmin</code>, <code>xmax</code>, <code>y</code>), where its name goes (<code>label_x</code>,
 <code>label_y</code>) and whether the map holds its 3' end (<code>three_prime</code>); <code>exons</code>
 has a row for each piece of an exon; a folded graph's <code>branches</code> gain

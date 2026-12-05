@@ -79,7 +79,7 @@ read_gfa(
   `1000`; `NULL` draws the graph as it is. Every smaller bubble is
   merged into the reference, so the nodes are the stretches of reference
   between the breakpoints of the variants kept, and walks that then take
-  the same steps become one track whose `freq` counts them. A graph
+  the same steps become one track whose `frequency` counts them. A graph
   whose reference passes a node more than once, as a pggb graph's can,
   is not folded: a warning says so and the graph comes back as it is.
 
@@ -110,7 +110,9 @@ in reference order:
 
 - `inserted_bp` and `deleted_bp`
 
-- `ref_start` and `ref_end`, on the reference
+- `ref_start` and `ref_end`, the first and last base of the reference it
+  takes the place of, 1-based; an insertion, between two bases, has the
+  base before it as `ref_end` and the one after as `ref_start`
 
 - `haplotypes`, how many carry it, and `tracks`, which of the folded
   tracks do
@@ -120,7 +122,8 @@ in reference order:
 
 - `open`, for an inversion the cut runs through or a branch that
   continues past the window, and `beyond`, where on the reference such a
-  branch's far end is
+  branch's far end is: it leaves or rejoins the reference after that
+  base
 
 - `nodes`, the nodes that are its box, and `from` and `to`, the nodes on
   either side of it
@@ -145,8 +148,11 @@ columns, and a `label` that says so in words.
 ## Details
 
 Each track's `index_of_first_base`, the coordinate the ruler starts
-from, is a walk's start, or the start in a path named as a subpath
-(`name[start-end]` or `name:start-end`), or else 0.
+from, 0-based as in sequenceTubeMap's tracks and GFA's walks, is a
+walk's start, or the start in a path named as a subpath
+(`name[start-end]` or `name:start-end`), or else 0. The ruler and
+[`tubemap_x()`](https://gmod.org/ggtubemap/reference/tubemap_x.md) count
+from 1.
 
 With `region`, `path` is a
 [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) `--walks` file, a

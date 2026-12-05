@@ -2,10 +2,10 @@
 
 Puts the
 [tubemap_layers](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
-together in sequenceTubeMap's order: haplotypes, their bands, reads,
-node outlines, then sequence, read mismatches and facet labels. The
-result is an ordinary ggplot, so scales, themes and further layers add
-on as usual.
+together in sequenceTubeMap's order: the tubes, their bands, reads, node
+outlines, then sequence, read mismatches and facet labels. The result is
+an ordinary ggplot of the layout, `ggplot(object)`, so scales, themes
+and further layers add on as usual.
 
 ## Usage
 
@@ -13,7 +13,7 @@ on as usual.
 # S3 method for class 'tubemap'
 autoplot(
   object,
-  haplotypes = NULL,
+  tubes = NULL,
   bands = NULL,
   reads = NULL,
   sequence = by_base(object$spec),
@@ -35,17 +35,20 @@ autoplot(
   A
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md).
 
-- haplotypes, bands, reads:
+- tubes, bands, reads:
 
-  Aesthetics for the haplotype tubes, their bands and the read tubes,
-  added to the defaults of
-  [`geom_tubemap_haplotypes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md),
+  Aesthetics for the tubes of the haplotypes, their bands and the read
+  tubes, added to the defaults of
+  [`geom_tubemap_tubes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md),
   [`geom_tubemap_bands()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   and
   [`geom_tubemap_reads()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
   Map these here rather than adding a second tube layer, which would
-  draw over the nodes. Both layers share one fill scale, so a `fill`
-  mapped on the reads alone takes it, and the haplotypes keep
+  draw over the nodes. Both layers share one fill scale: reads filled by
+  haplotype, as by `follows`, share
+  [`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)
+  with the tubes, and any other `fill` mapped on the reads alone takes
+  the scale while the tubes keep
   [`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)'s
   colours without a legend.
 
@@ -94,14 +97,17 @@ autoplot(
 
 - ...:
 
-  Unused.
+  Not used; a misspelt argument is an error.
 
 ## Value
 
-A ggplot. When neither `haplotypes` nor `reads` maps `fill`, it carries
+A ggplot. When `tubes` maps no `fill` and `reads` maps none or one whose
+values are haplotypes, as `follows`, it carries
 [`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md),
-whose legend is dropped past 12 haplotypes; a `fill` mapping brings its
-own scale. A haplotype
+whose legend is dropped past 12 haplotypes, so a read is coloured as the
+tube it follows; any other `fill` mapping brings its own scale. Where a
+walk was not read in full it carries the `linetype` scale that dashes
+its outline, which another `linetype` scale replaces. A haplotype
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for is named in the caption, which `+ labs(caption = NULL)`
 removes.
@@ -110,11 +116,11 @@ removes.
 
 ``` r
 tm <- tubemap_layout(tubemap_example("example-6"))
-ggplot2::autoplot(tm)
+autoplot(tm)
 
 
 # colour by a column of your own, here the haplotype in each PanSN name
 micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
-ggplot2::autoplot(micb, haplotypes = ggplot2::aes(fill = phase))
+autoplot(micb, tubes = ggplot2::aes(fill = phase))
 ```
