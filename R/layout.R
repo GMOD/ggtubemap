@@ -131,7 +131,8 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   about 1,100 pixels, so a variant's size reads off the map.
 #' @param tubes The haplotypes part: `stat = "band"` draws one band per edge in
 #'   place of the haplotypes beside the reference, each shaded by its `share`
-#'   of them; `encoding = list(strokeWidth = )` sets a tube's width in layout
+#'   of them, on any graph but a folded one, whose tracks each stand for
+#'   `freq` haplotypes; `encoding = list(strokeWidth = )` sets a tube's width in layout
 #'   pixels, as `list(value = 6)`, or by `frequency`, a walk's count of
 #'   identical haplotypes: `list(field = "frequency", scale = list(type =
 #'   "linear"))` draws n haplotypes n tubes wide, and the default `"log"`
@@ -152,8 +153,9 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   `end`, 0-based and half-open as BED's are, and optionally `contig`,
 #'   `strand` and `exons`, a list column of two-column matrices of `start` and
 #'   `end`. A BED12 file's blocks are its exons, a gene with none is one
-#'   exon, and rows of one name that overlap, a gene's transcripts, are one
-#'   gene. The contig may be spelled with or without `chr`. On a folded graph
+#'   exon, and rows of one name and strand that overlap or touch, a gene's
+#'   transcripts, are one gene. The contig may be spelled with or without
+#'   `chr`, and a gene with none is taken to be on the ruler's. On a folded graph
 #'   each branch's label also says what it does to the genes, as "deletes
 #'   GSTM1".
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
@@ -174,7 +176,7 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or tube of its
 #'   own) and where its label goes (`label_x`, `label_y`), and the `bounds`
 #'   hold the labels; `tubes` is the graph's `tubes`; and `pieces` has a row
-#'   for each straight piece of a tube, cut where it enters and leaves the
+#'   for each straight piece of a tube in each `panel`, cut where it enters and leaves the
 #'   nodes its walk steps on: whether it `reads` a node or passes outside one,
 #'   and its `direction`, 1 left to right and -1 right to left. `ruler` holds
 #'   each node visit of the ruler track, the first track with an
@@ -208,6 +210,11 @@ tubemap_layout <- function(graph, transform = "merge",
   check_nodes(nodes)
   check_tubes(tubes)
   check_reads(reads)
+  if (folded && identical(tubes[["stat"]], "band")) {
+    stop("A folded track stands for `freq` haplotypes, and a band would count it as one: ",
+         "draw a folded graph's tubes without `stat = \"band\"`.",
+         call. = FALSE)
+  }
   read_data <- if ("data" %in% names(reads)) reads[["data"]] else graph$reads
   if (folded && length(read_data)) {
     warning(
@@ -257,7 +264,7 @@ tubemap_layout <- function(graph, transform = "merge",
   if (!is.null(on_ruler)) {
     graph$branches <- name_branch_genes(graph$branches, on_ruler)
   }
-  place_genes(place_branches(tubemap, graph), on_ruler)
+  place_genes(if (folded) place_branches(tubemap, graph) else tubemap, on_ruler)
 }
 
 abridged_nodes <- function(nodes) {
@@ -527,7 +534,7 @@ folded_width <- function(graph) {
 node_width <- function(spec) spec[["nodes"]][["encoding"]][["width"]]
 
 # Whether nodes are drawn a base per character, the width bases print at:
-# by length with no scale stated
+# the identity scale, not the log scale the grammar takes when none is stated
 by_base <- function(spec) {
   identical(node_width(spec)[["scale"]][["type"]], "identity")
 }
@@ -584,12 +591,13 @@ branch_anchor <- function(branch, tubemap) {
 # beside one; the stretch between two neighbouring nodes passes none and has
 # no row
 tube_pieces <- function(tubemap, tracks, stub = 20) {
-  shapes <- tubemap$shapes[tubemap$shapes$panel == 1 & tubemap$shapes$shape == "rectangle", ,
-                           drop = FALSE]
-  boxes <- tubemap$outlines[tubemap$outlines$panel == 1, , drop = FALSE]
-  box <- lapply(split(boxes, boxes$name), function(o) c(range(o$x), range(o$y)))
+  shapes <- tubemap$shapes[tubemap$shapes$shape == "rectangle", , drop = FALSE]
+  boxes <- lapply(split(tubemap$outlines, tubemap$outlines$panel), function(o) {
+    lapply(split(o, o$name), function(n) c(range(n$x), range(n$y)))
+  })
   rows <- lapply(split(shapes, shapes$group), function(piece) {
     steps <- tracks[[piece$track_id[1] + 1]]$sequence
+    box <- boxes[[as.character(piece$panel[1])]]
     x <- range(piece$x)
     y <- range(piece$y)
     stepped <- box[sub("^-", "", steps)]
@@ -610,6 +618,7 @@ tube_pieces <- function(tubemap, tracks, stub = 20) {
     }, logical(1))
     spans <- spans[spans$xmax > spans$xmin & (spans$reads | beside), , drop = FALSE]
     cbind(
+      panel = rep(piece$panel[1], nrow(spans)),
       track_id = rep(piece$track_id[1], nrow(spans)), spans,
       ymin = rep(y[1], nrow(spans)), ymax = rep(y[2], nrow(spans)),
       direction = rep(if (piece$reverse[1] %in% TRUE) -1 else 1, nrow(spans))

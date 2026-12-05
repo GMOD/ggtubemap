@@ -231,3 +231,20 @@ test_that("the exons of a gene's transcripts that overlap draw as one", {
   expect_equal(nrow(tm$genes), 1)
   expect_equal(tm$exons$xmin, tubemap_x(tm, c(1500, 3200, 4000)) - 0.5 * diff(tubemap_x(tm, 0:1)))
 })
+
+test_that("a gene with no contig is taken to be on the ruler's", {
+  unplaced <- data.frame(name = c("IN", "ACROSS"), start = c(1500, 4500), end = c(4800, 5600),
+                         contig = c(NA, "chr2"))
+  expect_equal(folded(genes = unplaced)$genes$name, "IN")
+  expect_equal(folded(genes = unplaced[1, ])$genes$name, "IN")
+})
+
+test_that("rows of one name and strand that touch are one gene, and their exons one exon", {
+  split_gene <- data.frame(name = c("IN", "IN"), start = c(1500, 3000), end = c(3000, 4800),
+                           strand = "-")
+  tm <- folded(genes = split_gene)
+  expect_equal(tm$genes[c("name", "start", "end")],
+               data.frame(name = "IN", start = 1500, end = 4800))
+  whole <- folded(genes = data.frame(name = "IN", start = 1500, end = 4800, strand = "-"))
+  expect_equal(tm$exons, whole$exons)
+})

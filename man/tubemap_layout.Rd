@@ -41,7 +41,8 @@ about 1,100 pixels, so a variant's size reads off the map.}
 
 \item{tubes}{The haplotypes part: \code{stat = "band"} draws one band per edge in
 place of the haplotypes beside the reference, each shaded by its \code{share}
-of them; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
+of them, on any graph but a folded one, whose tracks each stand for
+\code{freq} haplotypes; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
 pixels, as \code{list(value = 6)}, or by \code{frequency}, a walk's count of
 identical haplotypes: \code{list(field = "frequency", scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
 scale grows slowly, drawing a tube with none at its \code{invalid} width, 15.}
@@ -64,8 +65,9 @@ gzipped, which is read whole, or a data frame with \code{name}, \code{start} and
 \code{end}, 0-based and half-open as BED's are, and optionally \code{contig},
 \code{strand} and \code{exons}, a list column of two-column matrices of \code{start} and
 \code{end}. A BED12 file's blocks are its exons, a gene with none is one
-exon, and rows of one name that overlap, a gene's transcripts, are one
-gene. The contig may be spelled with or without \code{chr}. On a folded graph
+exon, and rows of one name and strand that overlap or touch, a gene's
+transcripts, are one gene. The contig may be spelled with or without
+\code{chr}, and a gene with none is taken to be on the ruler's. On a folded graph
 each branch's label also says what it does to the genes, as "deletes
 GSTM1".}
 
@@ -89,7 +91,7 @@ the branch labels name them, or \code{"as GRCh38"} for none; \code{branches} is 
 (\code{xmin}, \code{xmax}, \code{x} and \code{y}, \code{NA} for one with no box or tube of its
 own) and where its label goes (\code{label_x}, \code{label_y}), and the \code{bounds}
 hold the labels; \code{tubes} is the graph's \code{tubes}; and \code{pieces} has a row
-for each straight piece of a tube, cut where it enters and leaves the
+for each straight piece of a tube in each \code{panel}, cut where it enters and leaves the
 nodes its walk steps on: whether it \code{reads} a node or passes outside one,
 and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} holds
 each node visit of the ruler track, the first track with an

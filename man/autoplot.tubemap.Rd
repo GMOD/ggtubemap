@@ -28,9 +28,10 @@ bands and the read tubes, added to the defaults of
 \code{\link[=geom_tubemap_haplotypes]{geom_tubemap_haplotypes()}}, \code{\link[=geom_tubemap_bands]{geom_tubemap_bands()}} and
 \code{\link[=geom_tubemap_reads]{geom_tubemap_reads()}}.
 Map these here rather than adding a second tube layer, which would draw
-over the nodes. Both layers share one fill scale, so a \code{fill} mapped on
-the reads alone takes it, and the haplotypes keep \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}'s
-colours without a legend.}
+over the nodes. Both layers share one fill scale: reads filled by
+haplotype, as by \code{follows}, share \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}} with the tubes,
+and any other \code{fill} mapped on the reads alone takes the scale while the
+haplotypes keep \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}'s colours without a legend.}
 
 \item{sequence}{Print each node's bases. By default, when nodes are drawn
 a base per character, the only width at which bases fit.}
@@ -55,12 +56,14 @@ inside the nodes they read and pale where they pass one, by
 \item{genes}{Draw \code{\link[=geom_tubemap_genes]{geom_tubemap_genes()}}'s gene lane under the map; by
 default when the layout was made with \code{genes}.}
 
-\item{...}{Unused.}
+\item{...}{Not used; a misspelt argument is an error.}
 }
 \value{
-A ggplot. When neither \code{haplotypes} nor \code{reads} maps \code{fill}, it
-carries \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}, whose legend is dropped past 12
-haplotypes; a \code{fill} mapping brings its own scale. A haplotype
+A ggplot. When \code{haplotypes} maps no \code{fill} and \code{reads} maps none or
+one whose values are haplotypes, as \code{follows}, it carries
+\code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}, whose legend is dropped past 12 haplotypes, so a
+read is coloured as the tube it follows; any other \code{fill} mapping brings
+its own scale. A haplotype
 \code{\link[=read_gfa]{read_gfa()}} drew no track for is named in the caption, which
 \code{+ labs(caption = NULL)} removes.
 }

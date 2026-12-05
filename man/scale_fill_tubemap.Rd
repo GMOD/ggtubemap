@@ -26,10 +26,11 @@ no one haplotype holds it.}
 
 \item{labels}{The legend's labels, by default the levels with \code{NA} as "no
 one haplotype", which is what an \code{NA} in a read's \code{follows} means. A
-function of the levels; or a character vector named by haplotype, which
+function of the levels; a character vector named by haplotype, which
 relabels each level named whole, by its PanSN \code{sample#haplotype} or by
 its sample, as \code{c(GRCh38 = "reference", "HG002#1" = "has GSTM1")}, and
-leaves the rest.}
+leaves the rest; an unnamed character vector, a label per level in
+order, as in \code{\link[ggplot2:discrete_scale]{ggplot2::discrete_scale()}}; or \code{NULL} for none.}
 
 \item{drop}{Drop levels with no data; by default every level keeps its key
 and its colour.}
@@ -44,7 +45,7 @@ tubes they follow, and a read that follows no one haplotype is grey.
 }
 \examples{
 hla <- tubemap_layout(tubemap_example("hla-a"))
-ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
+ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows))
 ggplot2::autoplot(hla) +
   scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))
 }

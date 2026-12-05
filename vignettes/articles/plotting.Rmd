@@ -64,14 +64,13 @@ haplotypes; `tools/hla-a-example.R`, in the package's repository, builds it.
 A read's `follows` is the one haplotype whose path takes every node of the read
 and every edge between them, in either direction. It is one among the
 haplotypes laid out, here three of the 464, and it does not look at the read's
-mismatches. Fill the reads by it, and `scale_fill_tubemap()` gives each read the
-colour of the haplotype it follows, and grey to one that several haplotypes,
-or none, take:
+mismatches. Fill the reads by it, and they share the tubes' scale,
+`scale_fill_tubemap()`, which gives each read the colour of the haplotype it
+follows, and grey to one that several haplotypes, or none, take:
 
 ```r
 hla <- tubemap_layout(tubemap_example("hla-a"))
-autoplot(hla, reads = aes(fill = follows), xlim = tubemap_x(hla, c(29943400, 29943500))) +
-  scale_fill_tubemap()
+autoplot(hla, reads = aes(fill = follows), xlim = tubemap_x(hla, c(29943400, 29943500)))
 ```
 
 ![NA12878's reads over HLA-A exon 3, coloured by the haplotype they follow: of the 79 reads, 26 follow CHM13 and 27 follow HG00408#1, the rest in grey lie on nodes they share, and none follows GRCh38](../man/figures/hla-a.png)
@@ -172,7 +171,7 @@ chrm$tracks <- chrm$tracks[haplotype_names == "GRCh38#0#chrM" |
                              grepl("^(HG00438|HG00735|HG02886)#", haplotype_names)]
 tm <- tubemap_layout(chrm, nodes = list(encoding = list(width = list(scale = list(type = "log")))),
                      facet = "sample_name")
-autoplot(tm, reads = aes(fill = follows), mismatches = FALSE) + scale_fill_tubemap()
+autoplot(tm, reads = aes(fill = follows), mismatches = FALSE)
 ```
 
 ![Reads simulated from three samples' mitochondrial haplotypes, a panel per sample, each read coloured by the haplotype it follows: every read that follows one haplotype follows its own sample's](../man/figures/hprc-chrM-facets.png)

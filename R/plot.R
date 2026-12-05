@@ -11,9 +11,10 @@
 #'   [geom_tubemap_haplotypes()], [geom_tubemap_bands()] and
 #'   [geom_tubemap_reads()].
 #'   Map these here rather than adding a second tube layer, which would draw
-#'   over the nodes. Both layers share one fill scale, so a `fill` mapped on
-#'   the reads alone takes it, and the haplotypes keep [scale_fill_tubemap()]'s
-#'   colours without a legend.
+#'   over the nodes. Both layers share one fill scale: reads filled by
+#'   haplotype, as by `follows`, share [scale_fill_tubemap()] with the tubes,
+#'   and any other `fill` mapped on the reads alone takes the scale while the
+#'   haplotypes keep [scale_fill_tubemap()]'s colours without a legend.
 #' @param sequence Print each node's bases. By default, when nodes are drawn
 #'   a base per character, the only width at which bases fit.
 #' @param mismatches Draw read mismatches; by default under the same rule.
@@ -30,10 +31,12 @@
 #'   [geom_tubemap_passes()].
 #' @param genes Draw [geom_tubemap_genes()]'s gene lane under the map; by
 #'   default when the layout was made with `genes`.
-#' @param ... Unused.
-#' @return A ggplot. When neither `haplotypes` nor `reads` maps `fill`, it
-#'   carries [scale_fill_tubemap()], whose legend is dropped past 12
-#'   haplotypes; a `fill` mapping brings its own scale. A haplotype
+#' @param ... Not used; a misspelt argument is an error.
+#' @return A ggplot. When `haplotypes` maps no `fill` and `reads` maps none or
+#'   one whose values are haplotypes, as `follows`, it carries
+#'   [scale_fill_tubemap()], whose legend is dropped past 12 haplotypes, so a
+#'   read is coloured as the tube it follows; any other `fill` mapping brings
+#'   its own scale. A haplotype
 #'   [read_gfa()] drew no track for is named in the caption, which
 #'   `+ labs(caption = NULL)` removes.
 #' @exportS3Method ggplot2::autoplot
@@ -52,10 +55,16 @@ autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NU
                              branches = NROW(object$branches) > 0,
                              direction = !is.null(object$pieces),
                              genes = NROW(object$genes) > 0, ...) {
+  if (...length()) {
+    stop(sprintf("`autoplot()` on a tube map takes no %s.",
+                 paste0("`", names(list(...)), "`", collapse = ", ")),
+         call. = FALSE)
+  }
   folded <- !is.null(object$pieces)
   levels <- nlevels(object$shapes$haplotype)
-  default_fill <- is.null(haplotypes$fill) && is.null(reads$fill)
-  if (is.null(haplotypes$fill) && !is.null(reads$fill)) {
+  reads_by_haplotype <- is.null(reads$fill) || by_haplotype(object, reads$fill)
+  default_fill <- is.null(haplotypes$fill) && reads_by_haplotype
+  if (is.null(haplotypes$fill) && !reads_by_haplotype) {
     object$shapes$.haplotype_fill <-
       scale_fill_tubemap()$palette(levels)[object$shapes$haplotype]
     haplotypes <- merge_aes(aes(fill = I(.haplotype_fill)), haplotypes)
@@ -80,6 +89,13 @@ autoplot.tubemap <- function(object, haplotypes = NULL, bands = NULL, reads = NU
     coord_tubemap(object, xlim = xlim, ylim = ylim) +
     theme_tubemap() +
     (if (ruler) theme(plot.margin = margin(4, ruler_side, 4, ruler_side)))
+}
+
+# Whether a reads fill is a haplotype, as `follows` is, and so shares the
+# tubes' scale
+by_haplotype <- function(tubemap, fill) {
+  value <- rlang::eval_tidy(fill, tubemap$shapes[tubemap$shapes$part == "reads", , drop = FALSE])
+  !is.numeric(value) && all(value %in% c(levels(tubemap$shapes$haplotype), NA))
 }
 
 has_bands <- function(tubemap) {
@@ -127,17 +143,18 @@ plot.tubemap <- function(x, ...) {
 #' @param name The legend's title.
 #' @param labels The legend's labels, by default the levels with `NA` as "no
 #'   one haplotype", which is what an `NA` in a read's `follows` means. A
-#'   function of the levels; or a character vector named by haplotype, which
+#'   function of the levels; a character vector named by haplotype, which
 #'   relabels each level named whole, by its PanSN `sample#haplotype` or by
 #'   its sample, as `c(GRCh38 = "reference", "HG002#1" = "has GSTM1")`, and
-#'   leaves the rest.
+#'   leaves the rest; an unnamed character vector, a label per level in
+#'   order, as in [ggplot2::discrete_scale()]; or `NULL` for none.
 #' @param drop Drop levels with no data; by default every level keeps its key
 #'   and its colour.
 #' @param ... Passed to [ggplot2::discrete_scale()].
 #' @export
 #' @examples
 #' hla <- tubemap_layout(tubemap_example("hla-a"))
-#' ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
+#' ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows))
 #' ggplot2::autoplot(hla) +
 #'   scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))
 scale_fill_tubemap <- function(reference = "grey15",
@@ -149,7 +166,7 @@ scale_fill_tubemap <- function(reference = "grey15",
     "fill",
     palette = function(n) c(reference, if (n > 1) palette(n - 1)),
     name = name, drop = drop, na.value = na.value,
-    labels = if (is.function(labels)) labels else function(x) relabel(x, labels), ...
+    labels = if (is.null(names(labels))) labels else function(x) relabel(x, labels), ...
   )
 }
 

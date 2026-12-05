@@ -134,8 +134,12 @@ test_that("a graph that cannot be folded is drawn as it is, with a warning that 
   expect_named(g$tubes, tube_columns)
   tm <- tubemap_layout(g)
   expect_true(ggtubemap:::by_base(tm$spec))
-  expect_equal(nrow(tm$branches), 0)
+  expect_null(tm$branches)
   expect_length(geom_tubemap_branches(tm), 0)
+  expect_null(tm$pieces)
+  p <- autoplot(tm)
+  expect_false(any(vapply(p$layers, function(l) identical(l$aes_params$fill, NA), NA)))
+  expect_length(p$layers, length(autoplot(tubemap_layout(as_it_is))$layers))
 })
 
 linear_width <- function(bp_per_px) {
@@ -329,4 +333,17 @@ test_that("a panel per sample splits a folded track into its haplotypes", {
   expect_identical(shown$name, c("DEL#1#chr1", "DUP#2#chr1"))
   expect_identical(shown$allele, rep("deletion 4 kb", 2))
   expect_identical(shown$panel, 1:2)
+})
+
+test_that("every panel of a folded graph split by sample has its tube pieces", {
+  tm <- tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = 500), facet = "sample")
+  expect_setequal(unique(tm$pieces$panel), tm$panels$panel)
+  expect_setequal(unique(tm$pieces$track_id), unique(tm$shapes$track_id))
+  passes <- tm$pieces[!tm$pieces$reads, ]
+  expect_setequal(unique(passes$track_id[passes$panel == 2]), 2)
+})
+
+test_that("a folded graph is refused bands, whose shares would count each track as one haplotype", {
+  g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
+  expect_error(tubemap_layout(g, tubes = list(stat = "band")), "folded graph's tubes without `stat = \"band\"`")
 })

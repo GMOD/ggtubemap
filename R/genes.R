@@ -64,25 +64,24 @@ gene_table <- function(genes) {
   out
 }
 
-# The spans with those that overlap or touch joined into one
+# How far the spans before each reach, for spans in order of start; a span
+# that starts past it neither overlaps nor touches them
+reach_before <- function(end) c(-Inf, cummax(end)[-length(end)])
+
 merge_spans <- function(spans) {
   spans <- spans[order(spans[, "start"]), , drop = FALSE]
-  reach <- c(-Inf, cummax(spans[, "end"])[-nrow(spans)])
-  group <- cumsum(spans[, "start"] > reach)
+  group <- cumsum(spans[, "start"] > reach_before(spans[, "end"]))
   cbind(start = as.numeric(tapply(spans[, "start"], group, min)),
         end = as.numeric(tapply(spans[, "end"], group, max)))
 }
 
-# One row for the rows of one name and strand that overlap, such as a gene's
-# transcripts: their whole span and every exon
+# One row for the rows of one name and strand that overlap or touch, such as
+# a gene's transcripts: their whole span and every exon
 merge_by_name <- function(table) {
   if (nrow(table) > 0) {
-    key <- paste(table$name, table$strand)
-    table <- table[order(key, table$start), , drop = FALSE]
-    reach <- stats::ave(table$end, sort(key), FUN = function(end) {
-      c(-Inf, cummax(end)[-length(end)])
-    })
-    rows <- split(seq_len(nrow(table)), cumsum(table$start >= reach))
+    table <- table[order(table$name, table$strand, table$start), , drop = FALSE]
+    reach <- stats::ave(table$end, table$name, table$strand, FUN = reach_before)
+    rows <- split(seq_len(nrow(table)), cumsum(table$start > reach))
     merged <- table[vapply(rows, `[`, 0L, 1), , drop = FALSE]
     merged$end <- vapply(rows, function(i) max(table$end[i]), 0)
     merged$exons <- I(lapply(rows, function(i) merge_spans(do.call(rbind, table$exons[i]))))
@@ -105,11 +104,8 @@ genes_on_ruler <- function(genes, ruler) {
          call. = FALSE)
   }
   table <- gene_table(genes)
-  on_contig <- if (is.null(table$contig)) {
-    rep(TRUE, nrow(table))
-  } else {
-    bare_contig(table$contig) == bare_contig(ruler$track[1])
-  }
+  contig <- table$contig %||% rep(NA_character_, nrow(table))
+  on_contig <- is.na(contig) | bare_contig(contig) %in% bare_contig(ruler$track[1])
   if (nrow(table) > 0 && !any(on_contig)) {
     warning(
       sprintf("No gene in `genes` is on %s; its contigs are %s.", ruler$track[1],

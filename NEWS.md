@@ -1,5 +1,22 @@
 # ggtubemap (development version)
 
+- `autoplot()` refuses an argument it does not take, where it ignored one
+- `scale_fill_tubemap()` takes unnamed `labels` a label per level in order,
+  as ggplot2's scales do, where it ignored them, and `labels = NULL` for none
+- A folded graph's tube pieces are cut in every panel, so with `facet =
+  "sample"` each panel's tubes are pale where they pass a node and carry
+  arrowheads, as the first panel's did alone
+- A walk file cut `fold` could not fold is drawn as it is, without the
+  arrowheads and hollow nodes of a folded map, and its layout has no
+  `branches` or `pieces`
+- `tubemap_layout()` refuses `tubes = list(stat = "band")` on a folded graph,
+  whose tracks each stand for `freq` haplotypes: a band counted each as one,
+  and the layout failed
+- A gene with an `NA` contig is taken to be on the ruler's, as one in a table
+  with no `contig` is, where a table of only such genes failed
+- Rows of one gene name and strand that touch are one gene, as their exons
+  were one exon, where only rows that overlapped were
+
 - `read_gfa()` takes `unabridged`, which abridged walks of a walk file to read
   in full: `"auto"`, the default, reads every one where the cut then stays
   within the size a browser draws and none where it does not; `TRUE` reads
@@ -18,8 +35,9 @@
 - A read's shapes carry `follows`, the one haplotype laid out whose path takes
   every node and edge of the read, and `read`, its place among the reads
   given, which mismatches carry too. `autoplot(tm, reads = aes(fill =
-  follows)) + scale_fill_tubemap()` colours each read as the haplotype it
-  follows
+  follows))` colours each read as the haplotype it follows: reads filled by a
+  haplotype share the tubes' `scale_fill_tubemap()`, and one added after
+  recolours both
 - `scale_fill_tubemap()` takes `name`, and `labels` named by haplotype, whole,
   by PanSN `sample#haplotype` or by sample, as `c(CHM13 = "CHM13: lacks
   GSTM1")`, so a legend can say what each haplotype carries

@@ -33,9 +33,9 @@ test_that("a reads fill takes the scale and the haplotypes keep their colours", 
   expect_gt(length(unique(data[[2]]$fill)), 1)
 })
 
-test_that("reads filled by follows take their haplotype's colour, and grey for no one", {
+test_that("reads filled by follows share the tubes' scale without one added", {
   tm <- tubemap_layout(tubemap_example("hla-a"))
-  built <- ggplot_build(autoplot(tm, reads = aes(fill = follows)) + scale_fill_tubemap())
+  built <- ggplot_build(autoplot(tm, reads = aes(fill = follows)))
   tubes <- tm$shapes[tm$shapes$part == "tubes", ]
   reads <- tm$shapes[tm$shapes$part == "reads", ]
   tube_fill <- tapply(built$data[[1]]$fill, as.character(tubes$haplotype), unique)
@@ -43,6 +43,24 @@ test_that("reads filled by follows take their haplotype's colour, and grey for n
   expect_equal(read_fill[["CHM13#0#chr6"]], tube_fill[["CHM13#0#chr6"]])
   expect_equal(read_fill[["HG00408#1#CM085956.1"]], tube_fill[["HG00408#1#CM085956.1"]])
   expect_equal(read_fill[["none"]], "grey80")
+  red <- ggplot_build(autoplot(tm, reads = aes(fill = follows)) +
+                        scale_fill_tubemap(reference = "red")) |> suppressMessages()
+  expect_equal(unique(red$data[[1]]$fill[tubes$haplotype == "GRCh38#0#chr6"]), "red")
+})
+
+test_that("autoplot refuses an argument it does not take", {
+  tm <- tubemap_layout(tubemap_example("example-6"))
+  expect_error(autoplot(tm, rulers = FALSE), "takes no `rulers`")
+})
+
+test_that("scale_fill_tubemap takes unnamed labels in order, and NULL for none", {
+  levels <- c("GRCh38#0#chr6", "CHM13#0#chr6")
+  scale <- scale_fill_tubemap(labels = c("reference", "telomere to telomere"))
+  scale$train(factor(levels, levels))
+  expect_equal(scale$get_labels(), c("reference", "telomere to telomere"))
+  none <- scale_fill_tubemap(labels = NULL)
+  none$train(factor(levels, levels))
+  expect_null(none$get_labels())
 })
 
 test_that("scale_fill_tubemap relabels haplotypes named whole, by sample#haplotype or by sample", {
