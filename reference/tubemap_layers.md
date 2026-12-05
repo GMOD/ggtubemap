@@ -134,9 +134,9 @@ with the plot.
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) did
   not read in full is a hollow node with a grey edge, as long as the
   stretch, mapped to `linetype` under the key "length only: sequence not
-  read yet", which
-  [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
-  draws dashed.
+  read yet" and drawn dashed. Where the map has such a stretch and the
+  plot no `linetype` scale, adding the layer adds the scale that dashes
+  it, which a `linetype` scale added later replaces.
 
 - `geom_tubemap_sequence()`: Each node's bases, 14 layout pixels high,
   in a monospaced font. Bases that would print smaller than `min_size`

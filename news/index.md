@@ -35,10 +35,11 @@
   fixed aesthetics give way to the ones `mapping` maps
 
 - [`geom_tubemap_nodes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
-  adds no scale:
-  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
-  adds the `linetype` scale that dashes a stretch not read in full, and
-  a `linetype` scale added after it replaces it
+  dashes a stretch not read in full on its own, as in
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html):
+  where the map has one and the plot has no `linetype` scale, adding the
+  layer adds the scale that dashes it, and a `linetype` scale added
+  after the layer replaces it
 
 - Breaking: a track’s count of identical haplotypes is `frequency`,
   where it was `freq`, in the layout’s `tracks` and `shapes`, in

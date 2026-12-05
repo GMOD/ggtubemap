@@ -176,7 +176,9 @@ opacity by mapping quality unless <code>mapping</code> says otherwise.</p></li>
 black edge 2 layout pixels wide. A stretch of a walk that <code><a href="read_gfa.html">read_gfa()</a></code>
 did not read in full is a hollow node with a grey edge, as long as the
 stretch, mapped to <code>linetype</code> under the key "length only: sequence not
-read yet", which <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> draws dashed.</p></li>
+read yet" and drawn dashed. Where the map has such a stretch and the plot
+no <code>linetype</code> scale, adding the layer adds the scale that dashes it, which
+a <code>linetype</code> scale added later replaces.</p></li>
 <li><p><code>geom_tubemap_sequence()</code>: Each node's bases, 14 layout pixels high, in a
 monospaced font. Bases that would print smaller than <code>min_size</code> points
 are left out.</p></li>
