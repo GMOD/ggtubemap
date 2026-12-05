@@ -425,7 +425,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -465,7 +465,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -516,14 +516,14 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -4436,7 +4436,317 @@
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
+  function throwIfAborted(signal) {
+    if (signal?.aborted) {
+      throw abortReason(signal);
+    }
+  }
+  function abortReason(signal) {
+    const reason = signal.reason;
+    return reason === void 0 ? new DOMException("This operation was aborted", "AbortError") : reason;
+  }
+
+  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
+  function isSubscribable(signal) {
+    return typeof signal?.addEventListener === "function";
+  }
+  var SharedReadCache = class {
+    constructor({ fill, maxSize = Infinity, sizeOf = () => 1, cacheKey = (key) => String(key), idleTimeoutMs = 0, budget } = {}) {
+      __publicField(this, "entries", /* @__PURE__ */ new Map());
+      __publicField(this, "total", 0);
+      // maintained rather than counted, because evict() needs it on every settle
+      __publicField(this, "settledCount", 0);
+      __publicField(this, "limit");
+      __publicField(this, "shared");
+      __publicField(this, "fill");
+      __publicField(this, "sizeOf");
+      __publicField(this, "toCacheKey");
+      __publicField(this, "idleTimeoutMs");
+      __publicField(this, "sweepTimer");
+      this.fill = fill;
+      this.limit = maxSize;
+      this.shared = budget && { budget, membership: budget.register(this) };
+      this.sizeOf = sizeOf;
+      this.toCacheKey = cacheKey;
+      this.idleTimeoutMs = idleTimeoutMs > 0 && Number.isFinite(idleTimeoutMs) ? idleTimeoutMs : void 0;
+    }
+    /** Number of entries held, including reads still in flight. */
+    get size() {
+      return this.entries.size;
+    }
+    /** Sum of {@link SharedReadCacheOptions.sizeOf} over the settled entries. */
+    get totalSize() {
+      return this.total;
+    }
+    get maxSize() {
+      return this.limit;
+    }
+    /** Lowering it evicts immediately. */
+    set maxSize(maxSize) {
+      this.limit = maxSize;
+      this.evict();
+    }
+    /** How many caller signals the entry under `key` holds. Exposed for tests. */
+    waiterCount(key) {
+      return this.entries.get(this.toCacheKey(key))?.pending?.signals.size ?? 0;
+    }
+    async get(key, signal, fill) {
+      throwIfAborted(signal);
+      const cacheKey = this.toCacheKey(key);
+      let entry = this.entries.get(cacheKey);
+      if (entry && this.isDoomed(entry)) {
+        this.release(cacheKey);
+        entry = void 0;
+      }
+      if (entry) {
+        this.touch(cacheKey, entry);
+      } else {
+        entry = this.start(cacheKey, key, fill);
+      }
+      if (entry.pending) {
+        this.join(entry.pending, signal);
+      }
+      try {
+        return await this.settleFor(entry, signal);
+      } finally {
+        throwIfAborted(signal);
+      }
+    }
+    /** The shared read, raced against this caller's own abort. */
+    settleFor(entry, signal) {
+      if (!entry.pending || !isSubscribable(signal)) {
+        return entry.promise;
+      }
+      let reject;
+      const aborted = new Promise((_resolve, rejectAborted) => {
+        reject = rejectAborted;
+      });
+      const onAbort = () => {
+        reject(abortReason(signal));
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      return Promise.race([entry.promise, aborted]).finally(() => {
+        signal.removeEventListener("abort", onAbort);
+      });
+    }
+    /**
+     * The promise cached under `key`, or `undefined`. Marks the entry
+     * most-recently-used, but does not register the caller as a waiter.
+     */
+    getIfCached(key) {
+      const cacheKey = this.toCacheKey(key);
+      const entry = this.entries.get(cacheKey);
+      if (!entry) {
+        return void 0;
+      }
+      if (this.isDoomed(entry)) {
+        this.release(cacheKey);
+        return void 0;
+      }
+      this.touch(cacheKey, entry);
+      return entry.promise;
+    }
+    /** Whether {@link get} would hit, without touching the LRU order. */
+    has(key) {
+      const entry = this.entries.get(this.toCacheKey(key));
+      return entry !== void 0 && !this.isDoomed(entry);
+    }
+    delete(key) {
+      this.release(this.toCacheKey(key));
+    }
+    clear() {
+      this.entries.clear();
+      this.shared?.budget.charge(this.shared.membership, -this.total);
+      this.total = 0;
+      this.settledCount = 0;
+      this.stopSweep();
+    }
+    // lruSpare() reads map order and reports seq, so the two move together
+    touch(cacheKey, entry) {
+      this.entries.delete(cacheKey);
+      this.entries.set(cacheKey, entry);
+      entry.lastTouched = Date.now();
+      entry.seq = this.stamp();
+    }
+    stamp() {
+      return this.shared?.budget.nextSeq() ?? 0;
+    }
+    /** In flight, but every caller waiting on it has already given up. */
+    isDoomed(entry) {
+      return entry.pending?.controller.signal.aborted === true;
+    }
+    /**
+     * Evict entries nothing has read for
+     * {@link SharedReadCacheOptions.idleTimeoutMs}. A no-op without one.
+     */
+    sweepIdle() {
+      const timeout = this.idleTimeoutMs;
+      if (timeout === void 0) {
+        return;
+      }
+      const cutoff = Date.now() - timeout;
+      for (const [cacheKey, entry] of this.entries) {
+        if (!entry.pending && entry.lastTouched <= cutoff) {
+          this.release(cacheKey);
+        }
+      }
+      if (this.settledCount === 0) {
+        this.stopSweep();
+      }
+    }
+    // The timer holds the cache weakly, so a dropped cache is collected without
+    // a dispose() call.
+    startSweep() {
+      const timeout = this.idleTimeoutMs;
+      if (timeout === void 0 || this.sweepTimer !== void 0) {
+        return;
+      }
+      const interval = Math.min(2 ** 31 - 1, Math.max(1e3, Math.floor(timeout / 4)));
+      const ref = new WeakRef(this);
+      const timer = setInterval(() => {
+        const cache = ref.deref();
+        if (cache) {
+          cache.sweepIdle();
+        } else {
+          clearInterval(timer);
+        }
+      }, interval);
+      this.sweepTimer = timer;
+      timer.unref?.();
+    }
+    stopSweep() {
+      if (this.sweepTimer !== void 0) {
+        clearInterval(this.sweepTimer);
+        this.sweepTimer = void 0;
+      }
+    }
+    start(cacheKey, key, fill) {
+      const run = fill ?? (this.fill && ((s) => this.fill(key, s)));
+      if (!run) {
+        throw new Error("SharedReadCache needs a fill, either on the cache or on the get() call");
+      }
+      const pending = {
+        signals: /* @__PURE__ */ new Map(),
+        pinned: false,
+        controller: new AbortController()
+      };
+      const entry = {
+        // Promise.resolve so an untyped fill returning a bare value still works
+        promise: Promise.resolve(run(pending.controller.signal)),
+        pending,
+        size: 0,
+        lastTouched: Date.now(),
+        seq: this.stamp()
+      };
+      this.entries.set(cacheKey, entry);
+      const isCurrent = () => this.entries.get(cacheKey) === entry;
+      const settle = () => {
+        for (const [signal, onAbort] of pending.signals) {
+          signal.removeEventListener("abort", onAbort);
+        }
+        entry.pending = void 0;
+      };
+      void entry.promise.then((value) => {
+        const size = isCurrent() ? this.weigh(value) : void 0;
+        const current = isCurrent();
+        settle();
+        if (current) {
+          if (size === void 0) {
+            this.entries.delete(cacheKey);
+          } else {
+            entry.lastTouched = Date.now();
+            entry.size = size;
+            this.settledCount++;
+            this.total += size;
+            this.shared?.budget.charge(this.shared.membership, size);
+            this.startSweep();
+          }
+        }
+        this.evict();
+        this.shared?.budget.evict();
+      }, () => {
+        if (isCurrent()) {
+          this.release(cacheKey);
+        }
+        settle();
+      });
+      return entry;
+    }
+    /**
+     * `sizeOf`, or `undefined` if it throws or returns anything but a finite
+     * non-negative number, which drops the entry. A `NaN` in `total` would make
+     * every later settle evict down to one entry.
+     */
+    weigh(value) {
+      try {
+        const size = this.sizeOf(value);
+        return Number.isFinite(size) && size >= 0 ? size : void 0;
+      } catch {
+        return void 0;
+      }
+    }
+    join(pending, signal) {
+      if (!isSubscribable(signal)) {
+        pending.pinned = true;
+      } else if (!signal.aborted && !pending.signals.has(signal)) {
+        const onAbort = () => {
+          pending.signals.delete(signal);
+          if (!pending.pinned && pending.signals.size === 0) {
+            pending.controller.abort(signal.reason);
+          }
+        };
+        pending.signals.set(signal, onAbort);
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+    }
+    /** @internal also how a budget evicts on this cache's behalf */
+    release(cacheKey) {
+      const entry = this.entries.get(cacheKey);
+      if (entry) {
+        this.entries.delete(cacheKey);
+        if (!entry.pending) {
+          this.settledCount--;
+        }
+        this.total -= entry.size;
+        this.shared?.budget.charge(this.shared.membership, -entry.size);
+      }
+    }
+    /**
+     * @internal The least-recently-used settled entry, or `undefined` if there
+     * is none, or only one and `offerLast` is not set.
+     */
+    lruSpare(offerLast = false) {
+      if (this.settledCount <= (offerLast ? 0 : 1)) {
+        return void 0;
+      }
+      for (const [cacheKey, entry] of this.entries) {
+        if (!entry.pending) {
+          return { cacheKey, seq: entry.seq, last: this.settledCount === 1 };
+        }
+      }
+      return void 0;
+    }
+    /**
+     * Evict least-recently-used settled entries down to `maxSize`, skipping
+     * reads in flight and keeping the last settled entry.
+     */
+    evict() {
+      if (this.total <= this.limit) {
+        return;
+      }
+      for (const [cacheKey, entry] of this.entries) {
+        if (this.total <= this.limit || this.settledCount <= 1) {
+          break;
+        }
+        if (!entry.pending) {
+          this.release(cacheKey);
+        }
+      }
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -4444,6 +4754,8 @@
       this.name = "WalkFormatError";
     }
   };
+  var DEFAULT_MAX_CACHE_BYTES = 64 * 1024 * 1024;
+  var DEFAULT_CACHE_IDLE_TIMEOUT_MS = 3 * 60 * 1e3;
   var decoder = new TextDecoder();
   var ROW_KINDS = /* @__PURE__ */ new Map([
     ["tile", ["ref", "nodes", "route", "walk", "abridged"]],
@@ -4620,8 +4932,21 @@
       });
     }) : promise;
   }
+  function touchingUnits(units) {
+    const runs = [];
+    for (const unit of [...units].sort((a, b) => a.offset - b.offset)) {
+      const run = runs.at(-1);
+      const last = run === null || run === void 0 ? void 0 : run.at(-1);
+      if (run && last && last.offset + last.length === unit.offset) {
+        run.push(unit);
+      } else {
+        runs.push([unit]);
+      }
+    }
+    return runs;
+  }
   var WalkContainer = class {
-    constructor(data, directory) {
+    constructor(data, directory, { maxCacheBytes = DEFAULT_MAX_CACHE_BYTES, cacheIdleTimeoutMs = DEFAULT_CACHE_IDLE_TIMEOUT_MS, cacheBudget } = {}) {
       this.tableReads = /* @__PURE__ */ new Map();
       this.readDirectory = once(async () => parseDirectory(await this.directory.readFile("utf8")));
       this.header = once(async () => {
@@ -4639,6 +4964,16 @@
       });
       this.data = data;
       this.directory = directory;
+      this.unitBytes = new SharedReadCache({
+        cacheKey: (unit) => `${unit.offset}:${unit.length}`,
+        sizeOf: (bytes) => bytes.byteLength,
+        maxSize: maxCacheBytes,
+        idleTimeoutMs: typeof setInterval === "function" ? cacheIdleTimeoutMs : 0,
+        budget: cacheBudget
+      });
+    }
+    clearCache() {
+      this.unitBytes.clear();
     }
     // The reference sequences, in the directory's order, once the directory
     // and the data agree
@@ -4704,32 +5039,42 @@
     }
     /**
      * The lines of each unit, without its `#unit` line, in the order given.
-     * Units whose byte ranges touch are fetched by one read, and each is
-     * gunzipped on its own.
+     * Units not held whose byte ranges touch are fetched by one read, which
+     * stops once every caller of every unit of it has aborted, and each unit
+     * is gunzipped on its own.
      */
     async read(units, signal) {
-      const byOffset = [...new Map(units.map((u) => [u.offset, u])).values()].filter((u) => u.length > 0).sort((a, b) => a.offset - b.offset);
-      const runs = [];
-      for (const unit of byOffset) {
-        const run = runs.at(-1);
-        const last = run === null || run === void 0 ? void 0 : run.at(-1);
-        if (run && last && last.offset + last.length === unit.offset) {
-          run.push(unit);
-        } else {
-          runs.push([unit]);
+      const wanted = [...new Map(units.map((u) => [u.offset, u])).values()].filter((u) => u.length > 0);
+      const runOf = /* @__PURE__ */ new Map();
+      for (const run of touchingUnits(wanted.filter((unit) => !this.unitBytes.has(unit)))) {
+        for (const unit of run) {
+          runOf.set(unit, run);
         }
       }
+      const fetches = new SharedReadCache({
+        cacheKey: (run) => {
+          var _a;
+          return String((_a = run[0]) === null || _a === void 0 ? void 0 : _a.offset);
+        }
+      });
       const held = /* @__PURE__ */ new Map();
-      await Promise.all(runs.map(async (run) => {
-        const first = run[0];
-        const last = run.at(-1);
-        const length = last.offset + last.length - first.offset;
-        const bytes = await this.data.read(length, first.offset, { signal });
-        for (const unit of run) {
+      await Promise.all(wanted.map(async (unit) => {
+        var _a, _b, _c;
+        const run = (_a = runOf.get(unit)) !== null && _a !== void 0 ? _a : [unit];
+        const first = (_b = run[0]) !== null && _b !== void 0 ? _b : unit;
+        const last = (_c = run.at(-1)) !== null && _c !== void 0 ? _c : unit;
+        const bytes = await this.unitBytes.get(unit, signal, async (wantedBy) => {
+          const fetched = await fetches.get(run, wantedBy, (reading) => this.data.read(last.offset + last.length - first.offset, first.offset, { signal: reading }));
           const at = unit.offset - first.offset;
-          const [head, ...rest] = await unitLines(bytes.subarray(at, at + unit.length), unitName(unit));
+          return new Uint8Array(fetched.subarray(at, at + unit.length));
+        });
+        try {
+          const [head, ...rest] = await unitLines(bytes, unitName(unit));
           checkUnit(unit, head, rest);
           held.set(unit.offset, rest);
+        } catch (error) {
+          this.unitBytes.delete(unit);
+          throw error;
         }
       }));
       return units.map((unit) => {
@@ -4739,7 +5084,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -5271,7 +5616,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -5351,7 +5696,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -5571,7 +5916,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -5869,7 +6214,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -7174,7 +7519,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -7807,7 +8152,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -7902,6 +8247,15 @@
   };
   var overlaps = (unit, span) => unit.length > 0 && unit.start < span.end && unit.end > span.start;
   var bytesOf = (units) => units.reduce((sum, unit) => sum + unit.length, 0);
+  var drawnPart = (unit, drawn) => {
+    const start = Math.max(unit.start, drawn.start);
+    const end = Math.min(unit.end, drawn.end);
+    return {
+      start,
+      end,
+      share: unit.end > unit.start ? (end - start) / (unit.end - unit.start) : 1
+    };
+  };
   var drawnSpan = (region, context) => ({
     start: Math.max(0, region.start - context),
     end: region.end + context
@@ -7936,6 +8290,7 @@
   }
   var pieceKey = (name, fragStart, piece) => `${name}	${fragStart}	${piece}`;
   var keyOf = (row) => pieceKey(row.name, row.fragStart, row.piece);
+  var stepsStatedBy = (items) => items.reduce((sum, item) => sum + item.piece.abridged.steps, 0);
   var pieceStarts = (rows) => {
     const starts = /* @__PURE__ */ new Map();
     for (const row of rows) {
@@ -8015,10 +8370,12 @@
     }
     const walks = (_a = opts.walksFilehandle) !== null && _a !== void 0 ? _a : opts.walksPath !== void 0 ? new LocalFile(opts.walksPath) : new RemoteFile(opts.walksUrl);
     const idx = (_b = opts.idxFilehandle) !== null && _b !== void 0 ? _b : opts.idxPath !== void 0 ? new LocalFile(opts.idxPath) : opts.idxUrl !== void 0 ? new RemoteFile(opts.idxUrl) : opts.walksPath !== void 0 ? new LocalFile(`${opts.walksPath}.idx`) : new RemoteFile(directoryOf(opts.walksUrl));
-    return new WalkContainer(walks, idx);
+    return new WalkContainer(walks, idx, opts);
   }
   var everyWalk = () => true;
-  var expandFilter = (expand) => Array.isArray(expand) ? (name) => expand.some((prefix) => panSNMatchesPrefix(name, prefix)) : expand;
+  var expandFilter = (expand) => typeof expand === "object" ? (name) => expand.some((prefix) => panSNMatchesPrefix(name, prefix)) : expand;
+  var TooLargeInFull = class extends Error {
+  };
   var WalkFile = class {
     constructor(opts) {
       this.readHeader = once(async () => {
@@ -8031,6 +8388,10 @@
       });
       this.readLookup = once(async () => refNameLookup(await this.container.sequences()));
       this.container = openWalkFile(opts);
+    }
+    // Drops every unit the file holds, which the next cut of each reads again
+    clearCache() {
+      this.container.clearCache();
     }
     // The header, read once for every caller: one caller giving up stops only
     // its own wait, and a read that fails is tried again by the next caller
@@ -8124,28 +8485,30 @@
       return this.cut(sequence.refName, { start, end }, opts);
     }
     async cut(refName, region, { unabridged = false, ...opts }) {
-      var _a, _b;
+      var _a;
       const stated = expandFilter(opts.expand);
-      const listed = Array.isArray(unabridged) ? expandFilter(unabridged) : void 0;
-      const cutWith = (over) => this.cutOnce(refName, region, { ...opts, ...over });
+      const listed = typeof unabridged === "object" ? expandFilter(unabridged) : void 0;
+      const named = listed ? (name) => listed(name) || (stated === null || stated === void 0 ? void 0 : stated(name)) === true : stated;
+      const { stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget } = opts;
+      const browser = {
+        stepBudget: Math.min(stepBudget, WALK_BUDGETS.stepBudget),
+        byteBudget: Math.min(byteBudget, WALK_BUDGETS.byteBudget)
+      };
+      const narrowed = browser.stepBudget < stepBudget || browser.byteBudget < byteBudget;
+      const cutWith = async (expand, firstTry) => Object.assign(await this.cutOnce(refName, region, { ...opts, ...firstTry, expand }, firstTry !== void 0), { unabridged: expand === everyWalk });
       if (unabridged === "auto") {
         try {
-          return await cutWith({
-            expand: everyWalk,
-            stepBudget: Math.min((_a = opts.stepBudget) !== null && _a !== void 0 ? _a : Infinity, WALK_BUDGETS.stepBudget),
-            byteBudget: Math.min((_b = opts.byteBudget) !== null && _b !== void 0 ? _b : Infinity, WALK_BUDGETS.byteBudget)
-          });
+          return await cutWith(everyWalk, browser);
         } catch (error) {
-          if (!(error instanceof RegionTooLargeError)) {
+          const tooLargeAsAsked = !narrowed && error instanceof RegionTooLargeError;
+          if (((_a = opts.signal) === null || _a === void 0 ? void 0 : _a.aborted) === true || tooLargeAsAsked) {
             throw error;
           }
         }
       }
-      return cutWith({
-        expand: unabridged === true ? everyWalk : listed ? (name) => listed(name) || (stated === null || stated === void 0 ? void 0 : stated(name)) === true : stated
-      });
+      return cutWith(unabridged === true ? everyWalk : named);
     }
-    async cutOnce(refName, region, opts) {
+    async cutOnce(refName, region, opts, firstTry) {
       var _a, _b, _c, _d, _e, _f;
       const { signal, keep, context = WALK_CONTEXT, stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget, departureByteBudget = WALK_BUDGETS.departureByteBudget, attachBp = ATTACH_BP, links = "walked", contained = false, nodeLimit = Infinity, placeholderLimit = Infinity } = opts;
       const expand = expandFilter(opts.expand);
@@ -8160,9 +8523,9 @@
       const tileBytesTo = (end) => bytesOf(tiles.filter((u) => u.start < end + context));
       const checkBytes = (bytesTo, attaching = false) => {
         if (Number.isFinite(byteBudget)) {
-          const tooLarge2 = byteBudgetError(bytesTo, byteBudget, region, tile, opts.budgetNames, attaching);
-          if (tooLarge2) {
-            throw tooLarge2;
+          const tooLarge3 = byteBudgetError(bytesTo, byteBudget, region, tile, opts.budgetNames, attaching);
+          if (tooLarge3) {
+            throw tooLarge3;
           }
         }
       };
@@ -8284,7 +8647,12 @@
         }
         place2(tileCut, unit.end);
       };
-      const readDetails = (run) => this.container.read(run.map((detail) => detail.unit), reads.signal);
+      let readsInFull = false;
+      const readDetails = (run) => {
+        readsInFull = true;
+        return this.container.read(run.map((detail) => detail.unit), reads.signal);
+      };
+      const tooLarge2 = (error) => firstTry && readsInFull ? new TooLargeInFull() : error;
       const decodeDetail = ({ unit, ref, piece, into, pieces }, held) => {
         const tileCut = decodeChunk(held, piece.chunkStart, (name) => name === piece.name, opts.sequences, ref);
         const taken = tileCut.rows.filter((row) => pieces.has(keyOf(row)));
@@ -8339,6 +8707,13 @@
         return cores;
       };
       const expanding = (item) => (expand === null || expand === void 0 ? void 0 : expand(item.piece.name)) === true;
+      const inFullSoFar = { likely: 0, read: 0, bytes: 0 };
+      const tooLargeInFull = (more) => {
+        inFullSoFar.likely += more.likely;
+        inFullSoFar.read += more.read;
+        inFullSoFar.bytes += more.bytes;
+        return inFullSoFar.likely > stepBudget || inFullSoFar.read > stepBudget * READ_STEPS_PER_KEPT || inFullSoFar.bytes > byteBudget ? new TooLargeInFull() : void 0;
+      };
       const ownRunsOf = (piece) => {
         var _a2;
         return ((_a2 = ownRecords.get(piece.name)) !== null && _a2 !== void 0 ? _a2 : []).flatMap((d) => {
@@ -8434,12 +8809,21 @@
           const runs = (_a3 = ownRuns2.get(item)) !== null && _a3 !== void 0 ? _a3 : [];
           return drawnPieces.has(item) || runs.some((run) => run.attached) || reached.has(item) && runs.some((run) => run.trailing);
         });
+        const inFull = built.filter(expanding);
         const details = /* @__PURE__ */ new Map();
-        for (const item of built.filter(expanding)) {
+        for (const item of inFull) {
           const { name } = item.piece.abridged.detail;
           const detail = (_a2 = details.get(name)) !== null && _a2 !== void 0 ? _a2 : detailOf(item);
           details.set(name, detail);
           detail.pieces.set(keyOf(item.piece), item.piece.hapBp);
+        }
+        const overStated = firstTry ? tooLargeInFull({
+          likely: attaching ? stepsStatedBy(inFull) : 0,
+          read: stepsStatedBy(batch.filter((item) => details.has(item.piece.abridged.detail.name))),
+          bytes: bytesOf([...details.values()].map((detail) => detail.unit))
+        }) : void 0;
+        if (overStated) {
+          throw overStated;
         }
         const blocks = await blocksOf(attaching ? [] : batch.filter((item) => !expanding(item)), attaching);
         const fromBlocks = built.flatMap((item) => {
@@ -8552,15 +8936,13 @@
         });
         const refusal = (steps, whole = []) => surelyKeptError(tiles.map((unit, k) => {
           var _a2;
-          const start = Math.max(unit.start, drawn.start);
-          const end = Math.min(unit.end, drawn.end);
-          const drawnShare = unit.end > unit.start ? (end - start) / (unit.end - unit.start) : 1;
+          const { start, end, share } = drawnPart(unit, drawn);
           const count2 = steps[k];
           return count2 === void 0 ? unit : counted2[k] === "edge" ? {
             start,
             end,
             steps: count2,
-            likely: count2 + ((_a2 = whole[k]) !== null && _a2 !== void 0 ? _a2 : 0) * drawnShare
+            likely: count2 + ((_a2 = whole[k]) !== null && _a2 !== void 0 ? _a2 : 0) * share
           } : { ...unit, steps: count2 };
         }), stepBudget, region, context, filtered);
         const fromBlocks = async () => {
@@ -8585,7 +8967,17 @@
           });
           return (built === null || built === void 0 ? void 0 : built.every((n) => n !== void 0)) === true ? refusal(steps, tallies.map((tally) => tally === null || tally === void 0 ? void 0 : tally.kept)) : void 0;
         };
-        return kept2 > stepBudget ? noEarlierRefusal(read, all(), records, ownTiles) ? refusal(rowSteps) : void 0 : kept2 + tiles.reduce((sum, _, k) => sum + statedAbridgedSteps(read[k], keep, expand), 0) > stepBudget ? fromBlocks() : void 0;
+        const statedSteps = (expanded) => tiles.reduce((sum, _, k) => sum + statedAbridgedSteps(read[k], keep, expanded), 0);
+        const surelyOver = kept2 > stepBudget ? noEarlierRefusal(read, all(), records, ownTiles) ? refusal(rowSteps) : void 0 : kept2 + statedSteps(expand) > stepBudget ? await fromBlocks() : void 0;
+        const likelyInFull = () => {
+          const tallies = all();
+          return tiles.reduce((sum, unit, k) => {
+            var _a2;
+            var _b2;
+            return sum + (((_b2 = (_a2 = tallies[k]) === null || _a2 === void 0 ? void 0 : _a2.kept) !== null && _b2 !== void 0 ? _b2 : 0) + statedAbridgedSteps(read[k], keep, void 0)) * (counted2[k] === "edge" ? drawnPart(unit, drawn).share : 1);
+          }, 0);
+        };
+        return surelyOver !== null && surelyOver !== void 0 ? surelyOver : firstTry ? tooLargeInFull({ likely: likelyInFull(), read: 0, bytes: 0 }) : void 0;
       };
       let cut;
       try {
@@ -8672,7 +9064,7 @@
         });
       } catch (error) {
         reads.abort();
-        throw error;
+        throw error instanceof RegionTooLargeError ? tooLarge2(error) : error;
       } finally {
         signal === null || signal === void 0 ? void 0 : signal.removeEventListener("abort", stop);
       }
@@ -8680,7 +9072,7 @@
       const placeholders = cut.kept.size - nodes;
       const tooMany = (_f = (_e = keptStepsError(cut.fragments, cut.departures, stepBudget, region, filtered)) !== null && _e !== void 0 ? _e : keptNodesError(nodes, nodeLimit, region, filtered)) !== null && _f !== void 0 ? _f : keptNodesError(placeholders, placeholderLimit, region, filtered);
       if (tooMany) {
-        throw tooMany;
+        throw tooLarge2(tooMany);
       }
       addLinks(cut.links);
       addLinks(piecesJoined(pieceEnds));
@@ -8974,7 +9366,8 @@
         tables: cut.tables(),
         refName: sequence.refName,
         sample: sequence.sample,
-        sequences: opts.sequences === true ? cut.graph.sequences : void 0
+        sequences: opts.sequences === true ? cut.graph.sequences : void 0,
+        unabridged: cut.unabridged
       };
     }
     /**
@@ -9142,7 +9535,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -9184,7 +9577,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@10.2.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@10.3.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   function abridgedWalks({ nodes, walks, departures }) {
     const byName = /* @__PURE__ */ new Map();
     const add = (name, steps) => {
