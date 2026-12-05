@@ -54,7 +54,7 @@ tandem repeat near LPA, each node’s bases printed
 - Range requests fetch only the blocks that hold the region, so this cut
   takes under a second
 - [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) cuts
-  the region with graph-walks’ presets, by the same rules as BandageJS,
+  the region with graph-walks’ presets, by the same rules as panbandage,
   the JBrowse graph plugin and sequenceTubeMap, so a region gives the
   same graph in each. `context` widens or narrows the cut
 - The walk of the reference sample comes first. Name the other

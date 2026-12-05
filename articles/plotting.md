@@ -193,8 +193,8 @@ skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1
 - **Custom plots:** `geom_tubemap_genes(gstm)` is the layer, and
   `gstm$genes` and `gstm$exons` hold where each gene and exon is drawn.
 
-The file here is the one haplotubemap uses: the NCBI RefSeq
-protein-coding genes and named lncRNAs of GRCh38.
+The file here is the one pantubemap uses: the NCBI RefSeq protein-coding
+genes and named lncRNAs of GRCh38.
 
 ## Facets
 

@@ -115,7 +115,7 @@ with the plot.
   `tubes = list(stat = "band")`, one per edge, shaded from pale to dark
   by their `share` of the banded haplotypes, half log so rare bands
   separate and half linear so common ones do too: oranges forward and
-  purples on the reverse strand, as haplotubemap shades them.
+  purples on the reverse strand, as pantubemap shades them.
 
 - `geom_tubemap_reads()`: The reads, forward in reds and reverse in
   blues as JBrowse colours strands, shaded by read so neighbours differ,
