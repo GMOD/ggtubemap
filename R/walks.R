@@ -125,7 +125,6 @@ branch_frame <- function(branches) {
   }
   out$from <- as.character(out$from)
   out$to <- as.character(out$to)
-  out$ref_start <- out$ref_start + 1
   out$beyond <- as.numeric(out$beyond)
   out$cluster <- !is.na(out$cluster_members)
   out$nodes <- I(lapply(branches$nodes, function(n) as.character(unlist(n))))

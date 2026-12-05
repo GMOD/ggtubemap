@@ -10899,7 +10899,7 @@
     return cluster ? `${shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`}${replaced} (cluster of ${plural2(cluster.members, "allele")})` : replaced ? `${bpLabel(insertedBp)}${replaced}` : own > 0 ? bpLabel(own) : refEnd > refStart ? bpLabel(refEnd - refStart) : "";
   }
   function branchLabel(branch) {
-    const size = sizeLabel(branch) || `at ${branch.refStart.toLocaleString("en-US")}`;
+    const size = sizeLabel(branch) || `at ${(branch.refStart + 1).toLocaleString("en-US")}`;
     const cut = branch.open === true ? ", continues past the window" : "";
     return `${[kindName(branch), size].filter(Boolean).join(" ")}${cut}, ${plural2(branch.haplotypes, "haplotype")}`;
   }
@@ -10908,7 +10908,7 @@
       kind: branches.map((b) => b.kind),
       inserted_bp: branches.map((b) => b.insertedBp),
       deleted_bp: branches.map((b) => b.deletedBp),
-      ref_start: branches.map((b) => b.refStart),
+      ref_start: branches.map((b) => b.refStart + 1),
       ref_end: branches.map((b) => b.refEnd),
       haplotypes: branches.map((b) => b.haplotypes),
       anchored: branches.map((b) => b.anchored),

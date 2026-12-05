@@ -31,7 +31,8 @@
   The ruler labels bases from 1, `tubemap_x()` takes 1-based positions, the
   layout's `ruler$start` and `genes$start` are 1-based, and a folded graph's
   `branches$ref_start` is the first reference base the branch takes the
-  place of, so `ref_start` and `ref_end` are 1-based and closed. A warning
+  place of, so `ref_start` and `ref_end` are 1-based and closed, as is the
+  place a branch's label gives, such as `other at 1,004,668`. A warning
   says a left-out haplotype leaves the reference after one base and rejoins
   it at another. A BED file and a `genes` table are still read 0-based and
   half-open, and `index_of_first_base` is still 0-based, as sequenceTubeMap's
