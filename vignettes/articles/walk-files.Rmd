@@ -163,6 +163,42 @@ Before folding, this window has 1,653 nodes and is 85,576 pixels wide. Its first
 away in each. Of these, 26 have a 584 bp deletion, which the map draws with
 `fold = 50`.
 
+### A few haplotypes
+
+Folded with all 464 haplotypes, the map groups them into tubes as wide as the
+log of their count. Name a few with `haplotypes` instead, and each gets a tube
+of its own at one width, so the map reads as a handful of routes. Here GRCh38
+and CHM13 run the chr16 block forward, and HG00097#1 runs it backwards:
+
+```r
+inv <- read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
+                haplotypes = c("CHM13#0", "HG00097#1"))
+autoplot(tubemap_layout(inv)) +
+  scale_fill_tubemap(name = NULL, labels = c(CHM13 = "CHM13: forward",
+                                             "HG00097#1" = "HG00097#1: inverted"))
+```
+
+![GRCh38 and CHM13 run the 16.6 kb block forward; HG00097#1 loops back through it, its arrowheads pointing left](../man/figures/inversion-haplotypes.png)
+
+The same view shows copy number. GRCh38 has two copies of C4, each in a 32.7 kb
+RCCX module, and the C4B copy carries a 6.4 kb HERV in an intron:
+
+- HG01081#1 has a third copy, and takes a 32.7 kb detour
+- HG00146#2 has one copy, and skips 32.7 kb
+- HG00133#1 has both copies, but its C4B lacks the HERV, and skips 6.4 kb
+
+```r
+c4 <- read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
+               haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1"))
+autoplot(tubemap_layout(c4)) +
+  scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two copies of C4",
+                                             "HG01081#1" = "HG01081#1: three copies",
+                                             "HG00146#2" = "HG00146#2: one copy",
+                                             "HG00133#1" = "HG00133#1: C4B without the HERV"))
+```
+
+![C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour for a third copy, HG00146#2 skips 32.7 kb for one copy, and HG00133#1 skips the 6.4 kb HERV](../man/figures/c4.png)
+
 Limitations of `fold`:
 
 - `fold` needs a graph in which the reference passes each node once, as in a

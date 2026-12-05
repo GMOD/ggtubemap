@@ -124,9 +124,13 @@ plot.tubemap <- function(x, ...) {
 #' @param palette A function of `n` giving the other colours.
 #' @param na.value Colour of a missing value, such as a read's `follows` when
 #'   no one haplotype holds it.
+#' @param name The legend's title.
 #' @param labels The legend's labels, by default the levels with `NA` as "no
-#'   one haplotype", which is what an `NA` in a read's `follows` means. Give
-#'   your own when the `NA`s come from another column.
+#'   one haplotype", which is what an `NA` in a read's `follows` means. A
+#'   function of the levels; or a character vector named by haplotype, which
+#'   relabels each level named whole, by its PanSN `sample#haplotype` or by
+#'   its sample, as `c(GRCh38 = "reference", "HG002#1" = "has GSTM1")`, and
+#'   leaves the rest.
 #' @param drop Drop levels with no data; by default every level keeps its key
 #'   and its colour.
 #' @param ... Passed to [ggplot2::discrete_scale()].
@@ -134,16 +138,29 @@ plot.tubemap <- function(x, ...) {
 #' @examples
 #' hla <- tubemap_layout(tubemap_example("hla-a"))
 #' ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
+#' ggplot2::autoplot(hla) +
+#'   scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))
 scale_fill_tubemap <- function(reference = "grey15",
                                palette = function(n) grDevices::hcl.colors(n, "Dark 3"),
-                               na.value = "grey80",
+                               na.value = "grey80", name = "haplotype",
                                labels = function(x) ifelse(is.na(x), "no one haplotype", x),
                                drop = FALSE, ...) {
   discrete_scale(
     "fill",
     palette = function(n) c(reference, if (n > 1) palette(n - 1)),
-    name = "haplotype", drop = drop, na.value = na.value, labels = labels, ...
+    name = name, drop = drop, na.value = na.value,
+    labels = if (is.function(labels)) labels else function(x) relabel(x, labels), ...
   )
+}
+
+relabel <- function(x, labels) {
+  keys <- list(sub("#.*$", "", x), sub("^([^#]*#[^#]*)#.*$", "\\1", x), x)
+  out <- ifelse(is.na(x), "no one haplotype", x)
+  for (key in keys) {
+    hit <- !is.na(x) & key %in% names(labels)
+    out[hit] <- labels[key[hit]]
+  }
+  unname(out)
 }
 
 #' A blank theme for tube maps

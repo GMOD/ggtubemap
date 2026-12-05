@@ -59,6 +59,18 @@ test_that("haplotypes that skip the amylase window are described, and drawn with
   expect_length(g$tracks, 3)
 })
 
+test_that("the walk-files article's few haplotypes show C4's copies and the chr16 inversion", {
+  skip_unless_hosted()
+  url <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
+  c4 <- read_gfa(url, region = "chr6:31,970,000-32,050,000", fold = 1000,
+                 haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1"))
+  expect_setequal(c4$branches$label, c("insertion 32.7 kb, 1 haplotype", "deletion 32.7 kb, 1 haplotype",
+                                       "deletion 6.4 kb, 1 haplotype"))
+  inv <- read_gfa(url, region = "chr16:75,204,000-75,225,000", fold = 1000,
+                  haplotypes = c("CHM13#0", "HG00097#1"))
+  expect_equal(inv$branches$label, "inversion 16.6 kb, 1 haplotype")
+})
+
 # The two windows the walk-files article folds, with the counts its figures and text give
 test_that("the walk-files article's deletion and inversion fold to the branches it shows", {
   skip_unless_hosted()
@@ -98,7 +110,8 @@ test_that("the gene file the Plotting article names still gives the labels the a
   expect_length(genes, 1)
   genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
   tm <- tubemap_layout(
-    read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000, cluster = TRUE),
+    read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+             haplotypes = c("CHM13#0", "HG002#1")),
     genes = genes
   )
   expect_equal(tm$genes$label, c("GSTM2", "GSTM1", "GSTM5 \u2192"))

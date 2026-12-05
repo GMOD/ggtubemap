@@ -8,6 +8,7 @@ scale_fill_tubemap(
   reference = "grey15",
   palette = function(n) grDevices::hcl.colors(n, "Dark 3"),
   na.value = "grey80",
+  name = "haplotype",
   labels = function(x) ifelse(is.na(x), "no one haplotype", x),
   drop = FALSE,
   ...
@@ -21,9 +22,14 @@ scale_fill_tubemap(
 \item{na.value}{Colour of a missing value, such as a read's \code{follows} when
 no one haplotype holds it.}
 
+\item{name}{The legend's title.}
+
 \item{labels}{The legend's labels, by default the levels with \code{NA} as "no
-one haplotype", which is what an \code{NA} in a read's \code{follows} means. Give
-your own when the \code{NA}s come from another column.}
+one haplotype", which is what an \code{NA} in a read's \code{follows} means. A
+function of the levels; or a character vector named by haplotype, which
+relabels each level named whole, by its PanSN \code{sample#haplotype} or by
+its sample, as \code{c(GRCh38 = "reference", "HG002#1" = "has GSTM1")}, and
+leaves the rest.}
 
 \item{drop}{Drop levels with no data; by default every level keeps its key
 and its colour.}
@@ -39,4 +45,6 @@ tubes they follow, and a read that follows no one haplotype is grey.
 \examples{
 hla <- tubemap_layout(tubemap_example("hla-a"))
 ggplot2::autoplot(hla, reads = ggplot2::aes(fill = follows)) + scale_fill_tubemap()
+ggplot2::autoplot(hla) +
+  scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))
 }

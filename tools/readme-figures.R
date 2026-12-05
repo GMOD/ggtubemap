@@ -16,7 +16,7 @@ save <- function(name, tubemap, width, ..., xlim = NULL, ylim = NULL, legend = 0
 }
 
 gallery <- 7
-short_names <- scale_fill_tubemap(labels = function(x) {
+short_names <- scale_fill_tubemap(name = NULL, labels = function(x) {
   ifelse(is.na(x), "no one haplotype", sub("#0$", "", sub("#[^#]*$", "", x)))
 })
 
@@ -116,12 +116,30 @@ save("deletion-genotypes.png", genotypes, gallery, haplotypes = aes(fill = carri
                                           "no deletion" = "#60a5fa"), name = NULL))
 
 genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
-gstm <- tubemap_layout(
-  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000, cluster = TRUE),
+gstm1 <- tubemap_layout(
+  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+           haplotypes = c("CHM13#0", "HG002#1")),
   genes = genes
 )
-save("genes.png", gstm, 9, legend = 0.7,
-     extra = theme(legend.text = element_text(size = 6)))
+save("genes.png", gstm1, gallery, legend = 0.4,
+     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
+                                                        "HG002#1" = "HG002#1: has GSTM1",
+                                                        CHM13 = "CHM13: lacks GSTM1")))
+
+inversion <- tubemap_layout(read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
+                                     haplotypes = c("CHM13#0", "HG00097#1")))
+save("inversion-haplotypes.png", inversion, gallery, legend = 0.4,
+     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38",
+                                                        CHM13 = "CHM13: forward",
+                                                        "HG00097#1" = "HG00097#1: inverted")))
+
+c4 <- tubemap_layout(read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
+                              haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1")))
+save("c4.png", c4, gallery, legend = 0.4,
+     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two copies of C4",
+                                                        "HG01081#1" = "HG01081#1: three copies",
+                                                        "HG00146#2" = "HG00146#2: one copy",
+                                                        "HG00133#1" = "HG00133#1: C4B without the HERV")))
 
 if (requireNamespace("ggbandage", quietly = TRUE)) {
   library(patchwork)

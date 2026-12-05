@@ -45,6 +45,14 @@ test_that("reads filled by follows take their haplotype's colour, and grey for n
   expect_equal(read_fill[["none"]], "grey80")
 })
 
+test_that("scale_fill_tubemap relabels haplotypes named whole, by sample#haplotype or by sample", {
+  scale <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", "HG002#1" = "one",
+                                                     "HG002#2#chr6" = "two"))
+  expect_null(scale$name)
+  expect_equal(scale$labels(c("GRCh38#0#chr6", "HG002#1#chr6", "HG002#2#chr6", "HG00099#1#X", NA)),
+               c("reference", "one", "two", "HG00099#1#X", "no one haplotype"))
+})
+
 test_that("scale_fill_tubemap takes its own labels and drop", {
   scale <- scale_fill_tubemap(labels = function(x) sub("#.*", "", x), drop = TRUE)
   expect_true(scale$drop)

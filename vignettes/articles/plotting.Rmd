@@ -118,19 +118,25 @@ autoplot(micb) +
 
 Set `genes` in `tubemap_layout()` to a BED file of genes on the reference to
 draw them in a lane under the map. On a folded graph, the label of each branch
-also says what the branch does to the genes:
+also says what the branch does to the genes. Here GRCh38 and HG002#1 carry
+GSTM1, and CHM13, like most haplotypes, skips the 18.4 kb that hold it.
+`scale_fill_tubemap(labels = )` names each haplotype by what it carries:
 
 ```r
 genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
 genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
 gstm <- tubemap_layout(
-  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000, cluster = TRUE),
+  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+           haplotypes = c("CHM13#0", "HG002#1")),
   genes = genes
 )
-autoplot(gstm)
+autoplot(gstm) +
+  scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
+                                             "HG002#1" = "HG002#1: has GSTM1",
+                                             CHM13 = "CHM13: lacks GSTM1"))
 ```
 
-![The GSTM1 deletion folded at 1 kb over a gene lane: the deletion's label reads cuts GSTM2 · deletes GSTM1](../man/figures/genes.png)
+![GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion's label reads cuts GSTM2 · deletes GSTM1](../man/figures/genes.png)
 
 - **Files:** BED, plain or gzipped, read whole. The blocks of a BED12 row are
   the exons of the gene, and the transcripts of a gene draw as one gene.
