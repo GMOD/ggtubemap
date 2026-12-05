@@ -25,6 +25,8 @@ Imports:
     grid,
     jsonlite,
     rlang,
+    stats,
+    utils,
     V8
 Suggests:
     testthat (>= 3.1.5)
