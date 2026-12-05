@@ -109,24 +109,30 @@ A `tubemap` object: a list of data frames (`shapes`, `tracks`, `nodes`,
 `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the `bounds` and
 the `spec` laid out. A track's `part` is `"tubes"` or `"reads"`, the
 part it draws, so a band of haplotypes is a tube; a band's `share` is
-the fraction of the banded haplotypes taking it. For a folded graph, the
-shapes' `allele` lists the variants on each track's path, as the branch
-labels name them, or `"as GRCh38"` for none; `branches` is the graph's
-`branches` with where each is drawn (`xmin`, `xmax`, `x` and `y`, `NA`
-for one with no box or tube of its own) and where its label goes
-(`label_x`, `label_y`), and the `bounds` hold the labels; `tubes` is the
-graph's `tubes`; and `pieces` has a row for each straight piece of a
-tube, cut where it enters and leaves the nodes its walk steps on:
-whether it `reads` a node or passes outside one, and its `direction`, 1
-left to right and -1 right to left. `ruler` holds each node visit of the
-ruler track, the first track with an `index_of_first_base`, in
-coordinate order; it is empty when no track has one. With `genes`,
-`genes` has a row for each gene on the map, with where it is drawn
-(`xmin`, `xmax`, `y`), where its name goes (`label_x`, `label_y`) and
-whether the map holds its 3' end (`three_prime`); `exons` has a row for
-each piece of an exon; a folded graph's `branches` gain `genes`, what
-each does to them; and the `bounds` hold the lane. `left_out` is the
-graph's `left_out`, the haplotypes
+the fraction of the banded haplotypes taking it. A read's shapes and
+mismatches carry `read`, its place among the reads given, so a value per
+read joins as `values[shapes$read]`; its shapes also carry `follows`,
+the one haplotype laid out whose path takes every node of the read and
+every edge between them, in either direction, or `NA` when several or
+none do. `follows` does not look at the read's mismatches. A band of
+reads has neither. For a folded graph, the shapes' `allele` lists the
+variants on each track's path, as the branch labels name them, or
+`"as GRCh38"` for none; `branches` is the graph's `branches` with where
+each is drawn (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or
+tube of its own) and where its label goes (`label_x`, `label_y`), and
+the `bounds` hold the labels; `tubes` is the graph's `tubes`; and
+`pieces` has a row for each straight piece of a tube, cut where it
+enters and leaves the nodes its walk steps on: whether it `reads` a node
+or passes outside one, and its `direction`, 1 left to right and -1 right
+to left. `ruler` holds each node visit of the ruler track, the first
+track with an `index_of_first_base`, in coordinate order; it is empty
+when no track has one. With `genes`, `genes` has a row for each gene on
+the map, with where it is drawn (`xmin`, `xmax`, `y`), where its name
+goes (`label_x`, `label_y`) and whether the map holds its 3' end
+(`three_prime`); `exons` has a row for each piece of an exon; a folded
+graph's `branches` gain `genes`, what each does to them; and the
+`bounds` hold the lane. `left_out` is the graph's `left_out`, the
+haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)

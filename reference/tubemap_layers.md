@@ -101,9 +101,10 @@ geom_tubemap_passes(tubemap, veil = 0.55)
 ## Details
 
 Shape tables carry their track's `name`, `haplotype`, `part`, `strand`,
-`mapping_quality`, `sample_name`, `read_group`, `freq` and, on a band,
-`share`, so any of those can be mapped. Text sizes and outline widths
-are in layout pixels and scale with the plot.
+`mapping_quality`, `sample_name`, `read_group` and `freq`. A band also
+carries `share`, and a read `read` and `follows`. Any of those can be
+mapped. Text sizes and outline widths are in layout pixels and scale
+with the plot.
 
 ## Functions
 

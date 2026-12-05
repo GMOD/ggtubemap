@@ -152,7 +152,13 @@ GSTM1".</p></dd>
 <code>nodes</code>, <code>outlines</code>, <code>bases</code>, <code>mismatches</code>, <code>panels</code>, <code>ruler</code>), the
 <code>bounds</code> and the <code>spec</code> laid out. A track's <code>part</code> is <code>"tubes"</code> or
 <code>"reads"</code>, the part it draws, so a band of haplotypes is a tube; a band's
-<code>share</code> is the fraction of the banded haplotypes taking it. For a folded
+<code>share</code> is the fraction of the banded haplotypes taking it. A read's
+shapes and mismatches carry <code>read</code>, its place among the reads given, so a
+value per read joins as <code>values[shapes$read]</code>; its shapes also carry
+<code>follows</code>, the one haplotype laid out whose path takes every node of the
+read and every edge between them, in either direction, or <code>NA</code> when
+several or none do. <code>follows</code> does not look at the read's mismatches. A
+band of reads has neither. For a folded
 graph, the shapes' <code>allele</code> lists the variants on each track's path, as
 the branch labels name them, or <code>"as GRCh38"</code> for none; <code>branches</code> is the graph's
 <code>branches</code> with where each is drawn

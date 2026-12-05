@@ -82,7 +82,7 @@
 <b><a href="https://gmod.org/ggtubemap/articles/plotting.html#colour-by-anything">The deletion’s genotype, a panel per sample</a></b><br><img src="reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's" width="100%">
 </td>
 <td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Mitochondrial reads, a panel per sample</a></b><br><img src="reference/figures/hprc-chrM-facets.png" alt="43 mitochondrial haplotypes in grey under three samples' reads, a panel per sample: HG00735's reads take a branch near 262 that the other two samples' reads do not" width="100%">
+<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#facets">Mitochondrial reads find their own sample’s haplotype</a></b><br><img src="reference/figures/hprc-chrM-facets.png" alt="Reads simulated from three samples' mitochondrial haplotypes, a panel per sample, each read coloured by the haplotype it follows: every read that follows one haplotype follows its own sample's" width="100%">
 </td>
 </tr>
 <tr>
@@ -90,7 +90,7 @@
 <b><a href="https://gmod.org/ggtubemap/articles/walk-files.html">A tandem repeat, bases printed</a></b><br><img src="reference/figures/hprc-str.png" alt="GRCh38, CHM13 and four HPRC haplotypes through the TA repeat near LPA, cut from the hosted walk file, each node's bases printed" width="100%">
 </td>
 <td width="50%">
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#reads">Reads under BRCA1</a></b><br><img src="reference/figures/brca1.png" alt="Reads stacked under the BRCA1 reference, substitutions printed on them" width="100%">
+<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#reads">NA12878’s HLA-A reads on GRCh38 and on the HPRC graph</a></b><br><img src="reference/figures/hla-a-vs-grch38.png" alt="The same NA12878 reads over HLA-A exon 3 twice: on GRCh38 alone they carry 358 mismatches, on the HPRC graph 3, coloured by the haplotype they follow: CHM13 or HG00408#1, never GRCh38" width="100%">
 </td>
 </tr>
 </table>
@@ -112,7 +112,7 @@
 <li>
 <code><a href="reference/tubemap_layout.html">tubemap_layout()</a></code> lays out a graph, from <code><a href="reference/read_gfa.html">read_gfa()</a></code> or a list of <code>nodes</code> and <code>tracks</code>, and returns the map as data frames in layout pixels, which <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws</li>
 <li>
-<code><a href="reference/tubemap_example.html">tubemap_example()</a></code> loads one of four bundled graphs: <code>example-6</code>, <code>brca1</code>, <code>micb-kir3dl1</code> and <code>hprc-chrM</code>
+<code><a href="reference/tubemap_example.html">tubemap_example()</a></code> loads one of six bundled graphs: <code>example-6</code>, <code>brca1</code>, <code>hla-a</code>, <code>hla-a-grch38</code>, <code>micb-kir3dl1</code> and <code>hprc-chrM</code>
 </li>
 </ul>
 <p><code><a href="reference/read_gfa.html">read_gfa()</a></code> reads the paths of a GFA file, or one region of a whole-genome walk file, from disk or a URL:</p>

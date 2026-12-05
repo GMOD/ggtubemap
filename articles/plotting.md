@@ -12,6 +12,8 @@ Each row of a layout’s `$shapes` has these columns from its track:
 - `name`, `part`, `strand`, `mapping_quality`, `sample_name`,
   `read_group` and `freq` on every row
 - `share` on a band
+- `read` and `follows` on a read: its place among the reads given, and
+  the one haplotype whose path takes every node and edge of the read
 - `allele` on a folded graph. It lists the variants on the path of the
   track, such as `deletion 45.5 kb`
 
@@ -57,23 +59,68 @@ haplotypes are drawn in their default colours.
 ## Reads
 
 Reads come with the graph in sequenceTubeMap’s extracted format, as in
-the `brca1` and `hprc-chrM` examples.
+the `hla-a` and `hprc-chrM` examples.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 colours forward reads red and reverse reads blue, as the JBrowse
 alignments track does. It fades reads by mapping quality and marks their
 substitutions, deletions and insertions. Set `xlim` and `ylim`, in
-layout pixels, to zoom in:
+layout pixels, to zoom in;
+[`tubemap_x()`](https://gmod.org/ggtubemap/reference/tubemap_x.md) gives
+the pixels of a position, as [Ruler and positions](#ruler-and-positions)
+shows.
+
+`hla-a` is 171 bp at the end of HLA-A exon 3, cut from the HPRC chr6
+walk file with GRCh38, CHM13 and HG00408#1. Its reads are NA12878’s,
+from the 1000 Genomes 30x data, mapped by vg giraffe to the graph of the
+whole gene with all 464 haplotypes; `tools/hla-a-example.R`, in the
+package’s repository, builds it.
+
+A read’s `follows` is the one haplotype whose path takes every node of
+the read and every edge between them, in either direction. It is one
+among the haplotypes laid out, here three of the 464, and it does not
+look at the read’s mismatches. Fill the reads by it, and
+[`scale_fill_tubemap()`](https://gmod.org/ggtubemap/reference/scale_fill_tubemap.md)
+gives each read the colour of the haplotype it follows, and grey to one
+that several haplotypes, or none, take:
 
 ``` r
 
-br <- tubemap_layout(tubemap_example("brca1"))
-autoplot(br, xlim = c(250, 900))
+hla <- tubemap_layout(tubemap_example("hla-a"))
+autoplot(hla, reads = aes(fill = follows), xlim = tubemap_x(hla, c(29943400, 29943500))) +
+  scale_fill_tubemap()
 ```
 
-![Reads stacked under the BRCA1 reference, substitutions printed on
-them](../reference/figures/brca1.png)
+![NA12878’s reads over HLA-A exon 3, coloured by the haplotype they
+follow: of the 79 reads, 26 follow CHM13 and 27 follow HG00408#1, the
+rest in grey lie on nodes they share, and none follows
+GRCh38](../reference/figures/hla-a.png)
 
-Reads stacked under the BRCA1 reference, substitutions printed on them
+NA12878’s reads over HLA-A exon 3, coloured by the haplotype they
+follow: of the 79 reads, 26 follow CHM13 and 27 follow HG00408#1, the
+rest in grey lie on nodes they share, and none follows GRCh38
+
+Of the 79 reads, none follows GRCh38: 26 follow CHM13, 27 follow
+HG00408#1, and the other 26 lie on nodes more than one haplotype shares.
+To colour reads by any other value of your own, one per read in the
+graph’s `reads`, index it by `read`, as
+`hla$shapes$value <- values[hla$shapes$read]`.
+
+`hla-a-grch38` is the same reads mapped to GRCh38 alone. Over the same
+100 bp, 60 of the reads carry 358 mismatches between them, at the same
+columns read after read, where on the graph 3 reads carry one each:
+
+``` r
+
+grch38 <- tubemap_layout(tubemap_example("hla-a-grch38"))
+autoplot(grch38, xlim = tubemap_x(grch38, c(29943400, 29943500)))
+```
+
+![The same NA12878 reads mapped to GRCh38 alone: nearly every read
+carries the same substitutions, column after
+column](../reference/figures/hla-a-grch38.png)
+
+The same NA12878 reads mapped to GRCh38 alone: nearly every read carries
+the same substitutions, column after column
 
 ## Ruler and positions
 
@@ -147,25 +194,36 @@ protein-coding genes and named lncRNAs of GRCh38.
 Set `facet` to `sample_name`, `read_group` or the PanSN `sample` to
 stack one panel per value, with the same x in every panel. On a folded
 graph, `facet = "sample"` draws a separate track for each haplotype, as
-in the genotypes example above. In the plot below, the haplotypes are
-grey and the reads are in colour, so the panels show which path the
-reads of each sample follow:
+in the genotypes example above.
+
+The reads of `hprc-chrM` are simulated from the haplotypes of three HPRC
+samples, HG00438, HG00735 and HG02886. Keep GRCh38 and those three
+haplotypes, draw a panel per sample, and colour each read by the
+haplotype it [follows](#reads):
 
 ``` r
 
-chrm <- tubemap_layout(tubemap_example("hprc-chrM"),
-                       nodes = list(encoding = list(width = list(scale = list(type = "log")))),
-                       facet = "sample_name")
-autoplot(chrm, haplotypes = aes(fill = I("grey85")), mismatches = FALSE)
+chrm <- tubemap_example("hprc-chrM")
+haplotype_names <- vapply(chrm$tracks, `[[`, "", "name")
+chrm$tracks <- chrm$tracks[haplotype_names == "GRCh38#0#chrM" |
+                             grepl("^(HG00438|HG00735|HG02886)#", haplotype_names)]
+tm <- tubemap_layout(chrm, nodes = list(encoding = list(width = list(scale = list(type = "log")))),
+                     facet = "sample_name")
+autoplot(tm, reads = aes(fill = follows), mismatches = FALSE) + scale_fill_tubemap()
 ```
 
-![43 mitochondrial haplotypes in grey under three samples’ reads, a
-panel per sample: HG00735’s reads take a branch near 262 that the other
-two samples’ reads do not](../reference/figures/hprc-chrM-facets.png)
+![Reads simulated from three samples’ mitochondrial haplotypes, a panel
+per sample, each read coloured by the haplotype it follows: every read
+that follows one haplotype follows its own
+sample’s](../reference/figures/hprc-chrM-facets.png)
 
-43 mitochondrial haplotypes in grey under three samples’ reads, a panel
-per sample: HG00735’s reads take a branch near 262 that the other two
-samples’ reads do not
+Reads simulated from three samples’ mitochondrial haplotypes, a panel
+per sample, each read coloured by the haplotype it follows: every read
+that follows one haplotype follows its own sample’s
+
+Each panel’s reads take its own sample’s colour. 51 of the 79 reads
+follow one haplotype, and each of them follows its own sample’s. The
+other 28 lie on alleles that more than one of the four haplotypes share.
 
 ## With ggbandage
 

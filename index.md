@@ -50,8 +50,8 @@ Nine assemblies through a 3 kb region, each node’s bases printed in it
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   draws
 - [`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
-  loads one of four bundled graphs: `example-6`, `brca1`, `micb-kir3dl1`
-  and `hprc-chrM`
+  loads one of six bundled graphs: `example-6`, `brca1`, `hla-a`,
+  `hla-a-grch38`, `micb-kir3dl1` and `hprc-chrM`
 
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
 the paths of a GFA file, or one region of a whole-genome walk file, from
