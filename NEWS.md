@@ -1,5 +1,13 @@
 # ggtubemap (development version)
 
+- Breaking: positions a person reads or gives are 1-based, as a `region` is.
+  The ruler labels bases from 1, `tubemap_x()` takes 1-based positions, the
+  layout's `ruler$start` and `genes$start` are 1-based, and a folded graph's
+  `branches$ref_start` is the first reference base the branch takes the
+  place of, so `ref_start` and `ref_end` are 1-based and closed. A warning
+  says a left-out haplotype leaves the reference after one base and rejoins
+  it at another. A BED file and a `genes` table are still read 0-based and
+  half-open, and `index_of_first_base` is still 0-based, as sequenceTubeMap's
 - `autoplot()` refuses an argument it does not take, where it ignored one
 - `scale_fill_tubemap()` takes unnamed `labels` a label per level in order,
   as ggplot2's scales do, where it ignored them, and `labels = NULL` for none

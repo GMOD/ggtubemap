@@ -24,7 +24,7 @@ test_that("genes on the ruler's contig are placed along it, under the map", {
   plain <- folded()
   tm <- folded(genes = genes)
   expect_equal(tm$genes$name, c("IN", "ACROSS", "LATE"))
-  expect_equal(tm$genes$xmin, tubemap_x(tm, c(1500, 4500, 6200)) - 0.5 * diff(tubemap_x(tm, 0:1)))
+  expect_equal(tm$genes$xmin, tubemap_x(tm, c(1501, 4501, 6201)) - 0.5 * diff(tubemap_x(tm, 1:2)))
   expect_true(all(tm$genes$y > plain$bounds$maxY))
   expect_gt(tm$bounds$maxY, max(tm$genes$y))
   expect_equal(tm$bounds$minY, plain$bounds$minY)
@@ -96,7 +96,7 @@ test_that("exons may be unnamed matrices, and a gene with none is one exon", {
   loose <- genes[1:2, ]
   loose$exons <- I(list(cbind(c(1500, 3200), c(1700, 3400)), NULL))
   tm <- folded(genes = loose)
-  expect_equal(tm$exons$xmin[tm$exons$name == "IN"], tubemap_x(tm, c(1500, 3200)) - 0.5 * diff(tubemap_x(tm, 0:1)))
+  expect_equal(tm$exons$xmin[tm$exons$name == "IN"], tubemap_x(tm, c(1501, 3201)) - 0.5 * diff(tubemap_x(tm, 1:2)))
   expect_equal(max(tm$exons$xmax[tm$exons$name == "ACROSS"]), tm$genes$xmax[2])
 })
 
@@ -125,7 +125,7 @@ test_that("a BED file's header and spanless rows are skipped, transcripts of a g
   ), bed)
   tm <- folded(genes = bed)
   expect_equal(tm$genes$name, c("IN", "chr1:5201-5600", "IN"))
-  expect_equal(tm$genes$start, c(1500, 5200, 6000))
+  expect_equal(tm$genes$start, c(1501, 5201, 6001))
   expect_equal(tm$genes$end, c(4800, 5600, 6500))
   expect_equal(sum(tm$exons$y == tm$genes$y[1] & tm$exons$xmax <= tm$genes$xmax[1]), 2)
   expect_equal(tm$branches$genes[1], "deletes IN")
@@ -143,7 +143,7 @@ test_that("genes that would meet take separate rows, and the bounds hold every r
 test_that("an insertion names a gene only between two of the gene's bases", {
   at <- function(position) {
     branch <- data.frame(kind = "insertion", inserted_bp = 900, deleted_bp = 0,
-                         ref_start = position, ref_end = position)
+                         ref_start = position + 1, ref_end = position)
     branch_genes(branch, gene_table(genes[1, ]))
   }
   expect_equal(at(1500), NA_character_)
@@ -156,7 +156,7 @@ test_that("past four genes a label counts the rest, and an inversion inverts or 
   many <- data.frame(name = paste0("G", 1:6), start = 1000 + 100 * (1:6),
                      end = 1050 + 100 * (1:6))
   branch <- data.frame(kind = "inversion", inserted_bp = 0, deleted_bp = 0,
-                       ref_start = 1000, ref_end = 1620)
+                       ref_start = 1001, ref_end = 1620)
   expect_equal(branch_genes(branch, gene_table(many)),
                "inverts G1, G2, G3, G4 and 1 more \u00b7 breaks G6")
 })
@@ -200,7 +200,7 @@ test_that("genes leave each track's allele as it was, and draw under a panel per
 test_that("a dispersed cluster, and a branch of no size, name no genes", {
   branches <- data.frame(
     kind = c("insertion", "other"), inserted_bp = c(900, 0), deleted_bp = c(0, 0),
-    ref_start = c(1000, 2000), ref_end = c(5000, 2000), cluster = c(TRUE, FALSE),
+    ref_start = c(1001, 2001), ref_end = c(5000, 2000), cluster = c(TRUE, FALSE),
     label = c("a", "b")
   )
   named <- name_branch_genes(branches, gene_table(genes[1, ]))
@@ -229,7 +229,7 @@ test_that("the exons of a gene's transcripts that overlap draw as one", {
                               cbind(start = c(1600, 4000), end = c(1900, 4200))))
   tm <- folded(genes = transcripts)
   expect_equal(nrow(tm$genes), 1)
-  expect_equal(tm$exons$xmin, tubemap_x(tm, c(1500, 3200, 4000)) - 0.5 * diff(tubemap_x(tm, 0:1)))
+  expect_equal(tm$exons$xmin, tubemap_x(tm, c(1501, 3201, 4001)) - 0.5 * diff(tubemap_x(tm, 1:2)))
 })
 
 test_that("a gene with no contig is taken to be on the ruler's", {
@@ -244,7 +244,7 @@ test_that("rows of one name and strand that touch are one gene, and their exons 
                            strand = "-")
   tm <- folded(genes = split_gene)
   expect_equal(tm$genes[c("name", "start", "end")],
-               data.frame(name = "IN", start = 1500, end = 4800))
+               data.frame(name = "IN", start = 1501, end = 4800))
   whole <- folded(genes = data.frame(name = "IN", start = 1500, end = 4800, strand = "-"))
   expect_equal(tm$exons, whole$exons)
 })

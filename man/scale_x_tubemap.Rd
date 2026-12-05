@@ -17,8 +17,8 @@ are drawn a base per character and 100 at other widths.}
 \item{...}{Passed to \code{\link[ggplot2:scale_x_continuous]{ggplot2::scale_x_continuous()}}.}
 }
 \description{
-An x axis along the top of the map in the ruler track's coordinates, as
-sequenceTubeMap draws it. Candidate ticks fall every \code{interval} bases and,
+An x axis along the top of the map in the ruler track's coordinates, 1-based
+as a \code{region} is, as sequenceTubeMap draws it. Candidate ticks fall every \code{interval} bases and,
 where nodes are not drawn a base per character, at the start of every node,
 so short nodes get a tick too. Ticks closer than \code{clearance} layout pixels to the
 one before are dropped, and so is any label that would overlap another at

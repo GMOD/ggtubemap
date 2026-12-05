@@ -33,8 +33,8 @@ test_that("subpath names and walks give the ruler its start", {
   expect_equal(path_start("GRCh38#0#chr6"), 0)
   tm <- tubemap_layout(read_gfa(write_gfa(sub("\tref\t", "\tref[100-112]\t", gfa))),
                        transform = NULL)
-  expect_equal(tm$ruler$start, c(100, 104, 105))
-  expect_equal(tubemap_x(tm, c(100, 104, 99, 200)),
+  expect_equal(tm$ruler$start, c(101, 105, 106))
+  expect_equal(tubemap_x(tm, c(101, 105, 100, 201)),
                c(tm$bases$x[1], tm$bases$x[tm$bases$node == "2"], NA, NA))
 })
 
@@ -50,7 +50,7 @@ test_that("the ruler skips a walk whose start is *", {
              "W\tHG003\t1\tchr1\t50\t57\t>1>3")
   tm <- tubemap_layout(read_gfa(write_gfa(walks)), transform = NULL)
   expect_equal(unique(tm$ruler$track), "HG003#1#chr1")
-  expect_equal(tm$ruler$start, c(50, 54))
+  expect_equal(tm$ruler$start, c(51, 55))
 })
 
 test_that("read_gfa reads a file:// URL", {

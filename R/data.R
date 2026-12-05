@@ -32,9 +32,10 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #' 1.0 or 1.1 file, for [tubemap_layout()]. Links are not needed: the layout
 #' follows the paths. A walk is named in PanSN form, `sample#haplotype#contig`.
 #'
-#' Each track's `index_of_first_base`, the coordinate the ruler starts from, is
-#' a walk's start, or the start in a path named as a subpath (`name[start-end]`
-#' or `name:start-end`), or else 0.
+#' Each track's `index_of_first_base`, the coordinate the ruler starts from,
+#' 0-based as in sequenceTubeMap's tracks and GFA's walks, is a walk's start,
+#' or the start in a path named as a subpath (`name[start-end]` or
+#' `name:start-end`), or else 0. The ruler and [tubemap_x()] count from 1.
 #'
 #' With `region`, `path` is a [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)
 #' `--walks` file, a `.walks.gz` with its `.walks.gz.idx` directory beside it,
@@ -96,14 +97,17 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
 #'     `other` with both `inserted_bp` and `deleted_bp` is a replacement
 #'   - `inserted_bp` and `deleted_bp`
-#'   - `ref_start` and `ref_end`, on the reference
+#'   - `ref_start` and `ref_end`, the first and last base of the reference it
+#'     takes the place of, 1-based; an insertion, between two bases, has the
+#'     base before it as `ref_end` and the one after as `ref_start`
 #'   - `haplotypes`, how many carry it, and `tracks`, which of the folded
 #'     tracks do
 #'   - `anchored`, `FALSE` for a branch with no node or step of its own to
 #'     label, such as a walk that ends inside the window
 #'   - `open`, for an inversion the cut runs through or a branch that
 #'     continues past the window, and `beyond`, where on the reference such
-#'     a branch's far end is
+#'     a branch's far end is: it leaves or rejoins the reference after that
+#'     base
 #'   - `nodes`, the nodes that are its box, and `from` and `to`, the nodes on
 #'     either side of it
 #'   - `cluster`, and for a cluster `cluster_members`, the alleles it joins,

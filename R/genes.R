@@ -144,9 +144,10 @@ gene_verbs <- list(
 
 # What one branch does to the genes under it, as "cuts GSTM2, deletes GSTM1",
 # or NA where it touches none. An insertion is a point between two bases,
-# inside a gene only when it falls between two of the gene's own
+# inside a gene only when it falls between two of the gene's own. The branch
+# is 1-based and closed, and the genes 0-based and half-open, as BED is
 branch_genes <- function(branch, genes) {
-  start <- branch$ref_start
+  start <- branch$ref_start - 1
   end <- branch$ref_end
   point <- start == end
   inside <- function(from, to) {
@@ -197,7 +198,7 @@ name_branch_genes <- function(branches, genes) {
   if (!is.null(branches) && nrow(branches) > 0) {
     branches$genes <- vapply(seq_len(nrow(branches)), function(i) {
       b <- branches[i, , drop = FALSE]
-      dispersed <- b$cluster && b$ref_end > b$ref_start
+      dispersed <- b$cluster && b$ref_end >= b$ref_start
       sized <- b$inserted_bp > 0 || b$deleted_bp > 0 || b$kind == "inversion"
       if (dispersed || !sized) NA_character_ else branch_genes(b, genes)
     }, "")

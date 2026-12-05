@@ -76,8 +76,8 @@ test_that("a left-out haplotype is described by its departures, and the context 
   expect_warning(
     warn_absent(left_out(c("A#1", "B#2", "C#1"), "REF#0#c", absent), "c:5,001-5,100"),
     paste0(
-      "- A#1: leaves the reference at 1,000 and rejoins it at 9,000, with 500 bp of its own between, 200 bp of it not in the graph\n",
-      "- B#2, C#1: leaves the reference at 4,000 and rejoins it at 6,000, with no sequence of its own between\n",
+      "- A#1: leaves the reference after 1,000 and rejoins it at 9,001, with 500 bp of its own between, 200 bp of it not in the graph\n",
+      "- B#2, C#1: leaves the reference after 4,000 and rejoins it at 6,001, with no sequence of its own between\n",
       "`context = 4000`"
     ),
     fixed = TRUE
@@ -98,7 +98,7 @@ test_that("a haplotype that jumps across the region many times is told by its sh
   )
   expect_equal(
     departure_text(absent),
-    "leaves the reference at 4,990 and rejoins it at 9,000 on the other strand, with no sequence of its own between, the shortest of its 3 jumps across the region"
+    "leaves the reference after 4,990 and rejoins it at 9,001 on the other strand, with no sequence of its own between, the shortest of its 3 jumps across the region"
   )
 })
 
@@ -111,9 +111,9 @@ test_that("a haplotype with no step on the reference over the region is named in
   expect_warning(
     g <- read_gfa(stepless, region = "chr1:3201-3800", context = 0),
     paste0(
-      "- DEL#1: leaves the reference at 1,000 and rejoins it at 5,000, with no sequence of its own between\n",
-      "- INS#1: leaves the reference at 1,000 and rejoins it at 5,000, with 2,000 bp of its own between\n",
-      "- SNP#1: leaves the reference at 3,000 and rejoins it at 4,000, with no sequence of its own between\n"
+      "- DEL#1: leaves the reference after 1,000 and rejoins it at 5,001, with no sequence of its own between\n",
+      "- INS#1: leaves the reference after 1,000 and rejoins it at 5,001, with 2,000 bp of its own between\n",
+      "- SNP#1: leaves the reference after 3,000 and rejoins it at 4,001, with no sequence of its own between\n"
     ),
     fixed = TRUE
   )

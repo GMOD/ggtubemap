@@ -95,8 +95,9 @@ for each straight piece of a tube in each \code{panel}, cut where it enters and 
 nodes its walk steps on: whether it \code{reads} a node or passes outside one,
 and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} holds
 each node visit of the ruler track, the first track with an
-\code{index_of_first_base}, in coordinate order; it is empty when no track has
-one. With \code{genes}, \code{genes} has a row for each gene on the map, with where
+\code{index_of_first_base}, in coordinate order, with the 1-based \code{start} of
+each; it is empty when no track has one. With \code{genes}, \code{genes} has a row
+for each gene on the map, its \code{start} and \code{end} 1-based and closed, with where
 it is drawn (\code{xmin}, \code{xmax}, \code{y}), where its name goes (\code{label_x},
 \code{label_y}) and whether the map holds its 3' end (\code{three_prime}); \code{exons}
 has a row for each piece of an exon; a folded graph's \code{branches} gain

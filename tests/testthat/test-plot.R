@@ -131,8 +131,8 @@ test_that("the ruler ticks round positions on the bases that print them", {
   }
   full <- axis()
   expect_equal(full$position, "top")
-  expect_equal(full$labels[1:3], c("0", "20", "40"))
-  expect_equal(full$breaks[1:3], tm$bases$x[c(1, 21, 41)])
+  expect_equal(full$labels[1:3], c("20", "40", "60"))
+  expect_equal(full$breaks[1:3], tm$bases$x[c(20, 40, 60)])
   expect_true(all(diff(full$breaks) >= 80))
 
   zoomed <- axis(xlim = c(250, 900))

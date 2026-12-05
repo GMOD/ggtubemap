@@ -9,14 +9,15 @@ tubemap_x(tubemap, position)
 \arguments{
 \item{tubemap}{A \code{\link[=tubemap_layout]{tubemap_layout()}}.}
 
-\item{position}{Positions in the ruler track's coordinates.}
+\item{position}{1-based positions in the ruler track's coordinates, as a
+\code{region} gives them.}
 }
 \value{
 Layout x for each position, \code{NA} where the track does not reach.
 }
 \description{
-Finds where positions along the ruler track, the first track with an
-\code{index_of_first_base}, fall in layout pixels: the centre of the base, where
+Finds where 1-based positions along the ruler track, the first track with
+an \code{index_of_first_base}, fall in layout pixels: the centre of the base, where
 \code{\link[=geom_tubemap_sequence]{geom_tubemap_sequence()}} prints it. Use it to place annotations on the map,
 or to line other plots up with it.
 }

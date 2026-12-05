@@ -81,14 +81,17 @@ order:
 \item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}; an
 \code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement
 \item \code{inserted_bp} and \code{deleted_bp}
-\item \code{ref_start} and \code{ref_end}, on the reference
+\item \code{ref_start} and \code{ref_end}, the first and last base of the reference it
+takes the place of, 1-based; an insertion, between two bases, has the
+base before it as \code{ref_end} and the one after as \code{ref_start}
 \item \code{haplotypes}, how many carry it, and \code{tracks}, which of the folded
 tracks do
 \item \code{anchored}, \code{FALSE} for a branch with no node or step of its own to
 label, such as a walk that ends inside the window
 \item \code{open}, for an inversion the cut runs through or a branch that
 continues past the window, and \code{beyond}, where on the reference such
-a branch's far end is
+a branch's far end is: it leaves or rejoins the reference after that
+base
 \item \code{nodes}, the nodes that are its box, and \code{from} and \code{to}, the nodes on
 either side of it
 \item \code{cluster}, and for a cluster \code{cluster_members}, the alleles it joins,
@@ -113,9 +116,10 @@ Reads the segments and the paths (\code{P} lines) and walks (\code{W} lines) of 
 follows the paths. A walk is named in PanSN form, \code{sample#haplotype#contig}.
 }
 \details{
-Each track's \code{index_of_first_base}, the coordinate the ruler starts from, is
-a walk's start, or the start in a path named as a subpath (\code{name[start-end]}
-or \code{name:start-end}), or else 0.
+Each track's \code{index_of_first_base}, the coordinate the ruler starts from,
+0-based as in sequenceTubeMap's tracks and GFA's walks, is a walk's start,
+or the start in a path named as a subpath (\code{name[start-end]} or
+\code{name:start-end}), or else 0. The ruler and \code{\link[=tubemap_x]{tubemap_x()}} count from 1.
 
 With \code{region}, \code{path} is a \href{https://github.com/GMOD/gfa-to-tabix}{gfa-to-tabix}
 \code{--walks} file, a \code{.walks.gz} with its \code{.walks.gz.idx} directory beside it,

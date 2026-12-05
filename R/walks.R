@@ -124,6 +124,7 @@ branch_frame <- function(branches) {
   }
   out$from <- as.character(out$from)
   out$to <- as.character(out$to)
+  out$ref_start <- out$ref_start + 1
   out$beyond <- as.numeric(out$beyond)
   out$cluster <- !is.na(out$cluster_members)
   out$nodes <- I(lapply(branches$nodes, function(n) as.character(unlist(n))))
@@ -161,8 +162,8 @@ departure_text <- function(d) {
   }
   d <- d[order(d$to - d$from), ]
   sprintf(
-    "leaves the reference at %s and rejoins it at %s%s, with %s%s",
-    bp(d$from[1]), bp(d$to[1]), if (d$switch[1]) " on the other strand" else "",
+    "leaves the reference after %s and rejoins it at %s%s, with %s%s",
+    bp(d$from[1]), bp(d$to[1] + 1), if (d$switch[1]) " on the other strand" else "",
     if (d$own_bp[1] == 0) {
       "no sequence of its own between"
     } else {

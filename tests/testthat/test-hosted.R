@@ -53,7 +53,7 @@ test_that("haplotypes that skip the amylase window are described, and drawn with
   haplotypes <- c("HG00097#1", "HG00128#1")
   expect_warning(
     read_gfa(url, region = region, haplotypes = haplotypes),
-    "HG00128#1: leaves the reference at 103,620,893 and rejoins it at 103,715,097, with no sequence of its own"
+    "HG00128#1: leaves the reference after 103,620,893 and rejoins it at 103,715,098, with no sequence of its own"
   )
   g <- expect_no_warning(read_gfa(url, region = region, haplotypes = haplotypes, context = 29000))
   expect_length(g$tracks, 3)

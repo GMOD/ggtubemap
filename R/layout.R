@@ -180,8 +180,9 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   nodes its walk steps on: whether it `reads` a node or passes outside one,
 #'   and its `direction`, 1 left to right and -1 right to left. `ruler` holds
 #'   each node visit of the ruler track, the first track with an
-#'   `index_of_first_base`, in coordinate order; it is empty when no track has
-#'   one. With `genes`, `genes` has a row for each gene on the map, with where
+#'   `index_of_first_base`, in coordinate order, with the 1-based `start` of
+#'   each; it is empty when no track has one. With `genes`, `genes` has a row
+#'   for each gene on the map, its `start` and `end` 1-based and closed, with where
 #'   it is drawn (`xmin`, `xmax`, `y`), where its name goes (`label_x`,
 #'   `label_y`) and whether the map holds its 3' end (`three_prime`); `exons`
 #'   has a row for each piece of an exon; a folded graph's `branches` gain
@@ -264,7 +265,15 @@ tubemap_layout <- function(graph, transform = "merge",
   if (!is.null(on_ruler)) {
     graph$branches <- name_branch_genes(graph$branches, on_ruler)
   }
-  place_genes(if (folded) place_branches(tubemap, graph) else tubemap, on_ruler)
+  one_based(place_genes(if (folded) place_branches(tubemap, graph) else tubemap, on_ruler))
+}
+
+# The layout counts the ruler from 0, as BED and `index_of_first_base` do; a
+# person reads positions from 1, as a `region` gives them
+one_based <- function(tubemap) {
+  if (nrow(tubemap$ruler)) tubemap$ruler$start <- tubemap$ruler$start + 1
+  if (NROW(tubemap$genes)) tubemap$genes$start <- tubemap$genes$start + 1
+  tubemap
 }
 
 abridged_nodes <- function(nodes) {

@@ -29,7 +29,7 @@ test_that("fold keeps the variants of its size or more as branches, in reference
   expect_equal(b$kind, c("deletion", "other", "deletion"))
   expect_equal(b$inserted_bp, c(0, 2000, 0))
   expect_equal(b$deleted_bp, c(4000, 4000, 1000))
-  expect_equal(b$ref_start, c(1000, 1000, 3000))
+  expect_equal(b$ref_start, c(1001, 1001, 3001))
   expect_equal(b$ref_end, c(5000, 5000, 4000))
   expect_equal(b$haplotypes, c(1, 1, 1))
   expect_equal(b$from, c("1", "1", "2~3"))
@@ -172,10 +172,11 @@ test_that("the ruler of a folded graph reads in true coordinates", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   tm <- tubemap_layout(g)
   expect_equal(tm$ruler$node, c("1", "2~3", "4", "5", "6~7"))
-  expect_equal(tm$ruler$start, c(0, 1000, 3000, 4000, 5000))
+  expect_equal(tm$ruler$start, c(1, 1001, 3001, 4001, 5001))
   expect_equal(tm$ruler$length, c(1000, 2000, 1000, 1000, 2000))
-  expect_false(is.na(tubemap_x(tm, 6999)))
-  expect_true(is.na(tubemap_x(tm, 7000)))
+  expect_false(is.na(tubemap_x(tm, 7000)))
+  expect_true(is.na(tubemap_x(tm, 7001)))
+  expect_true(is.na(tubemap_x(tm, 0)))
 })
 
 test_that("each branch is placed on the map and labelled above it", {
@@ -204,7 +205,7 @@ test_that("each branch is placed on the map and labelled above it", {
 test_that("a branch with no box or tube of its own is named in the caption", {
   g <- read_gfa(pggb, region = "chr:1004500-1004961", fold = 50)
   expect_equal(g$branches$kind, "other")
-  expect_equal(g$branches$ref_start, g$branches$ref_end)
+  expect_equal(g$branches$ref_start, g$branches$ref_end + 1)
   expect_equal(g$branches$label, "other at 1,004,667, 1 haplotype")
   tm <- tubemap_layout(g)
   expect_false(g$branches$anchored)

@@ -1,12 +1,13 @@
 #' Layout x of sequence positions
 #'
-#' Finds where positions along the ruler track, the first track with an
-#' `index_of_first_base`, fall in layout pixels: the centre of the base, where
+#' Finds where 1-based positions along the ruler track, the first track with
+#' an `index_of_first_base`, fall in layout pixels: the centre of the base, where
 #' [geom_tubemap_sequence()] prints it. Use it to place annotations on the map,
 #' or to line other plots up with it.
 #'
 #' @param tubemap A [tubemap_layout()].
-#' @param position Positions in the ruler track's coordinates.
+#' @param position 1-based positions in the ruler track's coordinates, as a
+#'   `region` gives them.
 #' @return Layout x for each position, `NA` where the track does not reach.
 #' @export
 #' @examples
@@ -28,8 +29,8 @@ tubemap_x <- function(tubemap, position) {
 
 #' A ruler above the tube map
 #'
-#' An x axis along the top of the map in the ruler track's coordinates, as
-#' sequenceTubeMap draws it. Candidate ticks fall every `interval` bases and,
+#' An x axis along the top of the map in the ruler track's coordinates, 1-based
+#' as a `region` is, as sequenceTubeMap draws it. Candidate ticks fall every `interval` bases and,
 #' where nodes are not drawn a base per character, at the start of every node,
 #' so short nodes get a tick too. Ticks closer than `clearance` layout pixels to the
 #' one before are dropped, and so is any label that would overlap another at
