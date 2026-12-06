@@ -116,30 +116,56 @@ save("deletion-genotypes.png", genotypes, gallery, tubes = aes(fill = carries), 
                                           "no deletion" = "#60a5fa"), name = NULL))
 
 genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
-gstm1 <- tubemap_layout(
-  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
-           haplotypes = c("CHM13#0", "HG002#1")),
-  genes = genes
+gstm1_cut <- read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+                      haplotypes = c("CHM13#0", "HG002#1"))
+gstm1_names <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
+                                                          "HG002#1" = "HG002#1: has GSTM1",
+                                                          CHM13 = "CHM13: lacks GSTM1"))
+save("genes-without.png", tubemap_layout(gstm1_cut), gallery, legend = 0.4, extra = gstm1_names)
+save("genes.png", tubemap_layout(gstm1_cut, genes = genes), gallery, legend = 0.4,
+     extra = gstm1_names)
+
+inversion_cut <- read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
+                          haplotypes = c("CHM13#0", "HG00097#1"))
+inversion_names <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38",
+                                                              CHM13 = "CHM13: forward",
+                                                              "HG00097#1" = "HG00097#1: inverted"))
+save("inversion-haplotypes.png", tubemap_layout(inversion_cut), gallery, legend = 0.4,
+     extra = inversion_names)
+
+ctrb <- data.frame(
+  name = c("CTRB2", "CTRB1"),
+  start = c(75204102, 75218987),
+  end = c(75207161, 75224924),
+  strand = c("-", "+")
 )
-save("genes.png", gstm1, gallery, legend = 0.4,
-     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
-                                                        "HG002#1" = "HG002#1: has GSTM1",
-                                                        CHM13 = "CHM13: lacks GSTM1")))
+ctrb_map <- tubemap_layout(inversion_cut, genes = ctrb)
+save("genes-data-frame.png", ctrb_map, gallery, legend = 0.4, extra = inversion_names)
+ctrb_size <- tubemap_size(
+  ctrb_map, tubemap_size(ctrb_map, px_per_in = 1, ruler = FALSE)[["width"]] / gallery,
+  legend = 0.4
+)
+ggsave("man/figures/genes-custom.png",
+       ggplot(ctrb_map) +
+         geom_tubemap_tubes() +
+         geom_tubemap_nodes() +
+         geom_tubemap_genes(colour = "#1d4ed8", exon_fill = "#93c5fd") +
+         scale_x_tubemap(ctrb_map) +
+         coord_tubemap(ctrb_map) +
+         theme_tubemap() +
+         inversion_names,
+       width = ctrb_size[["width"]], height = ctrb_size[["height"]], dpi = 150,
+       device = ragg::agg_png)
 
-inversion <- tubemap_layout(read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
-                                     haplotypes = c("CHM13#0", "HG00097#1")))
-save("inversion-haplotypes.png", inversion, gallery, legend = 0.4,
-     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38",
-                                                        CHM13 = "CHM13: forward",
-                                                        "HG00097#1" = "HG00097#1: inverted")))
-
-c4 <- tubemap_layout(read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
-                              haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1")))
-save("c4.png", c4, gallery, legend = 0.4,
-     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two copies of C4",
-                                                        "HG01081#1" = "HG01081#1: three copies",
-                                                        "HG00146#2" = "HG00146#2: one copy",
-                                                        "HG00133#1" = "HG00133#1: C4B without the HERV")))
+c4_cut <- read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
+                   haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1"))
+c4_names <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two copies of C4",
+                                                       "HG01081#1" = "HG01081#1: three copies",
+                                                       "HG00146#2" = "HG00146#2: one copy",
+                                                       "HG00133#1" = "HG00133#1: C4B without the HERV"))
+save("c4.png", tubemap_layout(c4_cut), gallery, legend = 0.4, extra = c4_names)
+save("c4-genes.png", tubemap_layout(c4_cut, genes = genes), gallery, legend = 0.4,
+     extra = c4_names)
 
 if (requireNamespace("ggbandage", quietly = TRUE)) {
   library(patchwork)

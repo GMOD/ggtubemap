@@ -1,0 +1,10 @@
+chr1	test	gene	1501	4800	.	-	.	gene_id "g1"; gene_name "IN";
+chr1	test	transcript	1501	4800	.	-	.	gene_id "g1"; transcript_id "t1"; gene_name "IN";
+chr1	test	exon	1501	1700	.	-	.	gene_id "g1"; transcript_id "t1"; gene_name "IN";
+chr1	test	transcript	3001	4800	.	-	.	gene_id "g1"; transcript_id "t2"; gene_name "IN";
+chr1	test	exon	3201	3400	.	-	.	gene_id "g1"; transcript_id "t2"; gene_name "IN";
+chr1	test	gene	4501	5600	.	+	.	gene_id "g2"; gene_name "ACROSS";
+chr1	test	gene	6201	9000	.	+	.	gene_id "g3"; gene_name "LATE";
+chr1	test	transcript	6201	9000	.	+	.	gene_id "g3"; transcript_id "t3"; gene_name "LATE";
+chr1	test	exon	6201	6400	.	+	.	gene_id "g3"; transcript_id "t3"; gene_name "LATE";
+chr2	test	gene	1501	4800	.	+	.	gene_id "g4"; gene_name "ELSEWHERE";

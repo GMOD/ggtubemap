@@ -136,3 +136,24 @@ test_that("the walk-files article's KIV-2 cut leaves the haplotypes it counts le
   expect_true("105 kb · length only" %in% tm$nodes$label)
   expect_equal(tm$length_only$count, "4 of 4 haplotypes")
 })
+
+test_that("the articles' other gene examples give the labels they quote: UCSC's GFF3 by its .csi, C4 from the BED file and CTRB from a data frame", {
+  skip_unless_hosted()
+  genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
+  gstm <- read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+                   haplotypes = c("CHM13#0", "HG002#1"))
+  local_mocked_bindings(read_lines = function(...) stop("read whole"))
+  gff <- tubemap_layout(gstm, genes = "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz")
+  expect_equal(gff$genes$name, c("GSTM2", "GSTM1", "GSTM5"))
+  expect_true(any(gff$branches$genes == "cuts GSTM2 · deletes GSTM1", na.rm = TRUE))
+  c4 <- read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
+                 haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1"))
+  bed <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+  expect_setequal(tubemap_layout(c4, genes = bed)$branches$genes,
+                  c("in an intron of C4A", "cuts C4A, C4B", "in an intron of C4B"))
+  inv <- read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
+                  haplotypes = c("CHM13#0", "HG00097#1"))
+  ctrb <- data.frame(name = c("CTRB2", "CTRB1"), start = c(75204102, 75218987),
+                     end = c(75207161, 75224924), strand = c("-", "+"))
+  expect_equal(tubemap_layout(inv, genes = ctrb)$branches$genes, "breaks CTRB2, CTRB1")
+})

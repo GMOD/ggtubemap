@@ -25,8 +25,16 @@
  */
 (() => {
   var __defProp = Object.defineProperty;
+  var __typeError = (msg) => {
+    throw TypeError(msg);
+  };
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+  var __accessCheck = (obj, member, msg) => member.has(obj) || __typeError("Cannot " + msg);
+  var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read from private field"), getter ? getter.call(obj) : member.get(obj));
+  var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
+  var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
+  var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
 
   // tools/v8-host.mjs
   globalThis.performance ?? (globalThis.performance = { now: () => Date.now() });
@@ -76,7 +84,7 @@
       return out;
     }
   });
-  globalThis.TextEncoder ?? (globalThis.TextEncoder = class TextEncoder {
+  globalThis.TextEncoder ?? (globalThis.TextEncoder = class TextEncoder2 {
     encode(text = "") {
       const out = [];
       for (const ch of text) {
@@ -4716,6 +4724,17 @@
     }
     return decompress_all(input);
   }
+  async function decompressChunkSlice(input, minBlockPosition, minDataPosition, maxBlockPosition, maxDataPosition) {
+    if (!wrapper_wasm) {
+      await init();
+    }
+    const result = decompress_chunk_slice(input, minBlockPosition, minDataPosition, maxBlockPosition, maxDataPosition);
+    const buffer = result.take_buffer();
+    const cpositions = result.take_cpositions();
+    const dpositions = result.take_dpositions();
+    result.free();
+    return { buffer, cpositions, dpositions };
+  }
 
   // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/inflateBlocks.js
   var MAX_INFLATE_BYTES = 8 * 1024 * 1024;
@@ -4794,6 +4813,14 @@
     output.set(run, offset);
     return run.length;
   }
+  function splitBlocks(decompressed, blocks, startBlock, endBlock, out) {
+    let offset = 0;
+    for (let b = startBlock; b < endBlock; b++) {
+      const blockSize = blocks[b].decompressedSize;
+      out[b] = decompressed.subarray(offset, offset + blockSize);
+      offset += blockSize;
+    }
+  }
   async function inflateInRuns(input, blocks) {
     let total = 0;
     for (const block of blocks) {
@@ -4806,6 +4833,11 @@
       offset += await decompressAllInto(input.subarray(inputOffset, inputOffset + inputLength), output, offset);
     }
     return output;
+  }
+  async function inflateHere(input, blocks) {
+    const resultBlocks = new Array(blocks.length);
+    splitBlocks(await inflateInRuns(input, blocks), blocks, 0, blocks.length, resultBlocks);
+    return { blocks: resultBlocks };
   }
 
   // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/util.js
@@ -4885,6 +4917,95 @@
       if (errorMessage(error).includes("invalid bgzf header")) {
         return decompressGzip(inputData);
       }
+      throw wrapGzipHeaderError(error);
+    }
+  }
+  function trimBlocks(blocks, infos, minv, maxv) {
+    const cpositions = [];
+    const dpositions = [];
+    const slices = [];
+    let dpos = minv.dataPosition;
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      const info = infos[i];
+      const isLast = info.filePosition >= maxv.blockPosition;
+      cpositions.push(info.filePosition);
+      dpositions.push(dpos);
+      const start = i === 0 ? minv.dataPosition : 0;
+      const end = isLast ? Math.min(maxv.dataPosition + 1, block.length) : block.length;
+      if (start < end) {
+        slices.push(block.subarray(start, end));
+      }
+      dpos += Math.max(0, block.length - start);
+      if (isLast) {
+        cpositions.push(info.filePosition + info.compressedSize);
+        dpositions.push(dpos);
+        break;
+      }
+    }
+    return {
+      slices,
+      // Float64Array to match the wasm path's shape exactly — a caller must not
+      // be able to tell which one produced its result
+      cpositions: Float64Array.from(cpositions),
+      dpositions: Float64Array.from(dpositions)
+    };
+  }
+  function mergeContiguous(slices) {
+    const segments = [];
+    let current;
+    for (const slice of slices) {
+      if (current?.buffer === slice.buffer && current.byteOffset + current.length === slice.byteOffset) {
+        current = new Uint8Array(current.buffer, current.byteOffset, current.length + slice.length);
+      } else {
+        if (current) {
+          segments.push(current);
+        }
+        current = slice;
+      }
+    }
+    if (current) {
+      segments.push(current);
+    }
+    return segments;
+  }
+  async function unzipChunkSegments(inputData, chunk, workerPool) {
+    const { minv, maxv } = chunk;
+    const blocks = scanBgzfBlocks(inputData, minv.blockPosition, maxv.blockPosition);
+    const inflated = await inflateEachBlock(inputData, blocks, workerPool);
+    if (inflated) {
+      const { slices, cpositions: cpositions2, dpositions: dpositions2 } = trimBlocks(inflated, blocks, minv, maxv);
+      return { segments: mergeContiguous(slices), cpositions: cpositions2, dpositions: dpositions2 };
+    }
+    const { buffer, cpositions, dpositions } = await decompressChunkInOneCall(inputData, blocks, chunk);
+    return { segments: [buffer], cpositions, dpositions };
+  }
+  var POOL_MIN_DECOMPRESSED_BYTES = 4e5;
+  function decompressedBytes(blocks) {
+    let total = 0;
+    for (const block of blocks) {
+      total += block.decompressedSize;
+    }
+    return total;
+  }
+  async function inflateEachBlock(inputData, blocks, workerPool) {
+    if (workerPool && decompressedBytes(blocks) >= POOL_MIN_DECOMPRESSED_BYTES) {
+      return (await workerPool.decompressBlocks(inputData, blocks)).blocks;
+    }
+    if (inflateFootprint(blocks) > MAX_INFLATE_BYTES) {
+      return (await inflateHere(inputData, blocks)).blocks;
+    }
+    return void 0;
+  }
+  async function decompressChunkInOneCall(inputData, blocks, { minv, maxv }) {
+    try {
+      const result = await decompressChunkSlice(scannedInput(inputData, blocks), minv.blockPosition, minv.dataPosition, maxv.blockPosition, maxv.dataPosition);
+      return {
+        buffer: result.buffer,
+        cpositions: result.cpositions,
+        dpositions: result.dpositions
+      };
+    } catch (error) {
       throw wrapGzipHeaderError(error);
     }
   }
@@ -11899,6 +12020,1846 @@
       switch: absent.map((d) => departureKind(d) === "switch")
     };
   }
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/chunk.js
+  var Chunk = class {
+    constructor(minv, maxv, bin, endPosition = maxv.blockPosition + (1 << 16)) {
+      __publicField(this, "minv");
+      __publicField(this, "maxv");
+      __publicField(this, "bin");
+      // Absolute byte offset where the fetch for this chunk ends. The compressed
+      // size of the final BGZF block (the one at maxv.blockPosition) is unknown
+      // from the index, so this defaults to a full max-size block past maxv. It can
+      // be tightened to the next known block boundary via clampChunkEnds.
+      __publicField(this, "endPosition");
+      this.minv = minv;
+      this.maxv = maxv;
+      this.bin = bin;
+      this.endPosition = endPosition;
+    }
+    toString() {
+      return `${this.minv.toString()}..${this.maxv.toString()} (bin ${this.bin}, fetchedSize ${this.fetchedSize()})`;
+    }
+    fetchedSize() {
+      return this.endPosition - this.minv.blockPosition;
+    }
+  };
+
+  // node_modules/.pnpm/@jbrowse+quick-lru@8.0.0/node_modules/@jbrowse/quick-lru/esm/index.js
+  function assertPositive(name, value) {
+    if (!(value > 0)) {
+      throw new TypeError(`\`${name}\` must be a number greater than 0`);
+    }
+  }
+  var _cache, _oldCache, _maxSize, _maxAge, _onEviction, _QuickLRU_instances, emitEvictions_fn, deleteIfExpired_fn, valueIfFresh_fn, moveToRecent_fn, replaceWith_fn, liveItemsAscending_fn;
+  var QuickLRU = class {
+    constructor(options) {
+      __privateAdd(this, _QuickLRU_instances);
+      __privateAdd(this, _cache, /* @__PURE__ */ new Map());
+      __privateAdd(this, _oldCache, /* @__PURE__ */ new Map());
+      __privateAdd(this, _maxSize);
+      __privateAdd(this, _maxAge);
+      __privateAdd(this, _onEviction);
+      const maxAge = options.maxAge ?? Number.POSITIVE_INFINITY;
+      assertPositive("maxSize", options.maxSize);
+      assertPositive("maxAge", maxAge);
+      __privateSet(this, _maxSize, options.maxSize);
+      __privateSet(this, _maxAge, maxAge);
+      __privateSet(this, _onEviction, options.onEviction);
+    }
+    /**
+     * Get an item, marking it as recently used.
+     *
+     * @returns The stored item or `undefined`.
+     */
+    get(key) {
+      const item = __privateGet(this, _cache).get(key);
+      if (item) {
+        return __privateMethod(this, _QuickLRU_instances, valueIfFresh_fn).call(this, key, item);
+      }
+      const oldItem = __privateGet(this, _oldCache).get(key);
+      if (oldItem && !__privateMethod(this, _QuickLRU_instances, deleteIfExpired_fn).call(this, key, oldItem)) {
+        __privateMethod(this, _QuickLRU_instances, moveToRecent_fn).call(this, key, oldItem);
+        return oldItem.value;
+      }
+      return void 0;
+    }
+    /**
+     * Set an item, marking it as recently used.
+     *
+     * The `maxAge` option overrides the cache-wide `maxAge` for this item.
+     *
+     * @returns The cache instance.
+     */
+    set(key, value, { maxAge = __privateGet(this, _maxAge) } = {}) {
+      const item = {
+        value,
+        expiry: maxAge === Number.POSITIVE_INFINITY ? void 0 : Date.now() + maxAge
+      };
+      if (__privateGet(this, _cache).has(key)) {
+        __privateGet(this, _cache).set(key, item);
+      } else {
+        __privateMethod(this, _QuickLRU_instances, moveToRecent_fn).call(this, key, item);
+      }
+      return this;
+    }
+    /** Check if an item exists, without marking it as recently used. */
+    has(key) {
+      const item = __privateGet(this, _cache).get(key) ?? __privateGet(this, _oldCache).get(key);
+      return item !== void 0 && !__privateMethod(this, _QuickLRU_instances, deleteIfExpired_fn).call(this, key, item);
+    }
+    /**
+     * Get an item without marking it as recently used.
+     *
+     * @returns The stored item or `undefined`.
+     */
+    peek(key) {
+      const item = __privateGet(this, _cache).get(key) ?? __privateGet(this, _oldCache).get(key);
+      return item ? __privateMethod(this, _QuickLRU_instances, valueIfFresh_fn).call(this, key, item) : void 0;
+    }
+    /**
+     * Get the remaining time to live of an item, in milliseconds. Neither marks the item as recently used nor removes it if expired, so the result may be negative.
+     *
+     * @returns The remaining milliseconds, `Infinity` if the item never expires, or `undefined` if it is not in the cache.
+     */
+    expiresIn(key) {
+      const item = __privateGet(this, _cache).get(key) ?? __privateGet(this, _oldCache).get(key);
+      if (item) {
+        return item.expiry === void 0 ? Number.POSITIVE_INFINITY : item.expiry - Date.now();
+      }
+      return void 0;
+    }
+    /**
+     * Delete an item.
+     *
+     * @returns `true` if the item was removed, `false` if it did not exist.
+     */
+    delete(key) {
+      return __privateGet(this, _cache).delete(key) || __privateGet(this, _oldCache).delete(key);
+    }
+    /** Delete all items. */
+    clear() {
+      __privateGet(this, _cache).clear();
+      __privateGet(this, _oldCache).clear();
+    }
+    /** Update `maxSize` in place, evicting the least recently used items if the cache no longer fits. */
+    resize(maxSize) {
+      assertPositive("maxSize", maxSize);
+      const items = [...__privateMethod(this, _QuickLRU_instances, liveItemsAscending_fn).call(this)];
+      const removeCount = items.length - maxSize;
+      if (removeCount < 0) {
+        __privateSet(this, _cache, new Map(items));
+        __privateSet(this, _oldCache, /* @__PURE__ */ new Map());
+      } else {
+        __privateMethod(this, _QuickLRU_instances, emitEvictions_fn).call(this, items.slice(0, removeCount));
+        __privateMethod(this, _QuickLRU_instances, replaceWith_fn).call(this, items.slice(removeCount));
+      }
+      __privateSet(this, _maxSize, maxSize);
+    }
+    /**
+     * Evict the least recently used items. Always keeps at least one item.
+     *
+     * @param count - The number of items to evict.
+     */
+    evict(count2 = 1) {
+      if (!(count2 > 0)) {
+        return;
+      }
+      const items = [...__privateMethod(this, _QuickLRU_instances, liveItemsAscending_fn).call(this)];
+      const evictCount = Math.trunc(Math.min(count2, items.length - 1));
+      if (evictCount > 0) {
+        __privateMethod(this, _QuickLRU_instances, emitEvictions_fn).call(this, items.slice(0, evictCount));
+        __privateMethod(this, _QuickLRU_instances, replaceWith_fn).call(this, items.slice(evictCount));
+      }
+    }
+    /** The stored item count, capped at `maxSize`. */
+    get size() {
+      return Math.min(__privateGet(this, _cache).size + __privateGet(this, _oldCache).size, __privateGet(this, _maxSize));
+    }
+    get maxSize() {
+      return __privateGet(this, _maxSize);
+    }
+    get maxAge() {
+      return __privateGet(this, _maxAge);
+    }
+    /** Iterate over all entries, oldest first. */
+    *entriesAscending() {
+      for (const [key, item] of __privateMethod(this, _QuickLRU_instances, liveItemsAscending_fn).call(this)) {
+        yield [key, item.value];
+      }
+    }
+    /** Iterate over all entries, newest first. */
+    *entriesDescending() {
+      for (const cache of [__privateGet(this, _cache), __privateGet(this, _oldCache)]) {
+        for (const [key, item] of [...cache].reverse()) {
+          if (!__privateMethod(this, _QuickLRU_instances, deleteIfExpired_fn).call(this, key, item)) {
+            yield [key, item.value];
+          }
+        }
+      }
+    }
+    /** Iterate over all entries, oldest first. Alias for `entriesAscending()`. */
+    entries() {
+      return this.entriesAscending();
+    }
+    [Symbol.iterator]() {
+      return this.entriesAscending();
+    }
+    *keys() {
+      for (const [key] of this) {
+        yield key;
+      }
+    }
+    *values() {
+      for (const [, value] of this) {
+        yield value;
+      }
+    }
+    forEach(callbackFunction, thisArgument = this) {
+      for (const [key, value] of this) {
+        callbackFunction.call(thisArgument, value, key, this);
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/class-literal-property-style
+    get [Symbol.toStringTag]() {
+      return "QuickLRU";
+    }
+    toString() {
+      return `QuickLRU(${this.size}/${this.maxSize})`;
+    }
+    [/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")]() {
+      return this.toString();
+    }
+  };
+  _cache = new WeakMap();
+  _oldCache = new WeakMap();
+  _maxSize = new WeakMap();
+  _maxAge = new WeakMap();
+  _onEviction = new WeakMap();
+  _QuickLRU_instances = new WeakSet();
+  emitEvictions_fn = function(items) {
+    const onEviction = __privateGet(this, _onEviction);
+    if (onEviction) {
+      for (const [key, item] of items) {
+        onEviction(key, item.value);
+      }
+    }
+  };
+  deleteIfExpired_fn = function(key, item) {
+    var _a;
+    if (item.expiry !== void 0 && item.expiry <= Date.now()) {
+      (_a = __privateGet(this, _onEviction)) == null ? void 0 : _a.call(this, key, item.value);
+      this.delete(key);
+      return true;
+    }
+    return false;
+  };
+  valueIfFresh_fn = function(key, item) {
+    return __privateMethod(this, _QuickLRU_instances, deleteIfExpired_fn).call(this, key, item) ? void 0 : item.value;
+  };
+  moveToRecent_fn = function(key, item) {
+    __privateGet(this, _oldCache).delete(key);
+    __privateGet(this, _cache).set(key, item);
+    if (__privateGet(this, _cache).size >= __privateGet(this, _maxSize)) {
+      const evicted = __privateGet(this, _oldCache);
+      __privateSet(this, _oldCache, __privateGet(this, _cache));
+      __privateSet(this, _cache, /* @__PURE__ */ new Map());
+      __privateMethod(this, _QuickLRU_instances, emitEvictions_fn).call(this, evicted);
+    }
+  };
+  replaceWith_fn = function(items) {
+    __privateSet(this, _oldCache, new Map(items));
+    __privateSet(this, _cache, /* @__PURE__ */ new Map());
+  };
+  liveItemsAscending_fn = function* () {
+    for (const cache of [__privateGet(this, _oldCache), __privateGet(this, _cache)]) {
+      for (const entry of cache) {
+        if (!__privateMethod(this, _QuickLRU_instances, deleteIfExpired_fn).call(this, ...entry)) {
+          yield entry;
+        }
+      }
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/long.js
+  var TWO_PWR_32_DBL = 2 ** 32;
+  function longFromBytesToUnsigned(source, i = 0) {
+    const low = source[i] | source[i + 1] << 8 | source[i + 2] << 16 | source[i + 3] << 24;
+    const high = source[i + 4] | source[i + 5] << 8 | source[i + 6] << 16 | source[i + 7] << 24;
+    return (high >>> 0) * TWO_PWR_32_DBL + (low >>> 0);
+  }
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/virtualOffset.js
+  var VirtualOffset = class {
+    constructor(blockPosition, dataPosition) {
+      __publicField(this, "blockPosition");
+      __publicField(this, "dataPosition");
+      this.blockPosition = blockPosition;
+      this.dataPosition = dataPosition;
+    }
+    toString() {
+      return `${this.blockPosition}:${this.dataPosition}`;
+    }
+    compareTo(b) {
+      return this.blockPosition - b.blockPosition || this.dataPosition - b.dataPosition;
+    }
+  };
+  function fromBytes(bytes, offset = 0) {
+    return new VirtualOffset(bytes[offset + 7] * 1099511627776 + bytes[offset + 6] * 4294967296 + bytes[offset + 5] * 16777216 + bytes[offset + 4] * 65536 + bytes[offset + 3] * 256 + bytes[offset + 2], bytes[offset + 1] << 8 | bytes[offset]);
+  }
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/util.js
+  function optimizeChunks(chunks, lowest) {
+    const n = chunks.length;
+    if (n === 0) {
+      return chunks;
+    }
+    let filtered;
+    if (lowest) {
+      const lowestBlock = lowest.blockPosition;
+      const lowestData = lowest.dataPosition;
+      filtered = [];
+      for (let i = 0; i < n; i++) {
+        const chunk = chunks[i];
+        const cmp = chunk.maxv.blockPosition - lowestBlock || chunk.maxv.dataPosition - lowestData;
+        if (cmp > 0) {
+          filtered.push(chunk);
+        }
+      }
+      if (filtered.length === 0) {
+        return filtered;
+      }
+    } else {
+      filtered = chunks;
+    }
+    filtered.sort((c0, c1) => {
+      const dif = c0.minv.blockPosition - c1.minv.blockPosition;
+      return dif === 0 ? c0.minv.dataPosition - c1.minv.dataPosition : dif;
+    });
+    const mergedChunks = [filtered[0]];
+    let lastMinBlock = filtered[0].minv.blockPosition;
+    let lastMaxBlock = filtered[0].maxv.blockPosition;
+    for (let i = 1; i < filtered.length; i++) {
+      const chunk = filtered[i];
+      const chunkMinBlock = chunk.minv.blockPosition;
+      const chunkMaxBlock = chunk.maxv.blockPosition;
+      if (chunkMinBlock - lastMaxBlock < 65e3 && chunkMaxBlock - lastMinBlock < 5e6) {
+        const lastChunk = mergedChunks.at(-1);
+        const cmp = chunkMaxBlock - lastMaxBlock || chunk.maxv.dataPosition - lastChunk.maxv.dataPosition;
+        if (cmp > 0) {
+          mergedChunks[mergedChunks.length - 1] = new Chunk(lastChunk.minv, chunk.maxv, lastChunk.bin, chunk.endPosition);
+          lastMaxBlock = chunkMaxBlock;
+        }
+      } else {
+        mergedChunks.push(chunk);
+        lastMinBlock = chunkMinBlock;
+        lastMaxBlock = chunkMaxBlock;
+      }
+    }
+    return makeDisjoint(mergedChunks);
+  }
+  function makeDisjoint(chunks) {
+    const out = [chunks[0]];
+    for (let i = 1; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      const prevMax = out.at(-1).maxv;
+      const cmp = chunk.minv.blockPosition - prevMax.blockPosition || chunk.minv.dataPosition - prevMax.dataPosition;
+      if (cmp >= 0) {
+        out.push(chunk);
+        continue;
+      }
+      const stillHasData = chunk.maxv.blockPosition - prevMax.blockPosition || chunk.maxv.dataPosition - prevMax.dataPosition;
+      if (stillHasData > 0) {
+        out.push(new Chunk(prevMax, chunk.maxv, chunk.bin, chunk.endPosition));
+      }
+    }
+    return out;
+  }
+  function clampChunkEnds(chunks, extraBoundaries = []) {
+    const boundaries = [...extraBoundaries];
+    for (const c of chunks) {
+      boundaries.push(c.minv.blockPosition, c.maxv.blockPosition);
+    }
+    boundaries.sort((a, b) => a - b);
+    for (const c of chunks) {
+      const max = c.maxv.blockPosition;
+      let lo = 0;
+      let hi = boundaries.length;
+      while (lo < hi) {
+        const mid = lo + hi >>> 1;
+        if (boundaries[mid] > max) {
+          hi = mid;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      if (lo < boundaries.length) {
+        c.endPosition = Math.min(c.endPosition, boundaries[lo]);
+      }
+    }
+  }
+  function minVirtualOffset(bytes, offset, count2, current, stride = 8) {
+    let minBlock = current ? current.blockPosition : Infinity;
+    let minData = current ? current.dataPosition : 0;
+    let found = false;
+    for (let i = 0; i < count2; i++) {
+      const p = offset + i * stride;
+      const block = bytes[p + 7] * 1099511627776 + bytes[p + 6] * 4294967296 + bytes[p + 5] * 16777216 + bytes[p + 4] * 65536 + bytes[p + 3] * 256 + bytes[p + 2];
+      const data = bytes[p + 1] << 8 | bytes[p];
+      if (block < minBlock || block === minBlock && data < minData) {
+        minBlock = block;
+        minData = data;
+        found = true;
+      }
+    }
+    return found ? new VirtualOffset(minBlock, minData) : current;
+  }
+  function parseNameBytes(namesBytes) {
+    const decoder2 = new TextDecoder("utf-8");
+    const refIdToName = [];
+    const refNameToId = {};
+    let currRefId = 0;
+    let pos = 0;
+    while (pos < namesBytes.length) {
+      const end = namesBytes.indexOf(0, pos);
+      if (end === -1) {
+        break;
+      }
+      if (end > pos) {
+        const refName = decoder2.decode(namesBytes.subarray(pos, end));
+        refIdToName[currRefId] = refName;
+        refNameToId[refName] = currRefId;
+      }
+      pos = end + 1;
+      currRefId++;
+    }
+    return { refNameToId, refIdToName };
+  }
+  var tabixFormats = {
+    0: "generic",
+    1: "SAM",
+    2: "VCF",
+    3: "GAF"
+  };
+  function parseAuxData(bytes, offset) {
+    const dataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const formatFlags = dataView.getInt32(offset, true);
+    const coordinateType = formatFlags & 65536 ? "zero-based-half-open" : "1-based-closed";
+    const format = tabixFormats[formatFlags & 15];
+    if (!format) {
+      throw new Error(`invalid Tabix preset format flags ${formatFlags}`);
+    }
+    const columnNumbers = {
+      ref: dataView.getInt32(offset + 4, true),
+      start: dataView.getInt32(offset + 8, true),
+      end: dataView.getInt32(offset + 12, true)
+    };
+    const metaValue = dataView.getInt32(offset + 16, true);
+    const metaChar = metaValue ? String.fromCharCode(metaValue) : void 0;
+    const skipLines = dataView.getInt32(offset + 20, true);
+    const nameSectionLength = dataView.getInt32(offset + 24, true);
+    const { refIdToName, refNameToId } = parseNameBytes(bytes.subarray(offset + 28, offset + 28 + nameSectionLength));
+    return {
+      refIdToName,
+      refNameToId,
+      skipLines,
+      metaChar,
+      columnNumbers,
+      format,
+      coordinateType
+    };
+  }
+  function parsePseudoBin(bytes, offset) {
+    return { lineCount: longFromBytesToUnsigned(bytes, offset) };
+  }
+  function memoizeByRefId(getIndices, maxSize = 5) {
+    const lru = new QuickLRU({ maxSize });
+    return (refId) => {
+      const cached = lru.get(refId);
+      if (cached !== void 0) {
+        return cached;
+      }
+      const result = getIndices(refId);
+      if (result !== void 0) {
+        lru.set(refId, result);
+      }
+      return result;
+    };
+  }
+  function concatUint8Array2(args) {
+    let total = 0;
+    for (const entry of args) {
+      total += entry.length;
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const entry of args) {
+      merged.set(entry, offset);
+      offset += entry.length;
+    }
+    return merged;
+  }
+  var NEWLINE = 10;
+  function forEachLinePiece(segments, base, visit) {
+    let carry;
+    let carryAt = 0;
+    for (const segment of segments) {
+      let from = 0;
+      if (carry) {
+        const nl = segment.indexOf(NEWLINE);
+        if (nl === -1) {
+          carry = concatUint8Array2([carry, segment]);
+          base += segment.length;
+          continue;
+        }
+        if (visit(concatUint8Array2([carry, segment.subarray(0, nl + 1)]), carryAt)) {
+          return true;
+        }
+        from = nl + 1;
+        carry = void 0;
+      }
+      const last = segment.lastIndexOf(NEWLINE);
+      if (last >= from && visit(segment.subarray(from, last + 1), base + from)) {
+        return true;
+      }
+      const tail = Math.max(from, last + 1);
+      if (tail < segment.length) {
+        carry = segment.slice(tail);
+        carryAt = base + tail;
+      }
+      base += segment.length;
+    }
+    return false;
+  }
+  function sliceSegments(segments, from, to) {
+    const out = [];
+    let at = 0;
+    for (const segment of segments) {
+      const lo = Math.max(from - at, 0);
+      const hi = Math.min(to - at, segment.length);
+      if (lo < hi) {
+        out.push(segment.subarray(lo, hi));
+      }
+      at += segment.length;
+    }
+    return out;
+  }
+  function chunkBufferOffset(cpositions, dpositions, v) {
+    let lo = 0;
+    let hi = cpositions.length - 1;
+    while (lo < hi) {
+      const mid = lo + hi + 1 >>> 1;
+      if (cpositions[mid] <= v.blockPosition) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    const blockStart = lo === 0 ? 0 : dpositions[lo];
+    return blockStart - dpositions[0] + v.dataPosition;
+  }
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/indexFile.js
+  function maxOffset(binIndex, end, minShift, depth) {
+    if (end > 2 ** (minShift + depth * 3)) {
+      return void 0;
+    }
+    const binCount = (8 ** (depth + 1) - 1) / 7;
+    let bin = (8 ** depth - 1) / 7 + Math.floor((end - 1) / 2 ** minShift) + 1;
+    if (bin >= binCount) {
+      bin = 0;
+    }
+    for (; ; ) {
+      while (bin % 8 === 1) {
+        bin = (bin - 1) / 8;
+      }
+      if (bin === 0) {
+        return void 0;
+      }
+      const chunks = binIndex[bin];
+      if (chunks?.length) {
+        let lowest = chunks[0].minv;
+        for (let i = 1; i < chunks.length; i++) {
+          const minv = chunks[i].minv;
+          if (minv.compareTo(lowest) < 0) {
+            lowest = minv;
+          }
+        }
+        return lowest;
+      }
+      bin++;
+    }
+  }
+  function refIdFor(indexData, refName) {
+    return indexData.format === "GAF" ? 0 : indexData.refNameToId[refName];
+  }
+  var IndexFile = class {
+    constructor({ filehandle }) {
+      __publicField(this, "filehandle");
+      /**
+       * The parsed index, as a shared read — see {@link parse}. One entry, never
+       * evicted, which is what a memo is.
+       */
+      __publicField(this, "parseCache", new SharedReadCache({}));
+      this.filehandle = filehandle;
+    }
+    /**
+     * The whole index file, decompressed, with a DataView over it. Both .tbi and
+     * .csi are bgzf-compressed and read whole, so both parsers start here.
+     */
+    async readIndexBytes(opts) {
+      const buf = await this.filehandle.readFile({
+        signal: opts.signal,
+        onProgress: opts.onProgress
+      });
+      const bytes = await unzip(buf);
+      return {
+        bytes,
+        dataView: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      };
+    }
+    /** @internal */
+    async lineCount(refName, opts = {}) {
+      const indexData = await this.parse(opts);
+      const refId = refIdFor(indexData, refName);
+      if (refId === void 0) {
+        return -1;
+      }
+      return indexData.indices(refId)?.stats?.lineCount ?? -1;
+    }
+    /** @internal */
+    async getMetadata(opts = {}) {
+      const { indices: _indices, ...rest } = await this.parse(opts);
+      return rest;
+    }
+    /**
+     * The chunks of the data file that may hold records overlapping the region.
+     * The two index formats differ only in their binning scheme and in where
+     * they keep the pruning floor, which is what the two hooks above supply.
+     * The ceiling, `maxOffset`, needs only the bins, so it serves both.
+     *
+     * @internal
+     */
+    async blocksForRange(refName, min, max, opts = {}) {
+      const indexData = await this.parse(opts);
+      const refId = refIdFor(indexData, refName);
+      if (refId === void 0) {
+        return [];
+      }
+      const ba = indexData.indices(refId);
+      if (!ba) {
+        return [];
+      }
+      if (indexData.format === "GAF") {
+        min = Math.max(min - 1, 0);
+      }
+      const chunks = [];
+      for (const [start, end] of this.reg2bins(min, max, indexData)) {
+        for (let bin = start; bin <= end; bin++) {
+          const binChunks = ba.binIndex[bin];
+          if (binChunks) {
+            for (const c of binChunks) {
+              chunks.push(c);
+            }
+          }
+        }
+      }
+      const lowest = this.lowestOffset(ba, min, indexData);
+      const merged = optimizeChunks(chunks, lowest);
+      const past = maxOffset(ba.binIndex, max, indexData.minShift, indexData.depth);
+      if (past) {
+        let n = merged.length;
+        while (n > 0 && merged[n - 1].minv.compareTo(past) >= 0) {
+          n--;
+        }
+        merged.length = n;
+      }
+      const first = merged[0];
+      if (first && lowest) {
+        const span = 2 ** (indexData.minShift + 3);
+        const window = this.lowestOffset(ba, Math.floor(min / span) * span, indexData);
+        const floor = window && window.compareTo(lowest) < 0 ? window : lowest;
+        if (first.minv.compareTo(floor) < 0) {
+          merged[0] = new Chunk(floor, first.maxv, first.bin, first.endPosition);
+        }
+      }
+      return merged;
+    }
+    // SYNC: ~/src/gmod/bam-js/src/indexFile.ts parse — same shape and the same
+    // reasoning below.
+    /**
+     * Parse the index, or join the parse already running.
+     *
+     * The index is downloaded and parsed once for the life of this object, so it
+     * is the one read here that is shared between queries — and therefore the one
+     * place a cancellation can leak from the query that asked for it to a query
+     * that did not. `_parse` hands `opts` straight to `readIndexBytes`, so a bare
+     * memoized promise makes the first query to arrive the owner of a read every
+     * other query depends on: when it pans away, every concurrent query fails
+     * with its abort.
+     *
+     * The same cache `ChunkCache` uses, for the same reason and with the same
+     * rule: the parse runs under a signal of its own and is cancelled only once
+     * every caller waiting on it has given up, so one query's abort is reported
+     * to that query alone and a bystander gets the parse already in flight rather
+     * than having to re-read the index. A rejection is dropped rather than
+     * cached, so a transient failure does not poison the index for the life of
+     * the file.
+     *
+     * The fill is per call rather than on the cache so that the caller who starts
+     * the parse has its `onProgress` reach `readIndexBytes` — the index is a
+     * whole-file read, and a determinate "downloading index" bar is what that
+     * callback exists for.
+     *
+     * @internal
+     */
+    parse(opts = {}) {
+      return this.parseCache.get("index", opts.signal, (signal) => this._parse({ ...opts, signal }));
+    }
+    /** @internal */
+    async hasRefSeq(seqId, opts = {}) {
+      const idx = await this.parse(opts);
+      return !!idx.indices(seqId)?.binIndex;
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/csi.js
+  var CSI1_MAGIC = 21582659;
+  var CSI2_MAGIC = 38359875;
+  function lshift(num, bits) {
+    return num * 2 ** bits;
+  }
+  function rshift(num, bits) {
+    return Math.floor(num / 2 ** bits);
+  }
+  var CSI = class extends IndexFile {
+    /** @internal */
+    async _parse(opts = {}) {
+      const { bytes, dataView } = await this.readIndexBytes(opts);
+      const magic = dataView.getUint32(0, true);
+      let csiVersion;
+      if (magic === CSI1_MAGIC) {
+        csiVersion = 1;
+      } else if (magic === CSI2_MAGIC) {
+        csiVersion = 2;
+      } else {
+        throw new Error(`Not a CSI file (magic=${magic})`);
+      }
+      const minShift = dataView.getInt32(4, true);
+      const depth = dataView.getInt32(8, true);
+      const maxBinNumber = (8 ** (depth + 1) - 1) / 7;
+      const maxRefLength = 2 ** (minShift + depth * 3);
+      const auxLength = dataView.getInt32(12, true);
+      const isGaf = auxLength >= 28 && (dataView.getInt32(16, true) & 15) === 3;
+      if (auxLength < 30 && !isGaf) {
+        throw new Error("CSI index has no tabix header, so it names no references; it may be a BAM or BCF index");
+      }
+      const aux = parseAuxData(bytes, 16);
+      const refCount = dataView.getInt32(16 + auxLength, true);
+      let curr = 16 + auxLength + 4;
+      let firstDataLine;
+      const offsets = [];
+      for (let i = 0; i < refCount; i++) {
+        offsets.push(curr);
+        const binCount = dataView.getInt32(curr, true);
+        curr += 4;
+        for (let j = 0; j < binCount; j++) {
+          const bin = dataView.getUint32(curr, true);
+          curr += 4;
+          if (bin > maxBinNumber) {
+            curr += 28 + 16;
+          } else {
+            firstDataLine = minVirtualOffset(bytes, curr, 1, firstDataLine);
+            curr += 8;
+            const chunkCount = dataView.getInt32(curr, true);
+            curr += 4 + 16 * chunkCount;
+          }
+        }
+      }
+      function getIndices(refId) {
+        const start = offsets[refId];
+        if (start === void 0) {
+          return void 0;
+        }
+        let pos = start;
+        const binCount = dataView.getInt32(pos, true);
+        pos += 4;
+        const binIndex = {};
+        const loffsets = {};
+        let stats;
+        for (let j = 0; j < binCount; j++) {
+          const bin = dataView.getUint32(pos, true);
+          pos += 4;
+          if (bin > maxBinNumber) {
+            stats = parsePseudoBin(bytes, pos + 28);
+            pos += 28 + 16;
+          } else {
+            loffsets[bin] = fromBytes(bytes, pos);
+            pos += 8;
+            const chunkCount = dataView.getInt32(pos, true);
+            pos += 4;
+            const chunks = Array.from({ length: chunkCount });
+            for (let k = 0; k < chunkCount; k++) {
+              chunks[k] = new Chunk(fromBytes(bytes, pos), fromBytes(bytes, pos + 8), bin);
+              pos += 16;
+            }
+            binIndex[bin] = chunks;
+          }
+        }
+        clampChunkEnds(Object.values(binIndex).flat());
+        return { binIndex, loffsets, stats };
+      }
+      return {
+        ...aux,
+        csi: true,
+        refCount,
+        maxBlockSize: 1 << 16,
+        firstDataLine,
+        csiVersion,
+        indices: memoizeByRefId(getIndices),
+        minShift,
+        depth,
+        maxBinNumber,
+        maxRefLength
+      };
+    }
+    /**
+     * CSI's equivalent of the BAI/TBI linear index: the loffset of the deepest
+     * indexed bin covering `beg` is the earliest virtual offset any record
+     * overlapping `beg` can have, so chunks ending at or before it are dead.
+     * Walks leaf -> previous sibling -> parent until an indexed bin is found.
+     * SYNC: htslib hts_itr_query min_off computation
+     */
+    lowestOffset(ref, beg, { minShift, depth }) {
+      const { loffsets } = ref;
+      let found;
+      if (loffsets) {
+        let bin = (lshift(1, 3 * depth) - 1) / 7 + rshift(Math.max(beg, 0), minShift);
+        while (found === void 0 && bin > 0) {
+          found = loffsets[bin];
+          if (found === void 0) {
+            const parent = Math.floor((bin - 1) / 8);
+            const firstChild = parent * 8 + 1;
+            bin = bin > firstChild ? bin - 1 : parent;
+          }
+        }
+        found ?? (found = loffsets[0]);
+      }
+      return found;
+    }
+    reg2bins(beg, end, { minShift, depth, maxBinNumber }) {
+      beg = Math.max(beg, 0);
+      const maxPos = 2 ** (minShift + depth * 3);
+      if (end > maxPos) {
+        end = maxPos;
+      }
+      end -= 1;
+      let l = 0;
+      let t = 0;
+      let s = minShift + depth * 3;
+      const bins = [];
+      for (; l <= depth; s -= 3, t += lshift(1, l * 3), l += 1) {
+        const b = t + rshift(beg, s);
+        const e = t + rshift(end, s);
+        if (e - b + bins.length > maxBinNumber) {
+          throw new Error(`query ${beg}-${end} is too large for current binning scheme (shift ${minShift}, depth ${depth}), try a smaller query or a coarser index binning scheme`);
+        }
+        bins.push([b, e]);
+      }
+      return bins;
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/tbi.js
+  var TBI_MAGIC = 21578324;
+  var TBI_DEPTH = 5;
+  var TBI_MIN_SHIFT = 14;
+  var TBI_MAX_REF_LENGTH = 2 ** (TBI_MIN_SHIFT + TBI_DEPTH * 3);
+  function clampToRefLength(pos) {
+    return Math.min(Math.max(pos, 0), TBI_MAX_REF_LENGTH);
+  }
+  var TabixIndex = class extends IndexFile {
+    /**
+     * The bins that may overlap [beg, end) (zero-based half-open). TBI's scheme
+     * is CSI's with minShift/depth fixed, so this is CSI's reg2bins with the
+     * levels unrolled and its float shifts replaced by int32 ones.
+     */
+    reg2bins(beg, end) {
+      if (beg > TBI_MAX_REF_LENGTH) {
+        console.warn("querying outside of possible tabix range");
+      }
+      const b = clampToRefLength(beg);
+      const e = Math.min(end, TBI_MAX_REF_LENGTH) - 1;
+      const bins = [];
+      if (b <= e) {
+        bins.push([0, 0], [1 + (b >> 26), 1 + (e >> 26)], [9 + (b >> 23), 9 + (e >> 23)], [73 + (b >> 20), 73 + (e >> 20)], [585 + (b >> 17), 585 + (e >> 17)], [4681 + (b >> 14), 4681 + (e >> 14)]);
+      }
+      return bins;
+    }
+    /**
+     * The linear index is monotonically non-decreasing, so the minimum virtual
+     * offset for chunks that could overlap [beg, ...) is its entry for beg.
+     * SYNC: ~/src/gmod/bam-js/src/bai.ts getLowestChunk
+     */
+    lowestOffset(ref, beg) {
+      const linearIndex = ref.linearIndex;
+      return linearIndex?.[Math.min(clampToRefLength(beg) >> TBI_MIN_SHIFT, linearIndex.length - 1)];
+    }
+    /** @internal */
+    async _parse(opts = {}) {
+      const { bytes, dataView } = await this.readIndexBytes(opts);
+      if (dataView.getUint32(0, true) !== TBI_MAGIC) {
+        throw new Error("Not a TBI file");
+      }
+      const refCount = dataView.getUint32(4, true);
+      const maxBinNumber = ((1 << (TBI_DEPTH + 1) * 3) - 1) / 7;
+      const { refNameToId, refIdToName, coordinateType, format, columnNumbers, metaChar, skipLines } = parseAuxData(bytes, 8);
+      const nameSectionLength = dataView.getInt32(32, true);
+      let curr = 36 + nameSectionLength;
+      let firstDataLine;
+      const offsets = [];
+      for (let i = 0; i < refCount; i++) {
+        offsets.push(curr);
+        const binCount = dataView.getInt32(curr, true);
+        curr += 4;
+        for (let j = 0; j < binCount; j++) {
+          const bin = dataView.getUint32(curr, true);
+          curr += 4;
+          const chunkCount = dataView.getInt32(curr, true);
+          curr += 4;
+          if (bin > maxBinNumber + 1) {
+            throw new Error("tabix index contains too many bins, please use a CSI index");
+          }
+          if (bin <= maxBinNumber) {
+            firstDataLine = minVirtualOffset(bytes, curr, chunkCount, firstDataLine, 16);
+          }
+          curr += 16 * chunkCount;
+        }
+        const linearCount = dataView.getInt32(curr, true);
+        curr += 4 + 8 * linearCount;
+      }
+      function getIndices(refId) {
+        const start = offsets[refId];
+        if (start === void 0) {
+          return void 0;
+        }
+        let pos = start;
+        const binCount = dataView.getInt32(pos, true);
+        pos += 4;
+        const binIndex = {};
+        let stats;
+        for (let j = 0; j < binCount; j++) {
+          const bin = dataView.getUint32(pos, true);
+          pos += 4;
+          if (bin > maxBinNumber + 1) {
+            throw new Error("tabix index contains too many bins, please use a CSI index");
+          } else if (bin === maxBinNumber + 1) {
+            const chunkCount = dataView.getInt32(pos, true);
+            pos += 4;
+            if (chunkCount === 2) {
+              stats = parsePseudoBin(bytes, pos + 16);
+            }
+            pos += 16 * chunkCount;
+          } else {
+            const chunkCount = dataView.getInt32(pos, true);
+            pos += 4;
+            const chunks = Array.from({ length: chunkCount });
+            for (let k = 0; k < chunkCount; k++) {
+              chunks[k] = new Chunk(fromBytes(bytes, pos), fromBytes(bytes, pos + 8), bin);
+              pos += 16;
+            }
+            binIndex[bin] = chunks;
+          }
+        }
+        const linearCount = dataView.getInt32(pos, true);
+        pos += 4;
+        const linearIndex = Array.from({ length: linearCount });
+        for (let k = 0; k < linearCount; k++) {
+          linearIndex[k] = fromBytes(bytes, pos);
+          pos += 8;
+        }
+        clampChunkEnds(Object.values(binIndex).flat(), linearIndex.map((v) => v.blockPosition));
+        return { binIndex, linearIndex, stats };
+      }
+      return {
+        indices: memoizeByRefId(getIndices),
+        metaChar,
+        minShift: TBI_MIN_SHIFT,
+        depth: TBI_DEPTH,
+        maxBinNumber,
+        maxRefLength: TBI_MAX_REF_LENGTH,
+        skipLines,
+        firstDataLine,
+        columnNumbers,
+        coordinateType,
+        format,
+        refIdToName,
+        refNameToId,
+        maxBlockSize: 1 << 16
+      };
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
+  var TAB = 9;
+  var NEWLINE2 = 10;
+  var CARRIAGE_RETURN = 13;
+  var SEMICOLON = 59;
+  var LESS_THAN = 60;
+  var GREATER_THAN = 62;
+  var MAX_READ_AHEAD_CHUNKS = 6;
+  var DEFAULT_CHUNK_CACHE_BYTES = 1024 * 2 ** 20;
+  var DEFAULT_CHUNK_CACHE_IDLE_TIMEOUT_MS = 3 * 60 * 1e3;
+  function resolveFilehandle(filehandle, path, url) {
+    if (filehandle) {
+      return filehandle;
+    }
+    if (path) {
+      return new LocalFile(path);
+    }
+    if (url) {
+      return new RemoteFile(url);
+    }
+    throw new TypeError("must provide either filehandle, path, or url");
+  }
+  function resolveIndex({ tbiFilehandle, csiFilehandle, tbiPath, csiPath, tbiUrl, csiUrl, path, url }) {
+    if (tbiFilehandle) {
+      return new TabixIndex({ filehandle: tbiFilehandle });
+    }
+    if (csiFilehandle) {
+      return new CSI({ filehandle: csiFilehandle });
+    }
+    if (tbiPath) {
+      return new TabixIndex({ filehandle: new LocalFile(tbiPath) });
+    }
+    if (csiPath) {
+      return new CSI({ filehandle: new LocalFile(csiPath) });
+    }
+    if (csiUrl) {
+      return new CSI({ filehandle: new RemoteFile(csiUrl) });
+    }
+    if (tbiUrl) {
+      return new TabixIndex({ filehandle: new RemoteFile(tbiUrl) });
+    }
+    if (path) {
+      return new TabixIndex({ filehandle: new LocalFile(`${path}.tbi`) });
+    }
+    if (url) {
+      return new TabixIndex({ filehandle: new RemoteFile(`${url}.tbi`) });
+    }
+    throw new TypeError("must provide one of tbiFilehandle, tbiPath, csiFilehandle, csiPath, tbiUrl, csiUrl");
+  }
+  function calculateFileOffset(cpositions, dpositions, pos, blockStart, minvDataPosition) {
+    return cpositions[pos] * (1 << 8) + (blockStart - dpositions[pos]) + minvDataPosition + 1;
+  }
+  function getVcfEnd(buffer, startCoordinate, refStart, refEnd, infoStart, infoEnd, altEnd) {
+    const refLen = refEnd - refStart;
+    let endCoordinate = startCoordinate + refLen;
+    let svlen = 0;
+    if (buffer[infoStart] === 46) {
+      return endCoordinate;
+    }
+    let fieldStart = infoStart;
+    for (let i = infoStart; i <= infoEnd; i++) {
+      if (i === infoEnd || buffer[i] === SEMICOLON) {
+        const fieldLen = i - fieldStart;
+        if (fieldLen >= 10 && buffer[fieldStart] === 83 && // S
+        buffer[fieldStart + 1] === 86 && // V
+        buffer[fieldStart + 2] === 84 && // T
+        buffer[fieldStart + 3] === 89 && // Y
+        buffer[fieldStart + 4] === 80 && // P
+        buffer[fieldStart + 5] === 69 && // E
+        buffer[fieldStart + 6] === 61 && // =
+        buffer[fieldStart + 7] === 84 && // T
+        buffer[fieldStart + 8] === 82 && // R
+        buffer[fieldStart + 9] === 65) {
+          return startCoordinate + 1;
+        }
+        if (fieldLen >= 4 && buffer[fieldStart] === 69 && // E
+        buffer[fieldStart + 1] === 78 && // N
+        buffer[fieldStart + 2] === 68 && // D
+        buffer[fieldStart + 3] === 61) {
+          const end = parseIntFromBytes(buffer, fieldStart + 4, i);
+          if (end > startCoordinate) {
+            endCoordinate = end;
+          }
+        } else if (fieldLen >= 6 && buffer[fieldStart] === 83 && // S
+        buffer[fieldStart + 1] === 86 && // V
+        buffer[fieldStart + 2] === 76 && // L
+        buffer[fieldStart + 3] === 69 && // E
+        buffer[fieldStart + 4] === 78 && // N
+        buffer[fieldStart + 5] === 61) {
+          svlen = maxSvlenOnRef(buffer, fieldStart + 6, i, refEnd + 1, altEnd);
+        }
+        fieldStart = i + 1;
+      }
+    }
+    return Math.max(endCoordinate, startCoordinate + svlen);
+  }
+  var COMMA = 44;
+  function svlenSpansRef(buffer, start, end) {
+    if (end - start < 5 || buffer[start] !== 60 || buffer[end - 1] !== 62) {
+      return false;
+    }
+    const after = buffer[start + 4];
+    if (after !== 62 && after !== 58) {
+      return false;
+    }
+    const a = buffer[start + 1];
+    const b = buffer[start + 2];
+    const c = buffer[start + 3];
+    return a === 67 && b === 78 && c === 86 || // CNV
+    a === 68 && b === 69 && c === 76 || // DEL
+    a === 68 && b === 85 && c === 80 || // DUP
+    a === 73 && b === 78 && c === 86;
+  }
+  function maxSvlenOnRef(buffer, valuesStart, valuesEnd, altStart, altEnd) {
+    let max = 0;
+    let value = valuesStart;
+    let alt = altStart;
+    while (value < valuesEnd && alt < altEnd) {
+      let valueEnd = buffer.indexOf(COMMA, value);
+      if (valueEnd === -1 || valueEnd > valuesEnd) {
+        valueEnd = valuesEnd;
+      }
+      let alleleEnd = buffer.indexOf(COMMA, alt);
+      if (alleleEnd === -1 || alleleEnd > altEnd) {
+        alleleEnd = altEnd;
+      }
+      if (svlenSpansRef(buffer, alt, alleleEnd)) {
+        const len = parseIntFromBytes(buffer, buffer[value] === 45 ? value + 1 : value, valueEnd);
+        if (len > max) {
+          max = len;
+        }
+      }
+      value = valueEnd + 1;
+      alt = alleleEnd + 1;
+    }
+    return max;
+  }
+  var textDecoder = new TextDecoder();
+  function trimToMetaLines(bytes, metaChar) {
+    let lastNewline = -1;
+    const metaByte = metaChar.charCodeAt(0);
+    for (let i = 0, l = bytes.length; i < l; i++) {
+      const byte = bytes[i];
+      if (i === lastNewline + 1 && byte !== metaByte) {
+        break;
+      }
+      if (byte === NEWLINE2) {
+        lastNewline = i;
+      }
+    }
+    return bytes.subarray(0, lastNewline + 1);
+  }
+  function firstLines(bytes, count2) {
+    let end = 0;
+    for (let i = 0; i < count2; i++) {
+      const n = bytes.indexOf(NEWLINE2, end);
+      if (n === -1) {
+        end = bytes.length;
+        break;
+      }
+      end = n + 1;
+    }
+    return textDecoder.decode(bytes.subarray(0, end)).split(/\r?\n/).slice(0, count2);
+  }
+  function parseIntFromBytes(buffer, start, end) {
+    let val = 0;
+    for (let i = start; i < end; i++) {
+      const c = buffer[i];
+      if (c >= 48 && c <= 57) {
+        val = val * 10 + (c - 48);
+      } else {
+        break;
+      }
+    }
+    return val;
+  }
+  function scanGafChunk(buffer, base, cpositions, dpositions, minvDataPosition, { start, end, pathCol, metaCharCode, decoder: decoder2, callback }) {
+    let blockStart = 0;
+    let pos = 0;
+    while (blockStart < buffer.length) {
+      const n = buffer.indexOf(NEWLINE2, blockStart);
+      if (n === -1) {
+        break;
+      }
+      const lineStart = blockStart;
+      blockStart = n + 1;
+      const target = lineStart + base + minvDataPosition;
+      while (pos < dpositions.length && target >= dpositions[pos]) {
+        pos++;
+      }
+      if (buffer[lineStart] === metaCharCode) {
+        continue;
+      }
+      let pathStart = lineStart;
+      for (let i2 = 1; i2 < pathCol; i2++) {
+        const t = buffer.indexOf(TAB, pathStart);
+        if (t === -1 || t >= n) {
+          pathStart = n;
+          break;
+        }
+        pathStart = t + 1;
+      }
+      const first = buffer[pathStart];
+      if (first !== GREATER_THAN && first !== LESS_THAN) {
+        continue;
+      }
+      let pathEnd = buffer.indexOf(TAB, pathStart);
+      if (pathEnd === -1 || pathEnd > n) {
+        pathEnd = n;
+      }
+      let min = Infinity;
+      let max = -1;
+      let i = pathStart;
+      while (i < pathEnd) {
+        let id = 0;
+        let j = i + 1;
+        for (; j < pathEnd; j++) {
+          const digit = buffer[j] - 48;
+          if (digit < 0 || digit > 9) {
+            break;
+          }
+          id = id * 10 + digit;
+        }
+        if (id < min) {
+          min = id;
+        }
+        if (id > max) {
+          max = id;
+        }
+        i = j;
+      }
+      if (min >= end) {
+        return true;
+      }
+      if (max >= start) {
+        const lineEnd = buffer[n - 1] === CARRIAGE_RETURN ? n - 1 : n;
+        callback(decoder2.decode(buffer.subarray(lineStart, lineEnd)), calculateFileOffset(cpositions, dpositions, pos, lineStart + base, minvDataPosition), min, max + 1);
+      }
+    }
+    return false;
+  }
+  var TabixIndexedFile = class {
+    constructor({ path, filehandle, url, tbiPath, tbiUrl, tbiFilehandle, csiPath, csiUrl, csiFilehandle, chunkCacheSize = DEFAULT_CHUNK_CACHE_BYTES, chunkCacheIdleTimeoutMs = DEFAULT_CHUNK_CACHE_IDLE_TIMEOUT_MS, chunkCacheBudget, bgzfWorkerPool }) {
+      __publicField(this, "filehandle");
+      __publicField(this, "index");
+      __publicField(this, "chunkCache");
+      // Every chunk handed to the cache, by key, so a later chunk lying inside one
+      // can read it instead of fetching its own span. withCachedContainers prunes
+      // the entries the cache has dropped.
+      __publicField(this, "requested", /* @__PURE__ */ new Map());
+      /**
+       * The parsed header, as a shared read — see {@link getParsedHeader}. One
+       * entry, never evicted, which is what a memo is.
+       */
+      __publicField(this, "headerCache", new SharedReadCache({}));
+      /** see the constructor option of the same name */
+      __publicField(this, "bgzfWorkerPool");
+      this.bgzfWorkerPool = bgzfWorkerPool;
+      this.filehandle = resolveFilehandle(filehandle, path, url);
+      this.index = resolveIndex({
+        tbiFilehandle,
+        csiFilehandle,
+        tbiPath,
+        csiPath,
+        tbiUrl,
+        csiUrl,
+        path,
+        url
+      });
+      this.chunkCache = new SharedReadCache({
+        maxSize: chunkCacheSize,
+        // decompressed bytes, not entry count: we fetch compressed and cache
+        // decompressed, and an entry is a whole chunk
+        sizeOf: (read) => {
+          let bytes = 0;
+          for (const segment of read.segments) {
+            bytes += segment.byteLength;
+          }
+          return bytes;
+        },
+        cacheKey: (chunk) => chunk.toString(),
+        idleTimeoutMs: chunkCacheIdleTimeoutMs,
+        budget: chunkCacheBudget,
+        fill: (chunk, signal) => this.readChunk(chunk, { signal })
+      });
+    }
+    /**
+     * Drops every decompressed chunk held by the cache, and stops the idle sweep
+     * until something is cached again.
+     *
+     * `chunkCacheIdleTimeoutMs` reclaims a view the user has wandered away from;
+     * this is for a consumer that knows it is finished — a closed track, a
+     * changed assembly — and should not have to wait it out.
+     */
+    clearChunkCache() {
+      this.chunkCache.clear();
+      this.requested.clear();
+    }
+    /**
+     * Swaps each chunk for the smallest cached or in-flight chunk that contains
+     * it, so a pan whose chunk starts later in an entry already read reuses it.
+     * The scan reads only the wanted chunk's span of the container, so a query
+     * returns the same lines whatever the cache holds. A container that would
+     * overlap a neighbouring chunk stays unused, since the overlap would yield
+     * its lines twice. See docs/optimizations.md.
+     *
+     * `has` builds a string key, so the loop calls it only on a chunk that
+     * already contains this one, and a sweep prunes dropped entries once they
+     * outnumber the cache.
+     */
+    withCachedContainers(chunks) {
+      if (this.requested.size > 2 * this.chunkCache.size) {
+        for (const [key, held] of this.requested) {
+          if (!this.chunkCache.has(held)) {
+            this.requested.delete(key);
+          }
+        }
+      }
+      const out = [];
+      for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i];
+        const prev = out[out.length - 1];
+        const next = chunks[i + 1];
+        let best;
+        if (!this.chunkCache.has(chunk)) {
+          for (const held of this.requested.values()) {
+            if (held.minv.compareTo(chunk.minv) <= 0 && held.maxv.compareTo(chunk.maxv) >= 0 && (!prev || held.minv.compareTo(prev.maxv) >= 0) && (!next || held.maxv.compareTo(next.minv) <= 0) && (!best || held.fetchedSize() < best.fetchedSize()) && this.chunkCache.has(held)) {
+              best = held;
+            }
+          }
+        }
+        out.push(best ?? chunk);
+      }
+      return out;
+    }
+    /**
+     * Estimates the compressed byte size of the index chunks covering the given
+     * regions. Useful for byte budgeting before issuing a `getLines` call to
+     * decide whether a region is too large to fetch.
+     */
+    async bytesForRegions(regions, opts = {}) {
+      const all = [];
+      for (const { refName, start, end } of regions) {
+        const chunks = await this.index.blocksForRange(refName, start, end, opts);
+        for (const chunk of chunks) {
+          all.push(chunk);
+        }
+      }
+      let bytes = 0;
+      for (const chunk of optimizeChunks(all)) {
+        bytes += chunk.fetchedSize();
+      }
+      return bytes;
+    }
+    /**
+     * @param refName name of the reference sequence
+     * @param s start of the region (0-based half-open)
+     * @param e end of the region (0-based half-open)
+     * @param opts callback invoked for each line, or an options object with `lineCallback` and optional `signal`
+     */
+    async getLines(refName, s, e, opts) {
+      let signal;
+      let options = {};
+      let callback;
+      let onProgress;
+      if (typeof opts === "function") {
+        callback = opts;
+      } else {
+        options = opts;
+        callback = opts.lineCallback;
+        signal = opts.signal;
+        onProgress = opts.onProgress;
+      }
+      const metadata = await this.index.getMetadata(options);
+      const start = s ?? 0;
+      const end = e ?? metadata.maxRefLength;
+      if (start > end) {
+        throw new TypeError("invalid start and end coordinates. start must be less than or equal to end");
+      }
+      if (start === end) {
+        return;
+      }
+      const wanted = await this.index.blocksForRange(refName, start, end, options);
+      const chunks = this.withCachedContainers(wanted);
+      const isVCF = metadata.format === "VCF";
+      const refCol = metadata.columnNumbers.ref || 0;
+      const startCol = metadata.columnNumbers.start || 0;
+      const endCol = isVCF ? 8 : metadata.columnNumbers.end || 0;
+      const maxColumn = Math.max(refCol, startCol, endCol);
+      const metaCharCode = metadata.metaChar?.charCodeAt(0);
+      const coordinateOffset = metadata.coordinateType === "1-based-closed" ? -1 : 0;
+      const encoder = new TextEncoder();
+      const decoder2 = new TextDecoder();
+      const regionRefNameBytes = encoder.encode(refName);
+      const tabs = new Int32Array(maxColumn + 1);
+      const gaf = metadata.format === "GAF" ? { start, end, pathCol: startCol, metaCharCode, decoder: decoder2, callback } : void 0;
+      let totalBytes = 0;
+      for (const c of chunks) {
+        totalBytes += c.fetchedSize();
+      }
+      let downloadedBytes = 0;
+      onProgress?.(0, totalBytes);
+      let readAhead = 1;
+      const reads = [];
+      const ensureReadsStarted = (count2) => {
+        while (reads.length < Math.min(count2, chunks.length)) {
+          const c = chunks[reads.length];
+          this.requested.set(c.toString(), c);
+          const read = this.chunkCache.get(c, signal);
+          void read.catch(() => {
+          });
+          reads.push(read);
+        }
+      };
+      ensureReadsStarted(1);
+      for (let ci = 0, cl = chunks.length; ci < cl; ci++) {
+        const c = chunks[ci];
+        const read = await reads[ci];
+        const { cpositions, dpositions } = read;
+        downloadedBytes += c.fetchedSize();
+        onProgress?.(downloadedBytes, totalBytes);
+        const minvDataPosition = c.minv.dataPosition;
+        const want = wanted[ci];
+        let segments = read.segments;
+        let from = 0;
+        if (want !== c) {
+          from = chunkBufferOffset(cpositions, dpositions, want.minv);
+          const to = chunkBufferOffset(cpositions, dpositions, want.maxv) + 1;
+          segments = sliceSegments(segments, from, to);
+        }
+        if (gaf) {
+          if (forEachLinePiece(segments, from, (buffer, base) => scanGafChunk(buffer, base, cpositions, dpositions, minvDataPosition, gaf))) {
+            return;
+          }
+        } else if (forEachLinePiece(segments, from, (buffer, base) => {
+          let blockStart = 0;
+          let pos = 0;
+          while (blockStart < buffer.length) {
+            const n = buffer.indexOf(NEWLINE2, blockStart);
+            if (n === -1) {
+              break;
+            }
+            const target = blockStart + base + minvDataPosition;
+            while (pos < dpositions.length && target >= dpositions[pos]) {
+              pos++;
+            }
+            if (metaCharCode !== void 0 && buffer[blockStart] === metaCharCode) {
+              blockStart = n + 1;
+              continue;
+            }
+            tabs[0] = blockStart - 1;
+            for (let i = 0; i < maxColumn; i++) {
+              const prev = tabs[i];
+              const tabPos = prev < n ? buffer.indexOf(TAB, prev + 1) : -1;
+              tabs[i + 1] = tabPos === -1 || tabPos >= n ? n : tabPos;
+            }
+            const refStart = tabs[refCol - 1] + 1;
+            const refEnd = tabs[refCol];
+            const refLen = refEnd - refStart;
+            if (refLen !== regionRefNameBytes.length) {
+              blockStart = n + 1;
+              continue;
+            }
+            let isRefMatch = true;
+            for (let i = 0; i < refLen; i++) {
+              if (buffer[refStart + i] !== regionRefNameBytes[i]) {
+                isRefMatch = false;
+                break;
+              }
+            }
+            if (!isRefMatch) {
+              blockStart = n + 1;
+              continue;
+            }
+            const startCoordinate = parseIntFromBytes(buffer, tabs[startCol - 1] + 1, tabs[startCol]) + coordinateOffset;
+            if (startCoordinate >= end) {
+              return true;
+            }
+            let endCoordinate;
+            if (endCol === 0 || endCol === startCol) {
+              endCoordinate = startCoordinate + 1;
+            } else if (isVCF) {
+              endCoordinate = getVcfEnd(buffer, startCoordinate, tabs[3] + 1, tabs[4], tabs[endCol - 1] + 1, tabs[endCol], tabs[5]);
+            } else {
+              endCoordinate = parseIntFromBytes(buffer, tabs[endCol - 1] + 1, tabs[endCol]);
+            }
+            if (endCoordinate > start) {
+              const lineEnd = buffer[n - 1] === CARRIAGE_RETURN ? n - 1 : n;
+              const line = decoder2.decode(buffer.subarray(blockStart, lineEnd));
+              callback(line, calculateFileOffset(cpositions, dpositions, pos, blockStart + base, minvDataPosition), startCoordinate, endCoordinate);
+            }
+            blockStart = n + 1;
+          }
+          return false;
+        })) {
+          return;
+        }
+        readAhead = Math.min(readAhead * 2, MAX_READ_AHEAD_CHUNKS);
+        ensureReadsStarted(ci + 1 + readAhead);
+      }
+    }
+    async getMetadata(opts = {}) {
+      return this.index.getMetadata(opts);
+    }
+    /**
+     * The file's leading blocks, decompressed: everything from the start through
+     * the end of the block holding the first data line.
+     */
+    async readHeaderBytes(opts) {
+      const { firstDataLine, maxBlockSize } = await this.getMetadata(opts);
+      if (firstDataLine?.blockPosition === 0 && firstDataLine.dataPosition === 0) {
+        return new Uint8Array(0);
+      }
+      const maxFetch = (firstDataLine?.blockPosition ?? 0) + maxBlockSize;
+      const buf = await this.filehandle.read(maxFetch, 0, opts);
+      return unzip(buf);
+    }
+    /**
+     * Both header forms, from one read of the same bytes: the commented block
+     * `tabix -H` prints, and the rows `tabix -S N` counted.
+     *
+     * Memoized, because asking for one and then the other is the normal way to
+     * find a header whichever way the file keeps it (see `getHeaderLines`), and
+     * that used to fetch and decompress the file's leading blocks twice. Only
+     * the parsed results are retained — the decompressed bytes are dropped,
+     * which matters for a VCF header that can run to megabytes.
+     */
+    async parseHeader(opts) {
+      const { metaChar, skipLines = 0 } = await this.getMetadata(opts);
+      const bytes = await this.readHeaderBytes(opts);
+      return {
+        header: textDecoder.decode(metaChar ? trimToMetaLines(bytes, metaChar) : bytes),
+        skippedLines: skipLines > 0 ? firstLines(bytes, skipLines) : []
+      };
+    }
+    /**
+     * Parse the header, or join the parse already running.
+     *
+     * `parseHeader` threads `opts` into both `getMetadata` and the header read,
+     * so memoizing it on the first caller's opts put that caller's signal in
+     * charge of a read every later caller joins: when it aborted, they failed
+     * with its cancellation, their own signals untouched.
+     *
+     * The same cache the chunk reads use, and the same rule: the parse runs under
+     * a signal of its own and is cancelled only once every caller waiting on it
+     * has given up, so one caller's abort is reported to that caller alone and a
+     * bystander gets the parse already in flight. There is no retry here because
+     * there is nothing to retry — the parse a bystander joined is not cancelled by
+     * someone else's abort. A rejection is dropped rather than cached, so a
+     * transient failure does not poison the header for the life of the file.
+     *
+     * The fill is per call rather than on the cache, so the caller that starts the
+     * parse has its `onProgress` reach the index download inside `getMetadata`.
+     *
+     * SYNC: ~/src/gmod/bam-js/src/bamFile.ts getHeader — same shape for the same
+     * reason, on the header rather than the index.
+     */
+    getParsedHeader(opts = {}) {
+      return this.headerCache.get("header", opts.signal, (signal) => this.parseHeader({ ...opts, signal }));
+    }
+    /**
+     * The bytes of the commented header. Deliberately not memoized, unlike the
+     * string form: this hands back the buffer, and holding one for the lifetime
+     * of the file is the caller's decision to make.
+     */
+    async getHeaderBuffer(opts = {}) {
+      const { metaChar } = await this.getMetadata(opts);
+      const bytes = await this.readHeaderBytes(opts);
+      return metaChar ? trimToMetaLines(bytes, metaChar) : bytes;
+    }
+    /**
+     * The leading lines the index says to skip — `tabix -S N` — which is where a
+     * file whose header row is not commented keeps it. Empty when the index
+     * records no skipped lines.
+     *
+     * Deliberately not part of `getHeader`. htslib draws the same distinction:
+     * its indexer treats a line as non-data when `lineno <= line_skip` OR it
+     * begins with the meta character (tbx.c), while `tabix -H` prints only the
+     * leading meta-character lines and never consults line_skip (tabix.c).
+     * `getHeader` mirrors `-H`, so a bare header row is absent from it, and
+     * callers that need one were left re-reading the file themselves — guessing
+     * at a read size, and unable to tell a headerless file from an uncommented
+     * one. PLINK `.ld`, bedGraph and BED deflines are all routinely written this
+     * way.
+     */
+    async getSkippedLines(opts = {}) {
+      const { skipLines = 0 } = await this.getMetadata(opts);
+      if (skipLines <= 0) {
+        return [];
+      }
+      return (await this.getParsedHeader(opts)).skippedLines;
+    }
+    async getHeader(opts = {}) {
+      return (await this.getParsedHeader(opts)).header;
+    }
+    /**
+     * The file's header lines, however that file keeps them: the meta-character
+     * block when there is one, and otherwise the rows the index counted. Empty
+     * lines are dropped.
+     *
+     * The two halves answer different questions (see `getSkippedLines`), but
+     * "what are this file's header lines" is nearly always the question a caller
+     * actually has, and answering it from `getHeader` alone is wrong in a way
+     * that doesn't announce itself: a bare header row comes back as the empty
+     * string, indistinguishable from a file that has no header, so callers fall
+     * back to an assumed column layout and quietly mis-name columns. Deciding it
+     * here also means one read of the leading blocks instead of two.
+     */
+    async getHeaderLines(opts = {}) {
+      const { header, skippedLines } = await this.getParsedHeader(opts);
+      return (header ? header.split(/\r?\n/) : skippedLines).filter(Boolean);
+    }
+    async getReferenceSequenceNames(opts = {}) {
+      const metadata = await this.getMetadata(opts);
+      return metadata.refIdToName;
+    }
+    /** @param refName reference sequence name */
+    async lineCount(refName, opts = {}) {
+      return this.index.lineCount(refName, opts);
+    }
+    /** @internal */
+    async readChunk(c, opts = {}) {
+      const ret = await this.filehandle.read(c.fetchedSize(), c.minv.blockPosition, opts);
+      throwIfAborted(opts.signal);
+      const pool = await this.bgzfWorkerPool;
+      return unzipChunkSegments(ret, c, pool);
+    }
+  };
+
+  // tools/geneFiles.ts
+  var GENE_TYPE = /(gene|gene_segment|RNA|transcript)$/i;
+  function mergedIntervals(intervals) {
+    const out = [];
+    for (const iv of intervals.toSorted((a, b) => a.start - b.start)) {
+      const last = out.at(-1);
+      if (last && iv.start <= last.end) {
+        last.end = Math.max(last.end, iv.end);
+      } else {
+        out.push({ ...iv });
+      }
+    }
+    return out;
+  }
+  function strandOf(s) {
+    return s === "+" ? 1 : s === "-" ? -1 : 0;
+  }
+  function unescape(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  var GTF_PAIR = /^\s*([^\s=]+)\s+"([^"]*)"\s*$/;
+  function attributes(column) {
+    const out = /* @__PURE__ */ new Map();
+    for (const pair of column.split(";")) {
+      const quoted = GTF_PAIR.exec(pair);
+      const eq = pair.indexOf("=");
+      if (quoted) {
+        out.set(quoted[1], quoted[2]);
+      } else if (eq > 0) {
+        out.set(pair.slice(0, eq).trim(), unescape(pair.slice(eq + 1).trim()));
+      }
+    }
+    return out;
+  }
+  function gff3Row(line) {
+    const cols = line.split("	");
+    const start = Number(cols[3]);
+    const end = Number(cols[4]);
+    if (cols.length < 9 || !Number.isInteger(start) || !Number.isInteger(end)) {
+      return void 0;
+    }
+    return {
+      refName: cols[0],
+      type: cols[2],
+      start: start - 1,
+      end,
+      strand: strandOf(cols[6]),
+      attrs: attributes(cols[8])
+    };
+  }
+  var headsGene = ({ type, attrs }) => !attrs.has("Parent") && (attrs.has("ID") || !attrs.has("gene_id") ? type !== "exon" && type !== "CDS" : /gene$/i.test(type));
+  function genesFromGff3Lines(lines) {
+    const rows = [];
+    for (const line of lines) {
+      if (line.startsWith("##FASTA")) {
+        break;
+      }
+      const row = line.startsWith("#") ? void 0 : gff3Row(line);
+      if (row) {
+        rows.push(row);
+      }
+    }
+    const parentOf = /* @__PURE__ */ new Map();
+    for (const { attrs } of rows) {
+      const id = attrs.get("ID");
+      const parent = attrs.get("Parent")?.split(",")[0];
+      if (id && parent) {
+        parentOf.set(id, parent);
+      }
+    }
+    const rootOf = (row) => {
+      let id = row.attrs.get("Parent")?.split(",")[0] ?? row.attrs.get("ID");
+      if (!id) {
+        return row.attrs.get("gene_id");
+      }
+      const seen = /* @__PURE__ */ new Set();
+      while (id && parentOf.has(id) && !seen.has(id)) {
+        seen.add(id);
+        id = parentOf.get(id);
+      }
+      return id;
+    };
+    const groups = /* @__PURE__ */ new Map();
+    rows.forEach((row, i) => {
+      const root = rootOf(row) ?? `#${i}`;
+      const key = `${row.refName}	${root}`;
+      const group = groups.get(key) ?? groups.set(key, { rows: [] }).get(key);
+      group.rows.push(row);
+      if (!group.top && headsGene(row)) {
+        group.top = row;
+      }
+    });
+    const genes = [];
+    for (const [key, { top, rows: members }] of groups) {
+      if (top && !GENE_TYPE.test(top.type)) {
+        continue;
+      }
+      const first = top ?? members[0];
+      const start = top?.start ?? members.reduce((least, r) => Math.min(least, r.start), Infinity);
+      const end = top?.end ?? members.reduce((most, r) => Math.max(most, r.end), -Infinity);
+      const a = first.attrs;
+      const spans = (type) => members.filter((r) => r.type === type).map((r) => ({ start: r.start, end: r.end }));
+      const exons = spans("exon");
+      const coding = spans("CDS");
+      const transcribed = members.some(
+        (r) => r !== top && r.type !== "exon" && r.type !== "CDS"
+      );
+      genes.push({
+        name: a.get("Name") ?? a.get("gene_name") ?? a.get("gene") ?? a.get("gene_id") ?? key.split("	")[1],
+        refName: first.refName,
+        start,
+        end,
+        strand: first.strand,
+        // A range read holds only the rows over its window, so a gene with
+        // transcripts but no exon or CDS there is intronic in it. Only a gene
+        // with no transcripts, as a bacterium's gene and CDS, is one exon.
+        exons: exons.length ? mergedIntervals(exons) : transcribed ? mergedIntervals(coding) : [{ start, end }]
+      });
+    }
+    return genes;
+  }
+  function mergeOverlappingByName(genes) {
+    const out = [];
+    const open = /* @__PURE__ */ new Map();
+    for (const g of genes.toSorted((a, b) => a.start - b.start)) {
+      const key = `${g.refName}	${g.strand}	${g.name}`;
+      const last = open.get(key);
+      if (last && g.start < last.end) {
+        last.end = Math.max(last.end, g.end);
+        last.exons = mergedIntervals([...last.exons, ...g.exons]);
+      } else {
+        const gene = { ...g, exons: mergedIntervals(g.exons) };
+        out.push(gene);
+        open.set(key, gene);
+      }
+    }
+    return out;
+  }
+  var BED_HEADER = /^(#|track\s|browser\s)/;
+  function genesFromBed(text) {
+    const rows = [];
+    for (const line of text.split("\n")) {
+      const cols = line.replace(/\r$/, "").split("	");
+      const start = Number(cols[1]);
+      const end = Number(cols[2]);
+      if (BED_HEADER.test(line) || cols.length < 3 || !Number.isInteger(start) || !(end > start)) {
+        continue;
+      }
+      const refName = cols[0];
+      const name = cols[3] && cols[3] !== "." ? cols[3] : `${refName}:${start + 1}-${end}`;
+      const sizes = cols[10]?.split(",").filter((s) => s !== "").map(Number);
+      const starts = cols[11]?.split(",").filter((s) => s !== "").map(Number);
+      const blocks = sizes?.length && sizes.length === starts?.length ? sizes.map((size, i) => ({
+        start: start + starts[i],
+        end: start + starts[i] + size
+      })) : [{ start, end }];
+      rows.push({
+        name,
+        refName,
+        start,
+        end,
+        strand: strandOf(cols[5]),
+        exons: blocks
+      });
+    }
+    return mergeOverlappingByName(rows);
+  }
+  function sniffedFormat(text) {
+    const first = text.split(/\r?\n/, 1e3).find((l) => l.trim() !== "" && !BED_HEADER.test(l));
+    const cols = first?.split("	") ?? [];
+    return /^\d+$/.test(cols[1] ?? "") && /^\d+$/.test(cols[2] ?? "") ? "bed" : "gff3";
+  }
+  function genesFromText(text, format = sniffedFormat(text)) {
+    return format === "bed" ? genesFromBed(text) : genesFromGff3Lines(text.split(/\r?\n/));
+  }
+
+  // tools/genes.js
+  var STRANDS = /* @__PURE__ */ new Map([
+    [1, "+"],
+    [-1, "-"]
+  ]);
+  function geneColumns(genes) {
+    return {
+      name: genes.map((g) => g.name),
+      contig: genes.map((g) => g.refName),
+      start: genes.map((g) => g.start),
+      end: genes.map((g) => g.end),
+      strand: genes.map((g) => STRANDS.get(g.strand) ?? "."),
+      exon_gene: genes.flatMap((g, i) => g.exons.map(() => i + 1)),
+      exon_start: genes.flatMap((g) => g.exons.map((e) => e.start)),
+      exon_end: genes.flatMap((g) => g.exons.map((e) => e.end))
+    };
+  }
+  function formatOf(text) {
+    const isBed = text.split("\n", 1e3).some((line) => /^[^\t]*\t\d+\t\d+(\t|\r?$)/.test(line));
+    return isBed ? "bed" : "gff3";
+  }
+  function genesOf(text) {
+    return geneColumns(genesFromText(text, formatOf(text)));
+  }
+  globalThis.genesFromText = function(text) {
+    return JSON.stringify(genesOf(text));
+  };
+  function openFile2(location) {
+    return rangeFile("ggtubemap:::fetch_range", "ggtubemap:::fetch_size", location);
+  }
+  globalThis.genesInRange = async function({ file, index, contigs, start, end }) {
+    const tabix = new TabixIndexedFile({
+      filehandle: openFile2(file),
+      [/\.csi$/i.test(index.replace(/[?#].*$/, "")) ? "csiFilehandle" : "tbiFilehandle"]: openFile2(index)
+    });
+    const indexed = await tabix.getReferenceSequenceNames();
+    const contig = contigs.find((name) => indexed.includes(name));
+    const lines = [];
+    if (contig !== void 0) {
+      await tabix.getLines(contig, start, end, {
+        lineCallback: (line) => {
+          lines.push(line);
+        }
+      });
+    }
+    return JSON.stringify({
+      found: contig !== void 0,
+      indexed: indexed.slice(0, 5),
+      genes: genesOf(lines.join("\n"))
+    });
+  };
 
   // node_modules/.pnpm/@jbrowse+tubemap-core@4.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {

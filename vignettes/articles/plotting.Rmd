@@ -115,42 +115,164 @@ autoplot(micb) +
 
 ## Genes
 
-Set `genes` in `tubemap_layout()` to a BED file of genes on the reference to
-draw them in a lane under the map. On a folded graph, the label of each branch
-also says what the branch does to the genes. Here GRCh38 and HG002#1 carry
-GSTM1, and CHM13, like most haplotypes, skips the 18.4 kb that hold it.
-`scale_fill_tubemap(labels = )` names each haplotype by what it carries:
+Set `genes` in `tubemap_layout()` to a gene file for the reference, and the
+map draws the genes in a lane under it. Here is a 45 kb region of chr1 from the
+HPRC graph, first without genes:
 
 ```r
 genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
-genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
-gstm <- tubemap_layout(
-  read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
-           haplotypes = c("CHM13#0", "HG002#1")),
-  genes = genes
-)
-autoplot(gstm) +
-  scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
-                                             "HG002#1" = "HG002#1: has GSTM1",
-                                             CHM13 = "CHM13: lacks GSTM1"))
+gstm <- read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+                 haplotypes = c("CHM13#0", "HG002#1"))
+key <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
+                                                      "HG002#1" = "HG002#1: has GSTM1",
+                                                      CHM13 = "CHM13: lacks GSTM1"))
+autoplot(tubemap_layout(gstm)) + key
 ```
 
-![GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion's label reads cuts GSTM2 · deletes GSTM1](../man/figures/genes.png)
+![CHM13 skips 18.4 kb that GRCh38 and HG002#1 run through, under the label deletion 18.4 kb, 1 haplotype](../man/figures/genes-without.png)
 
-- **Files:** BED, plain or gzipped, read whole. The blocks of a BED12 row are
-  the exons of the gene, and the transcripts of a gene draw as one gene.
-- **Data frames** with `name`, `start` and `end` work too.
-- **Labels:** `deletes` or `inverts` a gene the branch holds whole, `cuts` or
-  `breaks` one it ends inside, and `in an intron of` or `in an exon of` one
-  that holds the branch.
-- **Strand:** the arrowhead at the end of a gene is its strand on the
-  reference. GSTM5 runs past the right edge of the map, so an arrow beside its
-  name gives its strand.
-- **Custom plots:** `geom_tubemap_genes()` is the layer, and `gstm$genes`
-  and `gstm$exons` hold where each gene and exon is drawn.
+The map shows an 18.4 kb deletion in CHM13. With a gene file, it also shows
+that the deleted block holds GSTM1:
 
-The file here is the one pantubemap uses: the NCBI RefSeq protein-coding
-genes and named lncRNAs of GRCh38.
+```r
+genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+autoplot(tubemap_layout(gstm, genes = genes)) + key
+```
+
+![The same map over a lane with GSTM2, GSTM1 and GSTM5: the deletion's label now reads cuts GSTM2 · deletes GSTM1](../man/figures/genes.png)
+
+Genes add two things to a map:
+
+- **A lane under the map.** Each gene is a line along the reference with a
+  gold box on each exon and its name above. The arrowhead at the 3' end
+  gives the strand. GSTM5 runs past the right edge of this map, so an arrow
+  beside its name gives the strand
+- **Gene names in the branch labels**, on a graph read with `fold`. A branch
+  `deletes` or `inverts` a gene it holds whole, and `cuts` or `breaks` one
+  it ends inside. A branch that lies inside one gene is `in an intron of` or
+  `in an exon of` it. A label lists four genes and counts the rest
+
+### Gene files
+
+`genes` takes the path or URL of one GFF3, GTF or BED file, plain or gzipped.
+ggtubemap tells the format from the file's rows, so the extension can be
+anything. pantubemap reads the same files, with the same parser.
+
+- **GFF3 and GTF:** a gene is a top-level feature whose type ends in `gene`,
+  `gene_segment`, `RNA` or `transcript`. Its exons are the `exon` rows of all
+  its transcripts, merged, or its `CDS` rows where it has no `exon` row. A
+  gene with no rows under it draws as one exon
+- **BED:** each row is a gene, and the blocks of a BED12 row are its exons.
+  Rows that have one name and strand and overlap or touch, such as the
+  transcripts of a gene, draw as one gene
+- **Names:** a GFF3 or GTF gene is named by its `Name` attribute, then
+  `gene_name`, `gene`, `gene_id` and its `ID`, whichever comes first. A BED
+  gene is named by column 4, and one without a name by its position, such as
+  `chr1:5201-5600`
+
+A whole-genome file is read in one of two ways:
+
+- A bgzipped file with a tabix index beside it, `genes.gff3.gz.tbi` or
+  `genes.gff3.gz.csi`, is read for the map's stretch of the reference alone,
+  which takes about a second for the files here
+- Any other file is downloaded and read whole each time `tubemap_layout()`
+  runs, which is slow for a genome's GFF3
+
+To index a GFF3 file, sort it by contig and start, compress it with `bgzip`
+and run `tabix` on it. A GTF file takes the same commands, and a BED file
+sorts on `-k1,1 -k2,2n` and indexes with `-p bed`. Add `-C` to `tabix` for a
+`.csi`, which a chromosome longer than 512 Mb needs:
+
+```console
+grep -v '^#' genes.gff3 | sort -k1,1 -k4,4n | bgzip > genes.gff3.gz
+tabix -p gff genes.gff3.gz
+```
+
+Two GRCh38 files are hosted with an index:
+
+- `https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz`, the
+  BED12 file above, is the one pantubemap uses. It has one row for each NCBI
+  RefSeq protein-coding gene and named lncRNA, and pantubemap's
+  `scripts/make-refseq-genes.sh` builds it
+- `https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz` is UCSC's NCBI RefSeq
+  GFF3 with every transcript, and `genes = ` reads it as it is
+
+### Matching the reference
+
+The genes are placed along the ruler's track, which in a walk-file region is
+the reference, by the coordinates of that track.
+
+- The gene file's contig is matched to the contig in the track's name, the
+  `chr1` of `GRCh38#0#chr1`
+- `chr1` and `1` match each other, and so do `chrM`, `M` and `MT`
+- When no gene is on the track's contig, `tubemap_layout()` warns and lists
+  the contigs the file has
+- A graph with no coordinates, where no track has an `index_of_first_base`,
+  has no ruler, and `genes` is an error there
+
+### A data frame of genes
+
+`genes` also takes a data frame with a `name`, `start` and `end` for each
+gene, 0-based and half-open as BED's are. Here the two chymotrypsinogen genes
+at the ends of the chr16 inversion are typed in:
+
+```r
+ctrb <- data.frame(
+  name = c("CTRB2", "CTRB1"),
+  start = c(75204102, 75218987),
+  end = c(75207161, 75224924),
+  strand = c("-", "+")
+)
+inv <- read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
+                haplotypes = c("CHM13#0", "HG00097#1"))
+ctrb_map <- tubemap_layout(inv, genes = ctrb)
+autoplot(ctrb_map)
+```
+
+![The chr16 inversion over a lane with CTRB2 and CTRB1, one at each end of the inverted block: the label reads inversion 16.6 kb, 1 haplotype: breaks CTRB2, CTRB1](../man/figures/genes-data-frame.png)
+
+- `strand` is optional, and a gene without one has no arrowhead
+- `contig` is optional, and a gene without one is taken to be on the ruler's
+  contig
+- `exons` is an optional list column with a two-column matrix of `start` and
+  `end` for each gene. Without it a gene is one exon, as in this figure
+- The row order does not matter, and rows outside the map are dropped
+
+### Genes in a custom plot
+
+`autoplot()` adds `geom_tubemap_genes()` for a layout made with `genes`. In a
+plot built from layers, add it yourself. `colour` sets the lines, arrowheads
+and names, and `exon_fill` the exon boxes:
+
+```r
+ggplot(ctrb_map) +
+  geom_tubemap_tubes() +
+  geom_tubemap_nodes() +
+  geom_tubemap_genes(colour = "#1d4ed8", exon_fill = "#93c5fd") +
+  scale_x_tubemap(ctrb_map) +
+  coord_tubemap(ctrb_map) +
+  theme_tubemap()
+```
+
+![The chr16 map drawn from three layers, with the gene lane in blue](../man/figures/genes-custom.png)
+
+The layout has the tables the layer draws from, in layout pixels:
+
+- `ctrb_map$genes` has a row for each gene with its `name`, `start`, `end`
+  and `strand`, the `xmin`, `xmax` and `y` of its line, and its `label`
+- `ctrb_map$exons` has the `xmin`, `xmax` and `y` of each exon box
+- `ctrb_map$branches$genes` has what each branch does to the genes, the text
+  after the colon in its label
+
+### Limits
+
+- Genes are placed on the reference, so the annotation of another assembly
+  cannot be drawn along that assembly's tube
+- Tubes and nodes are not coloured by gene. To colour tubes by what they do
+  to a gene, map `fill` to a column of the layout's `shapes`, such as
+  `allele`, as in [Colour by anything](#colour-by-anything)
+- `genes` takes one file or one data frame, so two sets of genes go in one
+  data frame
 
 ## Facets
 

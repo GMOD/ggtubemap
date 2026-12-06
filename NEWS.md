@@ -1,5 +1,12 @@
 # ggtubemap (development version)
 
+- `tubemap_layout(genes = )` reads a GFF3 or GTF file as well as a BED file,
+  with the parser pantubemap has, so the two take the same gene files. The
+  format is told from the file's rows
+- A bgzipped gene file with a tabix `.tbi` or `.csi` index beside it is read
+  over the map's stretch of the reference alone, where every file was read
+  whole: UCSC's whole-genome RefSeq GFF3 draws a region's genes in about a
+  second. A gene file's `MT` matches a path's `chrM`
 - Breaking: the layers take `mapping` and `data` first, as ggplot2's do, and
   draw from the layout the plot was made from, `ggplot(tm) +
   geom_tubemap_nodes()`, or from one given as `data = tm`; they took the

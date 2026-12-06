@@ -248,3 +248,53 @@ test_that("rows of one name and strand that touch are one gene, and their exons 
   whole <- folded(genes = data.frame(name = "IN", start = 1500, end = 4800, strand = "-"))
   expect_equal(tm$exons, whole$exons)
 })
+
+# testdata/genes.gff3, genes.gtf and genes.bed.gz hold the genes of `genes`
+# above, all on chr1 and chr2; the .gz files are bgzipped, with a .tbi beside
+# the GFF3 and the BED and a .csi beside the GTF
+gene_file <- function(name) test_path("testdata", name)
+drawn <- function(tm) tm[c("genes", "exons")]
+on_chr1 <- transform(genes, contig = sub("^1$", "chr1", contig))
+
+test_that("a GFF3 and a GTF file give the genes a data frame of them gives", {
+  expected <- drawn(folded(genes = on_chr1))
+  expect_equal(drawn(folded(genes = gene_file("genes.gff3"))), expected)
+  expect_equal(drawn(folded(genes = gene_file("genes.gtf"))), expected)
+  expect_equal(folded(genes = gene_file("genes.gtf"))$branches$genes,
+               folded(genes = on_chr1)$branches$genes)
+})
+
+test_that("a bgzipped file with a .tbi or a .csi beside it is read over the map's stretch alone", {
+  expected <- drawn(folded(genes = on_chr1))
+  local_mocked_bindings(read_lines = function(...) stop("read whole"))
+  for (name in c("genes.gff3.gz", "genes.gtf.gz", "genes.bed.gz")) {
+    expect_equal(drawn(folded(genes = gene_file(name))), expected)
+  }
+  late <- tubemap_layout(read_gfa(stepless, region = "chr1:6100-7000", context = 0),
+                         genes = gene_file("genes.gff3.gz"))
+  expect_equal(late$genes$name, "LATE")
+})
+
+test_that("a bgzipped file with no index is read whole", {
+  bare <- tempfile(fileext = ".gff3.gz")
+  file.copy(gene_file("genes.gff3.gz"), bare)
+  expect_equal(drawn(folded(genes = bare)), drawn(folded(genes = on_chr1)))
+})
+
+test_that("an indexed file with no gene on the ruler's contig warns, naming its contigs", {
+  graph <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
+  graph$tracks <- lapply(graph$tracks, function(t) {
+    t$name <- sub("chr1", "chr9", t$name)
+    t
+  })
+  expect_warning(tm <- tubemap_layout(graph, genes = gene_file("genes.bed.gz")),
+                 "No gene in `genes` is on .*chr9; its contigs are chr1, chr2")
+  expect_null(tm$genes)
+})
+
+test_that("a contig matches with or without chr, and the mitochondrion as M or MT", {
+  expect_equal(contig_spellings("chr1"), c("chr1", "1"))
+  expect_equal(contig_spellings("1"), c("1", "chr1"))
+  expect_setequal(contig_spellings("chrM"), c("chrM", "M", "MT", "chrMT"))
+  expect_equal(bare_contig(c("GRCh38#0#chrMT", "MT", "chrM:1-200")), c("M", "M", "M"))
+})

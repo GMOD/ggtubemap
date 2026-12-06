@@ -60,14 +60,19 @@ sample in their PanSN names; on a folded graph, \code{"sample"} draws a
 separate track for each haplotype. A string, or \code{list(field = )}.}
 
 \item{genes}{Genes to draw in a lane under the map, placed along the ruler
-track by its coordinates: the path or URL of a BED file, plain or
-gzipped, which is read whole, or a data frame with \code{name}, \code{start} and
-\code{end}, 0-based and half-open as BED's are, and optionally \code{contig},
-\code{strand} and \code{exons}, a list column of two-column matrices of \code{start} and
-\code{end}. A BED12 file's blocks are its exons, a gene with none is one
-exon, and rows of one name and strand that overlap or touch, a gene's
-transcripts, are one gene. The contig may be spelled with or without
-\code{chr}, and a gene with none is taken to be on the ruler's. On a folded graph
+track by its coordinates: the path or URL of a GFF3, GTF or BED file,
+plain or gzipped, or a data frame with \code{name}, \code{start} and \code{end}, 0-based
+and half-open as BED's are, and optionally \code{contig}, \code{strand} and
+\code{exons}, a list column of two-column matrices of \code{start} and \code{end}. A
+bgzipped file with a tabix \code{.tbi} or \code{.csi} index beside it is read over
+the map's stretch of the reference alone, and any other file whole. The
+format is told from the file's rows. A GFF3 or GTF gene is a top-level
+feature with the \code{exon} rows of its transcripts, named by its \code{Name},
+\code{gene_name}, \code{gene} or \code{gene_id}. A BED12 row's blocks are its exons. A
+gene with no exons is one exon, and rows of one name and strand that
+overlap or touch, a gene's transcripts, are one gene. The contig may be
+spelled with or without \code{chr}, the mitochondrion as \code{M} or \code{MT}, and a
+gene with none is taken to be on the ruler's. On a folded graph
 each branch's label also says what it does to the genes, as "deletes
 GSTM1".}
 

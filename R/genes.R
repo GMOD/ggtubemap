@@ -1,35 +1,74 @@
-# A BED file of genes, plain or gzipped, read whole: a row a gene with its
-# 0-based half-open start and end, and its exons from BED12's blocks
-read_bed_genes <- function(path) {
-  lines <- read_lines(path)
-  fields <- strsplit(lines[!grepl("^(#|track|browser|$)", lines)], "\t", fixed = TRUE)
-  field <- function(i, missing) {
-    vapply(fields, function(f) if (length(f) >= i) f[i] else missing, "")
+# The index beside a bgzipped gene file, a .tbi or the .csi a long chromosome
+# needs, or NULL where it has none
+gene_index <- function(path) {
+  if (grepl("\\.b?gz$", bare_name(path), ignore.case = TRUE)) {
+    found <- Find(function(suffix) exists_at(beside(path, suffix)), c(".tbi", ".csi"))
+    if (!is.null(found)) beside(path, found)
   }
-  number <- function(i) suppressWarnings(as.numeric(field(i, NA_character_)))
-  start <- number(2)
-  blocks <- function(i) lapply(strsplit(field(i, ""), ",", fixed = TRUE), as.numeric)
+}
+
+# A contig as a gene file may spell the one a path names: as it is, and with
+# and without UCSC's chr, the mitochondrion as M or MT
+contig_spellings <- function(contig) {
+  bare <- sub("^chr", "", contig, ignore.case = TRUE)
+  forms <- if (toupper(bare) %in% c("M", "MT")) c("M", "MT") else bare
+  unique(c(contig, forms, paste0("chr", forms)))
+}
+
+gene_frame <- function(columns) {
+  text <- function(x) as.character(unlist(x))
+  number <- function(x) as.numeric(unlist(x))
+  exons <- cbind(start = number(columns$exon_start), end = number(columns$exon_end))
+  of_gene <- factor(number(columns$exon_gene), levels = seq_along(columns$name))
   data.frame(
-    contig = field(1, NA_character_),
-    name = field(4, ""),
-    start = start,
-    end = number(3),
-    strand = field(6, "."),
-    exons = I(Map(function(first, size, from) {
-      cbind(start = first + from, end = first + from + size)
-    }, start, blocks(11), blocks(12))),
+    contig = text(columns$contig),
+    name = text(columns$name),
+    start = number(columns$start),
+    end = number(columns$end),
+    strand = text(columns$strand),
+    exons = I(unname(lapply(split(seq_len(nrow(exons)), of_gene), function(rows) {
+      exons[rows, , drop = FALSE]
+    }))),
     stringsAsFactors = FALSE
   )
+}
+
+# The genes of a GFF3, GTF or BED file, 0-based and half-open with each
+# gene's exons, as pantubemap's reader gives them. A bgzipped file with an
+# index is read over the ruler's stretch of its contig alone, and any other
+# file whole
+read_gene_file <- function(path, ruler) {
+  index <- gene_index(path)
+  if (is.null(index)) {
+    text <- paste(read_lines(path), collapse = "\n")
+    gene_frame(jsonlite::fromJSON(js_call("genesFromText", text), simplifyVector = FALSE))
+  } else {
+    contig <- sub("^.*#", "", sub("(:[0-9]+-[0-9]+|\\[[0-9]+-[0-9]+\\])$", "", ruler$track[1]))
+    out <- jsonlite::fromJSON(js_call(
+      "genesInRange",
+      list(file = path, index = index, contigs = as.list(contig_spellings(contig)),
+           start = min(ruler$start), end = max(ruler$start + ruler$length)),
+      await = TRUE
+    ), simplifyVector = FALSE)
+    if (!out$found) {
+      warning(
+        sprintf("No gene in `genes` is on %s; its contigs are %s.", ruler$track[1],
+                paste(unlist(out$indexed), collapse = ", ")),
+        call. = FALSE
+      )
+    }
+    gene_frame(out$genes)
+  }
 }
 
 # `genes` as tubemap_layout() takes it, a file or a data frame, as one table
 # of the rows with a span. A gene with no name is named by its span, one with
 # no exons is one exon, and a strand that is neither + nor - is "."
-gene_table <- function(genes) {
+gene_table <- function(genes, ruler) {
   if (is.character(genes) && length(genes) != 1) {
     stop("`genes` takes one file, or a data frame", call. = FALSE)
   }
-  table <- if (is.character(genes)) read_bed_genes(genes) else as.data.frame(genes)
+  table <- if (is.character(genes)) read_gene_file(genes, ruler) else as.data.frame(genes)
   absent <- setdiff(c("name", "start", "end"), names(table))
   if (length(absent)) {
     stop(sprintf("`genes` has no %s column", paste(absent, collapse = ", ")),
@@ -94,7 +133,8 @@ merge_by_name <- function(table) {
 # prefix, a `chr` or a coordinate suffix
 bare_contig <- function(name) {
   name <- sub("(:[0-9]+-[0-9]+|\\[[0-9]+-[0-9]+\\])$", "", name)
-  sub("^chr", "", sub("^.*#", "", name))
+  bare <- sub("^chr", "", sub("^.*#", "", name), ignore.case = TRUE)
+  ifelse(toupper(bare) == "MT", "M", bare)
 }
 
 # The genes that lie on the ruler track, where it runs in the layout
@@ -103,7 +143,7 @@ genes_on_ruler <- function(genes, ruler) {
     stop("`genes` are placed along the ruler track, and no track has an `index_of_first_base`.",
          call. = FALSE)
   }
-  table <- gene_table(genes)
+  table <- gene_table(genes, ruler)
   contig <- table$contig %||% rep(NA_character_, nrow(table))
   on_contig <- is.na(contig) | bare_contig(contig) %in% bare_contig(ruler$track[1])
   if (nrow(table) > 0 && !any(on_contig)) {

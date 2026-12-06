@@ -3,6 +3,7 @@
 // polygons in sequenceTubeMap's draw order, panel by panel.
 import './v8-host.mjs'
 import './walks.js'
+import './genes.js'
 
 import { bpReadout, hollowCountText, hollowKeyText, hollowMarkText } from '@gmod/gfa-tabix'
 import {

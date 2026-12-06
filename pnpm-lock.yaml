@@ -11,6 +11,9 @@ importers:
       '@gmod/gfa-tabix':
         specifier: ^11.0.0
         version: 11.0.0
+      '@gmod/tabix':
+        specifier: ^3.13.1
+        version: 3.13.1
       '@jbrowse/graph-fold':
         specifier: ^2.2.0
         version: 2.2.0
@@ -189,8 +192,15 @@ packages:
   '@gmod/shared-read-cache@2.1.0':
     resolution: {integrity: sha512-AyiUt0hiEGl7lWc1fuigbXR/RToIw3h72dalaRoSNau9WL9ux9rEfkcsXDYTgSDudehfAEQac1jTvn2zrfnELQ==}
 
+  '@gmod/tabix@3.13.1':
+    resolution: {integrity: sha512-usyBxD1EQ/wfIzeT/wQsqJBT6aGZwgaIFG94lBYFhWdK+csHjQU7t9i/iIjDSCIcZFTFiQ1TFp3McCMf4aH/4A==}
+
   '@jbrowse/graph-fold@2.2.0':
     resolution: {integrity: sha512-I9Wg4ZHrHJbxkrAX6gsq77yeQB/9x4RziNo28eOraU11i6WWchC+ZdN+qgLMKgV8Nq9acLrg2WvgEK1gexNS5A==}
+
+  '@jbrowse/quick-lru@8.0.0':
+    resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
+    engines: {node: '>=22'}
 
   '@jbrowse/tubemap-core@4.0.0':
     resolution: {integrity: sha512-gnxJgki6HTA9AEBaDRhuLT205mzMhNhlEAZIARbsj8IEen7bgLKIywR4T14po9qZC0L9kLJMMMi1wb5i4k48/Q==}
@@ -299,7 +309,16 @@ snapshots:
 
   '@gmod/shared-read-cache@2.1.0': {}
 
+  '@gmod/tabix@3.13.1':
+    dependencies:
+      '@gmod/bgzf-filehandle': 6.8.5
+      '@gmod/shared-read-cache': 2.1.0
+      '@jbrowse/quick-lru': 8.0.0
+      generic-filehandle2: 2.5.1
+
   '@jbrowse/graph-fold@2.2.0': {}
+
+  '@jbrowse/quick-lru@8.0.0': {}
 
   '@jbrowse/tubemap-core@4.0.0': {}
 
