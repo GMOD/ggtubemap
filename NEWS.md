@@ -87,7 +87,8 @@
   `TRUE` for it in the graph's `nodes` and the layout's `nodes` and
   `outlines`, and the graph's `abridged` lists each `walk` that has one with
   its `haplotype`, `bp` and `status`: `"loadable"` where naming the haplotype
-  is likely to read it, `"tooLarge"` where the region is too large for it and
+  is likely to read it, `"tooLarge"` where the region is too large for it,
+  `"crowded"` where it was left to make room for those read in full and
   `"failed"` where reading it failed. `geom_tubemap_nodes()` draws it as a
   hollow box, pale grey with a solid grey edge and never dashed, that says
   its length where it is wide enough, such as "70 kb · length only", and is

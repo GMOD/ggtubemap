@@ -433,7 +433,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -447,7 +447,7 @@
     return groups;
   }
   var missedWalks = (abridged) => hollowWalks(abridged).filter((walk) => walk.requestedAs !== void 0);
-  var statusOf = (statuses) => statuses.every((status) => status === "failed") ? "failed" : statuses.every((status) => status === "loadable") ? "loadable" : "tooLarge";
+  var statusOf = (statuses) => statuses.every((status) => status === "failed") ? "failed" : statuses.every((status) => status === "loadable") ? "loadable" : statuses.includes("crowded") && !statuses.includes("tooLarge") ? "crowded" : "tooLarge";
   function hollowByHaplotype(abridged) {
     const byHaplotype = groupedBy(hollowWalks(abridged), (walk) => walk.haplotype);
     return Array.from(byHaplotype, ([haplotype, walks]) => ({
@@ -474,7 +474,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -514,7 +514,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var BINS = 512;
   function placedSteps(fragments, departures, drawn) {
     var _a, _b;
@@ -904,13 +904,14 @@
       const rank = this.exactly === void 0 ? this.rankOf(name) : -1;
       return rank < 0 ? void 0 : typeof this.asked === "object" ? this.asked[rank] : panSNHaplotypeOrSample(name);
     }
-    loadable(haplotype, missed) {
+    loadable(haplotype, missed, alone) {
       const walks = [...this.walks.values()].filter((walk) => panSNHaplotypeOrSample(walk.name) === haplotype);
       const pieces = walks.flatMap((walk) => walk.pieces);
-      const named = this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces);
+      const named = alone ? [] : this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces);
       const together = [...named, ...pieces];
       const need = () => this.need(together, this.drawn);
-      return walks.every((walk) => !missed.has(walk.name) && !this.tries.unread.has(walk.name) && !this.tries.tooLarge.has(walk.name) && !this.tries.crowded.has(walk.name)) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
+      const besideNamed = alone && this.named.some((other) => this.readWhole(other));
+      return walks.every((walk) => !this.tries.unread.has(walk.name) && !this.tries.tooLarge.has(walk.name) && (alone || !missed.has(walk.name)) && (besideNamed || !this.tries.crowded.has(walk.name))) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
     }
     // Where the steps lie that a cut reading no walk in full keeps of each
     // walk, and of all of them: as this cut or a try too large kept it
@@ -1015,15 +1016,19 @@
       const unmatched = this.exactly === void 0 && typeof this.asked === "object" ? [...new Set(this.asked)].filter((prefix) => !panSNMatchesPrefix(region.refName, prefix) && !every.some((name) => panSNMatchesPrefix(name, prefix))) : [];
       const hollowNames = new Set(hollow.map((walk) => walk.name));
       const missed = new Set(hollow.map((walk) => walk.name).filter((name) => this.requestedAs(name) !== void 0));
-      const loadable = new Map(haplotypesOf(hollowNames).map((haplotype) => [
+      const fits = (alone2) => new Map(haplotypesOf(hollowNames).map((haplotype) => [
         haplotype,
-        this.loadable(haplotype, missed)
+        this.loadable(haplotype, missed, alone2)
       ]));
-      const statusOf2 = (name) => this.tries.unread.has(name) ? "failed" : loadable.get(panSNHaplotypeOrSample(name)) === true ? "loadable" : "tooLarge";
+      const loadable = fits(false);
+      const fitsAlone = fits(true);
       const alone = (name) => {
         const walk = this.walks.get(name);
         return walk ? [walk] : [];
       };
+      const others2 = !this.tries.none && read.some((walk) => this.readWhole(walk));
+      const placedFits = (name) => !this.tries.inFull.has(name) || this.advice(window, region.context, alone(name), placed()).fitsBp >= window.end - window.start;
+      const statusOf2 = (name) => this.tries.unread.has(name) ? "failed" : loadable.get(panSNHaplotypeOrSample(name)) === true ? "loadable" : others2 && fitsAlone.get(panSNHaplotypeOrSample(name)) === true && placedFits(name) ? "crowded" : "tooLarge";
       const walkOf = (name, bp, status, fragmentBp = 0) => {
         const requestedAs = this.requestedAs(name);
         return {
@@ -1062,7 +1067,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1113,14 +1118,14 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -5460,7 +5465,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -5500,9 +5505,14 @@
     }
     return start;
   }
-  function isTableHead(head, refName) {
-    const [tag, seq, start, , kind, name, ...more] = head.split("	");
-    return more.length === 0 && [tag, seq, start, kind, name].join("	") === ["#unit", refName, "0", "table", "."].join("	");
+  function decimal(text) {
+    const value = Number(text);
+    return text !== void 0 && /^\d+$/.test(text) && Number.isSafeInteger(value) ? value : void 0;
+  }
+  function tableLength(head, refName) {
+    const [tag, seq, start, end, kind, name, ...more] = head.split("	");
+    const length = decimal(end);
+    return more.length === 0 && length !== void 0 && [tag, seq, start, kind, name].join("	") === ["#unit", refName, "0", "table", "."].join("	") ? length : void 0;
   }
   var FIXED_COLUMNS = /* @__PURE__ */ new Map([
     ["ref", 12],
@@ -5596,11 +5606,19 @@
     }
     let header;
     const tables = /* @__PURE__ */ new Map();
+    const lengths = /* @__PURE__ */ new Map();
     for (const line of rest) {
       const [name = "", offset, length, ...more] = line.split("	");
       const range = { offset: Number(offset), length: Number(length) };
       const known = name === "#header" || !name.startsWith("#");
-      if (known && (more.length > 0 || !Number.isSafeInteger(range.offset) || !Number.isSafeInteger(range.length))) {
+      if (name === "#length") {
+        const [, sequence = "", bp, ...after] = line.split("	");
+        const stated = decimal(bp);
+        if (after.length > 0 || sequence === "" || stated === void 0) {
+          throw new WalkFormatError(`A walk file directory #length line holds other than a sequence and its length in decimal: ${line}`);
+        }
+        lengths.set(sequence, stated);
+      } else if (known && (more.length > 0 || !Number.isSafeInteger(range.offset) || !Number.isSafeInteger(range.length))) {
         throw new WalkFormatError(`A walk file directory line holds no byte range, or more than one: ${line}`);
       }
       if (name === "#header") {
@@ -5616,7 +5634,8 @@
       walks: fields.filter((f) => !f.startsWith("bytes:i:")),
       bytes: integerTag(fields, "bytes"),
       header,
-      tables
+      tables,
+      lengths: new Map([...lengths].filter(([sequence]) => tables.has(sequence)))
     };
   }
   function once(read) {
@@ -5645,6 +5664,32 @@
         signal.removeEventListener("abort", onAbort);
       });
     }) : promise;
+  }
+  var NEAR_BYTES = 64 * 1024;
+  var RUN_BYTES = 4 * 1024 * 1024;
+  function nearRanges(ranges) {
+    const runs = [];
+    for (const range of [...ranges].sort((a, b) => a.offset - b.offset)) {
+      const run = runs.at(-1);
+      const end = range.offset + range.length;
+      if (run && range.offset - run.end <= NEAR_BYTES && end - run.start <= RUN_BYTES) {
+        run.ranges.push(range);
+        run.end = Math.max(run.end, end);
+      } else {
+        runs.push({ start: range.offset, end, ranges: [range] });
+      }
+    }
+    return runs;
+  }
+  function sharedRead(read, takers) {
+    let held;
+    let left = takers;
+    return () => {
+      const reading = held !== null && held !== void 0 ? held : read();
+      left -= 1;
+      held = left > 0 ? reading : void 0;
+      return reading;
+    };
   }
   function touchingUnits(units) {
     const runs = [];
@@ -5698,30 +5743,73 @@
     // A sequence's units in file order, once the directory and the data
     // agree; none for a sequence the file lacks
     async units(refName) {
-      let read = this.tableReads.get(refName);
-      if (!read) {
-        read = once(async () => {
-          const directory = await this.readDirectory();
-          const range = directory.tables.get(refName);
-          const [checked, table] = await Promise.allSettled([
-            this.header(),
-            range ? this.table(refName, range, endOfTableBefore(directory, range)) : []
-          ]);
-          if (checked.status === "rejected") {
-            throw checked.reason;
-          } else if (table.status === "rejected") {
-            throw table.reason;
-          }
-          return table.value;
-        });
-        this.tableReads.set(refName, read);
-      }
-      return read();
+      var _a;
+      const [table] = await this.tables([refName]);
+      return (_a = table === null || table === void 0 ? void 0 : table.units) !== null && _a !== void 0 ? _a : [];
     }
-    async table(refName, { offset, length }, unitsStart) {
-      const [head = "", ...entries] = await unitLines(await this.data.read(length, offset), `${refName}'s table`);
-      if (!isTableHead(head, refName)) {
+    // Each sequence's length, as the directory states it or else as its
+    // table does, once the directory and the data agree; 0 for a sequence
+    // the file lacks
+    async lengths(refNames) {
+      const { lengths } = await this.readDirectory();
+      const unstated = refNames.filter((refName) => !lengths.has(refName));
+      const [, tables] = await Promise.all([this.header(), this.tables(unstated)]);
+      const read = new Map(unstated.map((refName, k) => [refName, tables[k]]));
+      return refNames.map((refName) => {
+        var _a;
+        var _b, _c;
+        return (_c = (_b = lengths.get(refName)) !== null && _b !== void 0 ? _b : (_a = read.get(refName)) === null || _a === void 0 ? void 0 : _a.length) !== null && _c !== void 0 ? _c : 0;
+      });
+    }
+    // Each sequence's table, where the tables not yet read that lie within
+    // NEAR_BYTES of each other come in one read of at most RUN_BYTES
+    async tables(refNames) {
+      const directory = await this.readDirectory();
+      const tables = [...new Set(refNames)].flatMap((refName) => {
+        const range = directory.tables.get(refName);
+        return range && !this.tableReads.has(refName) ? [{ refName, ...range }] : [];
+      });
+      const fetches = /* @__PURE__ */ new Map();
+      for (const { start, end, ranges } of nearRanges(tables)) {
+        const fetched = sharedRead(() => this.data.read(end - start, start), ranges.length);
+        for (const { refName, offset, length } of ranges) {
+          let taken = false;
+          fetches.set(refName, async () => {
+            const first = !taken;
+            taken = true;
+            return first ? (await fetched()).subarray(offset - start, offset - start + length) : await this.data.read(length, offset);
+          });
+        }
+      }
+      return Promise.all(refNames.map((refName) => this.tableRead(refName, directory, fetches.get(refName))()));
+    }
+    tableRead(refName, directory, fetch2) {
+      var _a;
+      const range = directory.tables.get(refName);
+      const read = (_a = this.tableReads.get(refName)) !== null && _a !== void 0 ? _a : once(async () => {
+        const [checked, table] = await Promise.allSettled([
+          this.header(),
+          range && fetch2 ? this.table(refName, directory, range, fetch2) : { length: 0, units: [] }
+        ]);
+        if (checked.status === "rejected") {
+          throw checked.reason;
+        } else if (table.status === "rejected") {
+          throw table.reason;
+        }
+        return table.value;
+      });
+      this.tableReads.set(refName, read);
+      return read;
+    }
+    async table(refName, directory, range, fetch2) {
+      const { offset } = range;
+      const [head = "", ...entries] = await unitLines(await fetch2(), `${refName}'s table`);
+      const length = tableLength(head, refName);
+      const stated = directory.lengths.get(refName);
+      if (length === void 0) {
         throw new WalkFormatError(`${refName}'s table, at byte ${offset} of the walk file, starts ${JSON.stringify(head.slice(0, 80))}`);
+      } else if (stated !== void 0 && stated !== length) {
+        throw new WalkFormatError(`The walk file's directory does not match its data: the directory states ${refName} is ${stated} bp, its table ${length} bp`);
       }
       const units = entries.map((line) => {
         const [tag, seq = "", start, end, kind = "", name = "", at, size, ...more] = line.split("	");
@@ -5739,7 +5827,7 @@
         }
         return unit;
       });
-      let covered = unitsStart;
+      let covered = endOfTableBefore(directory, range);
       for (const unit of units) {
         if (unit.offset !== covered) {
           throw new WalkFormatError(`${refName}'s unit table lists its ${unit.kind} ${unit.name} at byte ${unit.offset} of the walk file, where the bytes its entries cover so far end at byte ${covered}: a table's entries leave no gap and do not overlap`);
@@ -5749,7 +5837,7 @@
       if (covered !== offset) {
         throw new WalkFormatError(`${refName}'s unit table is at byte ${offset} of the walk file, where the bytes its entries cover end at byte ${covered}: a table's entries leave no gap and do not overlap`);
       }
-      return units;
+      return { length, units };
     }
     /**
      * The lines of each unit, without its `#unit` line, in the order given.
@@ -5798,7 +5886,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6330,7 +6418,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -6410,7 +6498,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -6630,7 +6718,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -6928,7 +7016,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8235,7 +8323,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -8868,7 +8956,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9231,11 +9319,25 @@
     getUnits(refName, opts = {}) {
       return raceAbort(this.container.units(refName), opts.signal);
     }
-    // Where the reference's last node on `refName`, the file's name for it,
-    // ends, from the extents of its tiles; 0 for a sequence the file lacks
+    // The length of `refName`, the file's name for it, as the directory or
+    // the sequence's table states it; 0 for a sequence the file lacks
     async getSequenceLength(refName, opts = {}) {
-      const units = await this.getUnits(refName, opts);
-      return units.reduce((end, u) => u.kind === "tile" ? Math.max(end, u.end) : end, 0);
+      const [length = 0] = await raceAbort(this.container.lengths([refName]), opts.signal);
+      return length;
+    }
+    /**
+     * Each reference sequence's length, by the file's name for it, in the
+     * directory's order. A directory with `#length` lines states them; for
+     * one without, the tables are read together, those near each other by
+     * one range request
+     */
+    async getSequenceLengths(opts = {}) {
+      const names = await this.getReferenceSequences(opts);
+      const lengths = await raceAbort(this.container.lengths(names), opts.signal);
+      return new Map(names.map((name, k) => {
+        var _a;
+        return [name, (_a = lengths[k]) !== null && _a !== void 0 ? _a : 0];
+      }));
     }
     // The file's name for `refName` and the reference sample it was read on
     async resolve(refName, opts) {
@@ -10515,7 +10617,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -10557,7 +10659,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name) => name;
   function bpReadout(bp) {
     const scaled = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -10565,7 +10667,8 @@
   }
   var plural = (n, one, many) => n === 1 ? one : many;
   var LENGTH_ONLY_TEXT = "length only";
-  var cannotReadText = (status, where) => status === "failed" ? "sequence could not be read" : `too large to read ${where}`;
+  var FOR_ROOM = "to make room for the others";
+  var cannotReadText = (status, where) => status === "failed" ? "sequence could not be read" : status === "crowded" ? `not read, ${FOR_ROOM}` : `too large to read ${where}`;
   var hollowKeyText = (medium, status) => medium === "print" ? `${LENGTH_ONLY_TEXT}: sequence not read` : status === "loadable" ? `${LENGTH_ONLY_TEXT}: sequence not read yet` : `${LENGTH_ONLY_TEXT}: ${cannotReadText(status, "here")}`;
   var hollowCountText = (abridged) => `${hollowByHaplotype(abridged).length} of ${abridged.haplotypes} haplotypes`;
   var hollowMarkText = (bp) => `${bpReadout(bp)} \xB7 ${LENGTH_ONLY_TEXT}`;
@@ -10588,21 +10691,34 @@
         name,
         haplotypes: [...new Set(walks.map((walk) => walk.haplotype))],
         failed: walks.every((walk) => walk.status === "failed"),
+        crowded: walks.every((walk) => walk.status === "crowded" || walk.status === "failed"),
         error: (_a = walks.find((walk) => walk.error !== void 0)) === null || _a === void 0 ? void 0 : _a.error
       };
     });
   }
-  var tooLargeOf = (abridged) => missedNames(abridged).filter((name) => !name.failed);
+  var tooLargeOf = (abridged) => missedNames(abridged).filter((name) => !name.crowded);
+  var crowdedOf = (abridged) => missedNames(abridged).filter((name) => name.crowded && !name.failed);
   var failedOf = (abridged) => missedNames(abridged).filter((name) => name.failed);
-  var tooLargeCount = (abridged) => {
-    const names = tooLargeOf(abridged);
-    return abridged.requested === "all" ? new Set(names.flatMap((name) => name.haplotypes)).size : names.length;
-  };
+  var countOf = (abridged, names) => abridged.requested === "all" ? new Set(names.flatMap((name) => name.haplotypes)).size : names.length;
+  var tooLargeCount = (abridged) => countOf(abridged, tooLargeOf(abridged));
+  var crowdedCount = (abridged) => countOf(abridged, crowdedOf(abridged));
   function tooLargeSentence(abridged, label) {
     const names = tooLargeOf(abridged).map((name) => label(name.name));
     const together = names.length > 1;
-    return names.length === 0 ? "" : abridged.requested === "all" ? `Not every haplotype can be read in full here: ${tooLargeCount(abridged)} of ${abridged.haplotypes} stay ${LENGTH_ONLY_TEXT}.` : `${listed(names)} ${together ? "are" : "is"} too large to read in full here${together ? " together" : ""}, so ${together ? "they stay" : "it stays"} ${LENGTH_ONLY_TEXT}.`;
+    const missing = countOf(abridged, [
+      ...tooLargeOf(abridged),
+      ...crowdedOf(abridged)
+    ]);
+    return abridged.requested === "all" ? missing === 0 ? "" : `Not every haplotype can be read in full here: ${missing} of ${abridged.haplotypes} stay ${LENGTH_ONLY_TEXT}.` : names.length === 0 ? "" : `${listed(names)} ${together ? "are" : "is"} too large to read in full here${together ? " together" : ""}, so ${together ? "they stay" : "it stays"} ${LENGTH_ONLY_TEXT}.`;
   }
+  function crowdedSentence(abridged, label) {
+    const names = crowdedOf(abridged).map((name) => label(name.name));
+    return abridged.requested === "all" || names.length === 0 ? "" : `${listed(names)} ${names.length > 1 ? "stay" : "stays"} ${LENGTH_ONLY_TEXT} to make room for the haplotypes read in full.`;
+  }
+  var crowdedAdviceText = (abridged) => {
+    const count2 = crowdedCount(abridged);
+    return count2 === 0 || abridged.requested === "all" && tooLargeCount(abridged) > 0 ? "" : `Read fewer haplotypes in full to read ${plural(count2, "it", "them")}.`;
+  };
   function unreadSentence(abridged, label) {
     var _a;
     var _b;
@@ -10615,7 +10731,7 @@
   var sentences = (...parts) => parts.filter((part) => part !== "").join(" ");
   var missedErrorText = (abridged, label = asNamed) => {
     var _a;
-    return sentences(tooLargeSentence(abridged, label), tooLargeCount(abridged) === 0 ? "" : ((_a = abridged.advice) === null || _a === void 0 ? void 0 : _a.zoomHelps) === true ? "Use a smaller region." : "Show fewer haplotypes.", unreadSentence(abridged, label));
+    return sentences(tooLargeSentence(abridged, label), tooLargeCount(abridged) === 0 ? "" : ((_a = abridged.advice) === null || _a === void 0 ? void 0 : _a.zoomHelps) === true ? "Use a smaller region." : "Show fewer haplotypes.", crowdedSentence(abridged, label), crowdedAdviceText(abridged) === "" ? "" : "Read fewer haplotypes in full.", unreadSentence(abridged, label));
   };
   var eitherOf = (names) => {
     var _a;
@@ -10623,7 +10739,7 @@
   };
   function namingExamples(abridged) {
     var _a, _b;
-    const walk = abridged.walks.find(({ name }) => panSNHaplotype(name) !== void 0);
+    const [walk] = abridged.walks.filter(({ name }) => panSNHaplotype(name) !== void 0).toSorted((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
     const sequence = (_a = walk === null || walk === void 0 ? void 0 : walk.name) !== null && _a !== void 0 ? _a : "HG002#1#chr6";
     return {
       sample: panSNSample(sequence),

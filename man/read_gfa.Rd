@@ -80,7 +80,8 @@ from a walk file \code{left_out}, a data frame of each \code{haplotype} that got
 track and the \code{reason}, and \code{abridged}, a data frame of each \code{walk} with
 sequence not read: its \code{haplotype}, the \code{bp} not read and the \code{status},
 \code{"loadable"} where naming the haplotype in \code{unabridged} is likely to
-read it, \code{"tooLarge"} where the region is too large for it, or
+read it, \code{"tooLarge"} where the region is too large for it,
+\code{"crowded"} where it was left to make room for those read in full, or
 \code{"failed"} where reading it failed. Its \code{haplotypes} attribute is how
 many haplotypes the cut holds beside the reference.
 There \code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch not read.

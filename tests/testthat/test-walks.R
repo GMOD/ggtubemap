@@ -277,12 +277,43 @@ test_that("a haplotype read for certain that does not fit is the reader's error,
                c("tooLarge", "loadable", "loadable"))
   expect_message(named <- cut_own_ends(unabridged = "S#1"), "- Y#1: 40 bp\n- X#1: 30 bp\n- Z#1: 10 bp", fixed = TRUE)
   expect_false("S#1#c" %in% named$abridged$walk)
+  expect_equal(named$abridged$status[match(c("Y#1#c", "X#1#c", "Z#1#c"), named$abridged$walk)],
+               c("tooLarge", "crowded", "crowded"))
+})
+
+test_that("a haplotype left length only to make room for those read in full is status crowded, and the reader's error of its own where it was asked for", {
+  local_step_limit(10)
+  expect_message(named <- cut_own_ends(unabridged = "S#1"), "3 of 8 haplotypes are drawn as length only over c:1-30", fixed = TRUE)
+  expect_equal(unique(named$abridged$status), "crowded")
+  expect_equal(tubemap_layout(named)$length_only,
+               list(key = "length only: sequence not read", count = "3 of 8 haplotypes"))
+  expect_no_message(only <- cut_own_ends(unabridged = list(only = "Y#1")))
+  expect_equal(unique(only$abridged$status), "crowded")
+  expect_error(
+    cut_own_ends(unabridged = c("X#1", "Y#1")),
+    "Y#1 stays length only to make room for the haplotypes read in full. Read fewer haplotypes in full.",
+    fixed = TRUE
+  )
+  expect_error(
+    cut_own_ends(unabridged = TRUE),
+    "Not every haplotype can be read in full here: 4 of 8 stay length only. Read fewer haplotypes in full.",
+    fixed = TRUE
+  )
+})
+
+test_that("haplotypes asked for that are too large and those left to make room get a sentence each", {
+  local_step_limit(6)
+  expect_error(
+    cut_own_ends(unabridged = c("X#1", "Y#1", "S#1", "Z#1")),
+    "Y#1 is too large to read in full here, so it stays length only. Show fewer haplotypes. S#1 and Z#1 stay length only to make room for the haplotypes read in full. Read fewer haplotypes in full.",
+    fixed = TRUE
+  )
 })
 
 test_that("a name in unabridged that matches no haplotype of the cut is an error that names it", {
   expect_error(
     cut_own_ends(unabridged = c("S#1", "Zed", "s#1")),
-    'No haplotype over c:1-30 matches "Zed" or "s#1" in unabridged: name each by sample ("Y"), haplotype ("Y#1") or sequence ("Y#1#c")',
+    'No haplotype over c:1-30 matches "Zed" or "s#1" in unabridged: name each by sample ("P"), haplotype ("P#1") or sequence ("P#1#c")',
     fixed = TRUE
   )
   expect_error(cut_own_ends(unabridged = list(only = "S#2")), 'matches "S#2" in unabridged', fixed = TRUE)
