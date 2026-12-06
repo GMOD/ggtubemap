@@ -143,7 +143,8 @@ from a walk file <code>left_out</code>, a data frame of each <code>haplotype</co
 track and the <code>reason</code>, and <code>abridged</code>, a data frame of each <code>walk</code> with
 sequence not read: its <code>haplotype</code>, the <code>bp</code> not read and the <code>status</code>,
 <code>"loadable"</code> where naming the haplotype in <code>unabridged</code> is likely to
-read it, <code>"tooLarge"</code> where the region is too large for it, or
+read it, <code>"tooLarge"</code> where the region is too large for it,
+<code>"crowded"</code> where it was left to make room for those read in full, or
 <code>"failed"</code> where reading it failed. Its <code>haplotypes</code> attribute is how
 many haplotypes the cut holds beside the reference.
 There <code>nodes</code> has an <code>abridged</code> column too, <code>TRUE</code> for a stretch not read.</p>

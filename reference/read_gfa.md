@@ -108,7 +108,8 @@ from a walk file `left_out`, a data frame of each `haplotype` that got
 no track and the `reason`, and `abridged`, a data frame of each `walk`
 with sequence not read: its `haplotype`, the `bp` not read and the
 `status`, `"loadable"` where naming the haplotype in `unabridged` is
-likely to read it, `"tooLarge"` where the region is too large for it, or
+likely to read it, `"tooLarge"` where the region is too large for it,
+`"crowded"` where it was left to make room for those read in full, or
 `"failed"` where reading it failed. Its `haplotypes` attribute is how
 many haplotypes the cut holds beside the reference. There `nodes` has an
 `abridged` column too, `TRUE` for a stretch not read.

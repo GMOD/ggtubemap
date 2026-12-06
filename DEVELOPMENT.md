@@ -60,8 +60,9 @@ own walk’s track.
 - The reader returns a cut whether or not it read the walks asked for,
   so `refusal()` in `tools/walks.js` throws for the figure: gfa-tabix’s
   `missedErrorText` where `missedWalks` lists a walk asked for that
-  stayed hollow, too large or `failed`, and its `unmatchedText` for the
-  names in `abridged.unmatched`, which match no walk of the cut
+  stayed hollow, `tooLarge`, `crowded` or `failed`, and its
+  `unmatchedText` for the names in `abridged.unmatched`, which match no
+  walk of the cut
 
 - `lengthOnly()` in `tools/walks.js` is the one place that reads the
   cut’s `abridged.walks`, and the message R prints is
@@ -75,7 +76,7 @@ own walk’s track.
 
 - `cutWalks` spreads a request’s `limits` over the preset’s budgets. R
   never sends one; the tests do, as a figure’s cut has no budget for a
-  walk to be too large for: `local_step_limit()` in
+  walk to be too large for or crowded out of: `local_step_limit()` in
   `tests/testthat/test-walks.R` sets `unabridgedStepBudget`, and
   `local_unreadable_rest()` fails the byte ranges of the haplotypes’ own
   sequence
