@@ -19,7 +19,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   absent <- left_out(haplotypes, drawn, as_frame(out$absent))
   warn_absent(absent, region)
   warn_unfolded(out$fold, region)
-  if (!is.null(out$abridged$message)) message(out$abridged$message)
+  if (!isFALSE(unabridged) && !is.null(out$abridged$message)) message(out$abridged$message)
   nodes <- out$nodes
   c(list(
     nodes = data.frame(

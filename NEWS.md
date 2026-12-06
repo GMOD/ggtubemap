@@ -63,9 +63,16 @@
   reads none. `"true"` and `"false"` are refused in favour of `TRUE` and
   `FALSE`. It comes straight after `haplotypes`, so `context`, `fold` and
   `cluster` given by position move one place
-- A message lists the haplotypes left length only, such as `5 of 8 haplotypes
-  are drawn as length only over c:1-30`, and nothing is said where every one
-  was read. A haplotype read for certain that cannot be read is an error
+- A message lists the haplotypes `"auto"` or a character vector left length
+  only, such as `4 of 8 haplotypes are drawn as length only over c:1-30`.
+  Nothing is said where every one was read, or with `unabridged = FALSE`,
+  which asks for exactly that. A haplotype read for certain that cannot be
+  read is an error
+- A stretch not read is counted and kept in `nodes` only where it lies on a
+  track. One that a haplotype has only between two pieces of its walk, across
+  sequence the graph does not hold, has no track to lie on, as the same
+  sequence has none when it is read in full, so it is not in `nodes`, in
+  `abridged` or in the key's count
 - A stretch of sequence not read is one node of its length: `abridged` is
   `TRUE` for it in the graph's `nodes` and the layout's `nodes` and
   `outlines`, and the graph's `abridged` lists each `walk` that has one with
@@ -73,7 +80,7 @@
   hollow box, pale grey with a solid grey edge and never dashed, that says
   its length where it is wide enough, such as "70 kb · length only", and is
   as wide as those words, not to scale. Its key reads "length only: sequence
-  not read" over the count of such haplotypes, such as "5 of 8 haplotypes",
+  not read" over the count of such haplotypes, such as "4 of 8 haplotypes",
   and is the `linetype` level `abridged`
 - A folded map keeps the hollow boxes, each on its own haplotype's track, with
   [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 2.2.0. Stretches

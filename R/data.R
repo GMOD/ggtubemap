@@ -70,9 +70,10 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   - `TRUE` reads every one for certain, which can be slow
 #'   - `FALSE` reads none
 #'
-#'   A message lists the haplotypes left length only, and nothing is said
-#'   where every one was read. A haplotype read for certain that cannot be
-#'   read is an error. A stretch not read is one node of its length with no
+#'   A message lists the haplotypes `"auto"` or a character vector left
+#'   length only. Nothing is said where every one was read, or with `FALSE`,
+#'   which asks for that. A haplotype read for certain that cannot be read is
+#'   an error. A stretch not read is one node of its length with no
 #'   sequence, `TRUE` in the `abridged` column of `nodes`.
 #' @param context On a walk file, bp of reference kept past each end of
 #'   `region`. `NULL` keeps what the browser readers keep, gfa-tabix's

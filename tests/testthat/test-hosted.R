@@ -122,17 +122,16 @@ test_that("the walk-files article's KIV-2 cut leaves the haplotypes it counts le
   skip_unless_hosted()
   genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
   region <- "chr6:160,614,798-160,647,758"
-  expect_message(
-    none <- read_gfa(genome, region = region, unabridged = FALSE, fold = 1000),
-    "291 of 463 haplotypes are drawn as length only", fixed = TRUE
-  )
+  expect_no_message(none <- read_gfa(genome, region = region, unabridged = FALSE, fold = 1000))
+  expect_equal(length(unique(none$abridged$haplotype)), 291)
+  expect_equal(attr(none$abridged, "haplotypes"), 463)
   expect_true(any(none$nodes$abridged))
   expect_no_message(all <- read_gfa(genome, region = region, fold = 1000))
   expect_equal(nrow(all$abridged), 0)
-  few <- suppressMessages(read_gfa(
+  few <- read_gfa(
     genome, region = region, unabridged = FALSE, fold = 1000,
     haplotypes = c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2")
-  ))
+  )
   tm <- tubemap_layout(few)
   expect_true("105 kb · length only" %in% tm$nodes$label)
   expect_equal(tm$length_only$count, "4 of 4 haplotypes")

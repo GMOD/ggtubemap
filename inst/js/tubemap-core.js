@@ -11657,16 +11657,35 @@
     }
     return tracks.sort((a, b) => (b.name === reference) - (a.name === reference));
   }
-  function lengthOnly(abridged, region) {
-    const { hollow } = abridged;
+  function hollowOnTracks({ nodes, walks }) {
+    const placed = /* @__PURE__ */ new Map();
+    walks.names.forEach((name, p) => {
+      for (const i of walks.steps.subarray(walks.offsets[p], walks.offsets[p + 1])) {
+        if (nodes.placeholders?.[i] === 1) {
+          placed.set(name, (placed.get(name) ?? /* @__PURE__ */ new Set()).add(i));
+        }
+      }
+    });
+    return placed;
+  }
+  function lengthOnly(abridged, region, { nodes }, placed) {
+    const hollow = abridged.hollow.filter((walk) => placed.has(walk.name)).map((walk) => ({
+      ...walk,
+      bp: [...placed.get(walk.name)].reduce((sum, i) => sum + nodes.lengths[i], 0)
+    }));
+    const drawn = {
+      ...abridged,
+      hollow,
+      hollowHaplotypes: new Set(hollow.map((walk) => walk.haplotype)).size
+    };
     const unread = [
       ...new Set(hollow.filter((walk) => walk.reason === "unread").map((walk) => walk.haplotype))
     ];
     const says = [
-      ...abridged.hollowHaplotypes > 0 ? [hollowMessageText(abridged, region)] : [],
+      ...drawn.hollowHaplotypes > 0 ? [hollowMessageText(drawn, region)] : [],
       ...unread.length > 0 ? [
         missedErrorText({
-          ...abridged,
+          ...drawn,
           missed: {
             names: unread.map((name) => ({ name, haplotypes: [name], reason: "unread" })),
             all: false,
@@ -11720,19 +11739,20 @@
     });
     const { graph, kept, fragments, departures } = cutRange;
     const tables = graph.tables(kept, fragments, []);
-    const seq = tables.nodes.names.map((name) => graph.sequences.get(Number(name)) ?? null);
-    const placeholders = tables.nodes.placeholders;
+    const placed = hollowOnTracks(tables);
+    const onTrack = new Set([...placed.values()].flatMap((held) => [...held]));
+    const drawn = tables.nodes.names.map((_, i) => i).filter((i) => tables.nodes.placeholders?.[i] !== 1 || onTrack.has(i));
     const nodes = {
-      name: tables.nodes.names,
-      seq,
-      sequence_length: [...tables.nodes.lengths],
-      abridged: tables.nodes.names.map((_, i) => placeholders?.[i] === 1)
+      name: drawn.map((i) => tables.nodes.names[i]),
+      seq: drawn.map((i) => graph.sequences.get(Number(tables.nodes.names[i])) ?? null),
+      sequence_length: drawn.map((i) => tables.nodes.lengths[i]),
+      abridged: drawn.map((i) => tables.nodes.placeholders?.[i] === 1)
     };
     const cut = {
       nodes,
       tracks: tracksOf(tables, anchor),
       absent: absentDepartures(fragments, departures),
-      abridged: lengthOnly(cutRange.abridged, region)
+      abridged: lengthOnly(cutRange.abridged, region, tables, placed)
     };
     return JSON.stringify(
       fold === void 0 ? cut : foldedCut(cut, {
