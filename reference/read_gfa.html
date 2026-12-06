@@ -90,18 +90,21 @@ it under the map.</p></dd>
 
 
 <dt id="arg-unabridged">unabridged<a class="anchor" aria-label="anchor" href="#arg-unabridged"></a></dt>
-<dd><p>On a walk file, which abridged walks to read in full. A
-walk file stores the costliest walks of a dense stretch apart, and a cut
-that does not read one knows only the length of each stretch where it is
-off the reference.</p><ul><li><p><code>"auto"</code> reads every one where the cut then stays within the size a
-browser draws, and none where it does not</p></li>
-<li><p><code>TRUE</code> reads every one, however large the cut</p></li>
+<dd><p>On a walk file, which haplotypes to read in full. Where
+haplotypes carry long extra sequence, such as a repeat array, a region
+can be too large to read whole. <code>read_gfa()</code> reads as many haplotypes in
+full as it can, and of the rest of that sequence it reads only the
+length, which the map draws as hollow boxes.</p><ul><li><p><code>"auto"</code>, the default, reads as many haplotypes in full as fit the
+size a browser draws, the smallest first</p></li>
+<li><p>a character vector reads the haplotypes it names for certain, each by
+sample (<code>"HG002"</code>), haplotype (<code>"HG002#1"</code>) or sequence
+(<code>"HG002#1#chr6"</code>), then as many of the others as fit, as <code>"auto"</code> does</p></li>
+<li><p><code>TRUE</code> reads every one for certain, which can be slow</p></li>
 <li><p><code>FALSE</code> reads none</p></li>
-<li><p>a character vector reads the walks it names, each by sample
-(<code>"HG002"</code>), haplotype (<code>"HG002#1"</code>) or walk (<code>"HG002#1#chr6"</code>)</p></li>
-</ul><p>A stretch not read is one node of its length with no sequence, <code>TRUE</code> in
-the <code>abridged</code> column of <code>nodes</code>, and a message lists the walks that
-have one.</p></dd>
+</ul><p>A message lists the haplotypes left length only, and nothing is said
+where every one was read. A haplotype read for certain that cannot be
+read is an error. A stretch not read is one node of its length with no
+sequence, <code>TRUE</code> in the <code>abridged</code> column of <code>nodes</code>.</p></dd>
 
 
 <dt id="arg-context">context<a class="anchor" aria-label="anchor" href="#arg-context"></a></dt>
@@ -132,9 +135,11 @@ leaves and rejoins the reference where it does.</p></dd>
     <p>A list of <code>nodes</code> (a data frame of <code>name</code> and <code>seq</code>, or
 <code>sequence_length</code> where a segment's sequence is <code>*</code>) and <code>tracks</code>, and
 from a walk file <code>left_out</code>, a data frame of each <code>haplotype</code> that got no
-track and the <code>reason</code>, and <code>abridged</code>, a data frame of each <code>walk</code> not
-read in full, the <code>bp</code> of it not read and a <code>label</code> saying so. There
-<code>nodes</code> has an <code>abridged</code> column too, <code>TRUE</code> for a stretch of such a walk.</p>
+track and the <code>reason</code>, and <code>abridged</code>, a data frame of each <code>walk</code> with
+sequence not read: its <code>haplotype</code>, the <code>bp</code> not read and the <code>reason</code>,
+<code>"size"</code>, or <code>"unread"</code> where reading it failed. Its <code>haplotypes</code>
+attribute is how many haplotypes the cut holds beside the reference.
+There <code>nodes</code> has an <code>abridged</code> column too, <code>TRUE</code> for a stretch not read.</p>
 <p>With <code>fold</code>, also <code>fold</code>, a list of whether the graph was <code>folded</code>, the
 <code>reason</code> when it was not, the <code>threshold</code>, <code>cluster</code> and the <code>haplotypes</code>
 counted, and <code>branches</code>, a data frame of the variants kept, in reference
@@ -166,7 +171,9 @@ counts, a row per track: <code>haplotypes</code>, and the least, median and most
 by which a haplotype differs from the nodes drawn (<code>folded_away_bp_min</code>,
 <code>folded_away_bp_median</code>, <code>folded_away_bp_max</code>), with its two halves, the
 bp inserted and skipped, in the <code>inserted_bp_</code> and <code>skipped_bp_</code> columns,
-and a <code>label</code> that says so in words.</p>
+and a <code>label</code> that says so in words. The <code>length_only_bp_</code> columns are
+the bp of sequence not read that the fold merged away, in stretches too
+short together to keep as a hollow box.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

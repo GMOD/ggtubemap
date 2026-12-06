@@ -124,20 +124,6 @@ caption of the map names it</li>
 <li>
 <code>chr6</code> in <code>region</code> means
 <code>GRCh38#0#chr6</code>, the sequence of the reference sample</li>
-<li>A walk file stores the costliest walks of a dense stretch apart, and
-a cut that does not read one knows only the length of each stretch where
-it is off the reference. <code><a href="../reference/read_gfa.html">read_gfa()</a></code> reads them all where
-the cut then stays within the size a browser draws, and none where it
-does not</li>
-<li>A stretch not read is a hollow node with a dashed grey edge, as long
-as the stretch, with the key “length only: sequence not read yet”. A
-message lists the walks that have one, and the graph’s
-<code>abridged</code> holds them</li>
-<li>
-<code>unabridged = TRUE</code> reads every walk in full however
-large the cut, <code>FALSE</code> reads none, and
-<code>unabridged = c("HG002", "HG00097#1")</code> reads those of a
-sample or a haplotype</li>
 <li>
 <a href="https://github.com/GMOD/gfa-tabix-js" class="external-link"><span class="citation">@gmod/gfa-tabix</span></a> runs the cut in V8, and R
 serves each byte range it asks for</li>
@@ -164,6 +150,60 @@ which has a bubble at nearly every node:</p>
 <div class="float">
 <img src="../reference/figures/hprc-hla.png" alt="GRCh38, CHM13 and twelve HPRC haplotypes through 400 bp of HLA-A"><div class="figcaption">GRCh38, CHM13 and twelve HPRC haplotypes through
 400 bp of HLA-A</div>
+</div>
+<div class="section level2">
+<h2 id="haplotypes-read-as-length-only">Haplotypes read as length only<a class="anchor" aria-label="anchor" href="#haplotypes-read-as-length-only"></a>
+</h2>
+<p>Where haplotypes carry long extra sequence, such as a repeat array, a
+region can be too large to read whole. <code><a href="../reference/read_gfa.html">read_gfa()</a></code> reads as
+many haplotypes in full as it can and draws the rest of that sequence as
+hollow marks that show only its length.
+<code>unabridged = c("HG00133#1")</code> reads one.</p>
+<p>The KIV-2 repeat of LPA is such a region: 33 kb of GRCh38 where 291
+of the 463 haplotypes carry tens of kb of their own. This cut reads none
+of them, to show the mark, and the picture is its last 12 kb:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
+<span><span class="va">kiv2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span></span>
+<span>  <span class="va">genome</span>,</span>
+<span>  region <span class="op">=</span> <span class="st">"chr6:160,614,798-160,647,758"</span>,</span>
+<span>  haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG00133#1"</span>, <span class="st">"HG00133#2"</span>, <span class="st">"HG00140#2"</span><span class="op">)</span>,</span>
+<span>  unabridged <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  fold <span class="op">=</span> <span class="fl">1000</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">kiv2_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">kiv2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">kiv2_map</span>, xlim <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">kiv2_map</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">160636000</span>, <span class="fl">160647758</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/length-only.png" alt="The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with pale grey boxes that say their length, such as 105 kb · length only, and a key that reads length only: sequence not read, 4 of 4 haplotypes"><div class="figcaption">The last 12 kb of the KIV-2 window folded at 1
+kb: four haplotypes with pale grey boxes that say their length, such as
+105 kb · length only, and a key that reads length only: sequence not
+read, 4 of 4 haplotypes</div>
+</div>
+<ul>
+<li>A hollow box is pale grey with a solid grey edge, and says its
+length where it is wide enough, such as “105 kb · length only”. It is as
+wide as those words, not to scale</li>
+<li>The key reads “length only: sequence not read”, over how many of the
+cut’s haplotypes have such a box</li>
+<li>
+<code>unabridged = "auto"</code>, the default, reads as many
+haplotypes in full as fit the size a browser draws, the smallest first.
+In this region it reads all 463, and the map has no hollow box and no
+key for one</li>
+<li>
+<code>unabridged = c("HG002", "HG00097#1")</code> reads those of a
+sample or a haplotype for certain, then as many of the others as fit.
+<code>TRUE</code> reads every haplotype for certain, which can be slow,
+and <code>FALSE</code> reads none</li>
+<li>A message lists the haplotypes left length only, and the graph’s
+<code>abridged</code> holds them. A haplotype read for certain that
+cannot be read is an error</li>
+<li>With <code>fold</code>, a hollow box stays on the track of its own
+haplotype, since sequence that was not read cannot be matched to another
+haplotype’s. Hollow stretches too short together to keep fold away, and
+the <code>length_only_bp_</code> columns of the graph’s
+<code>tubes</code> count them</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="fold-small-variants">Fold small variants<a class="anchor" aria-label="anchor" href="#fold-small-variants"></a>
@@ -194,7 +234,7 @@ breakpoints of the kept variants</li>
 <li>Haplotypes that then take the same steps share one tube, and the
 width of the tube is the log of their count</li>
 </ul>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">del</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:72,298,000-72,349,000"</span>,</span>
 <span>                fold <span class="op">=</span> <span class="fl">1000</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -242,7 +282,7 @@ is pale on the two passes under the block and solid on the pass back
 through it. <code><a href="../reference/tubemap_layers.html">geom_tubemap_direction()</a></code> draws an arrowhead
 along each tube in the direction its walk runs, and
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> adds this layer to a folded graph.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr16:75,204,000-75,225,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
@@ -267,7 +307,7 @@ wide as the log of their count. Name a few with <code>haplotypes</code>
 instead, and each gets a tube of its own at one width, so the map reads
 as a handful of routes. Here GRCh38 and CHM13 run the chr16 block
 forward, and HG00097#1 runs it backwards:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr16:75,204,000-75,225,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG00097#1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -286,7 +326,7 @@ intron:</p>
 <li>HG00133#1 has both copies, but its C4B lacks the HERV, and skips 6.4
 kb</li>
 </ul>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">c4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr6:31,970,000-32,050,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>               haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG01081#1"</span>, <span class="st">"HG00146#2"</span>, <span class="st">"HG00133#1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">c4</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>

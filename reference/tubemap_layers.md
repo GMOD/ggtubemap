@@ -130,13 +130,17 @@ with the plot.
   with opacity by mapping quality unless `mapping` says otherwise.
 
 - `geom_tubemap_nodes()`: The node outlines, translucent white with a
-  black edge 2 layout pixels wide. A stretch of a walk that
+  black edge 2 layout pixels wide. A stretch of a haplotype whose
+  sequence
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) did
-  not read in full is a hollow node with a grey edge, as long as the
-  stretch, mapped to `linetype` under the key "length only: sequence not
-  read yet" and drawn dashed. Where the map has such a stretch and the
-  plot no `linetype` scale, adding the layer adds the scale that dashes
-  it, which a `linetype` scale added later replaces.
+  not read is a hollow box, pale grey with a solid grey edge, that says
+  its length, such as "70 kb · length only", where it is wide enough.
+  The box is as wide as those words, not to scale. It is mapped to
+  `linetype` at the level `abridged`, and where the map has one and the
+  plot no `linetype` scale, adding the layer adds the scale whose key
+  reads "length only: sequence not read" with how many haplotypes have
+  one, which a `linetype` scale added later replaces. `...` styles the
+  other nodes, and of a hollow box only its `linewidth`.
 
 - `geom_tubemap_sequence()`: Each node's bases, 14 layout pixels high,
   in a monospaced font. Bases that would print smaller than `min_size`

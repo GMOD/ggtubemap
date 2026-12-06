@@ -138,9 +138,9 @@ default when the layout was made with <code>genes</code>.</p></dd>
 one whose values are haplotypes, as <code>follows</code>, it carries
 <code><a href="scale_fill_tubemap.html">scale_fill_tubemap()</a></code>, whose legend is dropped past 12 haplotypes, so a
 read is coloured as the tube it follows; any other <code>fill</code> mapping brings
-its own scale. Where a walk was not read in full it carries the
-<code>linetype</code> scale that dashes its outline, which another <code>linetype</code> scale
-replaces. A haplotype <code><a href="read_gfa.html">read_gfa()</a></code> drew no track for is named in the
+its own scale. Where a haplotype has sequence not read it carries the
+<code>linetype</code> scale whose key reads "length only: sequence not read" over
+the count of such haplotypes, which another <code>linetype</code> scale replaces. A haplotype <code><a href="read_gfa.html">read_gfa()</a></code> drew no track for is named in the
 caption, which <code>+ labs(caption = NULL)</code> removes.</p>
     </div>
 

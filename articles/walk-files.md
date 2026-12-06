@@ -67,19 +67,6 @@ tandem repeat near LPA, each node’s bases printed
   caption of the map names it
 - `chr6` in `region` means `GRCh38#0#chr6`, the sequence of the
   reference sample
-- A walk file stores the costliest walks of a dense stretch apart, and a
-  cut that does not read one knows only the length of each stretch where
-  it is off the reference.
-  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
-  them all where the cut then stays within the size a browser draws, and
-  none where it does not
-- A stretch not read is a hollow node with a dashed grey edge, as long
-  as the stretch, with the key “length only: sequence not read yet”. A
-  message lists the walks that have one, and the graph’s `abridged`
-  holds them
-- `unabridged = TRUE` reads every walk in full however large the cut,
-  `FALSE` reads none, and `unabridged = c("HG002", "HG00097#1")` reads
-  those of a sample or a haplotype
 - [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js) runs the cut
   in V8, and R serves each byte range it asks for
 - Drawn at a base per character, the repeat is 6,200 layout pixels
@@ -110,6 +97,61 @@ autoplot(hla_map, xlim = tubemap_x(hla_map, c(29942850, 29943250)))
 HLA-A](../reference/figures/hprc-hla.png)
 
 GRCh38, CHM13 and twelve HPRC haplotypes through 400 bp of HLA-A
+
+## Haplotypes read as length only
+
+Where haplotypes carry long extra sequence, such as a repeat array, a
+region can be too large to read whole.
+[`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
+as many haplotypes in full as it can and draws the rest of that sequence
+as hollow marks that show only its length. `unabridged = c("HG00133#1")`
+reads one.
+
+The KIV-2 repeat of LPA is such a region: 33 kb of GRCh38 where 291 of
+the 463 haplotypes carry tens of kb of their own. This cut reads none of
+them, to show the mark, and the picture is its last 12 kb:
+
+``` r
+
+genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
+kiv2 <- read_gfa(
+  genome,
+  region = "chr6:160,614,798-160,647,758",
+  haplotypes = c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2"),
+  unabridged = FALSE,
+  fold = 1000
+)
+kiv2_map <- tubemap_layout(kiv2)
+autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160636000, 160647758)))
+```
+
+![The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes
+with pale grey boxes that say their length, such as 105 kb · length
+only, and a key that reads length only: sequence not read, 4 of 4
+haplotypes](../reference/figures/length-only.png)
+
+The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with
+pale grey boxes that say their length, such as 105 kb · length only, and
+a key that reads length only: sequence not read, 4 of 4 haplotypes
+
+- A hollow box is pale grey with a solid grey edge, and says its length
+  where it is wide enough, such as “105 kb · length only”. It is as wide
+  as those words, not to scale
+- The key reads “length only: sequence not read”, over how many of the
+  cut’s haplotypes have such a box
+- `unabridged = "auto"`, the default, reads as many haplotypes in full
+  as fit the size a browser draws, the smallest first. In this region it
+  reads all 463, and the map has no hollow box and no key for one
+- `unabridged = c("HG002", "HG00097#1")` reads those of a sample or a
+  haplotype for certain, then as many of the others as fit. `TRUE` reads
+  every haplotype for certain, which can be slow, and `FALSE` reads none
+- A message lists the haplotypes left length only, and the graph’s
+  `abridged` holds them. A haplotype read for certain that cannot be
+  read is an error
+- With `fold`, a hollow box stays on the track of its own haplotype,
+  since sequence that was not read cannot be matched to another
+  haplotype’s. Hollow stretches too short together to keep fold away,
+  and the `length_only_bp_` columns of the graph’s `tubes` count them
 
 ## Fold small variants
 

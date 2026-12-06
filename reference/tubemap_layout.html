@@ -180,8 +180,12 @@ has a row for each piece of an exon; a folded graph's <code>branches</code> gain
 <code>genes</code>, what each does to them; and the <code>bounds</code> hold the lane.
 <code>left_out</code> is the graph's <code>left_out</code>, the haplotypes <code><a href="read_gfa.html">read_gfa()</a></code>
 drew no track for, which <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> names under the map.
-<code>nodes</code> and <code>outlines</code> have <code>abridged</code>, <code>TRUE</code> for a stretch of a walk
-that <code><a href="read_gfa.html">read_gfa()</a></code> did not read in full, which is drawn hollow.</p>
+<code>nodes</code> and <code>outlines</code> have <code>abridged</code>, <code>TRUE</code> for a stretch of a
+haplotype whose sequence <code><a href="read_gfa.html">read_gfa()</a></code> did not read, which is drawn as a
+hollow box: its <code>sequence_length</code> is the stretch's, its width that of
+the words it carries, in <code>label</code>, not to scale. <code>length_only</code> holds the
+text of the key for such boxes and its count of haplotypes, and is
+<code>NULL</code> where the map has none.</p>
     </div>
 
     <div class="section level2">

@@ -46,26 +46,39 @@ gfa-to-tabix. `ownends.R.walks.gz`, whose region `c:1-30` has five
 abridged walks, is gfa-tabix’s `test_data` fixture of that name.
 
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
-`unabridged` reaches the cut as gfa-tabix’s option of the same name. A
-walk left abridged steps a placeholder node for each stretch it has off
-the reference: `abridged` in the graph’s and the layout’s `nodes`, drawn
-hollow by
+`unabridged` reaches the cut as gfa-tabix’s option of the same name,
+under its figure preset, which throws where a walk asked for in full
+stays hollow. A walk left abridged steps a placeholder node for each
+stretch it has off the reference: `abridged` in the graph’s and the
+layout’s `nodes`, drawn as a hollow box by
 [`geom_tubemap_nodes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
-`fold` folds a placeholder as it does any node, so a folded map does not
-mark one.
+`fold` passes each to graph-fold as `lengthOnly`, which keeps it on its
+own walk’s track.
+
+- `lengthOnly()` in `tools/walks.js` is the one place that reads the
+  cut’s `abridged` result, and the message R prints is gfa-tabix’s
+  `hollowMessageText`
+
+- `tools/bridge.js` sizes a hollow box to its words and takes them, and
+  the key’s text and count, from gfa-tabix’s `hollowMarkText`,
+  `hollowKeyText` and `hollowCountText`, as pantubemap does
 
 - `tools/check-standalone.sh` fails where a copy differs from that
   commit, and with `--latest`, where ggbandage’s main has changed the
   file since
+
 - `tools/check-standalone.sh --update <sha>` copies every file again
   from that ggbandage commit
+
 - The `Standalone files` workflow runs the check on every push, and with
   `--latest` weekly
 
 `pnpm update-core [version]` pins a tubemap-core release, the latest by
 default, rebuilds the bundle, and copies that release’s goldens into
 `tests/testthat/golden` and its example graphs into `inst/extdata`.
-`devtools::test()` then checks that V8 lays out exactly as Node does.
+`hla-a.json` and `hla-a-grch38.json` there are not tubemap-core’s:
+`tools/hla-a-example.R` builds them. `devtools::test()` then checks that
+V8 lays out exactly as Node does.
 
 `pnpm update-deps [version]` runs `update-core`, then moves the other
 bundled packages to their latest releases and the packages they depend

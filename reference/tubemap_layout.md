@@ -140,9 +140,12 @@ them; and the `bounds` hold the lane. `left_out` is the graph's
 track for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
 names under the map. `nodes` and `outlines` have `abridged`, `TRUE` for
-a stretch of a walk that
+a stretch of a haplotype whose sequence
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) did not
-read in full, which is drawn hollow.
+read, which is drawn as a hollow box: its `sequence_length` is the
+stretch's, its width that of the words it carries, in `label`, not to
+scale. `length_only` holds the text of the key for such boxes and its
+count of haplotypes, and is `NULL` where the map has none.
 
 ## Examples
 
