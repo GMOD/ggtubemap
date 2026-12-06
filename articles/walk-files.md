@@ -145,9 +145,10 @@ a key that reads length only: sequence not read, 4 of 4 haplotypes
 - `unabridged = c("HG002", "HG00097#1")` reads those of a sample or a
   haplotype for certain, then as many of the others as fit. `TRUE` reads
   every haplotype for certain, which can be slow, and `FALSE` reads none
-- A message lists the haplotypes left length only, and the graph’s
-  `abridged` holds them. A haplotype read for certain that cannot be
-  read is an error
+- A message lists the haplotypes `"auto"` or a list of names left length
+  only, and the graph’s `abridged` holds them. `FALSE` asks for length
+  only, so it prints no message. A haplotype read for certain that
+  cannot be read is an error
 - With `fold`, a hollow box stays on the track of its own haplotype,
   since sequence that was not read cannot be matched to another
   haplotype’s. Hollow stretches too short together to keep fold away,
@@ -316,6 +317,36 @@ kb HERV](../reference/figures/c4.png)
 C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour for a third
 copy, HG00146#2 skips 32.7 kb for one copy, and HG00133#1 skips the 6.4
 kb HERV
+
+### Genes in the region
+
+A walk-file region has the reference’s coordinates, so a gene file for
+the reference lines up with it. Give one to
+[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+as `genes`, a GFF3, GTF or BED file or a data frame, and the map draws
+the genes under the reference and names the genes each branch hits:
+
+``` r
+
+genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+autoplot(tubemap_layout(c4, genes = genes))
+```
+
+![The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb
+insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B,
+and the 6.4 kb deletion is in an intron of
+C4B](../reference/figures/c4-genes.png)
+
+The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb
+insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B,
+and the 6.4 kb deletion is in an intron of C4B
+
+The labels now say that the extra copy starts in an intron of C4A, that
+the 32.7 kb deletion runs from C4A into C4B, and that the 6.4 kb
+deletion is in an intron of C4B, where the HERV is.
+[Genes](https://gmod.org/ggtubemap/articles/plotting.html#genes) in the
+Plotting article lists the file formats and how a bgzipped, indexed file
+is read for the region alone.
 
 Limitations of `fold`:
 

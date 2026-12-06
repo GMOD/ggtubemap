@@ -195,9 +195,10 @@ key for one</li>
 sample or a haplotype for certain, then as many of the others as fit.
 <code>TRUE</code> reads every haplotype for certain, which can be slow,
 and <code>FALSE</code> reads none</li>
-<li>A message lists the haplotypes left length only, and the graph’s
-<code>abridged</code> holds them. A haplotype read for certain that
-cannot be read is an error</li>
+<li>A message lists the haplotypes <code>"auto"</code> or a list of
+names left length only, and the graph’s <code>abridged</code> holds
+them. <code>FALSE</code> asks for length only, so it prints no message.
+A haplotype read for certain that cannot be read is an error</li>
 <li>With <code>fold</code>, a hollow box stays on the track of its own
 haplotype, since sequence that was not read cannot be matched to another
 haplotype’s. Hollow stretches too short together to keep fold away, and
@@ -339,6 +340,29 @@ kb</li>
 detour for a third copy, HG00146#2 skips 32.7 kb for one copy, and
 HG00133#1 skips the 6.4 kb HERV</div>
 </div>
+</div>
+<div class="section level3">
+<h3 id="genes-in-the-region">Genes in the region<a class="anchor" aria-label="anchor" href="#genes-in-the-region"></a>
+</h3>
+<p>A walk-file region has the reference’s coordinates, so a gene file
+for the reference lines up with it. Give one to
+<code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> as <code>genes</code>, a GFF3, GTF or BED
+file or a data frame, and the map draws the genes under the reference
+and names the genes each branch hits:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">c4</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/c4-genes.png" alt="The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B, and the 6.4 kb deletion is in an intron of C4B"><div class="figcaption">The C4 map over a lane with C4A, C4B and their
+neighbours: the 32.7 kb insertion is in an intron of C4A, the 32.7 kb
+deletion cuts C4A and C4B, and the 6.4 kb deletion is in an intron of
+C4B</div>
+</div>
+<p>The labels now say that the extra copy starts in an intron of C4A,
+that the 32.7 kb deletion runs from C4A into C4B, and that the 6.4 kb
+deletion is in an intron of C4B, where the HERV is. <a href="plotting.html#genes">Genes</a> in the Plotting article lists the
+file formats and how a bgzipped, indexed file is read for the region
+alone.</p>
 <p>Limitations of <code>fold</code>:</p>
 <ul>
 <li>

@@ -2,6 +2,15 @@
 
 ## ggtubemap (development version)
 
+- `tubemap_layout(genes = )` reads a GFF3 or GTF file as well as a BED
+  file, with the parser pantubemap has, so the two take the same gene
+  files. The format is told from the file’s rows
+
+- A bgzipped gene file with a tabix `.tbi` or `.csi` index beside it is
+  read over the map’s stretch of the reference alone, where every file
+  was read whole: UCSC’s whole-genome RefSeq GFF3 draws a region’s genes
+  in about a second. A gene file’s `MT` matches a path’s `chrM`
+
 - Breaking: the layers take `mapping` and `data` first, as ggplot2’s do,
   and draw from the layout the plot was made from,
   `ggplot(tm) + geom_tubemap_nodes()`, or from one given as `data = tm`;
@@ -105,10 +114,18 @@
   `haplotypes`, so `context`, `fold` and `cluster` given by position
   move one place
 
-- A message lists the haplotypes left length only, such as
-  `5 of 8 haplotypes are drawn as length only over c:1-30`, and nothing
-  is said where every one was read. A haplotype read for certain that
-  cannot be read is an error
+- A message lists the haplotypes `"auto"` or a character vector left
+  length only, such as
+  `4 of 8 haplotypes are drawn as length only over c:1-30`. Nothing is
+  said where every one was read, or with `unabridged = FALSE`, which
+  asks for exactly that. A haplotype read for certain that cannot be
+  read is an error
+
+- A stretch not read is counted and kept in `nodes` only where it lies
+  on a track. One that a haplotype has only between two pieces of its
+  walk, across sequence the graph does not hold, has no track to lie on,
+  as the same sequence has none when it is read in full, so it is not in
+  `nodes`, in `abridged` or in the key’s count
 
 - A stretch of sequence not read is one node of its length: `abridged`
   is `TRUE` for it in the graph’s `nodes` and the layout’s `nodes` and
@@ -119,7 +136,7 @@
   dashed, that says its length where it is wide enough, such as “70 kb ·
   length only”, and is as wide as those words, not to scale. Its key
   reads “length only: sequence not read” over the count of such
-  haplotypes, such as “5 of 8 haplotypes”, and is the `linetype` level
+  haplotypes, such as “4 of 8 haplotypes”, and is the `linetype` level
   `abridged`
 
 - A folded map keeps the hollow boxes, each on its own haplotype’s

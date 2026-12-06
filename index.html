@@ -66,14 +66,33 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"GMOD/ggtubemap"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
+<h2 id="genes">Genes<a class="anchor" aria-label="anchor" href="#genes"></a>
+</h2>
+<p>Give <code><a href="reference/tubemap_layout.html">tubemap_layout()</a></code> a gene file for the reference with <code>genes =</code>, and the map shows which genes the variation touches:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
+<span><span class="va">gstm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:109,670,000-109,715,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>                 haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG002#1"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">tm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
+<span>  <span class="va">gstm</span>,</span>
+<span>  genes <span class="op">=</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="reference/figures/genes.png" alt="GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1, over a lane with GSTM2, GSTM1 and GSTM5"><div class="figcaption">GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1, over a lane with GSTM2, GSTM1 and GSTM5</div>
+</div>
+<ul>
+<li>A lane under the map has a line for each gene on the reference, a box for each exon, the gene’s name and an arrowhead for its strand</li>
+<li>On a graph read with <code>fold</code>, the label of each deletion, insertion or inversion names the genes it hits, such as “cuts GSTM2 · deletes GSTM1”</li>
+<li>
+<code>genes</code> is the path or URL of a GFF3, GTF or BED file, or a data frame. A bgzipped file with a tabix index beside it is read for the region alone</li>
+</ul>
+<p><a href="https://gmod.org/ggtubemap/articles/plotting.html#genes">Genes</a> in the Plotting article has the formats, a data frame of genes and the layer for a custom plot.</p>
+</div>
+<div class="section level2">
 <h2 id="gallery">Gallery<a class="anchor" aria-label="anchor" href="#gallery"></a>
 </h2>
 <table class="table">
-<tr>
-<td>
-<b><a href="https://gmod.org/ggtubemap/articles/plotting.html#genes">Most haplotypes lack GSTM1</a></b><br><img src="reference/figures/genes.png" alt="GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it" width="100%">
-</td>
-</tr>
 <tr>
 <td>
 <b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#a-few-haplotypes">C4 copy number differs between haplotypes</a></b><br><img src="reference/figures/c4.png" alt="C4 in four haplotypes: one takes a 32.7 kb detour for a third copy, one skips 32.7 kb for one copy, and one skips the 6.4 kb HERV" width="100%">
@@ -95,7 +114,7 @@
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://gmod.org/ggtubemap/">ggtubemap</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span></span>
@@ -112,7 +131,7 @@
 </li>
 </ul>
 <p><code><a href="reference/read_gfa.html">read_gfa()</a></code> reads the paths of a GFA file, or one region of a whole-genome walk file, from disk or a URL:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">walks</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-chr6-sequences-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">str</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_gfa.html">read_gfa</a></span><span class="op">(</span></span>
 <span>  <span class="va">walks</span>,</span>
@@ -122,7 +141,7 @@
 <span><span class="va">tm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">str</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span>, xlim <span class="op">=</span> <span class="fu"><a href="reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">tm</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">160653972</span>, <span class="fl">160654042</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>The arguments <code>transform</code>, <code>nodes</code>, <code>tubes</code>, <code>reads</code> and <code>facet</code> each set one part of the graph spec that <a href="https://github.com/GMOD/bandage-core" class="external-link">bandage-core</a> and ggbandage also use:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"merge"</span>, <span class="st">"unstrand"</span><span class="op">)</span>,</span>
@@ -137,7 +156,9 @@
 <li>
 <a href="https://gmod.org/ggtubemap/articles/walk-files.html">From a walk file</a>: cutting and folding a region</li>
 <li>
-<a href="https://gmod.org/ggtubemap/articles/plotting.html">Plotting</a>: colours, reads, facets, output size and writing the spec</li>
+<a href="https://gmod.org/ggtubemap/articles/plotting.html">Plotting</a>: colours, reads, genes, facets, output size and writing the spec</li>
+<li>
+<a href="https://gmod.org/ggtubemap/articles/plotting.html#genes">Genes</a>: the gene files <code>genes =</code> reads, and what the map draws from them</li>
 <li>
 <a href="https://gmod.org/ggtubemap/reference/">Reference</a>: every function and its arguments</li>
 </ul>

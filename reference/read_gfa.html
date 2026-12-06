@@ -101,9 +101,10 @@ sample (<code>"HG002"</code>), haplotype (<code>"HG002#1"</code>) or sequence
 (<code>"HG002#1#chr6"</code>), then as many of the others as fit, as <code>"auto"</code> does</p></li>
 <li><p><code>TRUE</code> reads every one for certain, which can be slow</p></li>
 <li><p><code>FALSE</code> reads none</p></li>
-</ul><p>A message lists the haplotypes left length only, and nothing is said
-where every one was read. A haplotype read for certain that cannot be
-read is an error. A stretch not read is one node of its length with no
+</ul><p>A message lists the haplotypes <code>"auto"</code> or a character vector left
+length only. Nothing is said where every one was read, or with <code>FALSE</code>,
+which asks for that. A haplotype read for certain that cannot be read is
+an error. A stretch not read is one node of its length with no
 sequence, <code>TRUE</code> in the <code>abridged</code> column of <code>nodes</code>.</p></dd>
 
 

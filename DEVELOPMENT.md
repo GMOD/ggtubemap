@@ -57,7 +57,18 @@ own walk’s track.
 
 - `lengthOnly()` in `tools/walks.js` is the one place that reads the
   cut’s `abridged` result, and the message R prints is gfa-tabix’s
-  `hollowMessageText`
+  `hollowMessageText`, which `cut_walks()` leaves unsaid under
+  `unabridged = FALSE`. It keeps the stretches on a track: the reader
+  also counts a placeholder a walk has only on a departure between two
+  of its fragments, and a tube map draws fragments
+
+- `tools/genes.js` reads a gene file for `tubemap_layout(genes = )`:
+  `tools/geneFiles.ts` is a copy of pantubemap’s
+  `src/genes/geneFiles.ts`, whose header names the commit, and
+  `@gmod/tabix` reads a bgzipped file by range through the byte-range
+  handles the walk reader uses. The fixtures
+  `tests/testthat/testdata/genes.*` are one set of genes as GFF3, GTF
+  and BED, the `.gz` files made with `bgzip` and `tabix`
 
 - `tools/bridge.js` sizes a hollow box to its words and takes them, and
   the key’s text and count, from gfa-tabix’s `hollowMarkText`,

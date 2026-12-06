@@ -132,14 +132,19 @@ separate track for each haplotype. A string, or <code>list(field = )</code>.</p>
 
 <dt id="arg-genes">genes<a class="anchor" aria-label="anchor" href="#arg-genes"></a></dt>
 <dd><p>Genes to draw in a lane under the map, placed along the ruler
-track by its coordinates: the path or URL of a BED file, plain or
-gzipped, which is read whole, or a data frame with <code>name</code>, <code>start</code> and
-<code>end</code>, 0-based and half-open as BED's are, and optionally <code>contig</code>,
-<code>strand</code> and <code>exons</code>, a list column of two-column matrices of <code>start</code> and
-<code>end</code>. A BED12 file's blocks are its exons, a gene with none is one
-exon, and rows of one name and strand that overlap or touch, a gene's
-transcripts, are one gene. The contig may be spelled with or without
-<code>chr</code>, and a gene with none is taken to be on the ruler's. On a folded graph
+track by its coordinates: the path or URL of a GFF3, GTF or BED file,
+plain or gzipped, or a data frame with <code>name</code>, <code>start</code> and <code>end</code>, 0-based
+and half-open as BED's are, and optionally <code>contig</code>, <code>strand</code> and
+<code>exons</code>, a list column of two-column matrices of <code>start</code> and <code>end</code>. A
+bgzipped file with a tabix <code>.tbi</code> or <code>.csi</code> index beside it is read over
+the map's stretch of the reference alone, and any other file whole. The
+format is told from the file's rows. A GFF3 or GTF gene is a top-level
+feature with the <code>exon</code> rows of its transcripts, named by its <code>Name</code>,
+<code>gene_name</code>, <code>gene</code> or <code>gene_id</code>. A BED12 row's blocks are its exons. A
+gene with no exons is one exon, and rows of one name and strand that
+overlap or touch, a gene's transcripts, are one gene. The contig may be
+spelled with or without <code>chr</code>, the mitochondrion as <code>M</code> or <code>MT</code>, and a
+gene with none is taken to be on the ruler's. On a folded graph
 each branch's label also says what it does to the genes, as "deletes
 GSTM1".</p></dd>
 

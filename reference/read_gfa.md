@@ -67,10 +67,11 @@ read_gfa(
 
   - `FALSE` reads none
 
-  A message lists the haplotypes left length only, and nothing is said
-  where every one was read. A haplotype read for certain that cannot be
-  read is an error. A stretch not read is one node of its length with no
-  sequence, `TRUE` in the `abridged` column of `nodes`.
+  A message lists the haplotypes `"auto"` or a character vector left
+  length only. Nothing is said where every one was read, or with
+  `FALSE`, which asks for that. A haplotype read for certain that cannot
+  be read is an error. A stretch not read is one node of its length with
+  no sequence, `TRUE` in the `abridged` column of `nodes`.
 
 - context:
 

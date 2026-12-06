@@ -20,6 +20,46 @@ The package is not on CRAN yet, so install it from GitHub:
 pak::pak("GMOD/ggtubemap")
 ```
 
+## Genes
+
+Give
+[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+a gene file for the reference with `genes =`, and the map shows which
+genes the variation touches:
+
+``` r
+
+genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
+gstm <- read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
+                 haplotypes = c("CHM13#0", "HG002#1"))
+tm <- tubemap_layout(
+  gstm,
+  genes = "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+)
+autoplot(tm)
+```
+
+![GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13
+skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1, over a
+lane with GSTM2, GSTM1 and GSTM5](reference/figures/genes.png)
+
+GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13
+skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1, over a
+lane with GSTM2, GSTM1 and GSTM5
+
+- A lane under the map has a line for each gene on the reference, a box
+  for each exon, the gene’s name and an arrowhead for its strand
+- On a graph read with `fold`, the label of each deletion, insertion or
+  inversion names the genes it hits, such as “cuts GSTM2 · deletes
+  GSTM1”
+- `genes` is the path or URL of a GFF3, GTF or BED file, or a data
+  frame. A bgzipped file with a tabix index beside it is read for the
+  region alone
+
+[Genes](https://gmod.org/ggtubemap/articles/plotting.html#genes) in the
+Plotting article has the formats, a data frame of genes and the layer
+for a custom plot.
+
 ## Gallery
 
 [TABLE]
@@ -90,7 +130,9 @@ tubemap_layout(
   file](https://gmod.org/ggtubemap/articles/walk-files.html): cutting
   and folding a region
 - [Plotting](https://gmod.org/ggtubemap/articles/plotting.html):
-  colours, reads, facets, output size and writing the spec
+  colours, reads, genes, facets, output size and writing the spec
+- [Genes](https://gmod.org/ggtubemap/articles/plotting.html#genes): the
+  gene files `genes =` reads, and what the map draws from them
 - [Reference](https://gmod.org/ggtubemap/reference/): every function and
   its arguments
 
