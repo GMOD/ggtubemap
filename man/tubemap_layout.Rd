@@ -104,8 +104,12 @@ has a row for each piece of an exon; a folded graph's \code{branches} gain
 \code{genes}, what each does to them; and the \code{bounds} hold the lane.
 \code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}
 drew no track for, which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names under the map.
-\code{nodes} and \code{outlines} have \code{abridged}, \code{TRUE} for a stretch of a walk
-that \code{\link[=read_gfa]{read_gfa()}} did not read in full, which is drawn hollow.
+\code{nodes} and \code{outlines} have \code{abridged}, \code{TRUE} for a stretch of a
+haplotype whose sequence \code{\link[=read_gfa]{read_gfa()}} did not read, which is drawn as a
+hollow box: its \code{sequence_length} is the stretch's, its width that of
+the words it carries, in \code{label}, not to scale. \code{length_only} holds the
+text of the key for such boxes and its count of haplotypes, and is
+\code{NULL} where the map has none.
 }
 \description{
 Runs the sequenceTubeMap layout from \verb{@jbrowse/tubemap-core} and returns

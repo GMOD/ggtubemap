@@ -51,9 +51,9 @@ as_rows <- function(x) {
 # fields, which jsonlite writes far faster than a list of rows
 normalize_nodes <- function(nodes) {
   if (is.data.frame(nodes)) {
-    nodes <- rename_fields(nodes, "sequence_length", "sequenceLength")
+    nodes <- rename_fields(nodes, c("sequence_length", "abridged"),
+                           c("sequenceLength", "lengthOnly"))
     nodes$name <- as.character(nodes$name)
-    nodes$abridged <- NULL
     jsonlite::toJSON(nodes, dataframe = "rows", digits = NA)
   } else {
     lapply(nodes, function(n) {
@@ -189,8 +189,12 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   `genes`, what each does to them; and the `bounds` hold the lane.
 #'   `left_out` is the graph's `left_out`, the haplotypes [read_gfa()]
 #'   drew no track for, which [autoplot.tubemap()] names under the map.
-#'   `nodes` and `outlines` have `abridged`, `TRUE` for a stretch of a walk
-#'   that [read_gfa()] did not read in full, which is drawn hollow.
+#'   `nodes` and `outlines` have `abridged`, `TRUE` for a stretch of a
+#'   haplotype whose sequence [read_gfa()] did not read, which is drawn as a
+#'   hollow box: its `sequence_length` is the stretch's, its width that of
+#'   the words it carries, in `label`, not to scale. `length_only` holds the
+#'   text of the key for such boxes and its count of haplotypes, and is
+#'   `NULL` where the map has none.
 #' @export
 #' @examples
 #' tm <- tubemap_layout(tubemap_example("example-6"))
@@ -246,7 +250,8 @@ tubemap_layout <- function(graph, transform = "merge",
     tracks = all[seq_along(tracks)],
     reads = all[length(tracks) + seq_along(read_data)],
     spec = as_object(spec),
-    steps = curve_steps
+    steps = curve_steps,
+    abridged = haplotypes_abridged(graph$abridged)
   )
   json <- jsonlite::toJSON(request, auto_unbox = TRUE, null = "null",
                            na = "null", digits = NA, json_verbatim = TRUE)
@@ -255,9 +260,6 @@ tubemap_layout <- function(graph, transform = "merge",
     stop("No visible track is left to lay out.", call. = FALSE)
   }
   tubemap <- with_reads(new_tubemap(out, spec, graph$left_out), tracks, request$reads)
-  abridged <- abridged_nodes(graph$nodes)
-  tubemap$nodes$abridged <- tubemap$nodes$name %in% abridged
-  tubemap$outlines$abridged <- tubemap$outlines$name %in% abridged
   if (folded) {
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }
@@ -276,8 +278,12 @@ one_based <- function(tubemap) {
   tubemap
 }
 
-abridged_nodes <- function(nodes) {
-  if (is.data.frame(nodes)) as.character(nodes$name[nodes$abridged %in% TRUE]) else character()
+# How many of the cut's haplotypes have a stretch not read, for the key
+haplotypes_abridged <- function(abridged) {
+  total <- attr(abridged, "haplotypes")
+  if (!is.null(total)) {
+    list(hollowHaplotypes = length(unique(abridged$haplotype)), haplotypes = total)
+  }
 }
 
 with_reads <- function(tubemap, tracks, reads) {
@@ -718,6 +724,10 @@ new_tubemap <- function(out, spec, left_out = NULL) {
   rownames(shapes) <- NULL
 
   nodes <- as_frame(out$nodes)
+  nodes$abridged <- nodes$abridged %in% TRUE
+  nodes$label <- as.character(nodes$label)
+  outlines <- as_polygons(out$outlines)
+  outlines$abridged <- outlines$abridged %in% TRUE
   mismatches <- as_frame(out$mismatches)
   mismatches <- cbind(
     mismatches,
@@ -731,7 +741,8 @@ new_tubemap <- function(out, spec, left_out = NULL) {
       shapes = shapes,
       tracks = tracks,
       nodes = nodes,
-      outlines = as_polygons(out$outlines),
+      outlines = outlines,
+      length_only = out$length_only,
       bases = node_bases(nodes),
       mismatches = mismatches,
       panels = as_frame(out$panels),

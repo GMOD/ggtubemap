@@ -4,6 +4,7 @@
 import './v8-host.mjs'
 import './walks.js'
 
+import { bpReadout, hollowCountText, hollowKeyText, hollowMarkText } from '@gmod/gfa-tabix'
 import {
   FACET_GAP,
   FACET_LABEL_HEIGHT,
@@ -134,9 +135,62 @@ function rulerVisits(layout, emit) {
   }
 }
 
+const LAYOUT_CHAR_WIDTH = 8.401
+const HOLLOW_FONT_SIZE = 12
+const HOLLOW_LABELLED_FROM_BP = 1000
+
+function hollowLabel(bp, roomPx) {
+  return [hollowMarkText(bp), bpReadout(bp)].find(
+    label => label.length * HOLLOW_FONT_SIZE * 0.6 <= roomPx,
+  )
+}
+
+function hollowPixelWidth(bp) {
+  return (
+    LAYOUT_CHAR_WIDTH *
+    Math.max(
+      Math.log2(Math.max(bp, 2)),
+      bp >= HOLLOW_LABELLED_FROM_BP ? hollowMarkText(bp).length : 0,
+    )
+  )
+}
+
+function lengthDrawnAsWide(px, width = {}) {
+  return 'value' in width
+    ? undefined
+    : width.scale?.type === 'linear'
+      ? Math.round(((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1]) / width.scale.range[1])
+      : width.scale?.type === 'identity'
+        ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1
+        : 2 ** (px / LAYOUT_CHAR_WIDTH)
+}
+
+// A length-only node is drawn wide enough to say its length, not to scale,
+// as pantubemap draws it
+function hollowSized(nodes, hollowBp, width) {
+  return hollowBp.size === 0
+    ? nodes
+    : nodes.map(node => {
+        const bp = hollowBp.get(node.name)
+        return bp === undefined
+          ? node
+          : { ...node, sequenceLength: lengthDrawnAsWide(hollowPixelWidth(bp), width) ?? bp }
+      })
+}
+
 globalThis.tubemapLayout = function (requestJson) {
-  const { nodes, tracks, reads, spec, steps } = JSON.parse(requestJson)
-  const arranged = layoutTopology(nodes, tracks, reads, spec)
+  const { nodes, tracks, reads, spec, steps, abridged } = JSON.parse(requestJson)
+  const hollowBp = new Map(
+    nodes.flatMap(node =>
+      node.lengthOnly === true ? [[node.name, node.sequenceLength ?? 0]] : [],
+    ),
+  )
+  const arranged = layoutTopology(
+    hollowSized(nodes, hollowBp, spec.nodes?.encoding?.width),
+    tracks,
+    reads,
+    spec,
+  )
   if (arranged === undefined) {
     return JSON.stringify(null)
   }
@@ -177,8 +231,10 @@ globalThis.tubemapLayout = function (requestJson) {
     'seq',
     'sequence_length',
     'order',
+    'abridged',
+    'label',
   ])
-  const outlines = columns(['panel', 'group', 'name', 'n'])
+  const outlines = columns(['panel', 'group', 'name', 'n', 'abridged'])
   const outlineXY = { x: [], y: [] }
   const mismatches = columns([
     'panel',
@@ -243,6 +299,8 @@ globalThis.tubemapLayout = function (requestJson) {
         return
       }
       const [left, right] = nodePixelCoordinatesInX(n)
+      const hollow = hollowBp.get(n.name)
+      const abridgedNode = hollow !== undefined
       pushRow(nodeTable, {
         panel,
         name: n.name,
@@ -253,12 +311,14 @@ globalThis.tubemapLayout = function (requestJson) {
         left,
         right,
         seq: n.seq,
-        sequence_length: n.sequenceLength,
+        sequence_length: hollow ?? n.sequenceLength,
         order: n.order,
+        abridged: abridgedNode,
+        label: abridgedNode ? hollowLabel(hollow, n.pixelWidth + 10) : undefined,
       })
       group += 1
       const points = flattenPath(nodeOutlinePath(n), steps)
-      pushRow(outlines, { panel, group, name: n.name, n: points.length })
+      pushRow(outlines, { panel, group, name: n.name, n: points.length, abridged: abridgedNode })
       pushVertices(outlineXY, points, dy)
     })
     for (const m of readMismatches(layout)) {
@@ -294,5 +354,12 @@ globalThis.tubemapLayout = function (requestJson) {
     mismatches,
     panels,
     ruler,
+    length_only:
+      hollowBp.size > 0
+        ? {
+            key: hollowKeyText('print', false, 'size'),
+            count: abridged === undefined ? null : hollowCountText(abridged),
+          }
+        : null,
   })
 }

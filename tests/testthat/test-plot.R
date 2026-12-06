@@ -248,25 +248,25 @@ test_that("mismatches, panel labels and passes take a mapping and fixed aestheti
   expect_equal(unique(veil$alpha), 0.2)
 })
 
-test_that("the nodes layer dashes a stretch not read in full, alone as in autoplot, and its dashed key gives way to the user's", {
+test_that("the nodes layer keys a stretch not read, alone as in autoplot, never dashed, and its key gives way to the user's", {
   abridged <- suppressMessages(tubemap_layout(read_gfa(
     test_path("testdata", "ecoli_pggb_abridged.K12.walks.gz"),
     region = "chr:1004500-1004961", unabridged = FALSE
   )))
   expect_false(any(vapply(geom_tubemap_nodes(), function(l) inherits(l, "Scale"), NA)))
   p <- autoplot(abridged)
-  expect_equal(p$scales$get_scales("linetype")$palette.cache %||%
-                 p$scales$get_scales("linetype")$palette(1), c("length only: sequence not read yet" = "22"))
-  solid <- suppressMessages(p + scale_linetype_manual(values = "solid"))
-  dashes <- ggplot_build(solid)$data
-  expect_true(any(vapply(dashes, function(d) "solid" %in% d$linetype, NA)))
+  scale <- p$scales$get_scales("linetype")
+  expect_equal(scale$palette.cache %||% scale$palette(1), c(abridged = "solid"))
+  expect_match(ggplot_build(p)$plot$scales$get_scales("linetype")$get_labels(), "^length only: sequence not read\n\\d+ of \\d+ haplotypes$")
   expect_null(autoplot(tubemap_layout(tubemap_example("example-6")))$scales$get_scales("linetype"))
-  dashed_in <- function(p) unique(unlist(lapply(ggplot_build(p)$data, function(d) d$linetype)))
-  expect_true("22" %in% dashed_in(ggplot(abridged) + geom_tubemap_nodes()))
-  expect_true("22" %in% dashed_in(ggplot() + geom_tubemap_nodes(data = abridged)))
-  expect_true("22" %in% dashed_in(ggplot(abridged) + list(geom_tubemap_nodes())))
+  linetypes_in <- function(p) unique(unlist(lapply(ggplot_build(p)$data, function(d) d$linetype)))
+  for (plot in list(p, ggplot(abridged) + geom_tubemap_nodes(), ggplot() + geom_tubemap_nodes(data = abridged),
+                    ggplot(abridged) + list(geom_tubemap_nodes()))) {
+    expect_true("solid" %in% linetypes_in(plot))
+    expect_false(any(c("22", "dashed") %in% linetypes_in(plot)))
+  }
   stated <- ggplot(abridged) + scale_linetype_manual(values = "dotted") + geom_tubemap_nodes()
-  expect_true("dotted" %in% dashed_in(stated))
+  expect_true("dotted" %in% linetypes_in(stated))
   expect_no_warning(ggplot_build(ggplot(tubemap_layout(tubemap_example("example-6"))) + geom_tubemap_nodes()))
   expect_null((ggplot(tubemap_layout(tubemap_example("example-6"))) + geom_tubemap_nodes())$scales$get_scales("linetype"))
 })

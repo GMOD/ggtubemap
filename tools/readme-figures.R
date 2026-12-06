@@ -153,3 +153,9 @@ if (requireNamespace("ggbandage", quietly = TRUE)) {
          autoplot(tm, xlim = tubemap_x(tm, c(160653940, 160654130))) / ggplot2::autoplot(g) + plot_layout(heights = c(1, 2)),
          width = 9, height = 8, dpi = 150, device = ragg::agg_png)
 }
+
+kiv2 <- tubemap_layout(read_gfa(genome, region = "chr6:160,614,798-160,647,758", fold = 1000,
+                                haplotypes = c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2"),
+                                unabridged = FALSE))
+save("length-only.png", kiv2, 9, legend = 0.5, extra = short_names,
+     xlim = tubemap_x(kiv2, c(160636000, 160647758)))

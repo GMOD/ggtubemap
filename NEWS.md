@@ -17,9 +17,9 @@
   `geom_tubemap_passes()` and `geom_tubemap_direction()` take `mapping` and
   `...` as the other layers do, and a layer's own fixed aesthetics give way
   to the ones `mapping` maps
-- `geom_tubemap_nodes()` dashes a stretch not read in full on its own, as in
-  `autoplot()`: where the map has one and the plot has no `linetype` scale,
-  adding the layer adds the scale that dashes it, and a `linetype` scale added
+- `geom_tubemap_nodes()` keys a stretch of sequence not read on its own, as
+  in `autoplot()`: where the map has one and the plot has no `linetype` scale,
+  adding the layer adds the scale with its key, and a `linetype` scale added
   after the layer replaces it
 - Breaking: a track's count of identical haplotypes is `frequency`, where it
   was `freq`, in the layout's `tracks` and `shapes`, in `read_gfa()`'s and
@@ -54,19 +54,31 @@
 - Rows of one gene name and strand that touch are one gene, as their exons
   were one exon, where only rows that overlapped were
 
-- `read_gfa()` takes `unabridged`, which abridged walks of a walk file to read
-  in full: `"auto"`, the default, reads every one where the cut then stays
-  within the size a browser draws and none where it does not; `TRUE` reads
-  every one, as `read_gfa()` always did before; `FALSE` reads none; and a
-  character vector reads the walks of the samples, haplotypes or walks it
-  names. It comes straight after `haplotypes`, so `context`, `fold` and
+- `read_gfa()` takes `unabridged`, which haplotypes of a walk file to read in
+  full where a region holds long extra sequence, such as a repeat array:
+  `"auto"`, the default, reads as many as fit the size a browser draws, the
+  smallest first; a character vector reads the samples, haplotypes or
+  sequences it names for certain, then as many of the others as fit; `TRUE`
+  reads every one for certain, as `read_gfa()` always did before; and `FALSE`
+  reads none. `"true"` and `"false"` are refused in favour of `TRUE` and
+  `FALSE`. It comes straight after `haplotypes`, so `context`, `fold` and
   `cluster` given by position move one place
-- A stretch of a walk not read in full is one node of its length: `abridged`
-  is `TRUE` for it in the graph's `nodes` and the layout's `nodes` and
-  `outlines`, `geom_tubemap_nodes()` draws it hollow with a dashed grey edge
-  and the key "length only: sequence not read yet", and `read_gfa()` lists
-  the walks that have one in a message and in the graph's `abridged`. A
-  folded map does not mark one
+- A message lists the haplotypes left length only, such as `5 of 8 haplotypes
+  are drawn as length only over c:1-30`, and nothing is said where every one
+  was read. A haplotype read for certain that cannot be read is an error
+- A stretch of sequence not read is one node of its length: `abridged` is
+  `TRUE` for it in the graph's `nodes` and the layout's `nodes` and
+  `outlines`, and the graph's `abridged` lists each `walk` that has one with
+  its `haplotype`, `bp` and `reason`. `geom_tubemap_nodes()` draws it as a
+  hollow box, pale grey with a solid grey edge and never dashed, that says
+  its length where it is wide enough, such as "70 kb · length only", and is
+  as wide as those words, not to scale. Its key reads "length only: sequence
+  not read" over the count of such haplotypes, such as "5 of 8 haplotypes",
+  and is the `linetype` level `abridged`
+- A folded map keeps the hollow boxes, each on its own haplotype's track, with
+  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 2.2.0. Stretches
+  too short together to keep fold away, and `tubes` counts their bp in
+  `length_only_bp_min`, `length_only_bp_median` and `length_only_bp_max`
 - The walk-file cut is [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js)'s,
   the new name of @jbrowse/graph-walks
 - A read's shapes carry `follows`, the one haplotype laid out whose path takes

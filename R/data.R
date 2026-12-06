@@ -57,20 +57,23 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   gets no track: a warning says where it leaves the reference and rejoins
 #'   it, and the `context` that would draw it, and [autoplot.tubemap()] names
 #'   it under the map.
-#' @param unabridged On a walk file, which abridged walks to read in full. A
-#'   walk file stores the costliest walks of a dense stretch apart, and a cut
-#'   that does not read one knows only the length of each stretch where it is
-#'   off the reference.
-#'   - `"auto"` reads every one where the cut then stays within the size a
-#'     browser draws, and none where it does not
-#'   - `TRUE` reads every one, however large the cut
+#' @param unabridged On a walk file, which haplotypes to read in full. Where
+#'   haplotypes carry long extra sequence, such as a repeat array, a region
+#'   can be too large to read whole. `read_gfa()` reads as many haplotypes in
+#'   full as it can, and of the rest of that sequence it reads only the
+#'   length, which the map draws as hollow boxes.
+#'   - `"auto"`, the default, reads as many haplotypes in full as fit the
+#'     size a browser draws, the smallest first
+#'   - a character vector reads the haplotypes it names for certain, each by
+#'     sample (`"HG002"`), haplotype (`"HG002#1"`) or sequence
+#'     (`"HG002#1#chr6"`), then as many of the others as fit, as `"auto"` does
+#'   - `TRUE` reads every one for certain, which can be slow
 #'   - `FALSE` reads none
-#'   - a character vector reads the walks it names, each by sample
-#'     (`"HG002"`), haplotype (`"HG002#1"`) or walk (`"HG002#1#chr6"`)
 #'
-#'   A stretch not read is one node of its length with no sequence, `TRUE` in
-#'   the `abridged` column of `nodes`, and a message lists the walks that
-#'   have one.
+#'   A message lists the haplotypes left length only, and nothing is said
+#'   where every one was read. A haplotype read for certain that cannot be
+#'   read is an error. A stretch not read is one node of its length with no
+#'   sequence, `TRUE` in the `abridged` column of `nodes`.
 #' @param context On a walk file, bp of reference kept past each end of
 #'   `region`. `NULL` keeps what the browser readers keep, gfa-tabix's
 #'   `WALK_CONTEXT`.
@@ -88,9 +91,11 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #' @return A list of `nodes` (a data frame of `name` and `seq`, or
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no
-#'   track and the `reason`, and `abridged`, a data frame of each `walk` not
-#'   read in full, the `bp` of it not read and a `label` saying so. There
-#'   `nodes` has an `abridged` column too, `TRUE` for a stretch of such a walk.
+#'   track and the `reason`, and `abridged`, a data frame of each `walk` with
+#'   sequence not read: its `haplotype`, the `bp` not read and the `reason`,
+#'   `"size"`, or `"unread"` where reading it failed. Its `haplotypes`
+#'   attribute is how many haplotypes the cut holds beside the reference.
+#'   There `nodes` has an `abridged` column too, `TRUE` for a stretch not read.
 #'
 #'   With `fold`, also `fold`, a list of whether the graph was `folded`, the
 #'   `reason` when it was not, the `threshold`, `cluster` and the `haplotypes`
@@ -125,7 +130,9 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   by which a haplotype differs from the nodes drawn (`folded_away_bp_min`,
 #'   `folded_away_bp_median`, `folded_away_bp_max`), with its two halves, the
 #'   bp inserted and skipped, in the `inserted_bp_` and `skipped_bp_` columns,
-#'   and a `label` that says so in words.
+#'   and a `label` that says so in words. The `length_only_bp_` columns are
+#'   the bp of sequence not read that the fold merged away, in stretches too
+#'   short together to keep as a hollow box.
 #' @export
 #' @examples
 #' \dontrun{

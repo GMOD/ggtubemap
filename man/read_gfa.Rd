@@ -31,22 +31,25 @@ gets no track: a warning says where it leaves the reference and rejoins
 it, and the \code{context} that would draw it, and \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names
 it under the map.}
 
-\item{unabridged}{On a walk file, which abridged walks to read in full. A
-walk file stores the costliest walks of a dense stretch apart, and a cut
-that does not read one knows only the length of each stretch where it is
-off the reference.
+\item{unabridged}{On a walk file, which haplotypes to read in full. Where
+haplotypes carry long extra sequence, such as a repeat array, a region
+can be too large to read whole. \code{read_gfa()} reads as many haplotypes in
+full as it can, and of the rest of that sequence it reads only the
+length, which the map draws as hollow boxes.
 \itemize{
-\item \code{"auto"} reads every one where the cut then stays within the size a
-browser draws, and none where it does not
-\item \code{TRUE} reads every one, however large the cut
+\item \code{"auto"}, the default, reads as many haplotypes in full as fit the
+size a browser draws, the smallest first
+\item a character vector reads the haplotypes it names for certain, each by
+sample (\code{"HG002"}), haplotype (\code{"HG002#1"}) or sequence
+(\code{"HG002#1#chr6"}), then as many of the others as fit, as \code{"auto"} does
+\item \code{TRUE} reads every one for certain, which can be slow
 \item \code{FALSE} reads none
-\item a character vector reads the walks it names, each by sample
-(\code{"HG002"}), haplotype (\code{"HG002#1"}) or walk (\code{"HG002#1#chr6"})
 }
 
-A stretch not read is one node of its length with no sequence, \code{TRUE} in
-the \code{abridged} column of \code{nodes}, and a message lists the walks that
-have one.}
+A message lists the haplotypes left length only, and nothing is said
+where every one was read. A haplotype read for certain that cannot be
+read is an error. A stretch not read is one node of its length with no
+sequence, \code{TRUE} in the \code{abridged} column of \code{nodes}.}
 
 \item{context}{On a walk file, bp of reference kept past each end of
 \code{region}. \code{NULL} keeps what the browser readers keep, gfa-tabix's
@@ -69,9 +72,11 @@ leaves and rejoins the reference where it does.}
 A list of \code{nodes} (a data frame of \code{name} and \code{seq}, or
 \code{sequence_length} where a segment's sequence is \code{*}) and \code{tracks}, and
 from a walk file \code{left_out}, a data frame of each \code{haplotype} that got no
-track and the \code{reason}, and \code{abridged}, a data frame of each \code{walk} not
-read in full, the \code{bp} of it not read and a \code{label} saying so. There
-\code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch of such a walk.
+track and the \code{reason}, and \code{abridged}, a data frame of each \code{walk} with
+sequence not read: its \code{haplotype}, the \code{bp} not read and the \code{reason},
+\code{"size"}, or \code{"unread"} where reading it failed. Its \code{haplotypes}
+attribute is how many haplotypes the cut holds beside the reference.
+There \code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch not read.
 
 With \code{fold}, also \code{fold}, a list of whether the graph was \code{folded}, the
 \code{reason} when it was not, the \code{threshold}, \code{cluster} and the \code{haplotypes}
@@ -108,7 +113,9 @@ counts, a row per track: \code{haplotypes}, and the least, median and most bp
 by which a haplotype differs from the nodes drawn (\code{folded_away_bp_min},
 \code{folded_away_bp_median}, \code{folded_away_bp_max}), with its two halves, the
 bp inserted and skipped, in the \code{inserted_bp_} and \code{skipped_bp_} columns,
-and a \code{label} that says so in words.
+and a \code{label} that says so in words. The \code{length_only_bp_} columns are
+the bp of sequence not read that the fold merged away, in stretches too
+short together to keep as a hollow box.
 }
 \description{
 Reads the segments and the paths (\code{P} lines) and walks (\code{W} lines) of a GFA

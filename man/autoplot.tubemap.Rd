@@ -63,9 +63,9 @@ A ggplot. When \code{tubes} maps no \code{fill} and \code{reads} maps none or
 one whose values are haplotypes, as \code{follows}, it carries
 \code{\link[=scale_fill_tubemap]{scale_fill_tubemap()}}, whose legend is dropped past 12 haplotypes, so a
 read is coloured as the tube it follows; any other \code{fill} mapping brings
-its own scale. Where a walk was not read in full it carries the
-\code{linetype} scale that dashes its outline, which another \code{linetype} scale
-replaces. A haplotype \code{\link[=read_gfa]{read_gfa()}} drew no track for is named in the
+its own scale. Where a haplotype has sequence not read it carries the
+\code{linetype} scale whose key reads "length only: sequence not read" over
+the count of such haplotypes, which another \code{linetype} scale replaces. A haplotype \code{\link[=read_gfa]{read_gfa()}} drew no track for is named in the
 caption, which \code{+ labs(caption = NULL)} removes.
 }
 \description{

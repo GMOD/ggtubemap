@@ -6,7 +6,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   json <- js_call(
     "cutWalks",
     c(
-      list(file = path, unabridged = unabridged_option(unabridged)),
+      list(file = path, region = region, unabridged = unabridged_option(unabridged)),
       if (!is.null(context)) list(context = context),
       if (length(haplotypes)) list(haplotypes = as.list(haplotypes)),
       if (!is.null(fold)) list(fold = fold, cluster = cluster),
@@ -19,8 +19,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   absent <- left_out(haplotypes, drawn, as_frame(out$absent))
   warn_absent(absent, region)
   warn_unfolded(out$fold, region)
-  abridged <- abridged_frame(out$abridged)
-  say_abridged(abridged, region)
+  if (!is.null(out$abridged$message)) message(out$abridged$message)
   nodes <- out$nodes
   c(list(
     nodes = data.frame(
@@ -43,58 +42,64 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
                                    "no walk near here in the file")),
       stringsAsFactors = FALSE
     ),
-    abridged = abridged
+    abridged = abridged_frame(out$abridged)
   ), if (!is.null(out$fold)) {
     list(fold = out$fold, branches = branch_frame(out$branches),
          tubes = tube_frame(out$tubes))
   })
 }
 
-is_auto <- function(unabridged) identical(unabridged, "auto")
+is_auto <- function(unabridged) {
+  is.character(unabridged) && length(unabridged) == 1 && !is.na(unabridged) &&
+    tolower(unabridged) == "auto"
+}
 
 check_unabridged <- function(unabridged, region) {
   names <- is.character(unabridged) && length(unabridged) > 0 &&
     !anyNA(unabridged) && all(nzchar(unabridged))
+  if (names && length(unabridged) == 1 && tolower(unabridged) %in% c("true", "false")) {
+    stop(
+      sprintf("`unabridged = \"%s\"` is a string: give `unabridged = %s`.",
+              unabridged, toupper(unabridged)),
+      call. = FALSE
+    )
+  }
   if (!isTRUE(unabridged) && !isFALSE(unabridged) && !names) {
     stop(
-      "`unabridged` is \"auto\", TRUE, FALSE or a character vector of the walks to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or a walk (\"HG002#1#chr6\").",
+      "`unabridged` is \"auto\", TRUE, FALSE or a character vector of the haplotypes to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or one of its sequences (\"HG002#1#chr6\").",
       call. = FALSE
     )
   }
   if (is.null(region) && !is_auto(unabridged)) {
-    stop("`unabridged` reads walks of a `region` cut from a walk file; give both.",
+    stop("`unabridged` reads haplotypes of a `region` cut from a walk file; give both.",
          call. = FALSE)
   }
 }
 
 # The reader takes names as an array, however many there are
 unabridged_option <- function(unabridged) {
-  if (is.character(unabridged) && !is_auto(unabridged)) as.list(unabridged) else unabridged
-}
-
-abridged_frame <- function(abridged) {
-  data.frame(
-    walk = as.character(unlist(abridged$walk)),
-    bp = as.numeric(unlist(abridged$bp)),
-    label = as.character(unlist(abridged$label)),
-    stringsAsFactors = FALSE
-  )
-}
-
-# The walks a cut left abridged, each drawn as a hollow node of its length
-say_abridged <- function(abridged, region) {
-  count <- nrow(abridged)
-  if (count > 0) {
-    shown <- utils::head(abridged$label, 5)
-    message(sprintf(
-      "%s over %s %s length only, the sequence not read yet:\n%s%s\n`unabridged = TRUE` reads %s in full.",
-      if (count == 1) "1 walk" else sprintf("%d walks", count), region,
-      if (count == 1) "is" else "are",
-      paste0("- ", shown, collapse = "\n"),
-      if (count > 5) sprintf("\n- and %d more", count - 5) else "",
-      if (count == 1) "it" else "them"
-    ))
+  if (is_auto(unabridged)) {
+    "auto"
+  } else if (is.character(unabridged)) {
+    as.list(unabridged)
+  } else {
+    unabridged
   }
+}
+
+# Each stretch of sequence the cut did not read, with how many haplotypes the
+# cut holds beside it
+abridged_frame <- function(abridged) {
+  structure(
+    data.frame(
+      walk = as.character(unlist(abridged$walk)),
+      haplotype = as.character(unlist(abridged$haplotype)),
+      bp = as.numeric(unlist(abridged$bp)),
+      reason = as.character(unlist(abridged$reason)),
+      stringsAsFactors = FALSE
+    ),
+    haplotypes = abridged$haplotypes
+  )
 }
 
 # A window graph-fold hands back as it came is drawn unfolded, and says why

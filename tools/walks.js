@@ -2,11 +2,10 @@
 // V8 has no file system or network, so each byte range and file size comes
 // from R through console.r.call, and @gmod/gfa-tabix does the cut.
 import {
-  abridgedText,
-  abridgedWalks,
-  bpString,
   CUT_PRESETS,
   departureKind,
+  hollowMessageText,
+  missedErrorText,
   WalkFile,
   walksKept,
 } from '@gmod/gfa-tabix'
@@ -36,11 +35,46 @@ function tracksOf({ nodes, walks }, reference) {
   return tracks.sort((a, b) => (b.name === reference) - (a.name === reference))
 }
 
+// What the reader's cut left length only, in the words the reader gives for
+// print: the one place that reads its `abridged` result
+function lengthOnly(abridged, region) {
+  const { hollow } = abridged
+  const unread = [
+    ...new Set(hollow.filter(walk => walk.reason === 'unread').map(walk => walk.haplotype)),
+  ]
+  const says = [
+    ...(abridged.hollowHaplotypes > 0 ? [hollowMessageText(abridged, region)] : []),
+    ...(unread.length > 0
+      ? [
+          missedErrorText({
+            ...abridged,
+            missed: {
+              names: unread.map(name => ({ name, haplotypes: [name], reason: 'unread' })),
+              all: false,
+              fitsBp: 0,
+              zoomHelps: false,
+            },
+          }),
+        ]
+      : []),
+  ]
+  return {
+    walk: hollow.map(walk => walk.name),
+    haplotype: hollow.map(walk => walk.haplotype),
+    bp: hollow.map(walk => walk.bp),
+    reason: hollow.map(walk => walk.reason),
+    haplotypes: abridged.haplotypes,
+    message: says.length > 0 ? says.join('\n') : null,
+  }
+}
+
 // A figure's cut: the browser readers' rules, so a region draws the graph they
 // draw, with the budgets a browser window sets lifted, since R asks for one
-// region and waits for it; `unabridged` is the reader's option of that name
+// region and waits for it; `unabridged` is the reader's option of that name,
+// and its figure preset throws on a walk asked for in full that stays hollow
 globalThis.cutWalks = async function ({
   file,
+  region,
   refName,
   start,
   end,
@@ -63,18 +97,14 @@ globalThis.cutWalks = async function ({
       `the walk file has no sequence ${refName} on ${sample}; it holds ${names.slice(0, 5).join(', ')}${names.length > 5 ? ', ...' : ''}`,
     )
   }
-  const cutRange = await reader
-    .getCutForRange(anchor, start, end, {
-      ...CUT_PRESETS.figure,
-      ...(context === undefined ? {} : { context }),
-      keep: walksKept(haplotypes, anchor),
-      unabridged,
-      sequences: true,
-      links: 'none',
-    })
-    .catch(error => {
-      throw error.regionTooLarge === true ? tooLarge(error, end - start) : error
-    })
+  const cutRange = await reader.getCutForRange(anchor, start, end, {
+    ...CUT_PRESETS.figure,
+    ...(context === undefined ? {} : { context }),
+    keep: walksKept(haplotypes, anchor),
+    unabridged,
+    sequences: true,
+    links: 'none',
+  })
   const { graph, kept, fragments, departures } = cutRange
   const tables = graph.tables(kept, fragments, [])
   const seq = tables.nodes.names.map(name => graph.sequences.get(Number(name)) ?? null)
@@ -85,16 +115,11 @@ globalThis.cutWalks = async function ({
     sequence_length: [...tables.nodes.lengths],
     abridged: tables.nodes.names.map((_, i) => placeholders?.[i] === 1),
   }
-  const stillAbridged = abridgedWalks(cutRange.tables())
   const cut = {
     nodes,
     tracks: tracksOf(tables, anchor),
     absent: absentDepartures(fragments, departures),
-    abridged: {
-      walk: stillAbridged.map(walk => walk.name),
-      bp: stillAbridged.map(walk => walk.bp),
-      label: stillAbridged.map(walk => abridgedText(walk)),
-    },
+    abridged: lengthOnly(cutRange.abridged, region),
   }
   return JSON.stringify(
     fold === undefined
@@ -104,16 +129,6 @@ globalThis.cutWalks = async function ({
           cluster,
           referenceRevisits: tables.revisited,
         }),
-  )
-}
-
-function tooLarge(error, windowBp) {
-  const smaller =
-    error.zoomHelps && error.fitsBp < windowBp
-      ? `a region of about ${bpString(error.fitsBp)}`
-      : 'a smaller region'
-  return new Error(
-    `the region is too large to read every walk in full: ${smaller} fits, as do fewer \`haplotypes\`, and \`unabridged = "auto"\` draws this one with the walks that do not fit as length only`,
   )
 }
 
@@ -223,15 +238,29 @@ function tubeTable(tracks, names) {
     skipped_bp_min: spread('skippedBp', 'min'),
     skipped_bp_median: spread('skippedBp', 'median'),
     skipped_bp_max: spread('skippedBp', 'max'),
+    length_only_bp_min: spread('lengthOnlyBp', 'min'),
+    length_only_bp_median: spread('lengthOnlyBp', 'median'),
+    length_only_bp_max: spread('lengthOnlyBp', 'max'),
     label: tracks.map(t => variationLabel(t)),
   }
+}
+
+// A length-only box says its own length, so a branch made of them has no
+// label over it
+function branchesRead({ nodes, branches }) {
+  const lengthOnlyNodes = new Set(nodes.filter(n => n.lengthOnly === true).map(n => n.name))
+  return branches.filter(branch => !branch.nodes.some(name => lengthOnlyNodes.has(name)))
 }
 
 // The window with its small variation merged into the reference by
 // @jbrowse/graph-fold, or as it came with the reason it cannot be folded
 function foldedWindow(nodes, tracks, options) {
   const result = foldGraph(
-    nodes.name.map((name, i) => ({ name, sequenceLength: nodes.sequence_length[i] })),
+    nodes.name.map((name, i) => ({
+      name,
+      sequenceLength: nodes.sequence_length[i],
+      ...(nodes.abridged?.[i] === true ? { lengthOnly: true } : {}),
+    })),
     tracks.map(t => ({
       name: t.name,
       sequence: t.sequence,
@@ -254,6 +283,7 @@ function foldedWindow(nodes, tracks, options) {
           name: result.nodes.map(n => n.name),
           seq: result.nodes.map(() => null),
           sequence_length: result.nodes.map(n => n.sequenceLength),
+          abridged: result.nodes.map(n => n.lengthOnly === true),
         },
         tracks: result.tracks.map((t, i) => ({
           name: names[i],
@@ -265,7 +295,7 @@ function foldedWindow(nodes, tracks, options) {
           haplotypes: t.names,
         })),
         fold,
-        branches: branchTable(result.branches),
+        branches: branchTable(branchesRead(result)),
         tubes: tubeTable(result.tracks, names),
       }
     : { nodes, tracks, fold, branches: branchTable([]), tubes: tubeTable([], []) }

@@ -231,25 +231,38 @@ geom_tubemap_reads <- function(mapping = NULL, data = NULL, seam = TRUE, ...) {
 }
 
 #' @describeIn tubemap_layers The node outlines, translucent white with a
-#'   black edge 2 layout pixels wide. A stretch of a walk that [read_gfa()]
-#'   did not read in full is a hollow node with a grey edge, as long as the
-#'   stretch, mapped to `linetype` under the key "length only: sequence not
-#'   read yet" and drawn dashed. Where the map has such a stretch and the plot
-#'   no `linetype` scale, adding the layer adds the scale that dashes it, which
-#'   a `linetype` scale added later replaces.
+#'   black edge 2 layout pixels wide. A stretch of a haplotype whose sequence
+#'   [read_gfa()] did not read is a hollow box, pale grey with a solid grey
+#'   edge, that says its length, such as "70 kb · length only", where it is
+#'   wide enough. The box is as wide as those words, not to scale. It is
+#'   mapped to `linetype` at the level `abridged`, and where the map has one
+#'   and the plot no `linetype` scale, adding the layer adds the scale whose
+#'   key reads "length only: sequence not read" with how many haplotypes have
+#'   one, which a `linetype` scale added later replaces. `...` styles the
+#'   other nodes, and of a hollow box only its `linewidth`.
 #' @export
 geom_tubemap_nodes <- function(mapping = NULL, data = NULL, ...) {
   mapping <- with_defaults(mapping, aes(x = x, y = y, group = group))
   outlines <- function(abridged) {
     function(tm) tm$outlines[(tm$outlines$abridged %in% TRUE) == abridged, , drop = FALSE]
   }
+  labelled <- function(tm) {
+    nodes <- rows_of(tm$nodes, c("x", "y", "pixel_width", "content_height", "label"))
+    nodes[!is.na(nodes$label), , drop = FALSE]
+  }
+  given <- list(...)
   structure(
     list(
-      tubemap_layer(GeomTubemapOutline, table_from(data, outlines(FALSE)), mapping, list(...)),
+      tubemap_layer(GeomTubemapOutline, table_from(data, outlines(FALSE)), mapping, given),
       tubemap_layer(GeomTubemapOutline, table_from(data, outlines(TRUE)),
-                    with_defaults(aes(linetype = LENGTH_ONLY_KEY), mapping),
-                    fixed(list(colour = "grey50", fill = NA), mapping, ...),
-                    show.legend = c(linetype = TRUE))
+                    with_defaults(aes(linetype = "abridged"), mapping),
+                    c(given[setdiff(names(given), names(HOLLOW_MARK))],
+                      HOLLOW_MARK[setdiff(names(HOLLOW_MARK), names(mapping))]),
+                    show.legend = c(linetype = TRUE, fill = FALSE, colour = FALSE)),
+      tubemap_layer(GeomTubemapText, table_from(data, labelled),
+                    aes(x = x + pixel_width / 2, y = y + content_height / 2, label = label),
+                    list(min_size = 1.5, size = 12, vjust = 0.5, family = "sans",
+                         colour = "#555555"))
     ),
     class = "tubemap_nodes",
     data = data
@@ -260,15 +273,18 @@ geom_tubemap_nodes <- function(mapping = NULL, data = NULL, ...) {
 ggplot_add.tubemap_nodes <- function(object, plot, ...) {
   data <- attr(object, "data")
   tm <- if (inherits(data, "tubemap")) data else if (is.null(data)) attr(plot$data, "tubemap")
-  dashed <- any(tm$outlines$abridged %in% TRUE) && !plot$scales$has_scale("linetype")
-  plot + c(unclass(object)) + (if (dashed) length_only_scale())
+  keyed <- any(tm$outlines$abridged %in% TRUE) && !plot$scales$has_scale("linetype")
+  plot + c(unclass(object)) + (if (keyed) length_only_scale(tm$length_only))
 }
 
-LENGTH_ONLY_KEY <- "length only: sequence not read yet"
+# The one mark for sequence not read, as pantubemap draws it: pale grey with
+# a solid mid-grey rim
+HOLLOW_MARK <- list(fill = "#f0f0f0", colour = "#8a8a8a", alpha = 0.85)
 
-length_only_scale <- function() {
+length_only_scale <- function(length_only) {
   scale_linetype_manual(
-    name = NULL, values = stats::setNames("22", LENGTH_ONLY_KEY),
+    name = NULL, values = c(abridged = "solid"),
+    labels = c(abridged = paste(c(length_only$key, length_only$count), collapse = "\n")),
     guide = guide_legend(override.aes = list(linewidth = 0.5))
   )
 }

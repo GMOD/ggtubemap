@@ -175,44 +175,88 @@ test_that("unabridged reads every abridged walk in full by default, and with TRU
   expect_false(any(auto$nodes$abridged))
 })
 
-test_that("unabridged = FALSE leaves each abridged walk length only, and says which", {
-  expect_message(
-    g <- cut_own_ends(unabridged = FALSE),
-    "5 walks over c:1-30 are length only, the sequence not read yet:\n- S#1#c: 70 kb not read yet[\\s\\S]*`unabridged = TRUE` reads them in full",
-    perl = TRUE
-  )
-  expect_equal(g$abridged$walk, c("S#1#c", "V#1#c", "X#1#c", "Y#1#c", "Z#1#c"))
-  expect_equal(g$abridged$bp, c(70010, 20, 30, 40, 10))
-  expect_equal(g$abridged$label[2], "V#1#c: 20 bp not read yet")
+test_that("unabridged = FALSE leaves each abridged walk length only, and a message in the reader's words says which", {
+  said <- capture.output(g <- cut_own_ends(unabridged = FALSE), type = "message")
+  expect_equal(said, c(
+    "5 of 8 haplotypes are drawn as length only over c:1-30: the sequence there was not read, to keep the cut small.",
+    "- Y#1: 40 bp", "- X#1: 30 bp", "- S#1: 70 kb", "- Z#1: 10 bp", "- V#1: 20 bp",
+    "unabridged = c(\"Y#1\") reads the ones you name; unabridged = TRUE reads every one and can be slow."
+  ))
+  expect_setequal(g$abridged$walk, c("S#1#c", "V#1#c", "X#1#c", "Y#1#c", "Z#1#c"))
+  expect_equal(g$abridged$bp[order(g$abridged$walk)], c(70010, 20, 30, 40, 10))
+  expect_equal(g$abridged$haplotype, sub("#c$", "", g$abridged$walk))
+  expect_equal(unique(g$abridged$reason), "size")
+  expect_equal(attr(g$abridged, "haplotypes"), 8)
   stretches <- g$nodes[g$nodes$abridged, ]
   expect_equal(sum(stretches$sequence_length), sum(g$abridged$bp))
   expect_true("X#1#c:12-42" %in% unlist(lapply(g$tracks, `[[`, "sequence")))
 })
 
-test_that("unabridged takes the walks to read in full by sample, haplotype or walk", {
-  left <- function(names) suppressMessages(cut_own_ends(unabridged = names))$abridged$walk
-  expect_equal(left("V"), c("S#1#c", "X#1#c", "Y#1#c", "Z#1#c"))
-  expect_equal(left(c("S#1", "X#1#c")), c("V#1#c", "Y#1#c", "Z#1#c"))
-  expect_message(cut_own_ends(unabridged = c("S", "V", "X", "Y")), "1 walk over c:1-30 is length only")
+test_that("no message, legend or data says yet or names the file's storage", {
+  said <- paste(capture.output(g <- cut_own_ends(unabridged = FALSE), type = "message"), collapse = "\n")
+  tm <- tubemap_layout(g)
+  key <- ggplot2::ggplot_build(autoplot(tm))$plot$scales$get_scales("linetype")$get_labels()
+  for (text in stats::na.omit(c(said, key, tm$nodes$label))) {
+    expect_no_match(text, "\\b(yet|abridged|expand|steps|not loaded|nodes not shown|skipped|tile|budget)\\b",
+                    perl = TRUE)
+  }
 })
 
-test_that("unabridged is refused when it is no walk to read, or there is no region", {
+test_that("unabridged takes the haplotypes to read in full by sample, haplotype or sequence, and reads the rest as auto does", {
+  expect_no_message(named <- cut_own_ends(unabridged = c("S#1", "X#1#c", "V")))
+  expect_equal(nrow(named$abridged), 0)
+  expect_equal(named, cut_own_ends())
+  expect_equal(cut_own_ends(unabridged = "AUTO"), cut_own_ends())
+})
+
+test_that("unabridged is refused when it names nothing to read, is \"true\" or \"false\", or there is no region", {
   for (bad in list(NA, NULL, 1, character(), NA_character_, "", c(TRUE, FALSE))) {
     expect_error(cut_own_ends(unabridged = bad), '`unabridged` is "auto", TRUE, FALSE or a character vector')
   }
-  expect_error(read_gfa("graph.gfa", unabridged = TRUE), "`unabridged` reads walks of a `region`")
+  expect_error(cut_own_ends(unabridged = "true"), '`unabridged = "true"` is a string: give `unabridged = TRUE`', fixed = TRUE)
+  expect_error(cut_own_ends(unabridged = "False"), '`unabridged = "False"` is a string: give `unabridged = FALSE`', fixed = TRUE)
+  expect_error(read_gfa("graph.gfa", unabridged = TRUE), "`unabridged` reads haplotypes of a `region`")
 })
 
-test_that("a stretch not read is a hollow node as long as the stretch, with a key", {
-  g <- suppressMessages(cut_own_ends(unabridged = FALSE, haplotypes = c("X#1", "Z#1")))
+test_that("a stretch not read is one hollow box, solid-rimmed and pale grey, that says its length where it is wide enough, under a key that counts the haplotypes", {
+  g <- suppressMessages(cut_own_ends(unabridged = FALSE))
   tm <- tubemap_layout(g)
-  expect_equal(tm$nodes$name[tm$nodes$abridged], c("X#1#c:12-42", "Z#1#c:24-34"))
-  expect_setequal(unique(tm$outlines$name[tm$outlines$abridged]), c("X#1#c:12-42", "Z#1#c:24-34"))
+  hollow <- tm$nodes[tm$nodes$abridged, ]
+  expect_setequal(hollow$name, c("S#1#c:12-70022", "X#1#c:12-42", "Y#1#c:6-46", "Z#1#c:24-34"))
+  expect_setequal(unique(tm$outlines$name[tm$outlines$abridged]), hollow$name)
+  expect_equal(hollow$label[match(c("S#1#c:12-70022", "X#1#c:12-42", "Z#1#c:24-34"), hollow$name)],
+               c("70 kb \u00b7 length only", "30 bp", NA))
+  expect_equal(hollow$sequence_length[hollow$name == "S#1#c:12-70022"], 70010)
+  expect_lt(max(hollow$pixel_width), 200)
+  p <- ggplot2::autoplot(tm)
+  built <- ggplot2::ggplot_build(p)
+  scale <- built$plot$scales$get_scales("linetype")
+  expect_equal(scale$get_labels(), "length only: sequence not read\n5 of 8 haplotypes",
+               ignore_attr = TRUE)
+  expect_equal(scale$get_limits(), "abridged")
+  marks <- Filter(function(d) "abridged" %in% d$linetype || "solid" %in% d$linetype, built$data)
+  boxes <- marks[[1]]
+  expect_equal(unique(boxes$linetype), "solid")
+  expect_equal(unique(boxes$fill), "#f0f0f0")
+  expect_equal(unique(boxes$colour), "#8a8a8a")
+  read <- tubemap_layout(cut_own_ends())
+  expect_false(any(read$outlines$abridged))
+  expect_null(read$length_only)
+  expect_null(ggplot2::autoplot(read)$scales$get_scales("linetype"))
+})
+
+test_that("a folded map keeps the hollow boxes, each on its own haplotype's track, with no branch label over one", {
+  g <- suppressMessages(cut_own_ends(unabridged = FALSE, fold = 15))
+  expect_true(g$fold$folded)
+  expect_setequal(g$nodes$name[g$nodes$abridged], c("S#1#c:12-70022", "X#1#c:12-42", "Y#1#c:6-46"))
+  expect_false(any(unlist(g$branches$nodes) %in% g$nodes$name[g$nodes$abridged]))
+  expect_equal(g$tubes$length_only_bp_max[g$tubes$name == "Z#1#c"], 10)
+  tm <- tubemap_layout(g)
+  expect_setequal(tm$nodes$name[tm$nodes$abridged], g$nodes$name[g$nodes$abridged])
+  expect_equal(tm$nodes$label[tm$nodes$name == "S#1#c:12-70022"], "70 kb \u00b7 length only")
   built <- ggplot2::ggplot_build(ggplot2::autoplot(tm))
   expect_equal(built$plot$scales$get_scales("linetype")$get_labels(),
-               "length only: sequence not read yet")
-  read <- tubemap_layout(cut_own_ends(haplotypes = c("X#1", "Z#1")))
-  expect_false(any(read$outlines$abridged))
-  linetype <- ggplot2::ggplot_build(ggplot2::autoplot(read))$plot$scales$get_scales("linetype")
-  expect_true(is.null(linetype) || linetype$is_empty())
+               "length only: sequence not read\n5 of 8 haplotypes", ignore_attr = TRUE)
+  fills <- unlist(lapply(built$data, function(d) unique(d$fill)))
+  expect_true("#f0f0f0" %in% fills)
 })

@@ -110,12 +110,15 @@ as JBrowse colours strands, shaded by read so neighbours differ, with
 opacity by mapping quality unless \code{mapping} says otherwise.
 
 \item \code{geom_tubemap_nodes()}: The node outlines, translucent white with a
-black edge 2 layout pixels wide. A stretch of a walk that \code{\link[=read_gfa]{read_gfa()}}
-did not read in full is a hollow node with a grey edge, as long as the
-stretch, mapped to \code{linetype} under the key "length only: sequence not
-read yet" and drawn dashed. Where the map has such a stretch and the plot
-no \code{linetype} scale, adding the layer adds the scale that dashes it, which
-a \code{linetype} scale added later replaces.
+black edge 2 layout pixels wide. A stretch of a haplotype whose sequence
+\code{\link[=read_gfa]{read_gfa()}} did not read is a hollow box, pale grey with a solid grey
+edge, that says its length, such as "70 kb · length only", where it is
+wide enough. The box is as wide as those words, not to scale. It is
+mapped to \code{linetype} at the level \code{abridged}, and where the map has one
+and the plot no \code{linetype} scale, adding the layer adds the scale whose
+key reads "length only: sequence not read" with how many haplotypes have
+one, which a \code{linetype} scale added later replaces. \code{...} styles the
+other nodes, and of a hollow box only its \code{linewidth}.
 
 \item \code{geom_tubemap_sequence()}: Each node's bases, 14 layout pixels high, in a
 monospaced font. Bases that would print smaller than \code{min_size} points
