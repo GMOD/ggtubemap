@@ -341,7 +341,10 @@ The layout has the tables the layer draws from, in layout pixels:
   tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes)
   lifts the reference’s genes onto each of 39 strains with
   [Liftoff](https://github.com/agshumate/Liftoff) and draws them in the
-  strains’ synteny lanes
+  strains’ synteny lanes, coloured by each lifted gene’s identity to the
+  reference gene: one under 95% is red. A lifted gene is the reference’s
+  model placed on the strain, not an annotation of the strain. ggtubemap
+  draws the reference’s genes only
 - Tubes and nodes are not coloured by gene. To colour tubes by what they
   do to a gene, map `fill` to a column of the layout’s `shapes`, such as
   `allele`, as in [Colour by anything](#colour-by-anything)

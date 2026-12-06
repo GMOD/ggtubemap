@@ -394,7 +394,10 @@ the genes, the text after the colon in its label</li>
 assembly cannot be drawn along that assembly’s tube. JBrowse’s <a href="https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes" class="external-link">C.
 elegans pangenome tutorial</a> lifts the reference’s genes onto each of
 39 strains with <a href="https://github.com/agshumate/Liftoff" class="external-link">Liftoff</a> and draws them
-in the strains’ synteny lanes</li>
+in the strains’ synteny lanes, coloured by each lifted gene’s identity
+to the reference gene: one under 95% is red. A lifted gene is the
+reference’s model placed on the strain, not an annotation of the strain.
+ggtubemap draws the reference’s genes only</li>
 <li>Tubes and nodes are not coloured by gene. To colour tubes by what
 they do to a gene, map <code>fill</code> to a column of the layout’s
 <code>shapes</code>, such as <code>allele</code>, as in <a href="#colour-by-anything">Colour by anything</a>
