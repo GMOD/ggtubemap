@@ -49,10 +49,13 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   })
 }
 
-is_auto <- function(unabridged) {
+# A lone word in any case; among several names it is a name
+is_word <- function(unabridged, word) {
   is.character(unabridged) && length(unabridged) == 1 && !is.na(unabridged) &&
-    tolower(unabridged) == "auto"
+    tolower(unabridged) == word
 }
+
+is_auto <- function(unabridged) is_word(unabridged, "auto")
 
 names_haplotypes <- function(x) {
   is.character(x) && length(x) > 0 && !anyNA(x) && all(nzchar(x))
@@ -65,7 +68,9 @@ is_only <- function(unabridged) {
 
 # Whether the haplotypes not named are read in full where they fit, so one
 # left length only is worth a message
-fills <- function(unabridged) is.character(unabridged)
+fills <- function(unabridged) {
+  is.character(unabridged) && !is_word(unabridged, "all") && !is_word(unabridged, "none")
+}
 
 check_unabridged <- function(unabridged, region) {
   names <- names_haplotypes(unabridged)
@@ -93,9 +98,9 @@ check_unabridged <- function(unabridged, region) {
 unabridged_option <- function(unabridged) {
   if (is_auto(unabridged)) {
     "auto"
-  } else if (isTRUE(unabridged)) {
+  } else if (isTRUE(unabridged) || is_word(unabridged, "all")) {
     "all"
-  } else if (isFALSE(unabridged)) {
+  } else if (isFALSE(unabridged) || is_word(unabridged, "none")) {
     "none"
   } else if (is.character(unabridged)) {
     as.list(unabridged)

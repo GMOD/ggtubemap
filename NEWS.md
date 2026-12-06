@@ -68,8 +68,8 @@
   sequences it names for certain, then as many of the others as fit;
   `list(only = c("HG002#1"))` reads those it names for certain and no others;
   `TRUE` reads every one for certain, as `read_gfa()` always did before; and
-  `FALSE` reads none. `"true"` and `"false"` are refused in favour of `TRUE` and
-  `FALSE`. It comes straight after `haplotypes`, so `context`, `fold` and
+  `FALSE` reads none. A lone `"all"` or `"none"` is `TRUE` or `FALSE`.
+  `"true"` and `"false"` are refused in favour of `TRUE` and `FALSE`. It comes straight after `haplotypes`, so `context`, `fold` and
   `cluster` given by position move one place
 - A message lists the haplotypes `"auto"` or a character vector left length
   only, such as `4 of 8 haplotypes are drawn as length only over c:1-30`.

@@ -45,7 +45,7 @@ sample (\code{"HG002"}), haplotype (\code{"HG002#1"}) or sequence
 \item \code{list(only = )} such a vector reads the haplotypes it names for
 certain and no others, as \code{list(only = "HG002#1")}
 \item \code{TRUE} reads every one for certain, which can be slow
-\item \code{FALSE} reads none
+\item \code{FALSE} reads none; a lone \code{"all"} or \code{"none"} is \code{TRUE} or \code{FALSE}
 }
 
 A message lists the haplotypes \code{"auto"} or a character vector left

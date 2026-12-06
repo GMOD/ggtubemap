@@ -341,12 +341,25 @@ test_that("list(only = ) reads the haplotypes it names and no others, and says n
   }
 })
 
+test_that("a lone \"all\" or \"none\" in any case is TRUE or FALSE, and among several names is a name", {
+  expect_no_message(none <- cut_own_ends(unabridged = "None"))
+  expect_equal(none, cut_own_ends(unabridged = FALSE))
+  expect_equal(cut_own_ends(unabridged = "ALL"), cut_own_ends(unabridged = TRUE))
+  local_step_limit(6)
+  expect_error(cut_own_ends(unabridged = "all"), "Not every haplotype can be read in full here", fixed = TRUE)
+  expect_error(cut_own_ends(unabridged = c("S#1", "none")), 'matches "none" in `unabridged`', fixed = TRUE)
+  expect_error(read_gfa("graph.gfa", unabridged = "none"), "`unabridged` reads haplotypes of a `region`")
+})
+
 test_that("unabridged reaches the reader as its own values, never as a logical", {
   expect_equal(unabridged_option("Auto"), "auto")
   expect_equal(unabridged_option(TRUE), "all")
   expect_equal(unabridged_option(FALSE), "none")
   expect_equal(unabridged_option("HG002"), list("HG002"))
   expect_equal(unabridged_option(c("HG002", "auto")), list("HG002", "auto"))
+  expect_equal(unabridged_option("All"), "all")
+  expect_equal(unabridged_option("NONE"), "none")
+  expect_equal(unabridged_option(c("all", "none")), list("all", "none"))
   expect_equal(unabridged_option(list(only = "HG002")), list(only = list("HG002")))
 })
 
