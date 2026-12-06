@@ -68,7 +68,7 @@ read_gfa(
 
   - `TRUE` reads every one for certain, which can be slow
 
-  - `FALSE` reads none
+  - `FALSE` reads none; a lone `"all"` or `"none"` is `TRUE` or `FALSE`
 
   A message lists the haplotypes `"auto"` or a character vector left
   length only. Nothing is said where every one was read, or with `FALSE`

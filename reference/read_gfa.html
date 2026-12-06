@@ -102,7 +102,7 @@ sample (<code>"HG002"</code>), haplotype (<code>"HG002#1"</code>) or sequence
 <li><p><code>list(only = )</code> such a vector reads the haplotypes it names for
 certain and no others, as <code>list(only = "HG002#1")</code></p></li>
 <li><p><code>TRUE</code> reads every one for certain, which can be slow</p></li>
-<li><p><code>FALSE</code> reads none</p></li>
+<li><p><code>FALSE</code> reads none; a lone <code>"all"</code> or <code>"none"</code> is <code>TRUE</code> or <code>FALSE</code></p></li>
 </ul><p>A message lists the haplotypes <code>"auto"</code> or a character vector left
 length only. Nothing is said where every one was read, or with <code>FALSE</code>
 or <code>list(only = )</code>, which ask for that. A haplotype read for certain
