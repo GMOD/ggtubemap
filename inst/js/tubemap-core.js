@@ -433,7 +433,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -473,7 +473,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -513,7 +513,66 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  var BINS = 512;
+  function placedSteps(fragments, departures, drawn) {
+    var _a, _b;
+    const byName = /* @__PURE__ */ new Map();
+    const binBp = (drawn.end - drawn.start) / BINS;
+    const add = (name, at) => {
+      var _a2;
+      const held = (_a2 = byName.get(name)) !== null && _a2 !== void 0 ? _a2 : {
+        outside: 0,
+        bins: new Uint32Array(BINS)
+      };
+      byName.set(name, held);
+      const bin = Math.floor((at - drawn.start) / binBp);
+      if (bin >= 0 && bin < BINS) {
+        held.bins[bin]++;
+      } else {
+        held.outside++;
+      }
+    };
+    for (const { name, refStarts } of fragments) {
+      let last = (_a = refStarts.find((at) => !Number.isNaN(at))) !== null && _a !== void 0 ? _a : Number.NaN;
+      for (const at of refStarts) {
+        last = Number.isNaN(at) ? last : at;
+        add(name, last);
+      }
+    }
+    const middle = (drawn.start + drawn.end) / 2;
+    for (const { name, leavePos, rejoinPos, steps } of departures) {
+      const at = Math.abs(leavePos - middle) <= Math.abs(rejoinPos - middle) ? leavePos : rejoinPos;
+      for (let k = 0; k < ((_b = steps === null || steps === void 0 ? void 0 : steps.ids.length) !== null && _b !== void 0 ? _b : 0); k++) {
+        add(name, at);
+      }
+    }
+    return byName;
+  }
+  var placedWithin = ({ outside, bins }, drawn, span) => {
+    const binBp = (drawn.end - drawn.start) / BINS;
+    let steps = outside;
+    for (let k = 0; k < BINS; k++) {
+      const from = drawn.start + k * binBp;
+      const share = Math.max(0, Math.min(from + binBp, span.end) - Math.max(from, span.start)) / binBp;
+      steps += bins[k] * share;
+    }
+    return steps;
+  };
+  var emptyBins = () => ({ outside: 0, bins: new Float64Array(BINS) });
+  var addInto = (into, from, times = 1) => {
+    into.outside += from.outside * times;
+    for (let k = 0; k < BINS; k++) {
+      into.bins[k] += from.bins[k] * times;
+    }
+  };
+  var totalOf = ({ outside, bins }) => {
+    let total = outside;
+    for (let k = 0; k < BINS; k++) {
+      total += bins[k];
+    }
+    return total;
+  };
   var CAP_MARGIN = 0.98;
   var DECODED_MARGIN = 0.75;
   var SCALED_TRIES = 2;
@@ -529,6 +588,8 @@
       this.named = Infinity;
       this.kept = 1;
       this.nodeShare = 0;
+      this.inFull = /* @__PURE__ */ new Map();
+      this.hollow = /* @__PURE__ */ new Map();
       this.scaled = 0;
       this.count = 0;
     }
@@ -668,8 +729,8 @@
       }
       return { likely, read, bytes };
     }
-    within(need, kept = 1) {
-      return need.likely * kept <= this.certain.steps && need.read <= this.certain.steps * this.readPerKept && need.bytes <= this.certain.bytes;
+    within(need, likely = need.likely) {
+      return likely <= this.certain.steps && need.read <= this.certain.steps * this.readPerKept && need.bytes <= this.certain.bytes;
     }
     get bounded() {
       return Number.isFinite(this.certain.steps) || Number.isFinite(this.certain.bytes) || Number.isFinite(this.inFullCap) || this.tries.nodeShare > 0;
@@ -795,7 +856,11 @@
      * after the first, or the first, read alone, is too large, and the fill
      * goes back to what it was before them.
      */
-    overflowed({ over, kept, inFull, limit, decoded, nodes, nodeLimit }) {
+    overflowed({ over, kept, inFull, limit, decoded, nodes, nodeLimit, placed }) {
+      for (const [name, places] of placed !== null && placed !== void 0 ? placed : []) {
+        const walk = this.walks.get(name);
+        (walk && this.readWhole(walk) ? this.tries.inFull : this.tries.hollow).set(name, places);
+      }
       const base = this.baseLikely(this.drawn);
       const named = this.namedLikely;
       const total = named + this.filled.likely;
@@ -843,17 +908,72 @@
       const named = this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces);
       const together = [...named, ...pieces];
       const need = () => this.need(together, this.drawn);
-      return walks.every((walk) => !missed.has(walk.name) && !this.tries.unread.has(walk.name) && !this.tries.tooLarge.has(walk.name) && !this.tries.crowded.has(walk.name)) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), this.tries.kept) && this.withinOwn(together, need(), this.drawn));
+      return walks.every((walk) => !missed.has(walk.name) && !this.tries.unread.has(walk.name) && !this.tries.tooLarge.has(walk.name) && !this.tries.crowded.has(walk.name)) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
     }
-    // How wide a region would read the walks missed for their size, those
-    // alone with what every cut keeps, from what their pieces state, so a name
-    // and `true` advise alike; a region below MIN_REGION_BP does not help
-    advice(window, context, missed) {
+    // Where the steps lie that a cut reading no walk in full keeps of each
+    // walk, and of all of them: as this cut or a try too large kept it
+    // hollow, or else as a try kept it in full less the steps its abridged
+    // pieces state
+    hollowPlaced(kept) {
+      var _a;
+      var _b;
+      const each = new Map(this.tries.hollow);
+      const inFull = new Map(this.tries.inFull);
+      for (const [name, places] of kept !== null && kept !== void 0 ? kept : []) {
+        const walk = this.walks.get(name);
+        (walk && this.readWhole(walk) ? inFull : each).set(name, places);
+      }
+      for (const [name, places] of inFull) {
+        if (!each.has(name)) {
+          const total = totalOf(places);
+          const stated = stepsOf((_b = (_a = this.walks.get(name)) === null || _a === void 0 ? void 0 : _a.pieces) !== null && _b !== void 0 ? _b : []);
+          const hollow = emptyBins();
+          addInto(hollow, places, total > 0 ? Math.max(0, 1 - stated / total) : 0);
+          each.set(name, hollow);
+        }
+      }
+      const all = emptyBins();
+      for (const places of each.values()) {
+        addInto(all, places);
+      }
+      return { each, all };
+    }
+    // Where the steps lie that a cut reading `missed` in full and no other walk
+    // would keep: those a try too large kept of each missed walk, and those of
+    // every other walk hollow. Undefined where a missed walk was read in full
+    // by no try that built its cut
+    placedAlone(missed, hollow) {
+      const own = missed.flatMap((walk) => {
+        var _a;
+        return (_a = this.tries.inFull.get(walk.name)) !== null && _a !== void 0 ? _a : [];
+      });
+      const alone = emptyBins();
+      addInto(alone, hollow.all);
+      for (const walk of missed) {
+        const places = hollow.each.get(walk.name);
+        if (places) {
+          addInto(alone, places, -1);
+        }
+      }
+      for (const places of own) {
+        addInto(alone, places);
+      }
+      return missed.length > 0 && own.length === missed.length ? alone : void 0;
+    }
+    // How wide a region about the window's middle, as a viewer zooms, would
+    // read the walks missed for their size, those alone with what every cut
+    // keeps: by where a try too large kept their steps, or else from what
+    // their pieces state counted as many times over as a try too large kept;
+    // a region below MIN_REGION_BP does not help
+    advice(window, context, missed, hollow) {
       const pieces = missed.flatMap((walk) => walk.pieces);
+      const middle = (window.start + window.end) / 2;
+      const placed = this.placedAlone(missed, hollow);
       const fitsAt = (bp) => {
-        const drawn = drawnOver({ start: window.start, end: window.start + bp }, context);
+        const drawn = drawnOver({ start: middle - bp / 2, end: middle + bp / 2 }, context);
         const need = this.need(pieces, drawn);
-        return this.within(need) && this.withinOwn(pieces, need, drawn);
+        const likely = placed ? placedWithin(placed, this.drawn, drawn) / CAP_MARGIN : need.likely * this.tries.kept;
+        return this.within(need, likely) && this.withinOwn(pieces, need, drawn);
       };
       const windowBp = window.end - window.start;
       const search = () => {
@@ -877,11 +997,17 @@
     }
     /**
      * What a read did with its abridged walks: `hollow` its walks with a
-     * stretch not read and the bp of it, and `names` every walk in the read
-     * but the reference's.
+     * stretch not read and the bp of it, `names` every walk in the read but
+     * the reference's, and `kept` where the steps the read kept of each walk
+     * lie, where it built a cut.
      */
-    result(hollow, names, region) {
+    result(hollow, names, region, kept) {
       const window = { start: region.start, end: region.end };
+      let held;
+      const placed = () => {
+        held !== null && held !== void 0 ? held : held = this.hollowPlaced(kept === null || kept === void 0 ? void 0 : kept());
+        return held;
+      };
       const read = [...this.walks.values()].filter((walk) => walk.read);
       const every = [...names];
       const unmatched = this.exactly === void 0 && typeof this.asked === "object" ? [...new Set(this.asked)].filter((prefix) => !panSNMatchesPrefix(region.refName, prefix) && !every.some((name) => panSNMatchesPrefix(name, prefix))) : [];
@@ -905,7 +1031,9 @@
           status,
           ...requestedAs === void 0 ? {} : { requestedAs },
           ...status === "failed" ? { error: this.tries.unread.get(name) } : {},
-          ...status === "tooLarge" ? { advice: this.advice(window, region.context, alone(name)) } : {}
+          ...status === "tooLarge" ? {
+            advice: this.advice(window, region.context, alone(name), placed())
+          } : {}
         };
       };
       const tooLarge = [...missed].flatMap((name) => {
@@ -921,7 +1049,7 @@
         haplotypes: haplotypesOf(every).length,
         requested: this.exactly !== void 0 || typeof this.asked === "string" ? this.asked === "all" && this.exactly === void 0 ? "all" : [] : this.asked,
         unmatched,
-        ...[...missed].some((name) => statusOf2(name) === "tooLarge") ? { advice: this.advice(window, region.context, tooLarge) } : {},
+        ...[...missed].some((name) => statusOf2(name) === "tooLarge") ? { advice: this.advice(window, region.context, tooLarge, placed()) } : {},
         region,
         replay: {
           read: read.map((walk) => walk.name),
@@ -931,7 +1059,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -982,14 +1110,14 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -5321,7 +5449,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -5659,7 +5787,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6191,7 +6319,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -6271,7 +6399,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -6491,7 +6619,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -6789,7 +6917,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8096,7 +8224,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -8729,7 +8857,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9165,7 +9293,7 @@
     // `tries` sets
     async cutOnce(refName, region, opts, tries) {
       var _a, _b, _c, _d, _e, _f, _g;
-      const { signal, keep, context = WALK_CONTEXT, stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget, departureByteBudget = WALK_BUDGETS.departureByteBudget, attachBp = ATTACH_BP, links = "walked", contained = false, nodeLimit = Infinity, placeholderLimit = Infinity, tableNodeLimit = Infinity } = opts;
+      const { signal, keep, context = WALK_CONTEXT, stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget, departureByteBudget = WALK_BUDGETS.departureByteBudget, attachBp = ATTACH_BP, links = "walked", contained = false, nodeLimit = Infinity, placeholderLimit = Infinity, tableNodeLimit = Infinity, unabridgedNodeLimit = Infinity } = opts;
       checkRange(refName, region.start, region.end);
       const [header, units] = await Promise.all([
         this.getHeader({ signal }),
@@ -9228,7 +9356,9 @@
         return ((_a2 = decodedBy.get(unit.offset)) === null || _a2 === void 0 ? void 0 : _a2.some((took) => took(name))) === true;
       };
       const surely = /* @__PURE__ */ new Set();
-      const surelyPlaceholders = Number.isFinite(placeholderLimit) || Number.isFinite(tableNodeLimit) ? /* @__PURE__ */ new Set() : void 0;
+      const surelyPlaceholders = Number.isFinite(placeholderLimit) || Number.isFinite(tableNodeLimit) || Number.isFinite(unabridgedNodeLimit) ? /* @__PURE__ */ new Set() : void 0;
+      const inFullSteps = { chosen: 0, decoded: 0, decoding: false };
+      const heldLimit = () => inFullSteps.chosen > 0 ? Math.min(tableNodeLimit, unabridgedNodeLimit) : tableNodeLimit;
       const surelyHeld = () => {
         var _a2;
         return surely.size + ((_a2 = surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.size) !== null && _a2 !== void 0 ? _a2 : 0);
@@ -9267,16 +9397,17 @@
       const ownRecords = /* @__PURE__ */ new Map();
       const checkNodes = (chunk, readTo) => {
         var _a2, _b2, _c2, _d2;
-        if (Number.isFinite(nodeLimit) || Number.isFinite(placeholderLimit) || Number.isFinite(tableNodeLimit)) {
+        const tableLimit2 = heldLimit();
+        if (Number.isFinite(nodeLimit) || Number.isFinite(placeholderLimit) || Number.isFinite(tableLimit2)) {
           surelyKept(chunk, graph.nodes, bounds, surely, surelyPlaceholders);
-          if (surely.size > nodeLimit || ((_a2 = surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.size) !== null && _a2 !== void 0 ? _a2 : 0) > placeholderLimit || surelyHeld() > tableNodeLimit) {
+          if (surely.size > nodeLimit || ((_a2 = surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.size) !== null && _a2 !== void 0 ? _a2 : 0) > placeholderLimit || surelyHeld() > tableLimit2) {
             surely.clear();
             surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.clear();
             surelyKept({ nodes: graph.nodes, rows }, graph.nodes, bounds, surely, surelyPlaceholders);
           }
-          const tooMany2 = (_d2 = (_b2 = keptNodesError(surely.size, nodeLimit, region, filtered, readTo)) !== null && _b2 !== void 0 ? _b2 : keptNodesError((_c2 = surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.size) !== null && _c2 !== void 0 ? _c2 : 0, placeholderLimit, region, filtered, readTo)) !== null && _d2 !== void 0 ? _d2 : keptNodesError(surelyHeld(), tableNodeLimit, region, filtered, readTo);
+          const tooMany2 = (_d2 = (_b2 = keptNodesError(surely.size, nodeLimit, region, filtered, readTo)) !== null && _b2 !== void 0 ? _b2 : keptNodesError((_c2 = surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.size) !== null && _c2 !== void 0 ? _c2 : 0, placeholderLimit, region, filtered, readTo)) !== null && _d2 !== void 0 ? _d2 : keptNodesError(surelyHeld(), tableLimit2, region, filtered, readTo);
           if (tooMany2) {
-            overNodes = surely.size > nodeLimit ? { nodes: surely.size, nodeLimit } : surelyHeld() > tableNodeLimit ? { nodes: surelyHeld(), nodeLimit: tableNodeLimit } : void 0;
+            overNodes = surely.size > nodeLimit ? { nodes: surely.size, nodeLimit } : surelyHeld() > tableLimit2 ? { nodes: surelyHeld(), nodeLimit: tableLimit2 } : void 0;
             throw tooMany2;
           }
         }
@@ -9329,7 +9460,6 @@
         }
         place2(tileCut, unit.end);
       };
-      const inFullSteps = { chosen: 0, decoded: 0, decoding: false };
       const readDetails = (run) => readDetailUnits(this.container, run.map((detail) => ({ unit: detail.unit, names: [detail.piece.name] })), reads.signal);
       const tooLarge = (error, kept2) => {
         if (inFullSteps.chosen > 0) {
@@ -9755,8 +9885,9 @@
         signal === null || signal === void 0 ? void 0 : signal.removeEventListener("abort", stop);
       }
       const nodes = keptNodes(cut.kept);
+      const tableLimit = heldLimit();
       const placeholders = cut.kept.size - nodes;
-      const tooMany = (_g = (_f = (_e = keptStepsError(cut.fragments, cut.departures, stepBudget, region, filtered)) !== null && _e !== void 0 ? _e : keptNodesError(nodes, nodeLimit, region, filtered)) !== null && _f !== void 0 ? _f : keptNodesError(placeholders, placeholderLimit, region, filtered)) !== null && _g !== void 0 ? _g : keptNodesError(cut.kept.size, tableNodeLimit, region, filtered);
+      const tooMany = (_g = (_f = (_e = keptStepsError(cut.fragments, cut.departures, stepBudget, region, filtered)) !== null && _e !== void 0 ? _e : keptNodesError(nodes, nodeLimit, region, filtered)) !== null && _f !== void 0 ? _f : keptNodesError(placeholders, placeholderLimit, region, filtered)) !== null && _g !== void 0 ? _g : keptNodesError(cut.kept.size, tableLimit, region, filtered);
       if (tooMany) {
         const read = choice.reading;
         const stepsOf2 = (walks) => walks.reduce((sum, walk) => {
@@ -9774,18 +9905,19 @@
             return { name: d.name, ids: (_a2 = d.steps) === null || _a2 === void 0 ? void 0 : _a2.ids };
           })
         ]);
-        const ratio = Math.max(steps.all / stepBudget, nodes / nodeLimit, cut.kept.size / tableNodeLimit);
+        const ratio = Math.max(steps.all / stepBudget, nodes / nodeLimit, cut.kept.size / tableLimit);
         throw tooLarge(tooMany, {
           over: ratio,
           kept: steps.all,
-          ...nodes > nodeLimit ? { nodes, nodeLimit } : cut.kept.size > tableNodeLimit ? { nodes: cut.kept.size, nodeLimit: tableNodeLimit } : {},
+          ...read.size > 0 ? { placed: placedSteps(cut.fragments, cut.departures, drawn) } : {},
+          ...nodes > nodeLimit ? { nodes, nodeLimit } : cut.kept.size > tableLimit ? { nodes: cut.kept.size, nodeLimit: tableLimit } : {},
           ...steps.all / stepBudget >= ratio ? { inFull: steps.inFull, limit: stepBudget } : {}
         });
       }
       addLinks(cut.links);
       addLinks(piecesJoined(pieceEnds));
       const { kept, fragments, departures } = cut;
-      const abridged = choice.result(hollowWalks2(fragments, departures, graph.nodes), [...fragments, ...departures].map((walk) => walk.name).filter((name) => name !== refName), { refName, ...region, context, contained, attachBp });
+      const abridged = choice.result(hollowWalks2(fragments, departures, graph.nodes), [...fragments, ...departures].map((walk) => walk.name).filter((name) => name !== refName), { refName, ...region, context, contained, attachBp }, () => placedSteps(fragments, departures, drawn));
       return {
         refName,
         abridged,
@@ -10355,7 +10487,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -10397,7 +10529,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.0.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name) => name;
   function bpReadout(bp) {
     const scaled = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -10457,6 +10589,26 @@
     var _a;
     return sentences(tooLargeSentence(abridged, label), tooLargeCount(abridged) === 0 ? "" : ((_a = abridged.advice) === null || _a === void 0 ? void 0 : _a.zoomHelps) === true ? "Use a smaller region." : "Show fewer haplotypes.", unreadSentence(abridged, label));
   };
+  var eitherOf = (names) => {
+    var _a;
+    return names.length <= 1 ? (_a = names[0]) !== null && _a !== void 0 ? _a : "" : names.length <= 3 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : `${names[0]} or ${others(names.length - 1)}`;
+  };
+  function namingExamples(abridged) {
+    var _a, _b;
+    const walk = abridged.walks.find(({ name }) => panSNHaplotype(name) !== void 0);
+    const sequence = (_a = walk === null || walk === void 0 ? void 0 : walk.name) !== null && _a !== void 0 ? _a : "HG002#1#chr6";
+    return {
+      sample: panSNSample(sequence),
+      haplotype: (_b = panSNHaplotype(sequence)) !== null && _b !== void 0 ? _b : "HG002#1",
+      sequence
+    };
+  }
+  function unmatchedText(abridged, medium = "app", region = "here") {
+    const { unmatched } = abridged;
+    const n = unmatched.length;
+    const { sample, haplotype, sequence } = namingExamples(abridged);
+    return n === 0 ? void 0 : medium === "print" ? `No haplotype over ${region} matches ${eitherOf(unmatched.map((name) => `"${name}"`))} in unabridged: name each by sample ("${sample}"), haplotype ("${haplotype}") or sequence ("${sequence}")` : `No haplotype here matches ${eitherOf(unmatched)}. Name a sample, such as ${sample}, a haplotype, such as ${haplotype}, or a sequence, such as ${sequence}.`;
+  }
   function hollowMessageText(abridged, region, label = asNamed) {
     var _a;
     var _b;
@@ -11881,11 +12033,8 @@
     const why = unreadErrorText(walks.find((walk) => walk.error !== void 0)?.error);
     return `${sequenceUnreadText(haplotype)}${why === "" ? "" : ` (${why})`}.`;
   }
-  function unmatchedText(names, region) {
-    return `No haplotype over ${region} matches ${names.map((name) => `"${name}"`).join(", ")} in \`unabridged\`: name each by sample ("HG002"), haplotype ("HG002#1") or sequence ("HG002#1#chr6").`;
-  }
   function refusal(abridged, region) {
-    return abridged.unmatched.length > 0 ? unmatchedText(abridged.unmatched, region) : missedWalks(abridged).length > 0 ? missedErrorText(abridged) : void 0;
+    return unmatchedText(abridged, "print", region) ?? (missedWalks(abridged).length > 0 ? missedErrorText(abridged) : void 0);
   }
   function lengthOnly(abridged, region, { nodes }, placed) {
     const walks = hollowWalks(abridged).filter((walk) => placed.has(walk.name)).map((walk) => ({

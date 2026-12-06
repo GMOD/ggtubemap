@@ -83,7 +83,7 @@ check_unabridged <- function(unabridged, region) {
   }
   if (!isTRUE(unabridged) && !isFALSE(unabridged) && !names && !is_only(unabridged)) {
     stop(
-      "`unabridged` is \"auto\", TRUE, FALSE, a character vector of the haplotypes to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or one of its sequences (\"HG002#1#chr6\"), or `list(only = )` such a vector, to read no others.",
+      "`unabridged` is \"auto\", TRUE or \"all\", FALSE or \"none\", a character vector of the haplotypes to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or one of its sequences (\"HG002#1#chr6\"), or `list(only = )` such a vector, to read no others.",
       call. = FALSE
     )
   }

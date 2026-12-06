@@ -140,7 +140,7 @@ test_that("the walk-files article's KIV-2 cut leaves the haplotypes it counts le
   expect_equal(tubemap_layout(only)$length_only$count, "3 of 4 haplotypes")
   expect_error(
     read_gfa(genome, region = region, unabridged = "HG0013#1", fold = 1000, haplotypes = four),
-    'No haplotype over chr6:160,614,798-160,647,758 matches "HG0013#1" in `unabridged`',
+    'No haplotype over chr6:160,614,798-160,647,758 matches "HG0013#1" in unabridged',
     fixed = TRUE
   )
 })

@@ -282,11 +282,11 @@ test_that("a haplotype read for certain that does not fit is the reader's error,
 test_that("a name in unabridged that matches no haplotype of the cut is an error that names it", {
   expect_error(
     cut_own_ends(unabridged = c("S#1", "Zed", "s#1")),
-    'No haplotype over c:1-30 matches "Zed", "s#1" in `unabridged`: name each by sample',
+    'No haplotype over c:1-30 matches "Zed" or "s#1" in unabridged: name each by sample ("Y"), haplotype ("Y#1") or sequence ("Y#1#c")',
     fixed = TRUE
   )
-  expect_error(cut_own_ends(unabridged = list(only = "S#2")), 'matches "S#2" in `unabridged`', fixed = TRUE)
-  expect_error(cut_own_ends(unabridged = "S#1", haplotypes = "X#1"), 'matches "S#1" in `unabridged`', fixed = TRUE)
+  expect_error(cut_own_ends(unabridged = list(only = "S#2")), 'matches "S#2" in unabridged', fixed = TRUE)
+  expect_error(cut_own_ends(unabridged = "S#1", haplotypes = "X#1"), 'matches "S#1" in unabridged', fixed = TRUE)
 })
 
 # Every byte range a cut that reads no haplotype in full does not ask for
@@ -347,7 +347,7 @@ test_that("a lone \"all\" or \"none\" in any case is TRUE or FALSE, and among se
   expect_equal(cut_own_ends(unabridged = "ALL"), cut_own_ends(unabridged = TRUE))
   local_step_limit(6)
   expect_error(cut_own_ends(unabridged = "all"), "Not every haplotype can be read in full here", fixed = TRUE)
-  expect_error(cut_own_ends(unabridged = c("S#1", "none")), 'matches "none" in `unabridged`', fixed = TRUE)
+  expect_error(cut_own_ends(unabridged = c("S#1", "none")), 'matches "none" in unabridged', fixed = TRUE)
   expect_error(read_gfa("graph.gfa", unabridged = "none"), "`unabridged` reads haplotypes of a `region`")
 })
 
@@ -372,7 +372,7 @@ test_that("unabridged takes the haplotypes to read in full by sample, haplotype 
 
 test_that("unabridged is refused when it names nothing to read, is \"true\" or \"false\", or there is no region", {
   for (bad in list(NA, NULL, 1, character(), NA_character_, "", c(TRUE, FALSE))) {
-    expect_error(cut_own_ends(unabridged = bad), '`unabridged` is "auto", TRUE, FALSE, a character vector')
+    expect_error(cut_own_ends(unabridged = bad), '`unabridged` is "auto", TRUE or "all", FALSE or "none", a character vector of the haplotypes to read in full', fixed = TRUE)
   }
   expect_error(cut_own_ends(unabridged = "true"), '`unabridged = "true"` is a string: give `unabridged = TRUE`', fixed = TRUE)
   expect_error(cut_own_ends(unabridged = "False"), '`unabridged = "False"` is a string: give `unabridged = FALSE`', fixed = TRUE)

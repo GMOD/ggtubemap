@@ -52,8 +52,8 @@ as a hollow box by `geom_tubemap_nodes()`. `fold` passes each to graph-fold as
 - The reader returns a cut whether or not it read the walks asked for, so
   `refusal()` in `tools/walks.js` throws for the figure: gfa-tabix's
   `missedErrorText` where `missedWalks` lists a walk asked for that stayed
-  hollow, too large or `failed`, and the names in `abridged.unmatched`, which
-  match no walk of the cut
+  hollow, too large or `failed`, and its `unmatchedText` for the names in
+  `abridged.unmatched`, which match no walk of the cut
 - `lengthOnly()` in `tools/walks.js` is the one place that reads the cut's
   `abridged.walks`, and the message R prints is `hollowMessageText` of
   `@gmod/gfa-tabix/text`, with `sequenceUnreadText` for a walk whose status

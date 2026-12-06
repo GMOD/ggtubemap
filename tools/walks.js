@@ -14,6 +14,7 @@ import {
   hollowMessageText,
   missedErrorText,
   sequenceUnreadText,
+  unmatchedText,
   unreadErrorText,
 } from '@gmod/gfa-tabix/text'
 import { bpLabel, foldGraph, variationLabel } from '@jbrowse/graph-fold'
@@ -62,18 +63,13 @@ function couldNotBeReadText({ haplotype, walks }) {
   return `${sequenceUnreadText(haplotype)}${why === '' ? '' : ` (${why})`}.`
 }
 
-function unmatchedText(names, region) {
-  return `No haplotype over ${region} matches ${names.map(name => `"${name}"`).join(', ')} in \`unabridged\`: name each by sample ("HG002"), haplotype ("HG002#1") or sequence ("HG002#1#chr6").`
-}
-
 // A figure shows what it was asked for or fails: the reader returns a cut
 // whether or not it read the haplotypes `unabridged` names
 function refusal(abridged, region) {
-  return abridged.unmatched.length > 0
-    ? unmatchedText(abridged.unmatched, region)
-    : missedWalks(abridged).length > 0
-      ? missedErrorText(abridged)
-      : undefined
+  return (
+    unmatchedText(abridged, 'print', region) ??
+    (missedWalks(abridged).length > 0 ? missedErrorText(abridged) : undefined)
+  )
 }
 
 // What the reader's cut left length only and the map draws, in the words the
