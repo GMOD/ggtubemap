@@ -99,13 +99,17 @@ size a browser draws, the smallest first</p></li>
 <li><p>a character vector reads the haplotypes it names for certain, each by
 sample (<code>"HG002"</code>), haplotype (<code>"HG002#1"</code>) or sequence
 (<code>"HG002#1#chr6"</code>), then as many of the others as fit, as <code>"auto"</code> does</p></li>
+<li><p><code>list(only = )</code> such a vector reads the haplotypes it names for
+certain and no others, as <code>list(only = "HG002#1")</code></p></li>
 <li><p><code>TRUE</code> reads every one for certain, which can be slow</p></li>
 <li><p><code>FALSE</code> reads none</p></li>
 </ul><p>A message lists the haplotypes <code>"auto"</code> or a character vector left
-length only. Nothing is said where every one was read, or with <code>FALSE</code>,
-which asks for that. A haplotype read for certain that cannot be read is
-an error. A stretch not read is one node of its length with no
-sequence, <code>TRUE</code> in the <code>abridged</code> column of <code>nodes</code>.</p></dd>
+length only. Nothing is said where every one was read, or with <code>FALSE</code>
+or <code>list(only = )</code>, which ask for that. A haplotype read for certain
+that is too large to read, or whose sequence could not be read, is an
+error, and so is a name that matches no haplotype of the cut. A stretch
+not read is one node of its length with no sequence, <code>TRUE</code> in the
+<code>abridged</code> column of <code>nodes</code>.</p></dd>
 
 
 <dt id="arg-context">context<a class="anchor" aria-label="anchor" href="#arg-context"></a></dt>
@@ -137,9 +141,11 @@ leaves and rejoins the reference where it does.</p></dd>
 <code>sequence_length</code> where a segment's sequence is <code>*</code>) and <code>tracks</code>, and
 from a walk file <code>left_out</code>, a data frame of each <code>haplotype</code> that got no
 track and the <code>reason</code>, and <code>abridged</code>, a data frame of each <code>walk</code> with
-sequence not read: its <code>haplotype</code>, the <code>bp</code> not read and the <code>reason</code>,
-<code>"size"</code>, or <code>"unread"</code> where reading it failed. Its <code>haplotypes</code>
-attribute is how many haplotypes the cut holds beside the reference.
+sequence not read: its <code>haplotype</code>, the <code>bp</code> not read and the <code>status</code>,
+<code>"loadable"</code> where naming the haplotype in <code>unabridged</code> is likely to
+read it, <code>"tooLarge"</code> where the region is too large for it, or
+<code>"failed"</code> where reading it failed. Its <code>haplotypes</code> attribute is how
+many haplotypes the cut holds beside the reference.
 There <code>nodes</code> has an <code>abridged</code> column too, <code>TRUE</code> for a stretch not read.</p>
 <p>With <code>fold</code>, also <code>fold</code>, a list of whether the graph was <code>folded</code>, the
 <code>reason</code> when it was not, the <code>threshold</code>, <code>cluster</code> and the <code>haplotypes</code>

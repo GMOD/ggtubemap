@@ -107,7 +107,8 @@
   the default, reads as many as fit the size a browser draws, the
   smallest first; a character vector reads the samples, haplotypes or
   sequences it names for certain, then as many of the others as fit;
-  `TRUE` reads every one for certain, as
+  `list(only = c("HG002#1"))` reads those it names for certain and no
+  others; `TRUE` reads every one for certain, as
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)
   always did before; and `FALSE` reads none. `"true"` and `"false"` are
   refused in favour of `TRUE` and `FALSE`. It comes straight after
@@ -117,9 +118,11 @@
 - A message lists the haplotypes `"auto"` or a character vector left
   length only, such as
   `4 of 8 haplotypes are drawn as length only over c:1-30`. Nothing is
-  said where every one was read, or with `unabridged = FALSE`, which
-  asks for exactly that. A haplotype read for certain that cannot be
-  read is an error
+  said where every one was read, or with `unabridged = FALSE` or
+  `list(only = )`, which ask for exactly that. A haplotype read for
+  certain that is too large to read, or whose sequence could not be
+  read, is an error, and so is a name that matches no haplotype of the
+  cut, such as a misspelt sample
 
 - A stretch not read is counted and kept in `nodes` only where it lies
   on a track. One that a haplotype has only between two pieces of its
@@ -130,7 +133,9 @@
 - A stretch of sequence not read is one node of its length: `abridged`
   is `TRUE` for it in the graph’s `nodes` and the layout’s `nodes` and
   `outlines`, and the graph’s `abridged` lists each `walk` that has one
-  with its `haplotype`, `bp` and `reason`.
+  with its `haplotype`, `bp` and `status`: `"loadable"` where naming the
+  haplotype is likely to read it, `"tooLarge"` where the region is too
+  large for it and `"failed"` where reading it failed.
   [`geom_tubemap_nodes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   draws it as a hollow box, pale grey with a solid grey edge and never
   dashed, that says its length where it is wide enough, such as “70 kb ·

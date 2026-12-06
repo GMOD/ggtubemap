@@ -47,32 +47,50 @@ abridged walks, is gfa-tabix’s `test_data` fixture of that name.
 
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
 `unabridged` reaches the cut as gfa-tabix’s option of the same name,
-under its figure preset, which throws where a walk asked for in full
-stays hollow. A walk left abridged steps a placeholder node for each
-stretch it has off the reference: `abridged` in the graph’s and the
-layout’s `nodes`, drawn as a hollow box by
+under its figure preset. `unabridged_option()` in `R/walks.R` is the one
+place that turns R’s values into the reader’s: `TRUE` is `"all"`,
+`FALSE` is `"none"`, a character vector is a list of names and
+`list(only = )` is `{ only }`. A walk left abridged steps a placeholder
+node for each stretch it has off the reference: `abridged` in the
+graph’s and the layout’s `nodes`, drawn as a hollow box by
 [`geom_tubemap_nodes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
 `fold` passes each to graph-fold as `lengthOnly`, which keeps it on its
 own walk’s track.
 
+- The reader returns a cut whether or not it read the walks asked for,
+  so `refusal()` in `tools/walks.js` throws for the figure: gfa-tabix’s
+  `missedErrorText` where `missedWalks` lists a walk asked for that
+  stayed hollow, too large or `failed`, and the names in
+  `abridged.unmatched`, which match no walk of the cut
+
 - `lengthOnly()` in `tools/walks.js` is the one place that reads the
-  cut’s `abridged` result, and the message R prints is gfa-tabix’s
-  `hollowMessageText`, which `cut_walks()` leaves unsaid under
-  `unabridged = FALSE`. It keeps the stretches on a track: the reader
-  also counts a placeholder a walk has only on a departure between two
-  of its fragments, and a tube map draws fragments
+  cut’s `abridged.walks`, and the message R prints is
+  `hollowMessageText` of `@gmod/gfa-tabix/text`, with
+  `sequenceUnreadText` for a walk whose status is `failed`.
+  `cut_walks()` leaves it unsaid under `unabridged = FALSE` and
+  `list(only = )`. It keeps the stretches on a track: the reader also
+  counts a placeholder a walk has only on a departure between two of its
+  fragments, and a tube map draws fragments
+
+- `cutWalks` spreads a request’s `limits` over the preset’s budgets. R
+  never sends one; the tests do, as a figure’s cut has no budget for a
+  walk to be too large for: `local_step_limit()` in
+  `tests/testthat/test-walks.R` sets `unabridgedStepBudget`, and
+  `local_unreadable_rest()` fails the byte ranges of the haplotypes’ own
+  sequence
 
 - `tools/genes.js` reads a gene file for `tubemap_layout(genes = )`:
   `tools/geneFiles.ts` is a copy of pantubemap’s
-  `src/genes/geneFiles.ts`, whose header names the commit, and
-  `@gmod/tabix` reads a bgzipped file by range through the byte-range
-  handles the walk reader uses. The fixtures
-  `tests/testthat/testdata/genes.*` are one set of genes as GFF3, GTF
-  and BED, the `.gz` files made with `bgzip` and `tabix`
+  `src/genes/geneFiles.ts`, whose header names the commit and which
+  `tools/check-standalone.sh` holds to it, and `@gmod/tabix` reads a
+  bgzipped file by range through the byte-range handles the walk reader
+  uses. The fixtures `tests/testthat/testdata/genes.*` are one set of
+  genes as GFF3, GTF and BED, the `.gz` files made with `bgzip` and
+  `tabix`
 
 - `tools/bridge.js` sizes a hollow box to its words and takes them, and
-  the key’s text and count, from gfa-tabix’s `hollowMarkText`,
-  `hollowKeyText` and `hollowCountText`, as pantubemap does
+  the key’s text and count, from `hollowMarkText`, `hollowKeyText` and
+  `hollowCountText` of `@gmod/gfa-tabix/text`, as pantubemap does
 
 - `tools/check-standalone.sh` fails where a copy differs from that
   commit, and with `--latest`, where ggbandage’s main has changed the
@@ -80,6 +98,11 @@ own walk’s track.
 
 - `tools/check-standalone.sh --update <sha>` copies every file again
   from that ggbandage commit
+
+- `tools/geneFiles.ts` is held to
+  [pantubemap](https://github.com/cmdcolin/pantubemap) the same way, and
+  `tools/check-standalone.sh --update <sha> cmdcolin/pantubemap` copies
+  it again
 
 - The `Standalone files` workflow runs the check on every push, and with
   `--latest` weekly

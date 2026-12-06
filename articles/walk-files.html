@@ -195,10 +195,19 @@ key for one</li>
 sample or a haplotype for certain, then as many of the others as fit.
 <code>TRUE</code> reads every haplotype for certain, which can be slow,
 and <code>FALSE</code> reads none</li>
-<li>A message lists the haplotypes <code>"auto"</code> or a list of
+<li>
+<code>unabridged = list(only = "HG00133#1")</code> reads the
+haplotypes it names for certain and no others. Here it reads HG00133#1’s
+105 kb and leaves the hollow boxes of the other three, and the key says
+3 of 4 haplotypes</li>
+<li>A message lists the haplotypes <code>"auto"</code> or a vector of
 names left length only, and the graph’s <code>abridged</code> holds
-them. <code>FALSE</code> asks for length only, so it prints no message.
-A haplotype read for certain that cannot be read is an error</li>
+them, each with a <code>status</code>. <code>FALSE</code> and
+<code>list(only = )</code> ask for length only, so they print no
+message</li>
+<li>A haplotype read for certain that is too large to read, or whose
+sequence could not be read, is an error. So is a name that matches no
+haplotype of the cut, such as a misspelt sample</li>
 <li>With <code>fold</code>, a hollow box stays on the track of its own
 haplotype, since sequence that was not read cannot be matched to another
 haplotype’s. Hollow stretches too short together to keep fold away, and
