@@ -58,9 +58,9 @@ as a hollow box by `geom_tubemap_nodes()`. `fold` passes each to graph-fold as
   `abridged.walks`, and the message R prints is `hollowMessageText` of
   `@gmod/gfa-tabix/text`, with `sequenceUnreadText` for a walk whose status
   is `failed`. `cut_walks()` leaves it unsaid under `unabridged = FALSE` and
-  `list(only = )`. It keeps the stretches on a track: the reader also counts
-  a placeholder a walk has only on a departure between two of its fragments,
-  and a tube map draws fragments
+  `list(only = )`. It keeps the walks whose `fragmentBp` is above 0, with
+  that as their `bp`: the reader also counts a placeholder a walk has only on
+  a departure between two of its fragments, and a tube map draws fragments
 - `cutWalks` spreads a request's `limits` over the preset's budgets. R never
   sends one; the tests do, as a figure's cut has no budget for a walk to be
   too large for: `local_step_limit()` in `tests/testthat/test-walks.R` sets

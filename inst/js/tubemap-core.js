@@ -433,7 +433,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -469,11 +469,12 @@
     });
     return Array.from(byName, ([name, bp]) => ({
       name,
-      bp
+      bp,
+      fragmentBp: bp
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -513,7 +514,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var BINS = 512;
   function placedSteps(fragments, departures, drawn) {
     var _a, _b;
@@ -592,9 +593,10 @@
       this.hollow = /* @__PURE__ */ new Map();
       this.scaled = 0;
       this.count = 0;
+      this.noneFit = false;
     }
     get none() {
-      return this.count >= MAX_TRIES;
+      return this.noneFit || this.count >= MAX_TRIES;
     }
   };
   var FillTookRoom = class extends Error {
@@ -1022,12 +1024,13 @@
         const walk = this.walks.get(name);
         return walk ? [walk] : [];
       };
-      const walkOf = (name, bp, status) => {
+      const walkOf = (name, bp, status, fragmentBp = 0) => {
         const requestedAs = this.requestedAs(name);
         return {
           name,
           haplotype: panSNHaplotypeOrSample(name),
           bp,
+          fragmentBp,
           status,
           ...requestedAs === void 0 ? {} : { requestedAs },
           ...status === "failed" ? { error: this.tries.unread.get(name) } : {},
@@ -1042,7 +1045,7 @@
       });
       return {
         walks: [
-          ...hollow.map((walk) => walkOf(walk.name, walk.bp, statusOf2(walk.name))),
+          ...hollow.map((walk) => walkOf(walk.name, walk.bp, statusOf2(walk.name), walk.fragmentBp)),
           ...[...this.walks.values()].filter((walk) => this.readWhole(walk) && !hollowNames.has(walk.name)).map((walk) => walkOf(walk.name, 0, "full")),
           ...[...this.tries.unread.keys()].filter((name) => !hollowNames.has(name)).map((name) => walkOf(name, 0, "failed"))
         ],
@@ -1059,7 +1062,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1110,14 +1113,14 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -1684,6 +1687,14 @@
       }
     }
     return { first, last };
+  }
+  function blocksPlaceholders(blocks, span) {
+    const { first, last } = blocksOver(blocks, span);
+    let placeholders = 0;
+    for (let k = first + 1; k <= last; k++) {
+      placeholders += blocks.off[k] > 0 ? 1 : 0;
+    }
+    return placeholders;
   }
   function blockRanges(blocks, path, row) {
     const count2 = blocks.begins.length;
@@ -5449,7 +5460,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -5787,7 +5798,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6319,7 +6330,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -6399,7 +6410,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -6619,7 +6630,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -6917,7 +6928,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8224,7 +8235,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -8857,7 +8868,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9145,33 +9156,40 @@
       }
     }
   }
+  function addPlaceholders(into, name, ids) {
+    var _a;
+    for (const id of ids !== null && ids !== void 0 ? ids : []) {
+      if (isPlaceholder(id)) {
+        const own = (_a = into.get(name)) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Set();
+        into.set(name, own);
+        own.add(id);
+      }
+    }
+  }
   function hollowWalks2(fragments, departures, nodes) {
     var _a;
     const held = /* @__PURE__ */ new Map();
-    const add = (name, ids) => {
-      var _a2;
-      for (const id of ids !== null && ids !== void 0 ? ids : []) {
-        if (isPlaceholder(id)) {
-          const own = (_a2 = held.get(name)) !== null && _a2 !== void 0 ? _a2 : /* @__PURE__ */ new Set();
-          held.set(name, own);
-          own.add(id);
-        }
-      }
-    };
+    const onFragments = /* @__PURE__ */ new Map();
     for (const fragment of fragments) {
-      add(fragment.name, fragment.ids);
+      addPlaceholders(held, fragment.name, fragment.ids);
+      addPlaceholders(onFragments, fragment.name, fragment.ids);
     }
     for (const departure of departures) {
-      add(departure.name, (_a = departure.steps) === null || _a === void 0 ? void 0 : _a.ids);
+      addPlaceholders(held, departure.name, (_a = departure.steps) === null || _a === void 0 ? void 0 : _a.ids);
     }
-    return Array.from(held, ([name, ids]) => {
+    const bpOf2 = (ids) => {
       let bp = 0;
-      for (const id of ids) {
+      for (const id of ids !== null && ids !== void 0 ? ids : []) {
         const node = nodes.get(id);
         bp += node ? node.end - node.start : 0;
       }
-      return { name, bp };
-    }).filter((walk) => walk.bp > 0);
+      return bp;
+    };
+    return Array.from(held, ([name, ids]) => ({
+      name,
+      bp: bpOf2(ids),
+      fragmentBp: bpOf2(onFragments.get(name))
+    })).filter((walk) => walk.bp > 0);
   }
   var WalkFile = class {
     constructor(opts) {
@@ -9628,6 +9646,16 @@
           const runs = (_a3 = ownRuns2.get(item)) !== null && _a3 !== void 0 ? _a3 : [];
           return drawnPieces.has(item) || runs.some((run) => run.attached) || reached.has(item) && runs.some((run) => run.trailing);
         });
+        if (!attaching && asked !== "none" && !tries.noneFit && Number.isFinite(unabridgedNodeLimit)) {
+          const held2 = /* @__PURE__ */ new Set();
+          const heldPlaceholders = /* @__PURE__ */ new Set();
+          surelyKept({ nodes: graph.nodes, rows }, graph.nodes, bounds, held2, heldPlaceholders);
+          let placeholders2 = heldPlaceholders.size;
+          for (const { blocks: blocks2 } of (await blocksOf(built, false)).values()) {
+            placeholders2 += blocksPlaceholders(blocks2, drawn);
+          }
+          tries.noneFit = held2.size + placeholders2 > unabridgedNodeLimit;
+        }
         const reading = choice.choose(built.map((item) => inFullPiece(item, attaching)));
         const expanding = (item) => reading.has(item.piece.name);
         const inFull = built.filter(expanding);
@@ -10487,7 +10515,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -10529,7 +10557,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@12.1.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@12.2.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name) => name;
   function bpReadout(bp) {
     const scaled = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -12019,15 +12047,7 @@
     return tracks.sort((a, b) => (b.name === reference) - (a.name === reference));
   }
   function hollowOnTracks({ nodes, walks }) {
-    const placed = /* @__PURE__ */ new Map();
-    walks.names.forEach((name, p) => {
-      for (const i of walks.steps.subarray(walks.offsets[p], walks.offsets[p + 1])) {
-        if (nodes.placeholders?.[i] === 1) {
-          placed.set(name, (placed.get(name) ?? /* @__PURE__ */ new Set()).add(i));
-        }
-      }
-    });
-    return placed;
+    return new Set(walks.steps.filter((i) => nodes.placeholders?.[i] === 1));
   }
   function couldNotBeReadText({ haplotype, walks }) {
     const why = unreadErrorText(walks.find((walk) => walk.error !== void 0)?.error);
@@ -12036,11 +12056,8 @@
   function refusal(abridged, region) {
     return unmatchedText(abridged, "print", region) ?? (missedWalks(abridged).length > 0 ? missedErrorText(abridged) : void 0);
   }
-  function lengthOnly(abridged, region, { nodes }, placed) {
-    const walks = hollowWalks(abridged).filter((walk) => placed.has(walk.name)).map((walk) => ({
-      ...walk,
-      bp: [...placed.get(walk.name)].reduce((sum, i) => sum + nodes.lengths[i], 0)
-    }));
+  function lengthOnly(abridged, region) {
+    const walks = hollowWalks(abridged).filter((walk) => walk.fragmentBp > 0).map((walk) => ({ ...walk, bp: walk.fragmentBp }));
     const drawn = { walks, haplotypes: abridged.haplotypes };
     const says = [
       ...walks.length > 0 ? [hollowMessageText(drawn, region)] : [],
@@ -12096,8 +12113,7 @@
     }
     const { graph, kept, fragments, departures } = cutRange;
     const tables = graph.tables(kept, fragments, []);
-    const placed = hollowOnTracks(tables);
-    const onTrack = new Set([...placed.values()].flatMap((held) => [...held]));
+    const onTrack = hollowOnTracks(tables);
     const drawn = tables.nodes.names.map((_, i) => i).filter((i) => tables.nodes.placeholders?.[i] !== 1 || onTrack.has(i));
     const nodes = {
       name: drawn.map((i) => tables.nodes.names[i]),
@@ -12109,7 +12125,7 @@
       nodes,
       tracks: tracksOf(tables, anchor),
       absent: absentDepartures(fragments, departures),
-      abridged: lengthOnly(cutRange.abridged, region, tables, placed)
+      abridged: lengthOnly(cutRange.abridged, region)
     };
     return JSON.stringify(
       fold === void 0 ? cut : foldedCut(cut, {

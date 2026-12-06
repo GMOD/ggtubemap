@@ -43,19 +43,11 @@ function tracksOf({ nodes, walks }, reference) {
   return tracks.sort((a, b) => (b.name === reference) - (a.name === reference))
 }
 
-// The hollow stretches each walk has on a track, by walk name and node index.
-// The reader also holds those a walk has only on a departure between two of
-// its fragments, which a tube map does not draw
+// The hollow stretches a walk steps, by node index. The reader's tables also
+// hold those a walk has only on a departure between two of its fragments,
+// which a tube map does not draw
 function hollowOnTracks({ nodes, walks }) {
-  const placed = new Map()
-  walks.names.forEach((name, p) => {
-    for (const i of walks.steps.subarray(walks.offsets[p], walks.offsets[p + 1])) {
-      if (nodes.placeholders?.[i] === 1) {
-        placed.set(name, (placed.get(name) ?? new Set()).add(i))
-      }
-    }
-  })
-  return placed
+  return new Set(walks.steps.filter(i => nodes.placeholders?.[i] === 1))
 }
 
 function couldNotBeReadText({ haplotype, walks }) {
@@ -72,15 +64,13 @@ function refusal(abridged, region) {
   )
 }
 
-// What the reader's cut left length only and the map draws, in the words the
-// reader gives for print: the one place that reads its `abridged` result
-function lengthOnly(abridged, region, { nodes }, placed) {
+// What the reader's cut left length only and the map draws, the hollow bp on
+// each walk's fragments, in the words the reader gives for print: the one
+// place that reads its `abridged` result
+function lengthOnly(abridged, region) {
   const walks = hollowWalks(abridged)
-    .filter(walk => placed.has(walk.name))
-    .map(walk => ({
-      ...walk,
-      bp: [...placed.get(walk.name)].reduce((sum, i) => sum + nodes.lengths[i], 0),
-    }))
+    .filter(walk => walk.fragmentBp > 0)
+    .map(walk => ({ ...walk, bp: walk.fragmentBp }))
   const drawn = { walks, haplotypes: abridged.haplotypes }
   const says = [
     ...(walks.length > 0 ? [hollowMessageText(drawn, region)] : []),
@@ -143,8 +133,7 @@ globalThis.cutWalks = async function ({
   }
   const { graph, kept, fragments, departures } = cutRange
   const tables = graph.tables(kept, fragments, [])
-  const placed = hollowOnTracks(tables)
-  const onTrack = new Set([...placed.values()].flatMap(held => [...held]))
+  const onTrack = hollowOnTracks(tables)
   const drawn = tables.nodes.names
     .map((_, i) => i)
     .filter(i => tables.nodes.placeholders?.[i] !== 1 || onTrack.has(i))
@@ -158,7 +147,7 @@ globalThis.cutWalks = async function ({
     nodes,
     tracks: tracksOf(tables, anchor),
     absent: absentDepartures(fragments, departures),
-    abridged: lengthOnly(cutRange.abridged, region, tables, placed),
+    abridged: lengthOnly(cutRange.abridged, region),
   }
   return JSON.stringify(
     fold === undefined
