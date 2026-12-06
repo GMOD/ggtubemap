@@ -180,7 +180,8 @@ test_that("unabridged = FALSE leaves each abridged walk length only and says not
   expect_setequal(g$abridged$walk, c("S#1#c", "X#1#c", "Y#1#c", "Z#1#c"))
   expect_equal(g$abridged$bp[order(g$abridged$walk)], c(70010, 30, 40, 10))
   expect_equal(g$abridged$haplotype, sub("#c$", "", g$abridged$walk))
-  expect_equal(unique(g$abridged$reason), "size")
+  expect_equal(names(g$abridged), c("walk", "haplotype", "bp", "status"))
+  expect_equal(unique(g$abridged$status), "loadable")
   expect_equal(attr(g$abridged, "haplotypes"), 8)
   stretches <- g$nodes[g$nodes$abridged, ]
   expect_equal(sum(stretches$sequence_length), sum(g$abridged$bp))
@@ -242,6 +243,113 @@ test_that("no message, legend or data says yet or names the file's storage", {
   }
 })
 
+# The cut held to so many steps of haplotypes read in full, which a figure's
+# cut has no limit on: what a region too large to read whole returns
+local_step_limit <- function(steps, env = parent.frame()) {
+  real <- js_call
+  local_mocked_bindings(
+    js_call = function(fun, args, ...) {
+      real(fun, if (fun == "cutWalks") c(args, list(limits = list(unabridgedStepBudget = steps))) else args, ...)
+    },
+    .env = env
+  )
+}
+
+test_that("a haplotype read for certain that does not fit is the reader's error, and under auto it is listed as too large", {
+  local_step_limit(6)
+  expect_error(
+    cut_own_ends(unabridged = TRUE),
+    "Not every haplotype can be read in full here: 4 of 8 stay length only. Show fewer haplotypes.",
+    fixed = TRUE
+  )
+  expect_error(
+    cut_own_ends(unabridged = c("X#1", "Y#1")),
+    "Y#1 is too large to read in full here, so it stays length only. Show fewer haplotypes.",
+    fixed = TRUE
+  )
+  expect_error(
+    cut_own_ends(unabridged = list(only = "Y#1")),
+    "Y#1 is too large to read in full here, so it stays length only.",
+    fixed = TRUE
+  )
+  expect_message(auto <- cut_own_ends(), "3 of 8 haplotypes are drawn as length only over c:1-30", fixed = TRUE)
+  expect_equal(auto$abridged$status[match(c("Y#1#c", "S#1#c", "Z#1#c"), auto$abridged$walk)],
+               c("tooLarge", "loadable", "loadable"))
+  expect_message(named <- cut_own_ends(unabridged = "S#1"), "- Y#1: 40 bp\n- X#1: 30 bp\n- Z#1: 10 bp", fixed = TRUE)
+  expect_false("S#1#c" %in% named$abridged$walk)
+})
+
+test_that("a name in unabridged that matches no haplotype of the cut is an error that names it", {
+  expect_error(
+    cut_own_ends(unabridged = c("S#1", "Zed", "s#1")),
+    'No haplotype over c:1-30 matches "Zed", "s#1" in `unabridged`: name each by sample',
+    fixed = TRUE
+  )
+  expect_error(cut_own_ends(unabridged = list(only = "S#2")), 'matches "S#2" in `unabridged`', fixed = TRUE)
+  expect_error(cut_own_ends(unabridged = "S#1", haplotypes = "X#1"), 'matches "S#1" in `unabridged`', fixed = TRUE)
+})
+
+# Every byte range a cut that reads no haplotype in full does not ask for
+# fails, as a network that drops while the rest of each haplotype is read
+local_unreadable_rest <- function(env = parent.frame()) {
+  real <- fetch_range
+  read <- character()
+  key <- function(start, end) paste(start, end)
+  with_mocked_bindings(
+    cut_own_ends(unabridged = FALSE),
+    fetch_range = function(path, start, end) {
+      read <<- c(read, key(start, end))
+      real(path, start, end)
+    }
+  )
+  local_mocked_bindings(
+    fetch_range = function(path, start, end) {
+      if (key(start, end) %in% read) real(path, start, end) else stop("network down")
+    },
+    .env = env
+  )
+}
+
+test_that("a haplotype whose sequence could not be read is status failed, said so under auto and an error where it was asked for", {
+  local_unreadable_rest()
+  said <- capture.output(auto <- cut_own_ends(), type = "message")
+  expect_equal(unique(auto$abridged$status), "failed")
+  expect_equal(said[1], "4 of 8 haplotypes are drawn as length only over c:1-30: the sequence there was not read, to keep the cut small.")
+  expect_equal(said[7:10], sprintf("%s's sequence could not be read (network down).", c("Y#1", "X#1", "S#1", "Z#1")))
+  expect_true(any(auto$nodes$abridged))
+  expect_error(
+    cut_own_ends(unabridged = "S#1"),
+    "S#1's sequence could not be read (network down), so it stays length only.",
+    fixed = TRUE
+  )
+  expect_error(
+    cut_own_ends(unabridged = TRUE),
+    "The sequence of Y#1 and 4 others could not be read (network down), so they stay length only.",
+    fixed = TRUE
+  )
+  expect_no_message(cut_own_ends(unabridged = FALSE))
+})
+
+test_that("list(only = ) reads the haplotypes it names and no others, and says nothing of the rest", {
+  expect_no_message(g <- cut_own_ends(unabridged = list(only = c("S#1", "X"))))
+  expect_setequal(g$abridged$walk, c("Y#1#c", "Z#1#c"))
+  expect_false(any(startsWith(g$nodes$name[g$nodes$abridged], "S#1")))
+  expect_equal(tubemap_layout(g)$length_only$count, "2 of 8 haplotypes")
+  for (bad in list(list(only = character()), list(only = NA_character_), list(only = 1), list("S#1"),
+                   list(only = "S#1", others = "X#1"), list())) {
+    expect_error(cut_own_ends(unabridged = bad), "or `list(only = )` such a vector, to read no others", fixed = TRUE)
+  }
+})
+
+test_that("unabridged reaches the reader as its own values, never as a logical", {
+  expect_equal(unabridged_option("Auto"), "auto")
+  expect_equal(unabridged_option(TRUE), "all")
+  expect_equal(unabridged_option(FALSE), "none")
+  expect_equal(unabridged_option("HG002"), list("HG002"))
+  expect_equal(unabridged_option(c("HG002", "auto")), list("HG002", "auto"))
+  expect_equal(unabridged_option(list(only = "HG002")), list(only = list("HG002")))
+})
+
 test_that("unabridged takes the haplotypes to read in full by sample, haplotype or sequence, and reads the rest as auto does", {
   expect_no_message(named <- cut_own_ends(unabridged = c("S#1", "X#1#c", "V")))
   expect_equal(nrow(named$abridged), 0)
@@ -251,7 +359,7 @@ test_that("unabridged takes the haplotypes to read in full by sample, haplotype 
 
 test_that("unabridged is refused when it names nothing to read, is \"true\" or \"false\", or there is no region", {
   for (bad in list(NA, NULL, 1, character(), NA_character_, "", c(TRUE, FALSE))) {
-    expect_error(cut_own_ends(unabridged = bad), '`unabridged` is "auto", TRUE, FALSE or a character vector')
+    expect_error(cut_own_ends(unabridged = bad), '`unabridged` is "auto", TRUE, FALSE, a character vector')
   }
   expect_error(cut_own_ends(unabridged = "true"), '`unabridged = "true"` is a string: give `unabridged = TRUE`', fixed = TRUE)
   expect_error(cut_own_ends(unabridged = "False"), '`unabridged = "False"` is a string: give `unabridged = FALSE`', fixed = TRUE)

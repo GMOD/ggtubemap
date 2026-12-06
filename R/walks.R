@@ -19,7 +19,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   absent <- left_out(haplotypes, drawn, as_frame(out$absent))
   warn_absent(absent, region)
   warn_unfolded(out$fold, region)
-  if (!isFALSE(unabridged) && !is.null(out$abridged$message)) message(out$abridged$message)
+  if (fills(unabridged) && !is.null(out$abridged$message)) message(out$abridged$message)
   nodes <- out$nodes
   c(list(
     nodes = data.frame(
@@ -54,9 +54,21 @@ is_auto <- function(unabridged) {
     tolower(unabridged) == "auto"
 }
 
+names_haplotypes <- function(x) {
+  is.character(x) && length(x) > 0 && !anyNA(x) && all(nzchar(x))
+}
+
+is_only <- function(unabridged) {
+  is.list(unabridged) && identical(names(unabridged), "only") &&
+    names_haplotypes(unabridged$only)
+}
+
+# Whether the haplotypes not named are read in full where they fit, so one
+# left length only is worth a message
+fills <- function(unabridged) is.character(unabridged)
+
 check_unabridged <- function(unabridged, region) {
-  names <- is.character(unabridged) && length(unabridged) > 0 &&
-    !anyNA(unabridged) && all(nzchar(unabridged))
+  names <- names_haplotypes(unabridged)
   if (names && length(unabridged) == 1 && tolower(unabridged) %in% c("true", "false")) {
     stop(
       sprintf("`unabridged = \"%s\"` is a string: give `unabridged = %s`.",
@@ -64,9 +76,9 @@ check_unabridged <- function(unabridged, region) {
       call. = FALSE
     )
   }
-  if (!isTRUE(unabridged) && !isFALSE(unabridged) && !names) {
+  if (!isTRUE(unabridged) && !isFALSE(unabridged) && !names && !is_only(unabridged)) {
     stop(
-      "`unabridged` is \"auto\", TRUE, FALSE or a character vector of the haplotypes to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or one of its sequences (\"HG002#1#chr6\").",
+      "`unabridged` is \"auto\", TRUE, FALSE, a character vector of the haplotypes to read in full, each a sample (\"HG002\"), a haplotype (\"HG002#1\") or one of its sequences (\"HG002#1#chr6\"), or `list(only = )` such a vector, to read no others.",
       call. = FALSE
     )
   }
@@ -76,14 +88,19 @@ check_unabridged <- function(unabridged, region) {
   }
 }
 
-# The reader takes names as an array, however many there are
+# R's `unabridged` as gfa-tabix's option of that name, which takes names as
+# an array, however many there are
 unabridged_option <- function(unabridged) {
   if (is_auto(unabridged)) {
     "auto"
+  } else if (isTRUE(unabridged)) {
+    "all"
+  } else if (isFALSE(unabridged)) {
+    "none"
   } else if (is.character(unabridged)) {
     as.list(unabridged)
   } else {
-    unabridged
+    list(only = as.list(unabridged$only))
   }
 }
 
@@ -95,7 +112,7 @@ abridged_frame <- function(abridged) {
       walk = as.character(unlist(abridged$walk)),
       haplotype = as.character(unlist(abridged$haplotype)),
       bp = as.numeric(unlist(abridged$bp)),
-      reason = as.character(unlist(abridged$reason)),
+      status = as.character(unlist(abridged$status)),
       stringsAsFactors = FALSE
     ),
     haplotypes = abridged$haplotypes

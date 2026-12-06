@@ -128,13 +128,21 @@ test_that("the walk-files article's KIV-2 cut leaves the haplotypes it counts le
   expect_true(any(none$nodes$abridged))
   expect_no_message(all <- read_gfa(genome, region = region, fold = 1000))
   expect_equal(nrow(all$abridged), 0)
-  few <- read_gfa(
-    genome, region = region, unabridged = FALSE, fold = 1000,
-    haplotypes = c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2")
-  )
+  four <- c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2")
+  few <- read_gfa(genome, region = region, unabridged = FALSE, fold = 1000, haplotypes = four)
   tm <- tubemap_layout(few)
   expect_true("105 kb · length only" %in% tm$nodes$label)
   expect_equal(tm$length_only$count, "4 of 4 haplotypes")
+  expect_no_message(only <- read_gfa(
+    genome, region = region, unabridged = list(only = "HG00133#1"), fold = 1000, haplotypes = four
+  ))
+  expect_setequal(only$abridged$haplotype, setdiff(four, "HG00133#1"))
+  expect_equal(tubemap_layout(only)$length_only$count, "3 of 4 haplotypes")
+  expect_error(
+    read_gfa(genome, region = region, unabridged = "HG0013#1", fold = 1000, haplotypes = four),
+    'No haplotype over chr6:160,614,798-160,647,758 matches "HG0013#1" in `unabridged`',
+    fixed = TRUE
+  )
 })
 
 test_that("the articles' other gene examples give the labels they quote: UCSC's GFF3 by its .csi, C4 from the BED file and CTRB from a data frame", {

@@ -67,14 +67,18 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   - a character vector reads the haplotypes it names for certain, each by
 #'     sample (`"HG002"`), haplotype (`"HG002#1"`) or sequence
 #'     (`"HG002#1#chr6"`), then as many of the others as fit, as `"auto"` does
+#'   - `list(only = )` such a vector reads the haplotypes it names for
+#'     certain and no others, as `list(only = "HG002#1")`
 #'   - `TRUE` reads every one for certain, which can be slow
 #'   - `FALSE` reads none
 #'
 #'   A message lists the haplotypes `"auto"` or a character vector left
-#'   length only. Nothing is said where every one was read, or with `FALSE`,
-#'   which asks for that. A haplotype read for certain that cannot be read is
-#'   an error. A stretch not read is one node of its length with no
-#'   sequence, `TRUE` in the `abridged` column of `nodes`.
+#'   length only. Nothing is said where every one was read, or with `FALSE`
+#'   or `list(only = )`, which ask for that. A haplotype read for certain
+#'   that is too large to read, or whose sequence could not be read, is an
+#'   error, and so is a name that matches no haplotype of the cut. A stretch
+#'   not read is one node of its length with no sequence, `TRUE` in the
+#'   `abridged` column of `nodes`.
 #' @param context On a walk file, bp of reference kept past each end of
 #'   `region`. `NULL` keeps what the browser readers keep, gfa-tabix's
 #'   `WALK_CONTEXT`.
@@ -93,9 +97,11 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no
 #'   track and the `reason`, and `abridged`, a data frame of each `walk` with
-#'   sequence not read: its `haplotype`, the `bp` not read and the `reason`,
-#'   `"size"`, or `"unread"` where reading it failed. Its `haplotypes`
-#'   attribute is how many haplotypes the cut holds beside the reference.
+#'   sequence not read: its `haplotype`, the `bp` not read and the `status`,
+#'   `"loadable"` where naming the haplotype in `unabridged` is likely to
+#'   read it, `"tooLarge"` where the region is too large for it, or
+#'   `"failed"` where reading it failed. Its `haplotypes` attribute is how
+#'   many haplotypes the cut holds beside the reference.
 #'   There `nodes` has an `abridged` column too, `TRUE` for a stretch not read.
 #'
 #'   With `fold`, also `fold`, a list of whether the graph was `folded`, the

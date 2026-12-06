@@ -5,7 +5,7 @@ import './v8-host.mjs'
 import './walks.js'
 import './genes.js'
 
-import { bpReadout, hollowCountText, hollowKeyText, hollowMarkText } from '@gmod/gfa-tabix'
+import { bpReadout, hollowCountText, hollowKeyText, hollowMarkText } from '@gmod/gfa-tabix/text'
 import {
   FACET_GAP,
   FACET_LABEL_HEIGHT,
@@ -177,6 +177,10 @@ function hollowSized(nodes, hollowBp, width) {
           ? node
           : { ...node, sequenceLength: lengthDrawnAsWide(hollowPixelWidth(bp), width) ?? bp }
       })
+}
+
+function keyStatus(walks = []) {
+  return walks.length > 0 && walks.every(walk => walk.status === 'failed') ? 'failed' : 'tooLarge'
 }
 
 globalThis.tubemapLayout = function (requestJson) {
@@ -358,7 +362,7 @@ globalThis.tubemapLayout = function (requestJson) {
     length_only:
       hollowBp.size > 0
         ? {
-            key: hollowKeyText('print', false, 'size'),
+            key: hollowKeyText('print', keyStatus(abridged?.walks)),
             count: abridged === undefined ? null : hollowCountText(abridged),
           }
         : null,

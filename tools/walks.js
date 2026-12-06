@@ -4,11 +4,18 @@
 import {
   CUT_PRESETS,
   departureKind,
-  hollowMessageText,
-  missedErrorText,
+  hollowByHaplotype,
+  hollowWalks,
+  missedWalks,
   WalkFile,
   walksKept,
 } from '@gmod/gfa-tabix'
+import {
+  hollowMessageText,
+  missedErrorText,
+  sequenceUnreadText,
+  unreadErrorText,
+} from '@gmod/gfa-tabix/text'
 import { bpLabel, foldGraph, variationLabel } from '@jbrowse/graph-fold'
 
 import { rangeFile } from './v8-host.mjs'
@@ -50,44 +57,46 @@ function hollowOnTracks({ nodes, walks }) {
   return placed
 }
 
+function couldNotBeReadText({ haplotype, walks }) {
+  const why = unreadErrorText(walks.find(walk => walk.error !== undefined)?.error)
+  return `${sequenceUnreadText(haplotype)}${why === '' ? '' : ` (${why})`}.`
+}
+
+function unmatchedText(names, region) {
+  return `No haplotype over ${region} matches ${names.map(name => `"${name}"`).join(', ')} in \`unabridged\`: name each by sample ("HG002"), haplotype ("HG002#1") or sequence ("HG002#1#chr6").`
+}
+
+// A figure shows what it was asked for or fails: the reader returns a cut
+// whether or not it read the haplotypes `unabridged` names
+function refusal(abridged, region) {
+  return abridged.unmatched.length > 0
+    ? unmatchedText(abridged.unmatched, region)
+    : missedWalks(abridged).length > 0
+      ? missedErrorText(abridged)
+      : undefined
+}
+
 // What the reader's cut left length only and the map draws, in the words the
 // reader gives for print: the one place that reads its `abridged` result
 function lengthOnly(abridged, region, { nodes }, placed) {
-  const hollow = abridged.hollow
+  const walks = hollowWalks(abridged)
     .filter(walk => placed.has(walk.name))
     .map(walk => ({
       ...walk,
       bp: [...placed.get(walk.name)].reduce((sum, i) => sum + nodes.lengths[i], 0),
     }))
-  const drawn = {
-    ...abridged,
-    hollow,
-    hollowHaplotypes: new Set(hollow.map(walk => walk.haplotype)).size,
-  }
-  const unread = [
-    ...new Set(hollow.filter(walk => walk.reason === 'unread').map(walk => walk.haplotype)),
-  ]
+  const drawn = { walks, haplotypes: abridged.haplotypes }
   const says = [
-    ...(drawn.hollowHaplotypes > 0 ? [hollowMessageText(drawn, region)] : []),
-    ...(unread.length > 0
-      ? [
-          missedErrorText({
-            ...drawn,
-            missed: {
-              names: unread.map(name => ({ name, haplotypes: [name], reason: 'unread' })),
-              all: false,
-              fitsBp: 0,
-              zoomHelps: false,
-            },
-          }),
-        ]
-      : []),
+    ...(walks.length > 0 ? [hollowMessageText(drawn, region)] : []),
+    ...hollowByHaplotype(drawn)
+      .filter(held => held.status === 'failed')
+      .map(couldNotBeReadText),
   ]
   return {
-    walk: hollow.map(walk => walk.name),
-    haplotype: hollow.map(walk => walk.haplotype),
-    bp: hollow.map(walk => walk.bp),
-    reason: hollow.map(walk => walk.reason),
+    walk: walks.map(walk => walk.name),
+    haplotype: walks.map(walk => walk.haplotype),
+    bp: walks.map(walk => walk.bp),
+    status: walks.map(walk => walk.status),
     haplotypes: abridged.haplotypes,
     message: says.length > 0 ? says.join('\n') : null,
   }
@@ -96,7 +105,7 @@ function lengthOnly(abridged, region, { nodes }, placed) {
 // A figure's cut: the browser readers' rules, so a region draws the graph they
 // draw, with the budgets a browser window sets lifted, since R asks for one
 // region and waits for it; `unabridged` is the reader's option of that name,
-// and its figure preset throws on a walk asked for in full that stays hollow
+// and `limits` any of its budgets to hold the cut to
 globalThis.cutWalks = async function ({
   file,
   region,
@@ -105,6 +114,7 @@ globalThis.cutWalks = async function ({
   end,
   haplotypes,
   unabridged,
+  limits,
   context,
   fold,
   cluster,
@@ -124,12 +134,17 @@ globalThis.cutWalks = async function ({
   }
   const cutRange = await reader.getCutForRange(anchor, start, end, {
     ...CUT_PRESETS.figure,
+    ...limits,
     ...(context === undefined ? {} : { context }),
     keep: walksKept(haplotypes, anchor),
     unabridged,
     sequences: true,
     links: 'none',
   })
+  const refused = refusal(cutRange.abridged, region)
+  if (refused !== undefined) {
+    throw new Error(refused)
+  }
   const { graph, kept, fragments, departures } = cutRange
   const tables = graph.tables(kept, fragments, [])
   const placed = hollowOnTracks(tables)

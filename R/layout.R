@@ -283,11 +283,15 @@ one_based <- function(tubemap) {
   tubemap
 }
 
-# How many of the cut's haplotypes have a stretch not read, for the key
+# The walks with a stretch not read among the cut's haplotypes, as gfa-tabix
+# lists them, for the key's count
 haplotypes_abridged <- function(abridged) {
   total <- attr(abridged, "haplotypes")
   if (!is.null(total)) {
-    list(hollowHaplotypes = length(unique(abridged$haplotype)), haplotypes = total)
+    list(
+      walks = as_rows(stats::setNames(abridged, sub("^walk$", "name", names(abridged)))),
+      haplotypes = total
+    )
   }
 }
 

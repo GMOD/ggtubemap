@@ -119,10 +119,15 @@ autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160636000, 160647758)))
 - `unabridged = c("HG002", "HG00097#1")` reads those of a sample or a haplotype
   for certain, then as many of the others as fit. `TRUE` reads every haplotype
   for certain, which can be slow, and `FALSE` reads none
-- A message lists the haplotypes `"auto"` or a list of names left length only,
-  and the graph's `abridged` holds them. `FALSE` asks for length only, so it
-  prints no message. A haplotype read for certain that cannot be read is an
-  error
+- `unabridged = list(only = "HG00133#1")` reads the haplotypes it names for
+  certain and no others. Here it reads HG00133#1's 105 kb and leaves the
+  hollow boxes of the other three, and the key says 3 of 4 haplotypes
+- A message lists the haplotypes `"auto"` or a vector of names left length
+  only, and the graph's `abridged` holds them, each with a `status`. `FALSE`
+  and `list(only = )` ask for length only, so they print no message
+- A haplotype read for certain that is too large to read, or whose sequence
+  could not be read, is an error. So is a name that matches no haplotype of
+  the cut, such as a misspelt sample
 - With `fold`, a hollow box stays on the track of its own haplotype, since
   sequence that was not read cannot be matched to another haplotype's. Hollow
   stretches too short together to keep fold away, and the `length_only_bp_`

@@ -42,15 +42,19 @@ size a browser draws, the smallest first
 \item a character vector reads the haplotypes it names for certain, each by
 sample (\code{"HG002"}), haplotype (\code{"HG002#1"}) or sequence
 (\code{"HG002#1#chr6"}), then as many of the others as fit, as \code{"auto"} does
+\item \code{list(only = )} such a vector reads the haplotypes it names for
+certain and no others, as \code{list(only = "HG002#1")}
 \item \code{TRUE} reads every one for certain, which can be slow
 \item \code{FALSE} reads none
 }
 
 A message lists the haplotypes \code{"auto"} or a character vector left
-length only. Nothing is said where every one was read, or with \code{FALSE},
-which asks for that. A haplotype read for certain that cannot be read is
-an error. A stretch not read is one node of its length with no
-sequence, \code{TRUE} in the \code{abridged} column of \code{nodes}.}
+length only. Nothing is said where every one was read, or with \code{FALSE}
+or \code{list(only = )}, which ask for that. A haplotype read for certain
+that is too large to read, or whose sequence could not be read, is an
+error, and so is a name that matches no haplotype of the cut. A stretch
+not read is one node of its length with no sequence, \code{TRUE} in the
+\code{abridged} column of \code{nodes}.}
 
 \item{context}{On a walk file, bp of reference kept past each end of
 \code{region}. \code{NULL} keeps what the browser readers keep, gfa-tabix's
@@ -74,9 +78,11 @@ A list of \code{nodes} (a data frame of \code{name} and \code{seq}, or
 \code{sequence_length} where a segment's sequence is \code{*}) and \code{tracks}, and
 from a walk file \code{left_out}, a data frame of each \code{haplotype} that got no
 track and the \code{reason}, and \code{abridged}, a data frame of each \code{walk} with
-sequence not read: its \code{haplotype}, the \code{bp} not read and the \code{reason},
-\code{"size"}, or \code{"unread"} where reading it failed. Its \code{haplotypes}
-attribute is how many haplotypes the cut holds beside the reference.
+sequence not read: its \code{haplotype}, the \code{bp} not read and the \code{status},
+\code{"loadable"} where naming the haplotype in \code{unabridged} is likely to
+read it, \code{"tooLarge"} where the region is too large for it, or
+\code{"failed"} where reading it failed. Its \code{haplotypes} attribute is how
+many haplotypes the cut holds beside the reference.
 There \code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch not read.
 
 With \code{fold}, also \code{fold}, a list of whether the graph was \code{folded}, the

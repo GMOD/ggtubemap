@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@gmod/gfa-tabix':
-        specifier: ^11.0.0
-        version: 11.0.0
+        specifier: ^12.0.0
+        version: 12.0.0
       '@gmod/tabix':
         specifier: ^3.13.1
         version: 3.13.1
@@ -185,8 +185,8 @@ packages:
   '@gmod/bgzf-filehandle@6.8.5':
     resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
 
-  '@gmod/gfa-tabix@11.0.0':
-    resolution: {integrity: sha512-sxsRii+UNAF0d0FW1y4er+4LQ70txbTmCkY7X0mhJOZR2kUMehxtACG/3BlDYtcItONTW2bWRZxo+oK4UStqoQ==}
+  '@gmod/gfa-tabix@12.0.0':
+    resolution: {integrity: sha512-qaFPhl3taLtg21kvC1iqEjkPVhqUumiYCHFiNzQS1Oz9VSdh3v0/5toCEdAB6/1wCUb3EZzLIduU3oVsI3Fl+Q==}
     engines: {node: '>=20'}
 
   '@gmod/shared-read-cache@2.1.0':
@@ -301,7 +301,7 @@ snapshots:
       generic-filehandle2: 2.5.1
       pako-esm2: 2.0.2
 
-  '@gmod/gfa-tabix@11.0.0':
+  '@gmod/gfa-tabix@12.0.0':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
