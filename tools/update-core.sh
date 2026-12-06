@@ -25,6 +25,11 @@ for file in tests/testthat/golden/*.json; do
   esac
 done
 for file in inst/extdata/*.json; do
-  cp "$upstream/test/fixtures/$(basename "$file")" "$file"
+  name=$(basename "$file")
+  case $name in
+    # tools/hla-a-example.R builds these two; tubemap-core has neither
+    hla-a.json | hla-a-grch38.json) ;;
+    *) cp "$upstream/test/fixtures/$name" "$file" ;;
+  esac
 done
 echo "ggtubemap now bundles @jbrowse/tubemap-core $version"
