@@ -68,9 +68,10 @@ own walk’s track.
   `hollowMessageText` of `@gmod/gfa-tabix/text`, with
   `sequenceUnreadText` for a walk whose status is `failed`.
   `cut_walks()` leaves it unsaid under `unabridged = FALSE` and
-  `list(only = )`. It keeps the stretches on a track: the reader also
-  counts a placeholder a walk has only on a departure between two of its
-  fragments, and a tube map draws fragments
+  `list(only = )`. It keeps the walks whose `fragmentBp` is above 0,
+  with that as their `bp`: the reader also counts a placeholder a walk
+  has only on a departure between two of its fragments, and a tube map
+  draws fragments
 
 - `cutWalks` spreads a request’s `limits` over the preset’s budgets. R
   never sends one; the tests do, as a figure’s cut has no budget for a
