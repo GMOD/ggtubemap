@@ -102,9 +102,9 @@ own walk’s track.
   from that ggbandage commit
 
 - `tools/geneFiles.ts` is held to
-  [pantubemap](https://github.com/cmdcolin/pantubemap) the same way, and
-  `tools/check-standalone.sh --update <sha> cmdcolin/pantubemap` copies
-  it again
+  [pantubemap](https://github.com/GMOD/pantubemap) the same way, and
+  `tools/check-standalone.sh --update <sha> GMOD/pantubemap` copies it
+  again
 
 - The `Standalone files` workflow runs the check on every push, and with
   `--latest` weekly
