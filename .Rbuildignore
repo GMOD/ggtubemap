@@ -8,7 +8,7 @@
 ^\.Rproj\.user$
 ^\.github$
 ^\.git$
-^DEVELOPMENT\.md$
+^DEVELOPING\.md$
 ^_pkgdown\.yml$
 ^site$
 ^vignettes/articles$
