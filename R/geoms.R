@@ -436,7 +436,7 @@ gene_names <- function(tm) {
 
 gene_lines <- function(tm) {
   lines <- rows_of(tm$gene_lines, c("xmin", "xmax", "y", "kind"))
-  lines$.linetype <- ifelse(lines$kind %in% "node", "solid", "22")
+  lines$.linetype <- ifelse(lines$kind %in% "node", "solid", "23")
   lines
 }
 

@@ -342,7 +342,7 @@ test_that("a pass is joined across the space between nodes, with a stub where th
   expect_equal(second$xmin[second$kind == "gap"], r$right[4:5])
   expect_equal(second$xmin[second$kind == "stub"], r$left[4] - stub)
   built <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_genes(), 1)
-  expect_equal(built$linetype == "22", lines$kind != "node")
+  expect_equal(built$linetype == "23", lines$kind != "node")
 })
 
 test_that("a gene the reference reads back right to left points left at its 3' end", {
@@ -383,4 +383,20 @@ test_that("the lane has twelve rows, and the caption counts the genes left out",
   expect_equal(ggplot2::autoplot(tm)$labels$caption,
                "2 more genes, no room to draw them: G13, G14")
   expect_null(ggplot2::autoplot(tm, genes = FALSE)$labels$caption)
+})
+
+test_that("the caption counts the genes left out where none could be drawn", {
+  tm <- looped(rep("1", 14), data.frame(name = "REP", start = 2, end = 138, strand = "+"))
+  expect_null(tm$genes)
+  expect_equal(tm$unplaced_genes, "REP")
+  plot <- ggplot2::autoplot(tm)
+  expect_equal(plot$labels$caption, "1 more gene, no room to draw it: REP")
+  expect_no_error(ggplot2::ggplot_build(plot))
+})
+
+test_that("the caption names five genes left out and counts the rest", {
+  crowd <- data.frame(name = sprintf("G%02d", 1:18), start = 2, end = 18, strand = "+")
+  tm <- looped(c("1", "2", "3", "1", "2", "4"), crowd)
+  expect_equal(ggplot2::autoplot(tm)$labels$caption,
+               "6 more genes, no room to draw them: G13, G14, G15, G16, G17, 1 more")
 })

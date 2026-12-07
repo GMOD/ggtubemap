@@ -30,8 +30,9 @@
 #'   inside the nodes they read and pale where they pass one, by
 #'   [geom_tubemap_passes()].
 #' @param genes Draw [geom_tubemap_genes()]'s gene lane under the map; by
-#'   default when the layout was made with `genes`. The caption counts and
-#'   names the genes the lane had no room for.
+#'   default when the layout was made with `genes`. The caption counts the
+#'   genes the lane had no room for and names up to five, even where it
+#'   could draw none.
 #' @param ... Not used; a misspelt argument is an error.
 #' @return A ggplot. When `tubes` maps no `fill` and `reads` maps none or
 #'   one whose values are haplotypes, as `follows`, it carries
@@ -62,7 +63,8 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
                              ruler = nrow(object$ruler) > 0,
                              branches = NROW(object$branches) > 0,
                              direction = !is.null(object$pieces),
-                             genes = NROW(object$genes) > 0, ...) {
+                             genes = NROW(object$genes) > 0 ||
+                               length(object$unplaced_genes) > 0, ...) {
   if (...length()) {
     stop(sprintf("`autoplot()` on a tube map takes no %s.",
                  paste0("`", names(list(...)), "`", collapse = ", ")),
@@ -124,7 +126,7 @@ tubemap_caption <- function(tubemap, branches, genes) {
 }
 
 unplaced_genes_caption <- function(genes) {
-  names <- if (length(genes) > 6) c(genes[1:5], sprintf("%d more", length(genes) - 5)) else genes
+  names <- if (length(genes) > 5) c(genes[1:5], sprintf("%d more", length(genes) - 5)) else genes
   sprintf("%d more %s: %s", length(genes),
           if (length(genes) == 1) "gene, no room to draw it" else "genes, no room to draw them",
           paste(names, collapse = ", "))

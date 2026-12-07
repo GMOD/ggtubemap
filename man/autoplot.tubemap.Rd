@@ -16,7 +16,7 @@
   ruler = nrow(object$ruler) > 0,
   branches = NROW(object$branches) > 0,
   direction = !is.null(object$pieces),
-  genes = NROW(object$genes) > 0,
+  genes = NROW(object$genes) > 0 || length(object$unplaced_genes) > 0,
   ...
 )
 }
@@ -54,8 +54,9 @@ inside the nodes they read and pale where they pass one, by
 \code{\link[=geom_tubemap_passes]{geom_tubemap_passes()}}.}
 
 \item{genes}{Draw \code{\link[=geom_tubemap_genes]{geom_tubemap_genes()}}'s gene lane under the map; by
-default when the layout was made with \code{genes}. The caption counts and
-names the genes the lane had no room for.}
+default when the layout was made with \code{genes}. The caption counts the
+genes the lane had no room for and names up to five, even where it
+could draw none.}
 
 \item{...}{Not used; a misspelt argument is an error.}
 }
