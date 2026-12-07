@@ -1,6 +1,6 @@
 name: Standalone files
 
-# The files copied from GMOD/ggbandage and cmdcolin/pantubemap match them: on
+# The files copied from GMOD/ggbandage and GMOD/pantubemap match them: on
 # a push, at the commit each header names, so a hand edit fails; weekly, also
 # at the source's main, so a change there is taken in.
 # tools/check-standalone.sh --update <sha> [repo] takes it.

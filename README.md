@@ -121,6 +121,6 @@ tubemap_layout(
   in ggplot2
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
   the same graphs in JBrowse 2
-- [pantubemap](https://github.com/cmdcolin/pantubemap): our fork of the
+- [pantubemap](https://github.com/GMOD/pantubemap): our fork of the
   tube map app
 - [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)

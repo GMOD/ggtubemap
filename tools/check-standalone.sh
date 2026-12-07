@@ -3,7 +3,7 @@
 #   tools/check-standalone.sh                      against the commit its header names
 #   tools/check-standalone.sh --latest             also, whether the source's main has moved past it
 #   tools/check-standalone.sh --update REF [REPO]  rewrites every copy from REPO at REF
-# REPO is GMOD/ggbandage unless given; cmdcolin/pantubemap is the other.
+# REPO is GMOD/ggbandage unless given; GMOD/pantubemap is the other.
 # A copy is its source with a five-line header naming it, as
 # usethis::use_standalone() writes.
 set -euo pipefail
@@ -13,7 +13,7 @@ declare -A SOURCES=(
   [R/import-standalone-v8-host.R]=GMOD/ggbandage:R/standalone-v8-host.R
   [R/import-standalone-byte-ranges.R]=GMOD/ggbandage:R/standalone-byte-ranges.R
   [tools/v8-host.mjs]=GMOD/ggbandage:scripts/v8-host.mjs
-  [tools/geneFiles.ts]=cmdcolin/pantubemap:src/genes/geneFiles.ts
+  [tools/geneFiles.ts]=GMOD/pantubemap:src/genes/geneFiles.ts
 )
 
 raw() { curl -fsSL "https://raw.githubusercontent.com/$1/$2/$3"; }
