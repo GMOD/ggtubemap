@@ -419,7 +419,7 @@ geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
   )
 }
 
-gene_columns <- c("xmin", "xmax", "y", "label_x", "label_y", "label", "strand", "three_prime",
+gene_columns <- c("xmin", "xmax", "y", "label_y", "label", "strand", "three_prime",
                   "three_prime_x", "direction")
 
 placed_genes <- function(tm) {
@@ -428,9 +428,15 @@ placed_genes <- function(tm) {
   genes
 }
 
+gene_names <- function(tm) {
+  names <- rows_of(tm$gene_labels, c("label_x", "label_y", "label", "strand"))
+  names$.size <- rep(tm$gene_size %||% 0, nrow(names))
+  names
+}
+
 gene_lines <- function(tm) {
-  lines <- rows_of(tm$gene_lines, c("xmin", "xmax", "y", "gap"))
-  lines$.linetype <- ifelse(lines$gap %in% TRUE, "22", "solid")
+  lines <- rows_of(tm$gene_lines, c("xmin", "xmax", "y", "kind"))
+  lines$.linetype <- ifelse(lines$kind %in% "node", "solid", "22")
   lines
 }
 
@@ -454,14 +460,16 @@ gene_exons <- function(tm) {
 }
 
 #' @describeIn tubemap_layers The genes [tubemap_layout()]'s `genes` placed,
-#'   in a lane under the map: a line along each gene, a box on each exon and
-#'   its name above. The line is solid over the nodes and dashed across the
-#'   space between two nodes the reference reads one after the other, and
-#'   stops where the reference turns back or jumps, so a gene it reads in
-#'   several runs is several lines, named over the longest. An arrowhead
-#'   where the gene's 3' end is drawn points the way it reads there; where
-#'   the map ends before it, an arrow beside the name does. Draws nothing
-#'   for a layout made without `genes`. `mapping` and `...` style the names.
+#'   in a lane under the map, as pantubemap draws them. Each pass of the
+#'   reference over a gene, a run of nodes it reads in one sweep across the
+#'   map, is a line with a box on each exon and its name above, numbered as
+#'   "coxIII (2/2)" where the reference reads the gene in several passes. The
+#'   line is solid over the nodes, an intron included, and dotted across the
+#'   space between two of them and in a short stub where the gene goes on
+#'   past the pass. An arrowhead where the gene's 3' end is drawn points the
+#'   way it reads there; a pass without it carries the arrow by its name.
+#'   Draws nothing for a layout made without `genes`. `mapping` and `...`
+#'   style the names.
 #' @param colour Colour of the gene lines and arrowheads, by default
 #'   `"#444444"`, and of the names where `mapping` maps no `colour`.
 #' @param exon_fill Fill of the exon boxes.
@@ -478,7 +486,7 @@ geom_tubemap_genes <- function(mapping = NULL, data = NULL, colour = NULL,
                   list(fill = exon_fill)),
     tubemap_layer(GeomPolygon, table_from(data, gene_heads), aes(x = x, y = y, group = group),
                   list(fill = ink)),
-    tubemap_layer(GeomTubemapText, table_from(data, placed_genes),
+    tubemap_layer(GeomTubemapText, table_from(data, gene_names),
                   with_defaults(mapping, aes(x = label_x, y = label_y, label = label,
                                              size = I(.size))),
                   fixed(list(min_size = 0, vjust = 0.5, family = "sans", fontface = 3,

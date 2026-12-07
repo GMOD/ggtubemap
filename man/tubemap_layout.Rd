@@ -102,17 +102,22 @@ and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} hol
 each node visit of the ruler track, the first track with an
 \code{index_of_first_base}, in coordinate order, with the 1-based \code{start} of
 each; it is empty when no track has one. With \code{genes}, \code{genes} has a row
-for each gene on the map, its \code{start} and \code{end} 1-based and closed, with where
-it is drawn (\code{xmin}, \code{xmax}, \code{y}), where its name goes (\code{label_x},
-\code{label_y}), whether the map draws its 3' end (\code{three_prime}) and at
-what x (\code{three_prime_x}), and the way it reads at its 3'-most base drawn
-(\code{direction}, 1 left to right and -1 right to left, \code{NA} with no
-strand); \code{gene_lines}
-has a row for each straight stretch of a gene's line, over a node
-visit or, as a \code{gap}, across to the next one the reference reads
-onward, and none where the reference turns back or jumps; \code{exons}
-has a row for each piece of an exon; a folded graph's \code{branches} gain
-\code{genes}, what each does to them; and the \code{bounds} hold the lane.
+for each pass of the reference over a gene, a run of nodes it reads in
+one sweep across the map: the gene's \code{name}, \code{start} and \code{end}, 1-based
+and closed, and \code{strand}; which \code{pass} it is of how many \code{passes}, in the
+order the reference reads them; where it is drawn (\code{xmin}, \code{xmax}, \code{y}),
+its \code{label} and the \code{label_y} of its row; whether it holds the gene's 3'
+end (\code{three_prime}) and at what x (\code{three_prime_x}); the way the gene
+reads in it (\code{direction}, 1 left to right and -1 right to left, \code{NA}
+with no strand); and an \code{id} the other gene tables carry. \code{gene_labels}
+has a row for each name drawn, at \code{label_x}, once every 800 layout
+pixels along a long pass; \code{gene_lines} a row for each straight stretch
+of a pass's line, of \code{kind} \code{"node"}, \code{"gap"} between two nodes, or
+\code{"stub"} where the gene goes on past the pass; and \code{exons}
+a row for each piece of an exon. The lane has 12 rows at most, and
+\code{unplaced_genes} names the genes it had no room for, which
+\code{\link[=autoplot.tubemap]{autoplot.tubemap()}} counts under the map. A folded graph's \code{branches}
+gain \code{genes}, what each does to them; and the \code{bounds} hold the lane.
 \code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}
 drew no track for, which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names under the map.
 \code{nodes} and \code{outlines} have \code{abridged}, \code{TRUE} for a stretch of a

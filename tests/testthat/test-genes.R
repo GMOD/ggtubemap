@@ -308,32 +308,49 @@ looped <- function(reference, genes) {
   tubemap_layout(list(nodes = nodes, tracks = tracks), transform = character(), genes = genes)
 }
 
-test_that("a gene the reference turns back through is a line for each run, with its head where its 3' end is", {
+test_that("each pass of the reference over a gene is drawn and named in reading order", {
   genes <- data.frame(name = c("PLUS", "MINUS"), start = 25, end = 55, strand = c("+", "-"))
   tm <- looped(c("1", "2", "3", "1", "2", "4"), genes)
-  x <- function(position) tubemap_x(tm, position) + c(-0.5, 0.5) * diff(tubemap_x(tm, 1:2))
   r <- tm$ruler
-  plus <- tm$gene_lines[tm$gene_lines$name == "PLUS", c("xmin", "xmax", "gap")]
-  rownames(plus) <- NULL
-  expect_equal(plus, data.frame(
-    xmin = c(x(26)[1], r$left[4:6], r$right[4:5]),
-    xmax = c(r$right[3:5], x(55)[2], r$left[5:6]),
-    gap = rep(c(FALSE, TRUE), c(4, 2))
-  ))
-  expect_equal(tm$genes$three_prime, c(TRUE, TRUE))
-  expect_equal(tm$genes$three_prime_x[tm$genes$name == "PLUS"], x(55)[2])
-  expect_equal(tm$genes$three_prime_x[tm$genes$name == "MINUS"], x(26)[1])
-  expect_equal(tm$genes$direction[match(c("PLUS", "MINUS"), tm$genes$name)], c(1, -1))
-  longest <- (tm$ruler$left[4] + x(55)[2]) / 2
-  expect_equal(tm$genes$label_x[tm$genes$name == "PLUS"], longest)
+  x <- function(position) tubemap_x(tm, position) + c(-0.5, 0.5) * diff(tubemap_x(tm, 1:2))
+  plus <- tm$genes[tm$genes$name == "PLUS", ]
+  expect_equal(plus$pass, 1:2)
+  expect_equal(plus$passes, c(2, 2))
+  expect_equal(plus$label, c("PLUS (1/2) \u2192", "PLUS (2/2)"))
+  expect_equal(plus$xmin, c(x(26)[1], r$left[4]))
+  expect_equal(plus$xmax, c(r$right[3], x(55)[2]))
+  expect_equal(plus$three_prime, c(FALSE, TRUE))
+  expect_equal(plus$three_prime_x[2], x(55)[2])
+  expect_equal(plus$direction, c(1, 1))
+  expect_false(plus$label_y[1] == plus$label_y[2])
+  minus <- tm$genes[tm$genes$name == "MINUS", ]
+  expect_equal(minus$label, c("MINUS (1/2)", "\u2190 MINUS (2/2)"))
+  expect_equal(minus$three_prime_x[1], x(26)[1])
+  expect_equal(minus$direction, c(-1, -1))
+})
+
+test_that("a pass is joined across the space between nodes, with a stub where the gene goes on", {
+  tm <- looped(c("1", "2", "3", "1", "2", "4"),
+               data.frame(name = "G", start = 25, end = 55, strand = "+"))
+  r <- tm$ruler
+  lines <- tm$gene_lines
+  stub <- tm$gene_size * 10 / 14
+  expect_equal(lines$kind[lines$id == 1], c("node", "stub"))
+  expect_equal(lines$xmax[lines$id == 1 & lines$kind == "stub"], r$right[3] + stub)
+  second <- lines[lines$id == 2, ]
+  expect_equal(second$kind, c("node", "node", "node", "gap", "gap", "stub"))
+  expect_equal(second$xmin[second$kind == "gap"], r$right[4:5])
+  expect_equal(second$xmin[second$kind == "stub"], r$left[4] - stub)
+  built <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_genes(), 1)
+  expect_equal(built$linetype == "22", lines$kind != "node")
 })
 
 test_that("a gene the reference reads back right to left points left at its 3' end", {
   tm <- looped(c("1", "2", "3", "-2", "-1"), data.frame(name = "BACK", start = 5, end = 45, strand = "+"))
-  lines <- tm$gene_lines
-  expect_equal(tm$genes$direction, -1)
-  expect_equal(tm$genes$three_prime_x, min(lines$xmin))
-  expect_equal(sum(lines$gap), 3)
+  expect_equal(tm$genes$label, c("BACK (1/2) \u2192", "BACK (2/2)"))
+  expect_equal(tm$genes$direction, c(1, -1))
+  expect_equal(tm$genes$three_prime_x[2], min(tm$gene_lines$xmin[tm$gene_lines$id == 2 &
+                                                                    tm$gene_lines$kind == "node"]))
   heads <- gene_heads(tm)
   expect_lt(heads$x[2], heads$x[1])
 })
@@ -347,30 +364,23 @@ test_that("a minus gene read right to left points right, and one with no strand 
   none <- tm$genes[tm$genes$name == "NONE", ]
   expect_false(none$three_prime)
   expect_true(is.na(none$direction))
+  expect_equal(none$label, "NONE")
   expect_equal(nrow(gene_heads(tm)), 3)
-})
-
-test_that("the line is dashed across the gaps between nodes and solid over them", {
-  tm <- looped(c("1", "2", "3", "1", "2", "4"),
-               data.frame(name = "G", start = 5, end = 25, strand = "+"))
-  built <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_genes(), 1)
-  expect_setequal(built$linetype, c("solid", "22"))
-  expect_equal(built$linetype == "22", tm$gene_lines$gap)
 })
 
 test_that("a gene the map cuts off is marked by the way it reads where it stops", {
   tm <- looped(c("1", "2", "3", "-2", "-1"), data.frame(name = "CUT", start = 5, end = 80, strand = "+"))
-  expect_false(tm$genes$three_prime)
-  expect_equal(tm$genes$label, "← CUT")
+  expect_equal(tm$genes$label, c("CUT (1/2) \u2192", "\u2190 CUT (2/2)"))
+  expect_false(any(tm$genes$three_prime))
   expect_equal(nrow(gene_heads(tm)), 0)
 })
 
-test_that("a dashed gap that would cross another run of the gene is left out", {
-  tm <- looped(c("1", "2", "3", "1", "4", "2"),
-               data.frame(name = "G", start = 15, end = 60, strand = "+"))
-  lines <- tm$gene_lines
-  solid <- lines[!lines$gap, ]
-  for (k in which(lines$gap)) {
-    expect_false(any(solid$xmin < lines$xmax[k] & solid$xmax > lines$xmin[k]))
-  }
+test_that("the lane has twelve rows, and the caption counts the genes left out", {
+  crowd <- data.frame(name = sprintf("G%02d", 1:14), start = 2, end = 18, strand = "+")
+  tm <- looped(c("1", "2", "3", "1", "2", "4"), crowd)
+  expect_length(unique(tm$genes$label_y), 12)
+  expect_equal(tm$unplaced_genes, c("G13", "G14"))
+  expect_equal(ggplot2::autoplot(tm)$labels$caption,
+               "2 more genes, no room to draw them: G13, G14")
+  expect_null(ggplot2::autoplot(tm, genes = FALSE)$labels$caption)
 })

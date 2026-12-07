@@ -30,7 +30,8 @@
 #'   inside the nodes they read and pale where they pass one, by
 #'   [geom_tubemap_passes()].
 #' @param genes Draw [geom_tubemap_genes()]'s gene lane under the map; by
-#'   default when the layout was made with `genes`.
+#'   default when the layout was made with `genes`. The caption counts and
+#'   names the genes the lane had no room for.
 #' @param ... Not used; a misspelt argument is an error.
 #' @return A ggplot. When `tubes` maps no `fill` and `reads` maps none or
 #'   one whose values are haplotypes, as `follows`, it carries
@@ -92,7 +93,7 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
       scale_fill_tubemap(guide = if (levels > 12) "none" else "legend")
     }) +
     (if (ruler) scale_x_tubemap(object)) +
-    labs(caption = tubemap_caption(object, branches)) +
+    labs(caption = tubemap_caption(object, branches, genes)) +
     coord_tubemap(object, xlim = xlim, ylim = ylim) +
     theme_tubemap() +
     (if (ruler) theme(plot.margin = margin(4, ruler_side, 4, ruler_side)))
@@ -109,15 +110,24 @@ has_bands <- function(tubemap) {
   any(tubemap$shapes$part == "tubes" & !is.na(tubemap$shapes$share))
 }
 
-# What the map leaves out, a line each: the haplotypes with no track, and the
-# branches of a folded graph with nothing of their own to label
-tubemap_caption <- function(tubemap, branches) {
+# What the map leaves out, a line each: the haplotypes with no track, the
+# branches of a folded graph with nothing of their own to label, and the genes
+# the lane had no room for
+tubemap_caption <- function(tubemap, branches, genes) {
   unplaced <- if (branches) unplaced_branches(tubemap)
   lines <- c(
     if (length(tubemap$left_out$haplotype)) left_out_caption(tubemap$left_out),
-    if (length(unplaced)) paste0("No box of its own: ", paste(unplaced, collapse = "; "))
+    if (length(unplaced)) paste0("No box of its own: ", paste(unplaced, collapse = "; ")),
+    if (genes && length(tubemap$unplaced_genes)) unplaced_genes_caption(tubemap$unplaced_genes)
   )
   if (length(lines)) paste(lines, collapse = "\n")
+}
+
+unplaced_genes_caption <- function(genes) {
+  names <- if (length(genes) > 6) c(genes[1:5], sprintf("%d more", length(genes) - 5)) else genes
+  sprintf("%d more %s: %s", length(genes),
+          if (length(genes) == 1) "gene, no room to draw it" else "genes, no room to draw them",
+          paste(names, collapse = ", "))
 }
 
 # The haplotypes left out, by reason, at most a few named in each

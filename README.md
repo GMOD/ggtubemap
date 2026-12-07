@@ -38,7 +38,8 @@ autoplot(tm)
 ![GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion's label reads cuts GSTM2 · deletes GSTM1, over a lane with GSTM2, GSTM1 and GSTM5](man/figures/genes.png)
 
 - A lane under the map has a line for each gene on the reference, a box for
-  each exon, the gene's name and an arrowhead for its strand
+  each exon, the gene's name and an arrowhead for its strand, as pantubemap
+  draws it, with a line for each pass where the reference reads a gene twice
 - On a graph read with `fold`, the label of each deletion, insertion or
   inversion names the genes it hits, such as "cuts GSTM2 · deletes GSTM1"
 - `genes` is the path or URL of a GFF3, GTF or BED file, or a data frame. A

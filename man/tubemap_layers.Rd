@@ -146,14 +146,16 @@ stands for and how many alleles. Draws nothing for a graph that was not
 folded.
 
 \item \code{geom_tubemap_genes()}: The genes \code{\link[=tubemap_layout]{tubemap_layout()}}'s \code{genes} placed,
-in a lane under the map: a line along each gene, a box on each exon and
-its name above. The line is solid over the nodes and dashed across the
-space between two nodes the reference reads one after the other, and
-stops where the reference turns back or jumps, so a gene it reads in
-several runs is several lines, named over the longest. An arrowhead
-where the gene's 3' end is drawn points the way it reads there; where
-the map ends before it, an arrow beside the name does. Draws nothing
-for a layout made without \code{genes}. \code{mapping} and \code{...} style the names.
+in a lane under the map, as pantubemap draws them. Each pass of the
+reference over a gene, a run of nodes it reads in one sweep across the
+map, is a line with a box on each exon and its name above, numbered as
+"coxIII (2/2)" where the reference reads the gene in several passes. The
+line is solid over the nodes, an intron included, and dotted across the
+space between two of them and in a short stub where the gene goes on
+past the pass. An arrowhead where the gene's 3' end is drawn points the
+way it reads there; a pass without it carries the arrow by its name.
+Draws nothing for a layout made without \code{genes}. \code{mapping} and \code{...}
+style the names.
 
 \item \code{geom_tubemap_direction()}: Arrowheads along the tubes of a folded graph,
 pointing the way each walk runs, so the pass through an inversion reads

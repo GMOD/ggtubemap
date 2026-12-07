@@ -4,16 +4,24 @@
   rows, so reordering them raises a tube over the rest, such as one
   haplotype in colour over the others in grey; they were stacked by polygon
   id whatever the rows' order
-- A gene the reference reads in several runs, where it turns back round a
-  circular genome or through a repeat, is a line for each run, named over
-  the longest, with its arrowhead where its 3' end is drawn, pointing the
-  way it reads there. It was one line from its leftmost box to its
-  rightmost, with the arrowhead at the right end for a plus-strand gene
-  wherever its 3' end was. A gene's line is dashed across the space between
-  two nodes, so only an intron reads as a solid line between boxes. The
-  layout's `genes` gain `three_prime_x` and `direction`, and `gene_lines`
-  holds the stretches of each gene's line. A dash that would cross another
-  run of the same gene is left out
+- The gene lane follows pantubemap's: each pass of the reference over a
+  gene, a stretch it reads in one sweep across the map, is a line of its
+  own, named with `(k/n)` in the order the reference reads them where there
+  are several, with a dotted stub where the gene goes on past it and its
+  strand by its name where it does not hold the 3' end. A gene was one line
+  from its leftmost box to its rightmost, with the arrowhead on the right
+  for every plus-strand gene wherever its 3' end was. The arrowhead is drawn
+  only where the 3' end is, pointing the way the gene reads there. The line
+  is dotted across the space between two nodes, so only an intron reads as
+  a solid line between boxes. Passes of one gene share a row where they
+  clear each other and take their own rows where they would meet. The lane
+  has 12 rows at most, and `autoplot()`'s caption counts and names the genes
+  it had no room for, where they were drawn over each other
+- Breaking: the layout's `genes` has a row per pass, with `pass`, `passes`,
+  `three_prime_x`, `direction` and an `id`, and no `label_x`;
+  `gene_labels` has a row per name drawn, `gene_lines` a row per stretch of
+  line of `kind` `"node"`, `"gap"` or `"stub"`, `exons` carries the pass's
+  `id`, and `unplaced_genes` names the genes left out
 - The default haplotype colours are those of `tubemap_hues()`, new: "Dark
   3"'s colours dealt out by the golden ratio, so with five or more
   haplotypes besides the reference each hue is at least 100 degrees round

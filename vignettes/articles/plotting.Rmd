@@ -155,15 +155,19 @@ autoplot(tubemap_layout(gstm, genes = genes)) + key
 Genes add two things to a map:
 
 - **A lane under the map.** Each gene is a line along the reference with a
-  gold box on each exon and its name above. The line is dashed where it
-  crosses the space between two nodes, so only an intron reads as a solid
-  line between boxes. The arrowhead at the 3' end points the way the gene
-  reads there. GSTM5 runs past the right edge of this map, so an arrow
-  beside its name gives the strand
-- **A line for each run.** Where the reference turns back, as round a
-  circular genome or through a repeat it reads twice, a gene is a line for
-  each stretch the reference reads without turning back, all in one row and
-  named over the longest, with the arrowhead only where its 3' end is drawn
+  gold box on each exon and its name above, as pantubemap draws it. The line
+  is dotted where it crosses the space between two nodes, so only an intron
+  reads as a solid line between boxes. The arrowhead at the 3' end points
+  the way the gene reads there. GSTM5 runs past the right edge of this map,
+  so a dotted stub says it goes on and an arrow beside its name gives the
+  strand
+- **A line for each pass.** Where the reference turns back, as round a
+  circular genome or through a repeat it reads twice, each stretch it reads
+  in one sweep across the map is a line of its own, named "coxIII (1/2)",
+  "coxIII (2/2)" in the order the reference reads them, with a stub where
+  the gene goes on. Passes of one gene share a row where they clear each
+  other and take rows of their own where they would meet. The lane has 12
+  rows at most; the caption counts and names the genes it had no room for
 - **Gene names in the branch labels**, on a graph read with `fold`. A branch
   `deletes` or `inverts` a gene it holds whole, and `cuts` or `breaks` one
   it ends inside. A branch that lies inside one gene is `in an intron of` or
