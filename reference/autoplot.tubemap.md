@@ -23,7 +23,7 @@ autoplot(
   ruler = nrow(object$ruler) > 0,
   branches = NROW(object$branches) > 0,
   direction = !is.null(object$pieces),
-  genes = NROW(object$genes) > 0,
+  genes = NROW(object$genes) > 0 || length(object$unplaced_genes) > 0,
   ...
 )
 ```
@@ -93,8 +93,8 @@ autoplot(
   Draw
   [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)'s
   gene lane under the map; by default when the layout was made with
-  `genes`. The caption counts and names the genes the lane had no room
-  for.
+  `genes`. The caption counts the genes the lane had no room for and
+  names up to five, even where it could draw none.
 
 - ...:
 
