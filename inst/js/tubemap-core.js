@@ -186,7 +186,7 @@
     };
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.5.1/node_modules/generic-filehandle2/esm/util.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.1/node_modules/generic-filehandle2/esm/util.js
   async function toBytes(src) {
     return src.bytes ? src.bytes() : new Uint8Array(await src.arrayBuffer());
   }
@@ -242,7 +242,7 @@
     return received === out.length ? out : out.slice(0, received);
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.5.1/node_modules/generic-filehandle2/esm/remoteFile.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.1/node_modules/generic-filehandle2/esm/remoteFile.js
   function mergeHeaders(...sources) {
     const merged = /* @__PURE__ */ new Map();
     for (const source of sources) {
@@ -264,10 +264,6 @@
   function isNetworkFailure(e) {
     return typeof e === "object" && e !== null && "name" in e && e.name === "TypeError";
   }
-  function getMessage(e) {
-    const r = typeof e === "object" && e !== null && "message" in e && typeof e.message === "string" ? e.message : `${e}`;
-    return r.replace(/\.$/, "");
-  }
   var RemoteFile = class {
     constructor(source, opts = {}) {
       __publicField(this, "url");
@@ -277,6 +273,7 @@
       __publicField(this, "baseHeaders");
       __publicField(this, "baseOverrides");
       __publicField(this, "baseSignal");
+      __publicField(this, "rangesIgnored", false);
       this.url = source;
       this.baseHeaders = opts.headers ?? {};
       this.baseOverrides = opts.overrides ?? {};
@@ -295,6 +292,10 @@
         method: "GET",
         redirect: "follow",
         mode: "cors",
+        // a heuristically fresh copy of a since-replaced file would otherwise be
+        // served with no request, pairing an old index with new data or the
+        // reverse; revalidating costs a 304 and no body
+        cache: "no-cache",
         ...this.baseOverrides,
         ...opts.overrides,
         headers: mergeHeaders(this.baseHeaders, opts.headers, extraHeaders),
@@ -302,7 +303,23 @@
       };
     }
     async fetch(input, init2) {
-      const wrapError = (e) => isNetworkFailure(e) && !init2?.signal?.aborted ? new Error(`${getMessage(e)} fetching ${input}`, { cause: e }) : e;
+      const first = await this.fetchWorkingAroundCorsCache(input, init2);
+      if (this.mayBeStaleIfRange(first, init2)) {
+        discardBody(first);
+        const again = await this.fetchWorkingAroundCorsCache(input, {
+          ...init2,
+          cache: "reload"
+        });
+        this.rangesIgnored = again.status === 200;
+        return again;
+      }
+      return first;
+    }
+    mayBeStaleIfRange(res, init2) {
+      return res.status === 200 && !this.rangesIgnored && init2?.cache !== "reload" && init2?.cache !== "no-store" && new Headers(init2?.headers).has("range");
+    }
+    async fetchWorkingAroundCorsCache(input, init2) {
+      const wrapError = (e) => isNetworkFailure(e) && !init2?.signal?.aborted ? new Error(`Network error fetching ${input}`, { cause: e }) : e;
       let response;
       try {
         response = await this.fetchImplementation(input, init2);
@@ -406,7 +423,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.5.1/node_modules/generic-filehandle2/esm/browser.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.1/node_modules/generic-filehandle2/esm/browser.js
   var LocalFile = class {
     // takes the options argument too, for the same reason it takes `source`: a
     // bundle resolving the `browser` condition must still typecheck a call
@@ -433,7 +450,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -474,7 +491,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -514,7 +531,9 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  var NO_NODES = { nodes: 0, held: 0 };
+  var COUNTS = ["nodes", "held"];
   var BINS = 512;
   function placedSteps(fragments, departures, drawn) {
     var _a, _b;
@@ -591,6 +610,8 @@
       this.nodeShare = 0;
       this.inFull = /* @__PURE__ */ new Map();
       this.hollow = /* @__PURE__ */ new Map();
+      this.gaveWay = /* @__PURE__ */ new Set();
+      this.counted = [];
       this.scaled = 0;
       this.count = 0;
       this.noneFit = false;
@@ -742,12 +763,20 @@
       return pieces.reduce((sum, piece) => sum + piece.steps * (piece.tile ? shareOf(piece.tile, drawn) : 1), 0);
     }
     // whether reading `pieces` in full keeps to the cap on steps read in full
-    // and, as far as a try over its node limit measured, to that limit
-    withinOwn(pieces, need, drawn) {
-      return this.likelyOf(pieces, drawn) <= this.inFullCap && need.likely * this.tries.nodeShare <= 1;
+    // and, as far as the read measured, to its node limits
+    withinOwn(pieces, need, drawn, nodeShare = this.tries.nodeShare) {
+      return this.likelyOf(pieces, drawn) <= this.inFullCap && need.likely * nodeShare <= 1;
     }
     mayRead(walk, certain) {
       return !this.tries.unread.has(walk.name) && (this.exactly ? this.exactly.read.has(walk.name) && (this.stages === 1 || !this.exactly.windowOnly.has(walk.name)) : (certain || this.fills) && !this.tries.none && !walk.left && !this.tries.tooLarge.has(walk.name) && !this.tries.crowded.has(walk.name));
+    }
+    // the walks this try reads in full, each as far as it reads it, and `more`
+    // read whole with them
+    readingWith(more = []) {
+      return JSON.stringify([
+        ...[...this.walks.values()].filter((walk) => walk.read).map((walk) => walk.left ? `${walk.name} in part` : walk.name),
+        ...more
+      ].sort());
     }
     // Lowers the fill so a walk asked for, `over` the limits by what it lacks,
     // fits where the fill taken at earlier stages can make the room
@@ -846,6 +875,29 @@
       return this.named.reduce((sum, walk) => sum + walk.likely, 0);
     }
     /**
+     * The read kept `nodes` against `nodeLimit`: the share of that limit each
+     * step it was likely to keep took, so the walks it calls loadable keep to
+     * the limit as the walks it read did
+     */
+    keptNodes(nodes, nodeLimit) {
+      if (Number.isFinite(nodeLimit)) {
+        const likely = this.baseLikely(this.drawn) + this.namedLikely + this.filled.likely;
+        if (likely > 0) {
+          this.tries.nodeShare = Math.max(this.tries.nodeShare, nodes / nodeLimit / likely);
+        }
+      }
+    }
+    /**
+     * The read kept `counted` nodes against `limits`, those on a cut that
+     * reads walks in full
+     */
+    kept(counted2, limits) {
+      this.final = { counted: counted2, limits };
+      for (const count2 of COUNTS) {
+        this.keptNodes(counted2[count2], limits[count2]);
+      }
+    }
+    /**
      * Sets what the next try reads after this one proved too large once it had
      * read the walks chosen. The fill yields first: `fill` drops to the room
      * left beside the walks asked for, the lesser of what the steps the walks
@@ -856,18 +908,29 @@
      * is too large, with `fill` kept, so the next of its size can take its
      * place. With no fill, `named` drops to the room for the walks asked for
      * after the first, or the first, read alone, is too large, and the fill
-     * goes back to what it was before them.
+     * goes back to what it was before them. A lone walk of the fill with no
+     * walk asked for beside it is too large, as the first asked for is.
      */
-    overflowed({ over, kept, inFull, limit, decoded, nodes, nodeLimit, placed }) {
+    overflowed({ over, kept, inFull, limit, decoded, nodes, nodeLimit, placed, counted: counted2 }) {
       for (const [name, places] of placed !== null && placed !== void 0 ? placed : []) {
         const walk = this.walks.get(name);
-        (walk && this.readWhole(walk) ? this.tries.inFull : this.tries.hollow).set(name, places);
+        if ((walk === null || walk === void 0 ? void 0 : walk.read) !== true) {
+          this.tries.hollow.set(name, places);
+        } else if (this.readWhole(walk)) {
+          this.tries.inFull.set(name, places);
+        }
+      }
+      for (const name of this.reading) {
+        this.tries.gaveWay.add(name);
+      }
+      if (counted2) {
+        this.tries.counted.push({ reading: this.readingWith(), counted: counted2 });
       }
       const base = this.baseLikely(this.drawn);
       const named = this.namedLikely;
       const total = named + this.filled.likely;
-      if (nodes !== void 0 && nodeLimit !== void 0 && base + total > 0) {
-        this.tries.nodeShare = Math.max(this.tries.nodeShare, nodes / nodeLimit / (base + total));
+      if (nodes !== void 0 && nodeLimit !== void 0) {
+        this.keptNodes(nodes, nodeLimit);
       }
       const measured = kept !== void 0 && inFull !== void 0 && limit !== void 0 && inFull > 0 ? total * (limit * CAP_MARGIN - (kept - inFull)) / inFull : Infinity;
       const room = Math.min(measured, over !== void 0 && over > 1 ? (base + total) * CAP_MARGIN / over - base : decoded === void 0 ? total / 2 : total * decoded * DECODED_MARGIN);
@@ -875,7 +938,9 @@
       const filling = [...this.walks.values()].filter((walk) => walk.read && walk.rank < 0);
       this.tries.kept = Math.max(this.tries.kept, kept === void 0 ? 1 : kept / (base + total));
       const [sole, second] = filling;
-      if (sole && second === void 0 && capped > named) {
+      if (sole && second === void 0 && this.named.length === 0) {
+        this.tries.tooLarge.add(sole.name);
+      } else if (sole && second === void 0 && capped > named) {
         this.tries.crowded.add(sole.name);
       } else if (sole) {
         const stalled = this.named.length > 0 && kept !== void 0 && this.tries.lowered !== void 0 && kept >= this.tries.lowered;
@@ -904,14 +969,61 @@
       const rank = this.exactly === void 0 ? this.rankOf(name) : -1;
       return rank < 0 ? void 0 : typeof this.asked === "object" ? this.asked[rank] : panSNHaplotypeOrSample(name);
     }
-    loadable(haplotype, missed, alone) {
+    // whether the estimate has the walks of `haplotype` fit beside the walks
+    // asked for that the read took: none was asked for and missed, left for
+    // room, or read by a try too large and then left beside a walk asked for,
+    // and their stated steps keep to the budgets and, by the read's share for
+    // each step, to its node limits
+    loadable(haplotype, missed) {
       const walks = [...this.walks.values()].filter((walk) => panSNHaplotypeOrSample(walk.name) === haplotype);
       const pieces = walks.flatMap((walk) => walk.pieces);
-      const named = alone ? [] : this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces);
-      const together = [...named, ...pieces];
+      const together = [
+        ...this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces),
+        ...pieces
+      ];
       const need = () => this.need(together, this.drawn);
-      const besideNamed = alone && this.named.some((other) => this.readWhole(other));
-      return walks.every((walk) => !this.tries.unread.has(walk.name) && !this.tries.tooLarge.has(walk.name) && (alone || !missed.has(walk.name)) && (besideNamed || !this.tries.crowded.has(walk.name))) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
+      const besideNamed = this.named.some((walk) => this.readWhole(walk));
+      return walks.every((walk) => !missed.has(walk.name) && !this.tries.crowded.has(walk.name) && !(besideNamed && this.tries.gaveWay.has(walk.name))) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
+    }
+    // whether a cut that names `walk` alone leaves it hollow before it reads
+    // it: it has a piece with no detail unit, or its stated steps, read alone,
+    // are over a budget
+    refusedAlone(walk) {
+      return walk.pieces.length === 0 || walk.pieces.some((piece) => piece.detail === void 0) || this.bounded && !(this.within(this.need(walk.pieces, this.drawn)) && this.likelyOf(walk.pieces, this.drawn) <= this.inFullCap);
+    }
+    // The most of a node limit `walk` read alone is known to take, over 1
+    // where it is over the limit: by how many more nodes than this read a try
+    // counted that read the walk beside the walks this read took, since a walk
+    // adds no fewer nodes alone than beside others
+    aloneNodes(walk) {
+      var _a;
+      const { final } = this;
+      const reading = this.readingWith([walk.name]);
+      const base = final && this.reading.size === 0 ? final.counted : (_a = this.tries.hollowCounted) !== null && _a !== void 0 ? _a : NO_NODES;
+      return final === void 0 || walk.read ? 0 : this.tries.counted.filter((tried) => tried.reading === reading).flatMap((tried) => COUNTS.map((count2) => (base[count2] + tried.counted[count2] - final.counted[count2]) / final.limits[count2])).reduce((most, share) => Math.max(most, share), 0);
+    }
+    // the share of a node limit each likely step of `walks` read alone takes,
+    // the read's or what is known of a walk where that is more
+    nodeShareOf(walks) {
+      return walks.reduce((most, walk) => {
+        const { likely } = this.need(walk.pieces, this.drawn);
+        const alone = this.aloneNodes(walk);
+        return alone > 0 && likely > 0 ? Math.max(most, alone / likely) : most;
+      }, this.tries.nodeShare);
+    }
+    // whether the steps a try kept of `walk` in full, with those this read or
+    // a try kept of every walk it left hollow, are over the step budget
+    overStepBudget(walk, kept) {
+      var _a;
+      const own = this.tries.inFull.get(walk.name);
+      const hollow = new Map(this.tries.hollow);
+      for (const [name, places] of own ? kept() : []) {
+        if (((_a = this.walks.get(name)) === null || _a === void 0 ? void 0 : _a.read) !== true) {
+          hollow.set(name, places);
+        }
+      }
+      hollow.delete(walk.name);
+      return own !== void 0 && [...hollow.values()].reduce((sum, places) => sum + totalOf(places), totalOf(own)) > this.certain.steps;
     }
     // Where the steps lie that a cut reading no walk in full keeps of each
     // walk, and of all of them: as this cut or a try too large kept it
@@ -972,11 +1084,12 @@
       const pieces = missed.flatMap((walk) => walk.pieces);
       const middle = (window.start + window.end) / 2;
       const placed = this.placedAlone(missed, hollow);
+      const nodeShare = this.nodeShareOf(missed);
       const fitsAt = (bp) => {
         const drawn = drawnOver({ start: middle - bp / 2, end: middle + bp / 2 }, context);
         const need = this.need(pieces, drawn);
         const likely = placed ? placedWithin(placed, this.drawn, drawn) / CAP_MARGIN : need.likely * this.tries.kept;
-        return this.within(need, likely) && this.withinOwn(pieces, need, drawn);
+        return this.within(need, likely) && this.withinOwn(pieces, need, drawn, nodeShare);
       };
       const windowBp = window.end - window.start;
       const search = () => {
@@ -1016,19 +1129,23 @@
       const unmatched = this.exactly === void 0 && typeof this.asked === "object" ? [...new Set(this.asked)].filter((prefix) => !panSNMatchesPrefix(region.refName, prefix) && !every.some((name) => panSNMatchesPrefix(name, prefix))) : [];
       const hollowNames = new Set(hollow.map((walk) => walk.name));
       const missed = new Set(hollow.map((walk) => walk.name).filter((name) => this.requestedAs(name) !== void 0));
-      const fits = (alone2) => new Map(haplotypesOf(hollowNames).map((haplotype) => [
+      const loadable = new Map(haplotypesOf(hollowNames).map((haplotype) => [
         haplotype,
-        this.loadable(haplotype, missed, alone2)
+        this.loadable(haplotype, missed)
       ]));
-      const loadable = fits(false);
-      const fitsAlone = fits(true);
       const alone = (name) => {
         const walk = this.walks.get(name);
         return walk ? [walk] : [];
       };
       const others2 = !this.tries.none && read.some((walk) => this.readWhole(walk));
-      const placedFits = (name) => !this.tries.inFull.has(name) || this.advice(window, region.context, alone(name), placed()).fitsBp >= window.end - window.start;
-      const statusOf2 = (name) => this.tries.unread.has(name) ? "failed" : loadable.get(panSNHaplotypeOrSample(name)) === true ? "loadable" : others2 && fitsAlone.get(panSNHaplotypeOrSample(name)) === true && placedFits(name) ? "crowded" : "tooLarge";
+      const knownTooLarge = (name) => {
+        const walk = this.walks.get(name);
+        return this.tries.noneFit || this.tries.tooLarge.has(name) || walk === void 0 || this.refusedAlone(walk) || this.aloneNodes(walk) > 1 || this.overStepBudget(walk, () => {
+          var _a;
+          return (_a = kept === null || kept === void 0 ? void 0 : kept()) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Map();
+        });
+      };
+      const statusOf2 = (name) => this.tries.unread.has(name) ? "failed" : knownTooLarge(name) ? "tooLarge" : loadable.get(panSNHaplotypeOrSample(name)) === true ? "loadable" : others2 ? "crowded" : missed.has(name) ? "tooLarge" : "loadable";
       const walkOf = (name, bp, status, fragmentBp = 0) => {
         const requestedAs = this.requestedAs(name);
         return {
@@ -1067,7 +1184,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1118,14 +1235,14 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -5465,7 +5582,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -5886,7 +6003,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6418,7 +6535,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -6498,7 +6615,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -6718,7 +6835,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7016,7 +7133,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8323,7 +8440,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -8956,7 +9073,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9527,7 +9644,10 @@
           }
           const tooMany2 = (_d2 = (_b2 = keptNodesError(surely.size, nodeLimit, region, filtered, readTo)) !== null && _b2 !== void 0 ? _b2 : keptNodesError((_c2 = surelyPlaceholders === null || surelyPlaceholders === void 0 ? void 0 : surelyPlaceholders.size) !== null && _c2 !== void 0 ? _c2 : 0, placeholderLimit, region, filtered, readTo)) !== null && _d2 !== void 0 ? _d2 : keptNodesError(surelyHeld(), tableLimit2, region, filtered, readTo);
           if (tooMany2) {
-            overNodes = surely.size > nodeLimit ? { nodes: surely.size, nodeLimit } : surelyHeld() > tableLimit2 ? { nodes: surelyHeld(), nodeLimit: tableLimit2 } : void 0;
+            overNodes = {
+              ...surely.size > nodeLimit ? { nodes: surely.size, nodeLimit } : surelyHeld() > tableLimit2 ? { nodes: surelyHeld(), nodeLimit: tableLimit2 } : {},
+              counted: { nodes: surely.size, held: surelyHeld() }
+            };
             throw tooMany2;
           }
         }
@@ -9756,6 +9876,10 @@
           for (const { blocks: blocks2 } of (await blocksOf(built, false)).values()) {
             placeholders2 += blocksPlaceholders(blocks2, drawn);
           }
+          tries.hollowCounted = {
+            nodes: held2.size,
+            held: held2.size + placeholders2
+          };
           tries.noneFit = held2.size + placeholders2 > unabridgedNodeLimit;
         }
         const reading = choice.choose(built.map((item) => inFullPiece(item, attaching)));
@@ -10039,6 +10163,7 @@
         throw tooLarge(tooMany, {
           over: ratio,
           kept: steps.all,
+          counted: { nodes, held: cut.kept.size },
           ...read.size > 0 ? { placed: placedSteps(cut.fragments, cut.departures, drawn) } : {},
           ...nodes > nodeLimit ? { nodes, nodeLimit } : cut.kept.size > tableLimit ? { nodes: cut.kept.size, nodeLimit: tableLimit } : {},
           ...steps.all / stepBudget >= ratio ? { inFull: steps.inFull, limit: stepBudget } : {}
@@ -10046,6 +10171,10 @@
       }
       addLinks(cut.links);
       addLinks(piecesJoined(pieceEnds));
+      choice.kept({ nodes, held: cut.kept.size }, {
+        nodes: nodeLimit,
+        held: Math.min(tableNodeLimit, unabridgedNodeLimit)
+      });
       const { kept, fragments, departures } = cut;
       const abridged = choice.result(hollowWalks2(fragments, departures, graph.nodes), [...fragments, ...departures].map((walk) => walk.name).filter((name) => name !== refName), { refName, ...region, context, contained, attachBp }, () => placedSteps(fragments, departures, drawn));
       return {
@@ -10617,7 +10746,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -10659,7 +10788,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.0.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.2.2/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name) => name;
   function bpReadout(bp) {
     const scaled = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
