@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@gmod/gfa-tabix':
-        specifier: ^13.2.4
-        version: 13.2.4
+        specifier: ^13.3.0
+        version: 13.3.0
       '@gmod/tabix':
         specifier: ^3.13.1
         version: 3.13.1
@@ -18,8 +18,8 @@ importers:
         specifier: ^2.2.0
         version: 2.2.0
       '@jbrowse/tubemap-core':
-        specifier: 4.0.0
-        version: 4.0.0
+        specifier: 5.0.0
+        version: 5.0.0
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -185,8 +185,8 @@ packages:
   '@gmod/bgzf-filehandle@6.8.5':
     resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
 
-  '@gmod/gfa-tabix@13.2.4':
-    resolution: {integrity: sha512-ZBTA/e5S0MaJ/mZSUBCZCn2AllJw7t2//uDHsznYQejtOxsbHcDLu8NJD/ajLkG/dyWRQohYea/AV5cSCbB6lA==}
+  '@gmod/gfa-tabix@13.3.0':
+    resolution: {integrity: sha512-NJGhIMD3lEoQ4VfIffHcwUvtVd6tezT5hLxW1wXsnvFDxiVgC+SgfIQ2+xUb6qozVCz7RXLCD8CRjRRMMKSFkA==}
     engines: {node: '>=20'}
 
   '@gmod/shared-read-cache@2.1.0':
@@ -202,8 +202,8 @@ packages:
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
     engines: {node: '>=22'}
 
-  '@jbrowse/tubemap-core@4.0.0':
-    resolution: {integrity: sha512-gnxJgki6HTA9AEBaDRhuLT205mzMhNhlEAZIARbsj8IEen7bgLKIywR4T14po9qZC0L9kLJMMMi1wb5i4k48/Q==}
+  '@jbrowse/tubemap-core@5.0.0':
+    resolution: {integrity: sha512-+97Xgu7jF0EWBtdlE2WrnUZ8mlOYE2i5hIcy4yNHOWUZ1Mtt7VbsUWKKU+I5C7wfPLaincTeQMJlsZoiU38OyQ==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -301,7 +301,7 @@ snapshots:
       generic-filehandle2: 2.7.1
       pako-esm2: 2.0.2
 
-  '@gmod/gfa-tabix@13.2.4':
+  '@gmod/gfa-tabix@13.3.0':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
@@ -320,7 +320,7 @@ snapshots:
 
   '@jbrowse/quick-lru@8.0.0': {}
 
-  '@jbrowse/tubemap-core@4.0.0': {}
+  '@jbrowse/tubemap-core@5.0.0': {}
 
   esbuild@0.28.2:
     optionalDependencies:
