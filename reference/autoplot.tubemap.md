@@ -124,4 +124,11 @@ autoplot(tm)
 micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
 autoplot(micb, tubes = ggplot2::aes(fill = phase))
+
+
+# one haplotype in colour, raised over the others in grey
+focus <- levels(tm$shapes$haplotype)[2]
+tm$shapes <- tm$shapes[order(tm$shapes$haplotype %in% focus), ]
+autoplot(tm, tubes = ggplot2::aes(fill = haplotype %in% focus)) +
+  ggplot2::scale_fill_manual(values = c("grey80", "#D55E00"), guide = "none")
 ```

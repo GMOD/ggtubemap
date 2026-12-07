@@ -113,6 +113,11 @@ also carries `share`, and a read `read` and `follows`. Any of those can
 be mapped. Text sizes and outline widths are in layout pixels and scale
 with the plot.
 
+Tubes, bands and reads are stacked in the order of their rows: a tube
+whose rows come later is drawn over one whose rows come before. Reorder
+the layout's `shapes` to raise a tube over the others, such as one
+haplotype drawn in colour over the rest in grey.
+
 ## Functions
 
 - `geom_tubemap_tubes()`: The tubes of the haplotypes, filled by
@@ -166,10 +171,14 @@ with the plot.
 - `geom_tubemap_genes()`: The genes
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)'s
   `genes` placed, in a lane under the map: a line along each gene, a box
-  on each exon and its name above. An arrowhead at the gene's 3' end
-  gives its strand; where the map ends before it, an arrow beside the
-  name does. Draws nothing for a layout made without `genes`. `mapping`
-  and `...` style the names.
+  on each exon and its name above. The line is solid over the nodes and
+  dashed across the space between two nodes the reference reads one
+  after the other, and stops where the reference turns back or jumps, so
+  a gene it reads in several runs is several lines, named over the
+  longest. An arrowhead where the gene's 3' end is drawn points the way
+  it reads there; where the map ends before it, an arrow beside the name
+  does. Draws nothing for a layout made without `genes`. `mapping` and
+  `...` style the names.
 
 - `geom_tubemap_direction()`: Arrowheads along the tubes of a folded
   graph, pointing the way each walk runs, so the pass through an

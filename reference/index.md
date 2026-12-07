@@ -16,6 +16,8 @@
   : A blank theme for tube maps
 - [`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)
   : Example graphs
+- [`tubemap_hues()`](https://gmod.org/ggtubemap/reference/tubemap_hues.md)
+  : Haplotype hues, apart
 - [`geom_tubemap_tubes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   [`geom_tubemap_bands()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
   [`geom_tubemap_reads()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)

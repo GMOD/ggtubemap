@@ -136,9 +136,14 @@ track, the first track with an `index_of_first_base`, in coordinate
 order, with the 1-based `start` of each; it is empty when no track has
 one. With `genes`, `genes` has a row for each gene on the map, its
 `start` and `end` 1-based and closed, with where it is drawn (`xmin`,
-`xmax`, `y`), where its name goes (`label_x`, `label_y`) and whether the
-map holds its 3' end (`three_prime`); `exons` has a row for each piece
-of an exon; a folded graph's `branches` gain `genes`, what each does to
+`xmax`, `y`), where its name goes (`label_x`, `label_y`), whether the
+map draws its 3' end (`three_prime`) and at what x (`three_prime_x`),
+and the way it reads at its 3'-most base drawn (`direction`, 1 left to
+right and -1 right to left, `NA` with no strand); `gene_lines` has a row
+for each straight stretch of a gene's line, over a node visit or, as a
+`gap`, across to the next one the reference reads onward, and none where
+the reference turns back or jumps; `exons` has a row for each piece of
+an exon; a folded graph's `branches` gain `genes`, what each does to
 them; and the `bounds` hold the lane. `left_out` is the graph's
 `left_out`, the haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no

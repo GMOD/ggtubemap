@@ -56,6 +56,18 @@ mapped on the reads alone, such as
 `reads = aes(fill = mapping_quality)`, uses the fill scale, and the
 tubes are drawn in their default colours.
 
+Tubes are stacked in the order of the layout’s `shapes` rows, so
+reordering them raises a tube over the rest, such as one haplotype in
+colour over the others in grey:
+
+``` r
+
+focus <- "HG002#1"
+tm$shapes <- tm$shapes[order(tm$shapes$haplotype %in% focus), ]
+autoplot(tm, tubes = aes(fill = haplotype %in% focus)) +
+  scale_fill_manual(values = c("grey80", "#D55E00"), guide = "none")
+```
+
 ## Reads
 
 Reads come with the graph in sequenceTubeMap’s extracted format, as in
@@ -193,9 +205,16 @@ label now reads cuts GSTM2 · deletes GSTM1
 Genes add two things to a map:
 
 - **A lane under the map.** Each gene is a line along the reference with
-  a gold box on each exon and its name above. The arrowhead at the 3’
-  end gives the strand. GSTM5 runs past the right edge of this map, so
+  a gold box on each exon and its name above. The line is dashed where
+  it crosses the space between two nodes, so only an intron reads as a
+  solid line between boxes. The arrowhead at the 3’ end points the way
+  the gene reads there. GSTM5 runs past the right edge of this map, so
   an arrow beside its name gives the strand
+- **A line for each run.** Where the reference turns back, as round a
+  circular genome or through a repeat it reads twice, a gene is a line
+  for each stretch the reference reads without turning back, all in one
+  row and named over the longest, with the arrowhead only where its 3’
+  end is drawn
 - **Gene names in the branch labels**, on a graph read with `fold`. A
   branch `deletes` or `inverts` a gene it holds whole, and `cuts` or
   `breaks` one it ends inside. A branch that lies inside one gene is

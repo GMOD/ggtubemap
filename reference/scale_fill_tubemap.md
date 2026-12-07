@@ -1,7 +1,10 @@
 # Haplotype colours
 
 The reference, which the layout always takes as the first haplotype, in
-near-black, and the rest from a qualitative palette. Every level keeps
+near-black, and the rest from a qualitative palette: by default
+[`tubemap_hues()`](https://gmod.org/ggtubemap/reference/tubemap_hues.md),
+each haplotype's hue far round the wheel from the one before it, as
+neighbouring haplotypes are often neighbouring tubes. Every level keeps
 its colour whether or not it is drawn, so reads filled by `follows`
 match the tubes they follow, and a read that follows no one haplotype is
 grey.
@@ -11,7 +14,7 @@ grey.
 ``` r
 scale_fill_tubemap(
   reference = "grey15",
-  palette = function(n) grDevices::hcl.colors(n, "Dark 3"),
+  palette = tubemap_hues,
   na.value = "grey80",
   name = "haplotype",
   labels = function(x) ifelse(is.na(x), "no one haplotype", x),
