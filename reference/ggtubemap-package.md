@@ -4,8 +4,9 @@ Draws pangenome graphs as tube maps, the view of 'sequenceTubeMap', with
 'ggplot2'. The layout runs from the '@jbrowse/tubemap-core' JavaScript
 library in 'V8', and every tube, node and base comes back as polygons
 and text that 'ggplot2' layers draw, so tube maps take scales, themes
-and vector output like any other plot. It also cuts a region out of a
-'gfa-to-tabix' walk file by range requests.
+and vector output like any other plot. It reads a GFA file, gzipped or
+not, local or by URL, or cuts a region out of a 'gfa-to-tabix' walk file
+by range requests.
 
 ## See also
 

@@ -122,6 +122,10 @@ in reference order:
 - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
   `other` with both `inserted_bp` and `deleted_bp` is a replacement
 
+- `form`, what it is: `detour`, `departure`, `walk-end`, `repeat`,
+  `out-of-order`, `inversion`, `overhang`, `junction` or `length-only`,
+  as graph-fold names them; `label` names an `other` by its form
+
 - `inserted_bp` and `deleted_bp`
 
 - `ref_start` and `ref_end`, the first and last base of the reference it

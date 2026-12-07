@@ -2,6 +2,18 @@
 
 ## ggtubemap (development version)
 
+- The bundle folds with
+  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 3.0.0, up
+  from 2.2.0.
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
+  `branches` gains `form`, what each branch is, and a label names an
+  `other` by it: `walk end at 1,004,668` where it read
+  `other at 1,004,668`, and likewise `overhang`, `junction`,
+  `out-of-order` and `repeat`. A haplotype that steps a length-only
+  stretch in place of a deleted one is no longer counted in that
+  deletion, and a walk stored back to front folds like its twin stored
+  forward
+
 ## ggtubemap 0.2.0
 
 ### Breaking changes
