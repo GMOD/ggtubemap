@@ -27,6 +27,7 @@ test_that("fold keeps the variants of its size or more as branches, in reference
   b <- g$branches
   expect_s3_class(b, "data.frame")
   expect_equal(b$kind, c("deletion", "other", "deletion"))
+  expect_equal(b$form, rep("detour", 3))
   expect_equal(b$inserted_bp, c(0, 2000, 0))
   expect_equal(b$deleted_bp, c(4000, 4000, 1000))
   expect_equal(b$ref_start, c(1001, 1001, 3001))
@@ -206,9 +207,10 @@ test_that("each branch is placed on the map and labelled above it", {
 test_that("a branch with no box or tube of its own is named in the caption", {
   g <- read_gfa(pggb, region = "chr:1004500-1004961", fold = 50)
   expect_equal(g$branches$kind, "other")
+  expect_equal(g$branches$form, "walk-end")
   expect_equal(g$branches$ref_start, g$branches$ref_end + 1)
   expect_equal(g$branches$ref_start, 1004668)
-  expect_equal(g$branches$label, "other at 1,004,668, 1 haplotype")
+  expect_equal(g$branches$label, "walk end at 1,004,668, 1 haplotype")
   tm <- tubemap_layout(g)
   expect_false(g$branches$anchored)
   expect_true(is.na(tm$branches$x))
@@ -274,7 +276,7 @@ inverted <- function() {
     ),
     fold = list(folded = TRUE, threshold = 1000, cluster = FALSE, haplotypes = 4),
     branches = branch_frame(
-      list(kind = list("inversion"), inserted_bp = list(0), deleted_bp = list(0),
+      list(kind = list("inversion"), form = list("inversion"), inserted_bp = list(0), deleted_bp = list(0),
            ref_start = list(2000), ref_end = list(8000), haplotypes = list(3),
            anchored = list(TRUE), open = list(FALSE), beyond = list(NULL),
            from = list("A"), to = list("C"),

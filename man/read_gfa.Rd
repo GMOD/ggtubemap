@@ -93,6 +93,9 @@ order:
 \itemize{
 \item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}; an
 \code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement
+\item \code{form}, what it is: \code{detour}, \code{departure}, \code{walk-end}, \code{repeat},
+\code{out-of-order}, \code{inversion}, \code{overhang}, \code{junction} or \code{length-only},
+as graph-fold names them; \code{label} names an \code{other} by its form
 \item \code{inserted_bp} and \code{deleted_bp}
 \item \code{ref_start} and \code{ref_end}, the first and last base of the reference it
 takes the place of, 1-based; an insertion, between two bases, has the

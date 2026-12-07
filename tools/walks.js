@@ -191,16 +191,21 @@ function plural(count, noun) {
   return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }
 
-// graph-fold names an other branch by its data: a repeat has copies, and a
-// replacement, which inserts and deletes, is named by its sizes alone
-function kindName({ kind, copies, insertedBp, deletedBp }) {
-  return kind !== 'other'
-    ? kind
-    : copies !== undefined
-      ? 'repeat'
-      : insertedBp > 0 && deletedBp > 0
-        ? ''
-        : 'other'
+// A replacement, kind other with both sizes, is named by its sizes alone
+const formNames = {
+  detour: '',
+  departure: '',
+  'walk-end': 'walk end',
+  repeat: 'repeat',
+  'out-of-order': 'out-of-order',
+  inversion: 'inversion',
+  overhang: 'overhang',
+  junction: 'junction',
+  'length-only': 'length only',
+}
+
+function kindName({ kind, form }) {
+  return kind === 'other' ? formNames[form] : kind
 }
 
 function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
@@ -231,6 +236,7 @@ function branchLabel(branch) {
 function branchTable(branches) {
   return {
     kind: branches.map(b => b.kind),
+    form: branches.map(b => b.form),
     inserted_bp: branches.map(b => b.insertedBp),
     deleted_bp: branches.map(b => b.deletedBp),
     ref_start: branches.map(b => b.refStart + 1),
@@ -275,9 +281,8 @@ function tubeTable(tracks, names) {
 
 // A length-only box says its own length, so a branch made of them has no
 // label over it
-function branchesRead({ nodes, branches }) {
-  const lengthOnlyNodes = new Set(nodes.filter(n => n.lengthOnly === true).map(n => n.name))
-  return branches.filter(branch => !branch.nodes.some(name => lengthOnlyNodes.has(name)))
+function branchesRead({ branches }) {
+  return branches.filter(branch => branch.form !== 'length-only')
 }
 
 // The window with its small variation merged into the reference by

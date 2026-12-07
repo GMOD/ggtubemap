@@ -141,7 +141,8 @@ branch_frame <- function(branches) {
   out <- as_frame(branches[setdiff(names(branches), lists)])
   if (nrow(out) == 0) {
     out <- data.frame(
-      kind = character(), inserted_bp = numeric(), deleted_bp = numeric(),
+      kind = character(), form = character(),
+      inserted_bp = numeric(), deleted_bp = numeric(),
       ref_start = numeric(), ref_end = numeric(), haplotypes = numeric(),
       anchored = logical(), open = logical(), beyond = numeric(),
       from = character(), to = character(),
