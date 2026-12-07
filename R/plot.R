@@ -49,6 +49,12 @@
 #' micb <- tubemap_layout(tubemap_example("micb-kir3dl1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 #' micb$shapes$phase <- sub("^[^#]+#([^#]+)#.*", "\\1", micb$shapes$name)
 #' autoplot(micb, tubes = ggplot2::aes(fill = phase))
+#'
+#' # one haplotype in colour, raised over the others in grey
+#' focus <- levels(tm$shapes$haplotype)[2]
+#' tm$shapes <- tm$shapes[order(tm$shapes$haplotype %in% focus), ]
+#' autoplot(tm, tubes = ggplot2::aes(fill = haplotype %in% focus)) +
+#'   ggplot2::scale_fill_manual(values = c("grey80", "#D55E00"), guide = "none")
 autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
                              sequence = by_base(object$spec),
                              mismatches = sequence, xlim = NULL, ylim = NULL,
@@ -133,7 +139,9 @@ plot.tubemap <- function(x, ...) {
 #' Haplotype colours
 #'
 #' The reference, which the layout always takes as the first haplotype, in
-#' near-black, and the rest from a qualitative palette. Every level keeps its
+#' near-black, and the rest from a qualitative palette: by default
+#' [tubemap_hues()], each haplotype's hue far round the wheel from the one
+#' before it, as neighbouring haplotypes are often neighbouring tubes. Every level keeps its
 #' colour whether or not it is drawn, so reads filled by `follows` match the
 #' tubes they follow, and a read that follows no one haplotype is grey.
 #'
@@ -159,7 +167,7 @@ plot.tubemap <- function(x, ...) {
 #' ggplot2::autoplot(hla) +
 #'   scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "reference", CHM13 = "telomere to telomere"))
 scale_fill_tubemap <- function(reference = "grey15",
-                               palette = function(n) grDevices::hcl.colors(n, "Dark 3"),
+                               palette = tubemap_hues,
                                na.value = "grey80", name = "haplotype",
                                labels = function(x) ifelse(is.na(x), "no one haplotype", x),
                                drop = FALSE, ...) {
@@ -169,6 +177,23 @@ scale_fill_tubemap <- function(reference = "grey15",
     name = name, drop = drop, na.value = na.value,
     labels = if (is.null(names(labels))) labels else function(x) relabel(x, labels), ...
   )
+}
+
+#' Haplotype hues, apart
+#'
+#' `n` colours of [grDevices::hcl.colors()]' "Dark 3", one hue each at one
+#' lightness, dealt out by the golden ratio so each is far round the wheel
+#' from the one before: from five colours up, at least 100 degrees. The
+#' default palette of [scale_fill_tubemap()] for the haplotypes after the
+#' reference.
+#'
+#' @param n How many colours.
+#' @export
+#' @examples
+#' tubemap_hues(6)
+tubemap_hues <- function(n) {
+  golden_turns <- ((seq_len(n) - 1) * (sqrt(5) - 1) / 2) %% 1
+  grDevices::hcl.colors(n, "Dark 3")[rank(golden_turns)]
 }
 
 relabel <- function(x, labels) {

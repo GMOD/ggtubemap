@@ -160,7 +160,9 @@ genes_on_ruler <- function(genes, ruler) {
 }
 
 # Where the ruler track draws the bases from `start` to `end`, a row for each
-# node visit that holds some, each node's bases spread evenly over its width
+# node visit that holds some, in coordinate order, each node's bases spread
+# evenly over its width: the visit's row of the ruler, and its `direction`, 1
+# where it reads left to right and -1 right to left
 ruler_extent <- function(ruler, start, end) {
   from <- pmax(start, ruler$start)
   to <- pmin(end, ruler$start + ruler$length)
@@ -172,7 +174,58 @@ ruler_extent <- function(ruler, start, end) {
   }
   a <- at(from[held])
   b <- at(to[held])
-  data.frame(xmin = pmin(a, b), xmax = pmax(a, b))
+  data.frame(xmin = pmin(a, b), xmax = pmax(a, b), visit = which(held),
+             direction = ifelse(r$reverse %in% TRUE, -1, 1))
+}
+
+# Whether each piece after the first carries on from the one before: the
+# next visit, read the same way, further along that way
+onward <- function(pieces) {
+  after <- seq_len(nrow(pieces))[-1]
+  before <- after - 1
+  way <- pieces$direction[after]
+  pieces$visit[after] == pieces$visit[before] + 1 & way == pieces$direction[before] &
+    ifelse(way > 0, pieces$xmin[after] >= pieces$xmax[before],
+           pieces$xmax[after] <= pieces$xmin[before])
+}
+
+# A gene's line: a stretch over each node visit that holds it, and a `gap`
+# stretch to the next where the line carries on to it. Where the reference
+# turns back or jumps, the line stops, so each run of pieces it reads without
+# turning back is a line of its own; a gap that would cross another run's
+# piece is left out, so the runs never read as one line
+gene_line <- function(pieces) {
+  carries <- onward(pieces)
+  run <- cumsum(c(TRUE, !carries))
+  after <- seq_len(nrow(pieces))[-1][carries]
+  before <- after - 1
+  forward <- pieces$direction[after] > 0
+  gaps <- data.frame(
+    xmin = ifelse(forward, pieces$xmax[before], pieces$xmax[after]),
+    xmax = ifelse(forward, pieces$xmin[after], pieces$xmin[before]),
+    run = run[after], gap = rep(TRUE, length(after))
+  )
+  own <- data.frame(xmin = pieces$xmin, xmax = pieces$xmax, run = run,
+                    gap = rep(FALSE, nrow(pieces)))
+  crosses <- vapply(seq_len(nrow(gaps)), function(k) {
+    other <- own[own$run != gaps$run[k], , drop = FALSE]
+    any(other$xmin < gaps$xmax[k] & other$xmax > gaps$xmin[k])
+  }, logical(1))
+  rbind(own, gaps[gaps$xmax > gaps$xmin & !crosses, , drop = FALSE])
+}
+
+# Where a gene's 3' end is drawn and the way it reads there, 1 rightward and
+# -1 leftward, from the piece that holds its 3'-most drawn base: `x` is NA
+# where the map cuts the gene off before its 3' end, and both are NA for a
+# gene with no strand
+three_prime_end <- function(gene, pieces, ruler) {
+  plus <- gene$strand == "+"
+  piece <- pieces[if (plus) nrow(pieces) else 1, ]
+  visit <- ruler[piece$visit, ]
+  held <- if (plus) gene$end <= visit$start + visit$length else gene$start >= visit$start
+  way <- if (gene$strand %in% c("+", "-")) piece$direction * (if (plus) 1 else -1) else NA
+  x <- if (is.na(way) || !held) NA_real_ else if (way > 0) piece$xmax else piece$xmin
+  c(x = x, direction = way)
 }
 
 gene_verbs <- list(
@@ -249,8 +302,8 @@ name_branch_genes <- function(branches, genes) {
 }
 
 # The gene lane: rows under the map, each gene in the first row where neither
-# it nor its name, centred over it, meets another's. The bounds grow to hold
-# the rows
+# it nor its name, centred over its longest run, meets another's. The bounds
+# grow to hold the rows
 place_genes <- function(tubemap, genes) {
   if (!is.null(genes) && nrow(genes) > 0) {
     r <- tubemap$ruler
@@ -258,27 +311,37 @@ place_genes <- function(tubemap, genes) {
     # a folded map's labels grow with its width; any other map is drawn to
     # be read at its own 14 pixel text
     size <- tubemap$branch_size %||% 14
-    spans <- lapply(seq_len(nrow(genes)), function(i) {
+    pieces <- lapply(seq_len(nrow(genes)), function(i) {
       ruler_extent(r, genes$start[i], genes$end[i])
     })
-    drawn <- vapply(spans, nrow, 0L) > 0
+    drawn <- vapply(pieces, nrow, 0L) > 0
     genes <- genes[drawn, , drop = FALSE]
-    spans <- spans[drawn]
-    genes$xmin <- vapply(spans, function(s) min(s$xmin), 0)
-    genes$xmax <- vapply(spans, function(s) max(s$xmax), 0)
-    # whether the map holds the gene's 3' end, where its arrowhead goes;
-    # where it does not, the name carries the strand
-    genes$three_prime <- ifelse(
-      genes$strand == "+", genes$end <= max(r$start + r$length),
-      genes$strand == "-" & genes$start >= min(r$start)
-    )
-    mark <- !genes$three_prime
+    pieces <- pieces[drawn]
+    lines <- lapply(pieces, gene_line)
+    ends <- vapply(seq_len(nrow(genes)), function(i) {
+      three_prime_end(genes[i, ], pieces[[i]], r)
+    }, c(x = 0, direction = 0))
+    genes$xmin <- vapply(pieces, function(p) min(p$xmin), 0)
+    genes$xmax <- vapply(pieces, function(p) max(p$xmax), 0)
+    genes$three_prime <- !is.na(ends["x", ])
+    genes$three_prime_x <- ends["x", ]
+    genes$direction <- ends["direction", ]
+    # where the map cuts a gene off before its 3' end, the name carries the
+    # way it reads
+    mark <- !genes$three_prime & !is.na(genes$direction)
     genes$label <- ifelse(
-      mark & genes$strand == "+", paste(genes$name, "\u2192"),
-      ifelse(mark & genes$strand == "-", paste("\u2190", genes$name), genes$name)
+      mark & genes$direction > 0, paste(genes$name, "\u2192"),
+      ifelse(mark & genes$direction < 0, paste("\u2190", genes$name), genes$name)
     )
+    longest <- vapply(lines, function(l) {
+      runs <- l[!l$gap, , drop = FALSE]
+      from <- tapply(runs$xmin, runs$run, min)
+      to <- tapply(runs$xmax, runs$run, max)
+      k <- which.max(to - from)
+      (from[k] + to[k]) / 2
+    }, 0)
     width <- nchar(genes$label) * size * 0.55
-    genes$label_x <- pmin(pmax((genes$xmin + genes$xmax) / 2, b$minX + width / 2),
+    genes$label_x <- pmin(pmax(longest, b$minX + width / 2),
                           pmax(b$maxX - width / 2, b$minX + width / 2))
     left <- pmin(genes$xmin, genes$label_x - width / 2)
     right <- pmax(genes$xmax, genes$label_x + width / 2)
@@ -297,10 +360,13 @@ place_genes <- function(tubemap, genes) {
       parts <- do.call(rbind, lapply(seq_len(nrow(e)), function(k) {
         ruler_extent(r, e[k, "start"], e[k, "end"])
       }))
-      if (NROW(parts)) cbind(name = genes$name[i], parts, y = genes$y[i])
+      if (NROW(parts)) data.frame(name = genes$name[i], parts[c("xmin", "xmax")], y = genes$y[i])
     }))
     rownames(genes) <- NULL
     tubemap$genes <- genes[setdiff(names(genes), "exons")]
+    tubemap$gene_lines <- do.call(rbind, lapply(seq_len(nrow(genes)), function(i) {
+      data.frame(name = genes$name[i], lines[[i]][c("xmin", "xmax", "gap")], y = genes$y[i])
+    }))
     tubemap$exons <- exons %||% data.frame(name = character(), xmin = numeric(),
                                            xmax = numeric(), y = numeric())
     tubemap$gene_size <- size

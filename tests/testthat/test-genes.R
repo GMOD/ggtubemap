@@ -298,3 +298,79 @@ test_that("a contig matches with or without chr, and the mitochondrion as M or M
   expect_setequal(contig_spellings("chrM"), c("chrM", "M", "MT", "chrMT"))
   expect_equal(bare_contig(c("GRCh38#0#chrMT", "MT", "chrM:1-200")), c("M", "M", "M"))
 })
+
+# a reference of four 10 bp nodes, 1 2 3 1 2 4, which turns back to read 1
+# and 2 again, or 1 2 3 -2 -1, which reads 2 and 1 back right to left
+looped <- function(reference, genes) {
+  nodes <- data.frame(name = as.character(1:5), seq = strrep(c("A", "C", "G", "T", "A"), 10))
+  tracks <- list(list(name = "ref", sequence = reference, index_of_first_base = 0L),
+                 list(name = "alt", sequence = c("1", "5", "4")))
+  tubemap_layout(list(nodes = nodes, tracks = tracks), transform = character(), genes = genes)
+}
+
+test_that("a gene the reference turns back through is a line for each run, with its head where its 3' end is", {
+  genes <- data.frame(name = c("PLUS", "MINUS"), start = 25, end = 55, strand = c("+", "-"))
+  tm <- looped(c("1", "2", "3", "1", "2", "4"), genes)
+  x <- function(position) tubemap_x(tm, position) + c(-0.5, 0.5) * diff(tubemap_x(tm, 1:2))
+  r <- tm$ruler
+  plus <- tm$gene_lines[tm$gene_lines$name == "PLUS", c("xmin", "xmax", "gap")]
+  rownames(plus) <- NULL
+  expect_equal(plus, data.frame(
+    xmin = c(x(26)[1], r$left[4:6], r$right[4:5]),
+    xmax = c(r$right[3:5], x(55)[2], r$left[5:6]),
+    gap = rep(c(FALSE, TRUE), c(4, 2))
+  ))
+  expect_equal(tm$genes$three_prime, c(TRUE, TRUE))
+  expect_equal(tm$genes$three_prime_x[tm$genes$name == "PLUS"], x(55)[2])
+  expect_equal(tm$genes$three_prime_x[tm$genes$name == "MINUS"], x(26)[1])
+  expect_equal(tm$genes$direction[match(c("PLUS", "MINUS"), tm$genes$name)], c(1, -1))
+  longest <- (tm$ruler$left[4] + x(55)[2]) / 2
+  expect_equal(tm$genes$label_x[tm$genes$name == "PLUS"], longest)
+})
+
+test_that("a gene the reference reads back right to left points left at its 3' end", {
+  tm <- looped(c("1", "2", "3", "-2", "-1"), data.frame(name = "BACK", start = 5, end = 45, strand = "+"))
+  lines <- tm$gene_lines
+  expect_equal(tm$genes$direction, -1)
+  expect_equal(tm$genes$three_prime_x, min(lines$xmin))
+  expect_equal(sum(lines$gap), 3)
+  heads <- gene_heads(tm)
+  expect_lt(heads$x[2], heads$x[1])
+})
+
+test_that("a minus gene read right to left points right, and one with no strand has no head", {
+  genes <- data.frame(name = c("MINUS", "NONE"), start = 32, end = 48, strand = c("-", "."))
+  tm <- looped(c("1", "2", "3", "-2", "-1"), genes)
+  minus <- tm$genes[tm$genes$name == "MINUS", ]
+  expect_equal(minus$direction, 1)
+  expect_equal(minus$three_prime_x, tm$ruler$right[4] - 0.2 * (tm$ruler$right[4] - tm$ruler$left[4]))
+  none <- tm$genes[tm$genes$name == "NONE", ]
+  expect_false(none$three_prime)
+  expect_true(is.na(none$direction))
+  expect_equal(nrow(gene_heads(tm)), 3)
+})
+
+test_that("the line is dashed across the gaps between nodes and solid over them", {
+  tm <- looped(c("1", "2", "3", "1", "2", "4"),
+               data.frame(name = "G", start = 5, end = 25, strand = "+"))
+  built <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_genes(), 1)
+  expect_setequal(built$linetype, c("solid", "22"))
+  expect_equal(built$linetype == "22", tm$gene_lines$gap)
+})
+
+test_that("a gene the map cuts off is marked by the way it reads where it stops", {
+  tm <- looped(c("1", "2", "3", "-2", "-1"), data.frame(name = "CUT", start = 5, end = 80, strand = "+"))
+  expect_false(tm$genes$three_prime)
+  expect_equal(tm$genes$label, "← CUT")
+  expect_equal(nrow(gene_heads(tm)), 0)
+})
+
+test_that("a dashed gap that would cross another run of the gene is left out", {
+  tm <- looped(c("1", "2", "3", "1", "4", "2"),
+               data.frame(name = "G", start = 15, end = 60, strand = "+"))
+  lines <- tm$gene_lines
+  solid <- lines[!lines$gap, ]
+  for (k in which(lines$gap)) {
+    expect_false(any(solid$xmin < lines$xmax[k] & solid$xmax > lines$xmin[k]))
+  }
+})

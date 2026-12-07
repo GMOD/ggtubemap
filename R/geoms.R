@@ -121,6 +121,13 @@ rows_of <- function(table, columns) {
   }
 }
 
+GeomTubemapTube <- ggproto("GeomTubemapTube", GeomPolygon,
+  setup_data = function(data, params) {
+    data$group <- match(data$group, unique(data$group))
+    data
+  }
+)
+
 tube_layer <- function(mapping, data, pick, seam, params) {
   if (seam && is.null(mapping$colour)) {
     # a hairline in each tube's own fill closes the gap antialiasing leaves
@@ -131,7 +138,7 @@ tube_layer <- function(mapping, data, pick, seam, params) {
     ))$colour
     params$linewidth <- params$linewidth %||% 0.1
   }
-  tubemap_layer(GeomPolygon, table_from(data, pick), mapping, params, show.legend = NA)
+  tubemap_layer(GeomTubemapTube, table_from(data, pick), mapping, params, show.legend = NA)
 }
 
 #' Tube map layers
@@ -148,6 +155,11 @@ tube_layer <- function(mapping, data, pick, seam, params) {
 #' carries `share`, and a read `read` and `follows`. Any of those can be
 #' mapped. Text sizes and outline widths are in layout pixels and scale
 #' with the plot.
+#'
+#' Tubes, bands and reads are stacked in the order of their rows: a tube
+#' whose rows come later is drawn over one whose rows come before. Reorder
+#' the layout's `shapes` to raise a tube over the others, such as one
+#' haplotype drawn in colour over the rest in grey.
 #'
 #' @param mapping Aesthetics for the layer, added to its defaults.
 #' @param data A [tubemap_layout()] to draw, by default the plot's; or a data
@@ -407,7 +419,8 @@ geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
   )
 }
 
-gene_columns <- c("xmin", "xmax", "y", "label_x", "label_y", "label", "strand", "three_prime")
+gene_columns <- c("xmin", "xmax", "y", "label_x", "label_y", "label", "strand", "three_prime",
+                  "three_prime_x", "direction")
 
 placed_genes <- function(tm) {
   genes <- rows_of(tm$genes, gene_columns)
@@ -415,12 +428,18 @@ placed_genes <- function(tm) {
   genes
 }
 
+gene_lines <- function(tm) {
+  lines <- rows_of(tm$gene_lines, c("xmin", "xmax", "y", "gap"))
+  lines$.linetype <- ifelse(lines$gap %in% TRUE, "22", "solid")
+  lines
+}
+
 gene_heads <- function(tm) {
   headed <- placed_genes(tm)
   headed <- headed[headed$three_prime %in% TRUE, , drop = FALSE]
   half <- (tm$gene_size %||% 0) * 0.4
-  way <- ifelse(headed$strand == "+", 1, -1)
-  tip <- ifelse(way > 0, headed$xmax, headed$xmin)
+  tip <- headed$three_prime_x
+  way <- headed$direction
   data.frame(
     group = rep(seq_len(nrow(headed)), each = 3),
     x = as.vector(rbind(tip, tip + way * half * 1.4, tip)),
@@ -436,9 +455,13 @@ gene_exons <- function(tm) {
 
 #' @describeIn tubemap_layers The genes [tubemap_layout()]'s `genes` placed,
 #'   in a lane under the map: a line along each gene, a box on each exon and
-#'   its name above. An arrowhead at the gene's 3' end gives its strand; where
-#'   the map ends before it, an arrow beside the name does. Draws nothing for
-#'   a layout made without `genes`. `mapping` and `...` style the names.
+#'   its name above. The line is solid over the nodes and dashed across the
+#'   space between two nodes the reference reads one after the other, and
+#'   stops where the reference turns back or jumps, so a gene it reads in
+#'   several runs is several lines, named over the longest. An arrowhead
+#'   where the gene's 3' end is drawn points the way it reads there; where
+#'   the map ends before it, an arrow beside the name does. Draws nothing
+#'   for a layout made without `genes`. `mapping` and `...` style the names.
 #' @param colour Colour of the gene lines and arrowheads, by default
 #'   `"#444444"`, and of the names where `mapping` maps no `colour`.
 #' @param exon_fill Fill of the exon boxes.
@@ -447,8 +470,8 @@ geom_tubemap_genes <- function(mapping = NULL, data = NULL, colour = NULL,
                                exon_fill = "#c9941a", ...) {
   ink <- colour %||% "#444444"
   list(
-    tubemap_layer(GeomSegment, table_from(data, placed_genes),
-                  aes(x = xmin, xend = xmax, y = y, yend = y),
+    tubemap_layer(GeomSegment, table_from(data, gene_lines),
+                  aes(x = xmin, xend = xmax, y = y, yend = y, linetype = I(.linetype)),
                   list(colour = ink, linewidth = 0.3)),
     tubemap_layer(GeomRect, table_from(data, gene_exons),
                   aes(xmin = xmin, xmax = xmax, ymin = y - .half, ymax = y + .half),

@@ -1,5 +1,25 @@
 # ggtubemap (development version)
 
+- Tubes, bands and reads are stacked in the order of the layout's `shapes`
+  rows, so reordering them raises a tube over the rest, such as one
+  haplotype in colour over the others in grey; they were stacked by polygon
+  id whatever the rows' order
+- A gene the reference reads in several runs, where it turns back round a
+  circular genome or through a repeat, is a line for each run, named over
+  the longest, with its arrowhead where its 3' end is drawn, pointing the
+  way it reads there. It was one line from its leftmost box to its
+  rightmost, with the arrowhead at the right end for a plus-strand gene
+  wherever its 3' end was. A gene's line is dashed across the space between
+  two nodes, so only an intron reads as a solid line between boxes. The
+  layout's `genes` gain `three_prime_x` and `direction`, and `gene_lines`
+  holds the stretches of each gene's line. A dash that would cross another
+  run of the same gene is left out
+- The default haplotype colours are those of `tubemap_hues()`, new: "Dark
+  3"'s colours dealt out by the golden ratio, so with five or more
+  haplotypes besides the reference each hue is at least 100 degrees round
+  from the one before. They ran round the wheel in order, so neighbouring
+  haplotypes, often neighbouring tubes with neighbouring names, came out
+  nearly alike
 - `tubemap_layout(genes = )` reads a GFF3 or GTF file as well as a BED file,
   with the parser pantubemap has, so the two take the same gene files. The
   format is told from the file's rows

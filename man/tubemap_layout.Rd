@@ -104,7 +104,13 @@ each node visit of the ruler track, the first track with an
 each; it is empty when no track has one. With \code{genes}, \code{genes} has a row
 for each gene on the map, its \code{start} and \code{end} 1-based and closed, with where
 it is drawn (\code{xmin}, \code{xmax}, \code{y}), where its name goes (\code{label_x},
-\code{label_y}) and whether the map holds its 3' end (\code{three_prime}); \code{exons}
+\code{label_y}), whether the map draws its 3' end (\code{three_prime}) and at
+what x (\code{three_prime_x}), and the way it reads at its 3'-most base drawn
+(\code{direction}, 1 left to right and -1 right to left, \code{NA} with no
+strand); \code{gene_lines}
+has a row for each straight stretch of a gene's line, over a node
+visit or, as a \code{gap}, across to the next one the reference reads
+onward, and none where the reference turns back or jumps; \code{exons}
 has a row for each piece of an exon; a folded graph's \code{branches} gain
 \code{genes}, what each does to them; and the \code{bounds} hold the lane.
 \code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}

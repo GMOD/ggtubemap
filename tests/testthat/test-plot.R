@@ -7,7 +7,7 @@ test_that("autoplot draws tubes, then nodes, then text", {
   p <- autoplot(tm)
   expect_s3_class(p, "ggplot")
   geoms <- built_layers(p)
-  expect_equal(geoms[1:3], c("GeomPolygon", "GeomPolygon", "GeomTubemapOutline"))
+  expect_equal(geoms[1:3], c("GeomTubemapTube", "GeomTubemapTube", "GeomTubemapOutline"))
   expect_true("GeomTubemapText" %in% geoms)
   expect_true("GeomRect" %in% geoms || all(tm$mismatches$type != "deletion"))
   expect_no_error(ggplot_build(p))
@@ -269,4 +269,29 @@ test_that("the nodes layer keys a stretch not read, alone as in autoplot, never 
   expect_true("dotted" %in% linetypes_in(stated))
   expect_no_warning(ggplot_build(ggplot(tubemap_layout(tubemap_example("example-6"))) + geom_tubemap_nodes()))
   expect_null((ggplot(tubemap_layout(tubemap_example("example-6"))) + geom_tubemap_nodes())$scales$get_scales("linetype"))
+})
+
+test_that("tubes stack in the order of their rows, so a reordered tube is raised", {
+  tm <- tubemap_layout(tubemap_example("example-6"))
+  drawn_last <- function(tm) {
+    grob <- layer_grob(autoplot(tm, tubes = aes(fill = haplotype %in% focus)) +
+                         scale_fill_manual(values = c("grey80", "red")), 1)[[1]]
+    fills <- grob$gp$fill
+    grDevices::col2rgb(fills[length(fills)])
+  }
+  focus <- levels(tm$shapes$haplotype)[2]
+  expect_equal(drawn_last(tm), grDevices::col2rgb("grey80"))
+  tm$shapes <- tm$shapes[order(tm$shapes$haplotype %in% focus), ]
+  expect_equal(drawn_last(tm), grDevices::col2rgb("red"))
+})
+
+test_that("the default palette sets each haplotype's hue far round from the one before", {
+  for (n in 5:14) {
+    ring <- grDevices::hcl.colors(n, "Dark 3")
+    at <- match(scale_fill_tubemap()$palette(n + 1)[-1], ring)
+    expect_setequal(at, seq_len(n))
+    steps <- abs(diff(at))
+    expect_gte(360 * min(pmin(steps, n - steps)) / n, 100)
+  }
+  expect_equal(scale_fill_tubemap()$palette(3), c("grey15", grDevices::hcl.colors(2, "Dark 3")))
 })

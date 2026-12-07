@@ -94,6 +94,11 @@ Shape tables carry their track's \code{name}, \code{haplotype}, \code{part}, \co
 carries \code{share}, and a read \code{read} and \code{follows}. Any of those can be
 mapped. Text sizes and outline widths are in layout pixels and scale
 with the plot.
+
+Tubes, bands and reads are stacked in the order of their rows: a tube
+whose rows come later is drawn over one whose rows come before. Reorder
+the layout's \code{shapes} to raise a tube over the others, such as one
+haplotype drawn in colour over the rest in grey.
 }
 \section{Functions}{
 \itemize{
@@ -142,9 +147,13 @@ folded.
 
 \item \code{geom_tubemap_genes()}: The genes \code{\link[=tubemap_layout]{tubemap_layout()}}'s \code{genes} placed,
 in a lane under the map: a line along each gene, a box on each exon and
-its name above. An arrowhead at the gene's 3' end gives its strand; where
-the map ends before it, an arrow beside the name does. Draws nothing for
-a layout made without \code{genes}. \code{mapping} and \code{...} style the names.
+its name above. The line is solid over the nodes and dashed across the
+space between two nodes the reference reads one after the other, and
+stops where the reference turns back or jumps, so a gene it reads in
+several runs is several lines, named over the longest. An arrowhead
+where the gene's 3' end is drawn points the way it reads there; where
+the map ends before it, an arrow beside the name does. Draws nothing
+for a layout made without \code{genes}. \code{mapping} and \code{...} style the names.
 
 \item \code{geom_tubemap_direction()}: Arrowheads along the tubes of a folded graph,
 pointing the way each walk runs, so the pass through an inversion reads
