@@ -232,17 +232,21 @@ GSTM5: the deletion’s label now reads cuts GSTM2 · deletes GSTM1</div>
 <ul>
 <li>
 <strong>A lane under the map.</strong> Each gene is a line along the
-reference with a gold box on each exon and its name above. The line is
-dashed where it crosses the space between two nodes, so only an intron
-reads as a solid line between boxes. The arrowhead at the 3’ end points
-the way the gene reads there. GSTM5 runs past the right edge of this
-map, so an arrow beside its name gives the strand</li>
+reference with a gold box on each exon and its name above, as pantubemap
+draws it. The line is dotted where it crosses the space between two
+nodes, so only an intron reads as a solid line between boxes. The
+arrowhead at the 3’ end points the way the gene reads there. GSTM5 runs
+past the right edge of this map, so a dotted stub says it goes on and an
+arrow beside its name gives the strand</li>
 <li>
-<strong>A line for each run.</strong> Where the reference turns
-back, as round a circular genome or through a repeat it reads twice, a
-gene is a line for each stretch the reference reads without turning
-back, all in one row and named over the longest, with the arrowhead only
-where its 3’ end is drawn</li>
+<strong>A line for each pass.</strong> Where the reference turns
+back, as round a circular genome or through a repeat it reads twice,
+each stretch it reads in one sweep across the map is a line of its own,
+named “coxIII (1/2)”, “coxIII (2/2)” in the order the reference reads
+them, with a stub where the gene goes on. Passes of one gene share a row
+where they clear each other and take rows of their own where they would
+meet. The lane has 12 rows at most; the caption counts and names the
+genes it had no room for</li>
 <li>
 <strong>Gene names in the branch labels</strong>, on a graph read
 with <code>fold</code>. A branch <code>deletes</code> or

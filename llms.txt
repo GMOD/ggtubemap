@@ -48,7 +48,9 @@ skips it: the deletion’s label reads cuts GSTM2 · deletes GSTM1, over a
 lane with GSTM2, GSTM1 and GSTM5
 
 - A lane under the map has a line for each gene on the reference, a box
-  for each exon, the gene’s name and an arrowhead for its strand
+  for each exon, the gene’s name and an arrowhead for its strand, as
+  pantubemap draws it, with a line for each pass where the reference
+  reads a gene twice
 - On a graph read with `fold`, the label of each deletion, insertion or
   inversion names the genes it hits, such as “cuts GSTM2 · deletes
   GSTM1”

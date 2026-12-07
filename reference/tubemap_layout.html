@@ -178,17 +178,22 @@ and its <code>direction</code>, 1 left to right and -1 right to left. <code>rule
 each node visit of the ruler track, the first track with an
 <code>index_of_first_base</code>, in coordinate order, with the 1-based <code>start</code> of
 each; it is empty when no track has one. With <code>genes</code>, <code>genes</code> has a row
-for each gene on the map, its <code>start</code> and <code>end</code> 1-based and closed, with where
-it is drawn (<code>xmin</code>, <code>xmax</code>, <code>y</code>), where its name goes (<code>label_x</code>,
-<code>label_y</code>), whether the map draws its 3' end (<code>three_prime</code>) and at
-what x (<code>three_prime_x</code>), and the way it reads at its 3'-most base drawn
-(<code>direction</code>, 1 left to right and -1 right to left, <code>NA</code> with no
-strand); <code>gene_lines</code>
-has a row for each straight stretch of a gene's line, over a node
-visit or, as a <code>gap</code>, across to the next one the reference reads
-onward, and none where the reference turns back or jumps; <code>exons</code>
-has a row for each piece of an exon; a folded graph's <code>branches</code> gain
-<code>genes</code>, what each does to them; and the <code>bounds</code> hold the lane.
+for each pass of the reference over a gene, a run of nodes it reads in
+one sweep across the map: the gene's <code>name</code>, <code>start</code> and <code>end</code>, 1-based
+and closed, and <code>strand</code>; which <code>pass</code> it is of how many <code>passes</code>, in the
+order the reference reads them; where it is drawn (<code>xmin</code>, <code>xmax</code>, <code>y</code>),
+its <code>label</code> and the <code>label_y</code> of its row; whether it holds the gene's 3'
+end (<code>three_prime</code>) and at what x (<code>three_prime_x</code>); the way the gene
+reads in it (<code>direction</code>, 1 left to right and -1 right to left, <code>NA</code>
+with no strand); and an <code>id</code> the other gene tables carry. <code>gene_labels</code>
+has a row for each name drawn, at <code>label_x</code>, once every 800 layout
+pixels along a long pass; <code>gene_lines</code> a row for each straight stretch
+of a pass's line, of <code>kind</code> <code>"node"</code>, <code>"gap"</code> between two nodes, or
+<code>"stub"</code> where the gene goes on past the pass; and <code>exons</code>
+a row for each piece of an exon. The lane has 12 rows at most, and
+<code>unplaced_genes</code> names the genes it had no room for, which
+<code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> counts under the map. A folded graph's <code>branches</code>
+gain <code>genes</code>, what each does to them; and the <code>bounds</code> hold the lane.
 <code>left_out</code> is the graph's <code>left_out</code>, the haplotypes <code><a href="read_gfa.html">read_gfa()</a></code>
 drew no track for, which <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> names under the map.
 <code>nodes</code> and <code>outlines</code> have <code>abridged</code>, <code>TRUE</code> for a stretch of a
