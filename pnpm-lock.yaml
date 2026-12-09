@@ -15,8 +15,8 @@ importers:
         specifier: ^3.13.1
         version: 3.13.1
       '@jbrowse/graph-fold':
-        specifier: ^3.0.0
-        version: 3.0.0
+        specifier: ^4.0.0
+        version: 4.0.0
       '@jbrowse/tubemap-core':
         specifier: 6.0.0
         version: 6.0.0
@@ -195,8 +195,8 @@ packages:
   '@gmod/tabix@3.13.1':
     resolution: {integrity: sha512-usyBxD1EQ/wfIzeT/wQsqJBT6aGZwgaIFG94lBYFhWdK+csHjQU7t9i/iIjDSCIcZFTFiQ1TFp3McCMf4aH/4A==}
 
-  '@jbrowse/graph-fold@3.0.0':
-    resolution: {integrity: sha512-K//w1aBHIFrj4v3UFyGfDlbj+gvuOAZBBb2HDKcM492zpaS/bor1KC+TeQR5TXW6NlqpVFQC1bV+WWgZeZ9zpQ==}
+  '@jbrowse/graph-fold@4.0.0':
+    resolution: {integrity: sha512-MXHWVE0O+Seey8k/F7A/K2R+rK6qz4iNnsrpjHQVZIh/PD9DuxHYKfdJ4TSGytmjizPw87x1roFDIj2W25rROg==}
 
   '@jbrowse/quick-lru@8.0.0':
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
@@ -316,7 +316,7 @@ snapshots:
       '@jbrowse/quick-lru': 8.0.0
       generic-filehandle2: 2.7.1
 
-  '@jbrowse/graph-fold@3.0.0': {}
+  '@jbrowse/graph-fold@4.0.0': {}
 
   '@jbrowse/quick-lru@8.0.0': {}
 
