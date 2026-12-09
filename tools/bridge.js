@@ -213,7 +213,7 @@ globalThis.tubemapLayout = function (requestJson) {
     'type',
     'part',
     'source_track_id',
-    'freq',
+    'count',
     'width',
     'is_reverse',
     'mapping_quality',
@@ -284,7 +284,7 @@ globalThis.tubemapLayout = function (requestJson) {
         // a band of haplotypes is laid out as a read and drawn as a tube
         part: type === 'haplotype' || share !== undefined ? 'tubes' : 'reads',
         source_track_id: t.sourceTrackID,
-        freq: t.freq,
+        count: t.count,
         width: t.width,
         is_reverse: isReverse,
         mapping_quality: t.mapping_quality,

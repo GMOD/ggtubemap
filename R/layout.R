@@ -66,12 +66,13 @@ normalize_nodes <- function(nodes) {
 
 normalize_tracks <- function(tracks, type) {
   lapply(as_rows(tracks), function(t) {
+    check_count_name(t)
     t <- rename_fields(
       t,
       c("source_track_id", "sequence_new", "first_node_offset",
-        "final_node_cover_length", "index_of_first_base", "frequency"),
+        "final_node_cover_length", "index_of_first_base"),
       c("sourceTrackID", "sequenceNew", "firstNodeOffset",
-        "finalNodeCoverLength", "indexOfFirstBase", "freq")
+        "finalNodeCoverLength", "indexOfFirstBase")
     )
     # I() keeps a one-node path a JSON array under auto_unbox
     t$sequence <- I(as.character(unlist(t$sequence)))
@@ -79,6 +80,15 @@ normalize_tracks <- function(tracks, type) {
     if (type == "read") t$type <- "read"
     t
   })
+}
+
+check_count_name <- function(track) {
+  stale <- intersect(c("frequency", "freq"), names(track))
+  if (length(stale)) {
+    stop(sprintf("A track's count of identical haplotypes is `count`, not `%s`: rename the column.",
+                 stale[1]),
+         call. = FALSE)
+  }
 }
 
 # Shapes find their track by id, so a track or read without one takes the next
@@ -132,9 +142,9 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #' @param tubes The haplotypes part: `stat = "band"` draws one band per edge in
 #'   place of the haplotypes beside the reference, each shaded by its `share`
 #'   of them, on any graph but a folded one, whose tracks each stand for
-#'   `frequency` haplotypes; `encoding = list(strokeWidth = )` sets a tube's width in layout
-#'   pixels, as `list(value = 6)`, or by `frequency`, a track's `frequency`,
-#'   its count of identical haplotypes: `list(field = "frequency", scale = list(type =
+#'   `count` haplotypes; `encoding = list(strokeWidth = )` sets a tube's width in layout
+#'   pixels, as `list(value = 6)`, or by `count`, a track's `count`,
+#'   its count of identical haplotypes: `list(field = "count", scale = list(type =
 #'   "linear"))` draws n haplotypes n tubes wide, and the default `"log"`
 #'   scale grows slowly, drawing a tube with none at its `invalid` width, 15.
 #' @param reads The reads part: `data`, reads in sequenceTubeMap's extracted
@@ -232,7 +242,7 @@ tubemap_layout <- function(graph, transform = "merge",
   check_tubes(tubes)
   check_reads(reads)
   if (folded && identical(tubes[["stat"]], "band")) {
-    stop("A folded track stands for `frequency` haplotypes, and a band would count it as one: ",
+    stop("A folded track stands for `count` haplotypes, and a band would count it as one: ",
          "draw a folded graph's tubes without `stat = \"band\"`.",
          call. = FALSE)
   }
@@ -342,7 +352,7 @@ split_haplotypes <- function(graph) {
   graph$tracks <- Map(function(i, name) {
     t <- graph$tracks[[i]]
     t$name <- name
-    t$frequency <- 1L
+    t$count <- 1L
     t$haplotypes <- name
     t
   }, copies, unlist(members))
@@ -474,9 +484,9 @@ check_tubes <- function(tubes) {
     return()
   }
   check_keys(width, path, c("field", "scale"))
-  check_value(width[["field"]], paste0(path, "$field"), "frequency")
+  check_value(width[["field"]], paste0(path, "$field"), "count")
   if (is.null(width[["field"]])) {
-    stop(sprintf("`%s` is a `value`, or by `field = \"frequency\"`.", path), call. = FALSE)
+    stop(sprintf("`%s` is a `value`, or by `field = \"count\"`.", path), call. = FALSE)
   }
   scale <- width[["scale"]]
   if (!is.null(scale)) {
@@ -725,12 +735,12 @@ as_polygons <- function(table) {
 }
 
 new_tubemap <- function(out, spec, left_out = NULL) {
-  tracks <- rename_fields(as_frame(out$tracks), "freq", "frequency")
+  tracks <- as_frame(out$tracks)
   tracks$type[tracks$part == "tubes"] <- "haplotype"
   tracks$strand <- ifelse(is.na(tracks$is_reverse), NA,
                           ifelse(tracks$is_reverse, "-", "+"))
   track_info <- tracks[c("id", "name", "type", "part", "strand",
-                         "mapping_quality", "sample_name", "read_group", "frequency",
+                         "mapping_quality", "sample_name", "read_group", "count",
                          "band_count", "band_label", "share")]
   names(track_info)[names(track_info) == "type"] <- "track_type"
   haplotype <- tracks$type == "haplotype" & is.na(tracks$share)

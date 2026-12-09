@@ -64,7 +64,7 @@ test_that("walks that fold to the same steps are one track that counts and lists
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 1500)
   expect_equal(g$branches$label, c("deletion 4 kb, 1 haplotype",
                                    "2 kb in place of 4 kb, 1 haplotype"))
-  freq <- vapply(g$tracks, `[[`, 0, "frequency")
+  freq <- vapply(g$tracks, `[[`, 0, "count")
   expect_equal(sum(freq), 4)
   expect_equal(lengths(lapply(g$tracks, `[[`, "haplotypes")), freq)
   as_reference <- g$tracks[[which(vapply(g$tracks, function(t) "SNP#1#chr1" %in% t$haplotypes, NA))]]
@@ -113,7 +113,7 @@ test_that("a pggb window whose reference passes each node once folds, by either 
   local_mocked_bindings(js_call = revisiting(0))
   expect_equal(read_gfa(pggb, region = "chr:1004500-1004961", fold = 50), g)
   expect_true(g$fold$folded)
-  expect_equal(sum(vapply(g$tracks, `[[`, 0, "frequency")), 5)
+  expect_equal(sum(vapply(g$tracks, `[[`, 0, "count")), 5)
 })
 
 test_that("a graph that cannot be folded is drawn as it is, with a warning that says why", {
@@ -249,14 +249,14 @@ test_that("two walks of one haplotype count as one haplotype", {
   expect_equal(out$fold$haplotypes, 3)
   expect_equal(out$branches$label[[1]], "deletion 4 kb, 2 haplotypes")
   expect_equal(unlist(out$tubes$haplotypes), c(1, 2))
-  expect_equal(out$tracks[[2]]$freq, 2)
+  expect_equal(out$tracks[[2]]$count, 2)
 })
 
 test_that("tubes counts what each folded track stands for and what the fold hid in it", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 1500)
   expect_equal(g$tubes$name, vapply(g$tracks, `[[`, "", "name"))
   expect_equal(g$tubes$track, seq_along(g$tracks))
-  expect_equal(g$tubes$haplotypes, vapply(g$tracks, `[[`, 0, "frequency"))
+  expect_equal(g$tubes$haplotypes, vapply(g$tracks, `[[`, 0, "count"))
   snp <- g$tubes[g$tubes$name == "SNP#1#chr1", ]
   expect_equal(unlist(snp[c("skipped_bp_min", "skipped_bp_median", "skipped_bp_max")],
                       use.names = FALSE), c(1000, 1000, 1000))
@@ -271,8 +271,8 @@ inverted <- function() {
   list(
     nodes = data.frame(name = c("A", "B", "C"), sequence_length = c(2000, 6000, 2000)),
     tracks = list(
-      list(name = "REF", sequence = c("A", "B", "C"), frequency = 1, index_of_first_base = 0),
-      list(name = "3 haplotypes: INV#1, ...", sequence = c("A", "-B", "C"), frequency = 3)
+      list(name = "REF", sequence = c("A", "B", "C"), count = 1, index_of_first_base = 0),
+      list(name = "3 haplotypes: INV#1, ...", sequence = c("A", "-B", "C"), count = 3)
     ),
     fold = list(folded = TRUE, threshold = 1000, cluster = FALSE, haplotypes = 4),
     branches = branch_frame(
@@ -330,7 +330,7 @@ test_that("a folded graph's shapes name the variants each track takes", {
 test_that("a panel per sample splits a folded track into its haplotypes", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   g$tracks <- g$tracks[1:2]
-  g$tracks[[2]] <- modifyList(g$tracks[[2]], list(name = "2 haplotypes", frequency = 2L,
+  g$tracks[[2]] <- modifyList(g$tracks[[2]], list(name = "2 haplotypes", count = 2L,
                                                   haplotypes = c("DEL#1#chr1", "DUP#2#chr1")))
   g$branches <- g$branches[1, ]
   tm <- tubemap_layout(g, facet = "sample")

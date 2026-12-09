@@ -324,7 +324,7 @@ function foldedWindow(nodes, tracks, options) {
           ...(t.indexOfFirstBase === undefined
             ? {}
             : { index_of_first_base: t.indexOfFirstBase }),
-          freq: t.haplotypes,
+          count: t.haplotypes,
           haplotypes: t.names,
         })),
         fold,

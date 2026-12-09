@@ -24,7 +24,6 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
   name <- match.arg(name)
   path <- system.file("extdata", paste0(name, ".json"), package = "ggtubemap")
   graph <- jsonlite::fromJSON(path, simplifyVector = FALSE)
-  graph$tracks <- lapply(graph$tracks, rename_fields, "freq", "frequency")
   graph
 }
 
@@ -86,7 +85,7 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   as `1000`; `NULL` draws the graph as it is. Every smaller bubble is
 #'   merged into the reference, so the nodes are the stretches of reference
 #'   between the breakpoints of the variants kept, and walks that then take
-#'   the same steps become one track whose `frequency` counts them. A graph whose
+#'   the same steps become one track whose `count` counts them. A graph whose
 #'   reference passes a node more than once, as a pggb graph's can, is not
 #'   folded: a warning says so and the graph comes back as it is.
 #' @param cluster With `fold`, draw every allele of one site that carries

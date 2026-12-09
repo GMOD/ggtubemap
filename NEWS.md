@@ -1,5 +1,16 @@
 # ggtubemap (development version)
 
+- The bundle lays out with [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)
+  6.0.0, up from 5.0.0. A track's count of identical haplotypes is `count`,
+  where it was `frequency`, in the layout's `tracks` and `shapes`, in
+  `read_gfa()`'s and `tubemap_example()`'s tracks and as `tubemap_layout()`
+  takes them, and a tube's width by it is `field = "count"`. A track given
+  with `frequency`, or sequenceTubeMap's `freq`, is refused naming `count`,
+  where `freq` was read. Rename the column in code that reads these tables
+- The layout draws lane-change gaps, nodes no haplotype visits, read rows,
+  band widths and the banded reference lane differently, so a figure may
+  move a little
+
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
   3.0.0, up from 2.2.0. `read_gfa()`'s `branches` gains `form`, what each
   branch is, and a label names an `other` by it: `walk end at 1,004,668`

@@ -64,7 +64,7 @@ not read is one node of its length with no sequence, \code{TRUE} in the
 as \code{1000}; \code{NULL} draws the graph as it is. Every smaller bubble is
 merged into the reference, so the nodes are the stretches of reference
 between the breakpoints of the variants kept, and walks that then take
-the same steps become one track whose \code{frequency} counts them. A graph whose
+the same steps become one track whose \code{count} counts them. A graph whose
 reference passes a node more than once, as a pggb graph's can, is not
 folded: a warning says so and the graph comes back as it is.}
 
