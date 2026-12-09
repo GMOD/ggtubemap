@@ -17480,6 +17480,8 @@
     }
   }
   var LAYOUT_CHAR_WIDTH = 8.401;
+  var DEFAULT_LINEAR_DOMAIN = 100;
+  var DEFAULT_LINEAR_RANGE = LAYOUT_CHAR_WIDTH;
   var HOLLOW_FONT_SIZE = 12;
   var HOLLOW_LABELLED_FROM_BP = 1e3;
   function hollowLabel(bp, roomPx) {
@@ -17494,7 +17496,9 @@
     );
   }
   function lengthDrawnAsWide(px, width = {}) {
-    return "value" in width ? void 0 : width.scale?.type === "linear" ? Math.round((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1] / width.scale.range[1]) : width.scale?.type === "identity" ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1 : 2 ** (px / LAYOUT_CHAR_WIDTH);
+    return "value" in width ? void 0 : width.scale?.type === "linear" ? Math.round(
+      (px + LAYOUT_CHAR_WIDTH) * (width.scale.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN) / (width.scale.range?.[1] ?? DEFAULT_LINEAR_RANGE)
+    ) : width.scale?.type === "identity" ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1 : 2 ** (px / LAYOUT_CHAR_WIDTH);
   }
   function hollowSized(nodes, hollowBp, width) {
     return hollowBp.size === 0 ? nodes : nodes.map((node) => {

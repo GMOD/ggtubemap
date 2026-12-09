@@ -317,8 +317,8 @@ test_that("a key or step the grammar lacks fails rather than being dropped", {
                "has no `stroke_width`")
   expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapq", gte = 20))),
                "reads$filter field", fixed = TRUE)
-  expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapping_quality", gt = 20))),
-               "has no `gt`")
+  expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapping_quality", above = 20))),
+               "has no `above`")
   expect_error(tubemap_layout(example, transform = list(list(types = "unstrand"))), "has no `types`")
   expect_error(tubemap_layout(example, reads = example$reads[1:3]), "reads = list(data = )", fixed = TRUE)
   expect_error(tubemap_layout(example, transform = "fold"), "read_gfa(fold = )", fixed = TRUE)
@@ -369,6 +369,83 @@ test_that("R states a base per character by default, and an unset width is the g
   logged <- tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
   expect_equal(unset$nodes$pixel_width, logged$nodes$pixel_width)
   expect_false(ggtubemap:::by_base(unset$spec))
-  expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(type = "linear"))))),
-               "together")
+})
+
+test_that("a member the spec leaves NULL is dropped at every level, as at the top", {
+  example <- tubemap_example("example-6")
+  tm <- tubemap_layout(example, tubes = list(stat = NULL))
+  expect_equal(tm$spec$tubes, structure(list(), names = character()))
+  expect_equal(
+    nrow(tubemap_layout(example, tubes = list(stat = NULL, encoding = list(strokeWidth = list(value = 6))))$tracks),
+    nrow(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(value = 6))))$tracks)
+  )
+})
+
+test_that("a size below 0, or a domain the scale does not take, is refused in R", {
+  example <- tubemap_example("example-6")
+  expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(value = -1)))),
+               "`nodes$encoding$width$value` is a number of 0 or more", fixed = TRUE)
+  expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(value = -6)))),
+               "`tubes$encoding$strokeWidth$value` is a number of 0 or more", fixed = TRUE)
+  expect_error(
+    tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(
+      field = "count", scale = list(type = "log", invalid = -1)
+    )))),
+    "`tubes$encoding$strokeWidth$scale$invalid` is a number of 0 or more", fixed = TRUE
+  )
+  expect_error(
+    tubemap_layout(example, nodes = list(encoding = list(width = list(
+      scale = list(type = "log", domain = c(0, 100), range = c(0, 8))
+    )))),
+    "`nodes$encoding$width$scale` has no `domain`", fixed = TRUE
+  )
+})
+
+test_that("a linear node width with no ends is 100 bases a character", {
+  example <- tubemap_example("example-6")
+  bare <- tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(type = "linear")))))
+  stated <- tubemap_layout(example, nodes = list(encoding = list(width = list(
+    scale = list(type = "linear", domain = c(0, 100), range = c(0, 8.401))
+  ))))
+  expect_equal(bare$nodes, stated$nodes)
+})
+
+test_that("a read filter takes bounds, a strand and a read group", {
+  graph <- tubemap_example("brca1")
+  graph$reads <- Map(function(read, i) {
+    read$read_group <- c("a", "b")[i %% 2 + 1]
+    read
+  }, graph$reads, seq_along(graph$reads))
+  reads_of <- function(filter) {
+    tm <- tubemap_layout(graph, reads = list(filter = filter))
+    tm$tracks[tm$tracks$type == "read", ]
+  }
+  all_reads <- reads_of(NULL)
+  upper <- reads_of(list(field = "mapping_quality", lte = 100))
+  expect_true(all(upper$mapping_quality <= 100))
+  expect_lt(nrow(upper), nrow(all_reads))
+  window <- reads_of(list(list(field = "mapping_quality", gt = 100), list(field = "mapping_quality", lt = 500)))
+  expect_true(all(window$mapping_quality > 100 & window$mapping_quality < 500))
+  forward <- reads_of(list(field = "is_reverse", equal = FALSE))
+  reverse <- reads_of(list(field = "is_reverse", equal = TRUE))
+  expect_gt(nrow(reverse), 0)
+  expect_true(all(reverse$strand == "-"))
+  expect_equal(nrow(forward) + nrow(reverse), nrow(all_reads))
+  group <- reads_of(list(field = "read_group", oneOf = "a"))
+  expect_gt(nrow(group), 0)
+  expect_true(all(group$read_group == "a"))
+  expect_equal(nrow(reads_of(list(field = "read_group", oneOf = c("a", "b")))), nrow(all_reads))
+  expect_equal(nrow(reads_of(list(field = "score", gte = 0))), nrow(all_reads))
+})
+
+test_that("a read filter the layout would refuse is refused in R", {
+  example <- tubemap_example("example-6")
+  filtered <- function(filter) tubemap_layout(example, reads = list(filter = filter))
+  expect_error(filtered(list(field = "mapping_quality")), "takes one or more of")
+  expect_error(filtered(list(field = "mapping_quality", equal = 5)), "takes one or more of")
+  expect_error(filtered(list(field = "mapping_quality", gte = "20")), "reads$filter gte", fixed = TRUE)
+  expect_error(filtered(list(field = "read_group", gte = 5)), "`equal` or `oneOf`")
+  expect_error(filtered(list(field = "read_group", equal = "a", oneOf = "b")), "`equal` or `oneOf`")
+  expect_error(filtered(list(field = "is_reverse", equal = "yes")), "`TRUE` or `FALSE`")
+  expect_error(filtered(list(field = "name", oneOf = 3)), "tests text")
 })

@@ -10,6 +10,17 @@
 - The layout draws lane-change gaps, nodes no haplotype visits, read rows,
   band widths and the banded reference lane differently, so a figure may
   move a little
+- `tubemap_layout()` drops a `NULL` member of a part at every level, where
+  only the top level's was dropped and `tubes = list(stat = NULL)` reached the
+  layout as `null`, which 6.0.0 refuses. A `value` or `invalid` below 0, and a
+  `domain` or `range` on a log or identity node width, are refused in R
+- `nodes = list(encoding = list(width = list(scale = list(type = "linear"))))`
+  draws 100 bases a character, where a linear scale had to state `domain`
+  and `range`
+- `reads = list(filter = )` takes the predicates the layout does:
+  `gte`, `gt`, `lte` and `lt` on `mapping_quality` or `score`, and `equal` or
+  `oneOf` on `read_group`, `sample_name`, `name` and `is_reverse`, where it
+  took `mapping_quality` at or above a cutoff alone
 
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
   3.0.0, up from 2.2.0. `read_gfa()`'s `branches` gains `form`, what each

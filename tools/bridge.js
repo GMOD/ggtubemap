@@ -137,6 +137,8 @@ function rulerVisits(layout, emit) {
 }
 
 const LAYOUT_CHAR_WIDTH = 8.401
+const DEFAULT_LINEAR_DOMAIN = 100
+const DEFAULT_LINEAR_RANGE = LAYOUT_CHAR_WIDTH
 const HOLLOW_FONT_SIZE = 12
 const HOLLOW_LABELLED_FROM_BP = 1000
 
@@ -160,7 +162,10 @@ function lengthDrawnAsWide(px, width = {}) {
   return 'value' in width
     ? undefined
     : width.scale?.type === 'linear'
-      ? Math.round(((px + LAYOUT_CHAR_WIDTH) * width.scale.domain[1]) / width.scale.range[1])
+      ? Math.round(
+          ((px + LAYOUT_CHAR_WIDTH) * (width.scale.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN)) /
+            (width.scale.range?.[1] ?? DEFAULT_LINEAR_RANGE),
+        )
       : width.scale?.type === 'identity'
         ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1
         : 2 ** (px / LAYOUT_CHAR_WIDTH)

@@ -107,7 +107,14 @@ fill_ids <- function(tracks) {
 # an empty list goes out as {}, not []
 as_object <- function(x) if (length(x) == 0) structure(list(), names = character()) else x
 
-compact <- function(x) x[!vapply(x, is.null, logical(1))]
+compact <- function(x) {
+  if (is.list(x) && !is.data.frame(x)) {
+    kept <- lapply(x[!vapply(x, is.null, logical(1))], compact)
+    if (length(kept) == 0 && !is.null(names(x))) as_object(kept) else kept
+  } else {
+    x
+  }
+}
 
 #' Lay out a pangenome graph as a tube map
 #'
@@ -138,7 +145,8 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #'   `list(scale = list(domain = c(0, 100), range = c(0, 1)))` 100 bases to
 #'   the layout pixel; `list(value = 84)` every node 84 pixels. A folded graph
 #'   is drawn by default at the linear scale that spans its reference across
-#'   about 1,100 pixels, so a variant's size reads off the map.
+#'   about 1,100 pixels, so a variant's size reads off the map. A linear scale
+#'   with no `domain` or `range` draws 100 bases a character.
 #' @param tubes The haplotypes part: `stat = "band"` draws one band per edge in
 #'   place of the haplotypes beside the reference, each shaded by its `share`
 #'   of them, on any graph but a folded one, whose tracks each stand for
@@ -150,7 +158,10 @@ compact <- function(x) x[!vapply(x, is.null, logical(1))]
 #' @param reads The reads part: `data`, reads in sequenceTubeMap's extracted
 #'   form, by default the graph's; `show = FALSE` draws none; `stat = "band"`
 #'   one band per edge; and `filter`, the predicates a read must meet, as
-#'   `list(list(field = "mapping_quality", gte = 20))`. A graph [read_gfa()]
+#'   `list(list(field = "mapping_quality", gte = 20))`: `gte`, `gt`, `lte` and
+#'   `lt` bound `mapping_quality` or `score`, a read with none counting as 0,
+#'   and `equal` or `oneOf` tests `read_group`, `sample_name` and `name`, `NA`
+#'   for a read with none, and `is_reverse`. A graph [read_gfa()]
 #'   folded draws no reads, with a warning: reads map to the graph's own
 #'   nodes, which the fold merged.
 #' @param facet One panel per value of a field, stacked: `"sample_name"` or
@@ -409,15 +420,21 @@ check_value <- function(x, path, values) {
 }
 
 check_number <- function(x, path) {
-  if (!is.null(x) && !(is.numeric(x) && length(x) == 1 && !is.na(x))) {
+  if (!is.null(x) && !(is.numeric(x) && length(x) == 1 && is.finite(x))) {
     stop(sprintf("`%s` is a number.", path), call. = FALSE)
   }
 }
 
+check_size <- function(x, path) {
+  if (!is.null(x) && !(is.numeric(x) && length(x) == 1 && is.finite(x) && x >= 0)) {
+    stop(sprintf("`%s` is a number of 0 or more.", path), call. = FALSE)
+  }
+}
+
 # A linear scale through zero states both ends, each as c(0, n)
-check_linear <- function(scale, path, required = FALSE) {
+check_linear <- function(scale, path, together = TRUE) {
   stated <- c("domain", "range") %in% names(scale)
-  if ((required || any(stated)) && !all(stated)) {
+  if (together && any(stated) && !all(stated)) {
     stop(sprintf("`%s` states `domain` and `range` together.", path), call. = FALSE)
   }
   for (end in c("domain", "range")[stated]) {
@@ -445,7 +462,7 @@ check_nodes <- function(nodes) {
   }
   if ("value" %in% names(width)) {
     check_keys(width, path, "value")
-    check_number(width[["value"]], paste0(path, "$value"))
+    check_size(width[["value"]], paste0(path, "$value"))
   } else {
     check_keys(width, path, c("field", "scale"))
     check_value(width[["field"]], paste0(path, "$field"), "length")
@@ -453,8 +470,10 @@ check_nodes <- function(nodes) {
     if (!is.null(scale)) {
       check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
       check_value(scale[["type"]], paste0(path, "$scale$type"), c("identity", "linear", "log"))
-      if (identical(scale[["type"]], "linear") || any(c("domain", "range") %in% names(scale))) {
-        check_linear(scale, paste0(path, "$scale"), required = TRUE)
+      if (identical(scale[["type"]], "linear")) {
+        check_linear(scale, paste0(path, "$scale"), together = FALSE)
+      } else if (is.null(scale[["type"]]) && any(c("domain", "range") %in% names(scale))) {
+        check_linear(scale, paste0(path, "$scale"))
       } else {
         check_keys(scale, paste0(path, "$scale"), "type")
       }
@@ -480,7 +499,7 @@ check_tubes <- function(tubes) {
   }
   if ("value" %in% names(width)) {
     check_keys(width, path, "value")
-    check_number(width[["value"]], paste0(path, "$value"))
+    check_size(width[["value"]], paste0(path, "$value"))
     return()
   }
   check_keys(width, path, c("field", "scale"))
@@ -497,7 +516,7 @@ check_tubes <- function(tubes) {
       check_linear(scale, paste0(path, "$scale"))
     } else {
       check_keys(scale, paste0(path, "$scale"), c("type", "invalid"))
-      check_number(scale[["invalid"]], paste0(path, "$scale$invalid"))
+      check_size(scale[["invalid"]], paste0(path, "$scale$invalid"))
     }
   }
 }
@@ -516,13 +535,52 @@ check_reads <- function(reads) {
     stop("`reads$show` is TRUE or FALSE.", call. = FALSE)
   }
   check_value(reads[["stat"]], "reads$stat", c("identity", "band"))
-  for (predicate in read_filter(reads[["filter"]])) {
-    check_keys(predicate, "reads$filter", c("field", "gte"))
-    check_value(predicate[["field"]], "reads$filter field", "mapping_quality")
-    if (is.null(predicate[["field"]]) || is.null(predicate[["gte"]])) {
-      stop("A read filter is `list(field = \"mapping_quality\", gte = )`.", call. = FALSE)
+  for (predicate in read_filter(reads[["filter"]])) check_predicate(predicate)
+}
+
+read_bounds <- c("gte", "gt", "lte", "lt")
+read_memberships <- c("equal", "oneOf")
+read_fields <- list(
+  number = c("mapping_quality", "score"),
+  text = c("read_group", "sample_name", "name"),
+  flag = "is_reverse"
+)
+
+check_predicate <- function(predicate) {
+  check_keys(predicate, "reads$filter", c("field", read_bounds, read_memberships))
+  field <- predicate[["field"]]
+  check_value(field, "reads$filter field", unlist(read_fields, use.names = FALSE))
+  if (is.null(field)) {
+    stop("A read filter is `list(field = , gte = )`, with the bound or membership of its field.",
+         call. = FALSE)
+  }
+  stated <- names(predicate)
+  if (field %in% read_fields$number) {
+    if (!any(read_bounds %in% stated) || any(read_memberships %in% stated)) {
+      stop(sprintf("A read filter on `%s` takes one or more of %s.", field,
+                   paste0("`", read_bounds, "`", collapse = ", ")),
+           call. = FALSE)
     }
-    check_number(predicate[["gte"]], "reads$filter gte")
+    for (bound in intersect(read_bounds, stated)) {
+      check_number(predicate[[bound]], paste0("reads$filter ", bound))
+    }
+  } else {
+    if (sum(read_memberships %in% stated) != 1 || any(read_bounds %in% stated)) {
+      stop(sprintf("A read filter on `%s` takes `equal` or `oneOf`, one of them.", field),
+           call. = FALSE)
+    }
+    members <- unlist(predicate[read_memberships], use.names = FALSE)
+    flag <- field %in% read_fields$flag
+    fits <- if (flag) {
+      is.logical(members) && !anyNA(members)
+    } else {
+      is.character(members) || (is.logical(members) && all(is.na(members)))
+    }
+    if (!fits || (!is.null(predicate[["equal"]]) && length(predicate[["equal"]]) != 1)) {
+      stop(sprintf("`reads$filter` on `%s` tests %s.", field,
+                   if (flag) "`TRUE` or `FALSE`" else "text, or `NA` for none"),
+           call. = FALSE)
+    }
   }
 }
 
@@ -550,9 +608,14 @@ transform_steps <- function(transform) {
 }
 
 # The reads part without its data, which goes out beside the spec
+one_of_array <- function(predicate) {
+  if (!is.null(predicate[["oneOf"]])) predicate$oneOf <- I(as.list(predicate[["oneOf"]]))
+  predicate
+}
+
 read_part <- function(reads) {
   part <- reads[setdiff(names(reads), "data")]
-  if (!is.null(part[["filter"]])) part$filter <- read_filter(part[["filter"]])
+  if (!is.null(part[["filter"]])) part$filter <- lapply(read_filter(part[["filter"]]), one_of_array)
   if (length(part)) part
 }
 

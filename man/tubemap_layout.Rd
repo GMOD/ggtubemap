@@ -37,7 +37,8 @@ grammar's default where no width is stated, the log of its length;
 \code{list(scale = list(domain = c(0, 100), range = c(0, 1)))} 100 bases to
 the layout pixel; \code{list(value = 84)} every node 84 pixels. A folded graph
 is drawn by default at the linear scale that spans its reference across
-about 1,100 pixels, so a variant's size reads off the map.}
+about 1,100 pixels, so a variant's size reads off the map. A linear scale
+with no \code{domain} or \code{range} draws 100 bases a character.}
 
 \item{tubes}{The haplotypes part: \code{stat = "band"} draws one band per edge in
 place of the haplotypes beside the reference, each shaded by its \code{share}
@@ -50,7 +51,10 @@ scale grows slowly, drawing a tube with none at its \code{invalid} width, 15.}
 \item{reads}{The reads part: \code{data}, reads in sequenceTubeMap's extracted
 form, by default the graph's; \code{show = FALSE} draws none; \code{stat = "band"}
 one band per edge; and \code{filter}, the predicates a read must meet, as
-\code{list(list(field = "mapping_quality", gte = 20))}. A graph \code{\link[=read_gfa]{read_gfa()}}
+\code{list(list(field = "mapping_quality", gte = 20))}: \code{gte}, \code{gt}, \code{lte} and
+\code{lt} bound \code{mapping_quality} or \code{score}, a read with none counting as 0,
+and \code{equal} or \code{oneOf} tests \code{read_group}, \code{sample_name} and \code{name}, \code{NA}
+for a read with none, and \code{is_reverse}. A graph \code{\link[=read_gfa]{read_gfa()}}
 folded draws no reads, with a warning: reads map to the graph's own
 nodes, which the fold merged.}
 
