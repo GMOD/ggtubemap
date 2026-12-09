@@ -10,7 +10,7 @@ file](https://gmod.org/ggtubemap/articles/walk-files.md).
 Each row of a layout’s `$shapes` has these columns from its track:
 
 - `name`, `part`, `strand`, `mapping_quality`, `sample_name`,
-  `read_group` and `frequency` on every row
+  `read_group` and `count` on every row
 - `share` on a band
 - `read` and `follows` on a read: its place among the reads given, and
   the one haplotype whose path takes every node and edge of the read
@@ -502,7 +502,7 @@ tubemap_layout(
   nodes = list(encoding = list(width = list(scale = list(type = "log")))),
   tubes = list(
     stat = "band",
-    encoding = list(strokeWidth = list(field = "frequency", scale = list(type = "linear")))
+    encoding = list(strokeWidth = list(field = "count", scale = list(type = "linear")))
   ),
   reads = list(
     show = TRUE,

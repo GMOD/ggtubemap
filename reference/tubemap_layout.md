@@ -56,17 +56,18 @@ tubemap_layout(
   `list(scale = list(domain = c(0, 100), range = c(0, 1)))` 100 bases to
   the layout pixel; `list(value = 84)` every node 84 pixels. A folded
   graph is drawn by default at the linear scale that spans its reference
-  across about 1,100 pixels, so a variant's size reads off the map.
+  across about 1,100 pixels, so a variant's size reads off the map. A
+  linear scale with no `domain` or `range` draws 100 bases a character.
 
 - tubes:
 
   The haplotypes part: `stat = "band"` draws one band per edge in place
   of the haplotypes beside the reference, each shaded by its `share` of
   them, on any graph but a folded one, whose tracks each stand for
-  `frequency` haplotypes; `encoding = list(strokeWidth = )` sets a
-  tube's width in layout pixels, as `list(value = 6)`, or by
-  `frequency`, a track's `frequency`, its count of identical haplotypes:
-  `list(field = "frequency", scale = list(type = "linear"))` draws n
+  `count` haplotypes; `encoding = list(strokeWidth = )` sets a tube's
+  width in layout pixels, as `list(value = 6)`, or by `count`, a track's
+  `count`, its count of identical haplotypes:
+  `list(field = "count", scale = list(type = "linear"))` draws n
   haplotypes n tubes wide, and the default `"log"` scale grows slowly,
   drawing a tube with none at its `invalid` width, 15.
 
@@ -75,7 +76,10 @@ tubemap_layout(
   The reads part: `data`, reads in sequenceTubeMap's extracted form, by
   default the graph's; `show = FALSE` draws none; `stat = "band"` one
   band per edge; and `filter`, the predicates a read must meet, as
-  `list(list(field = "mapping_quality", gte = 20))`. A graph
+  `list(list(field = "mapping_quality", gte = 20))`: `gte`, `gt`, `lte`
+  and `lt` bound `mapping_quality` or `score`, a read with none counting
+  as 0, and `equal` or `oneOf` tests `read_group`, `sample_name` and
+  `name`, `NA` for a read with none, and `is_reverse`. A graph
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)
   folded draws no reads, with a warning: reads map to the graph's own
   nodes, which the fold merged.

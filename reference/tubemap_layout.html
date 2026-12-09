@@ -101,16 +101,17 @@ grammar's default where no width is stated, the log of its length;
 <code>list(scale = list(domain = c(0, 100), range = c(0, 1)))</code> 100 bases to
 the layout pixel; <code>list(value = 84)</code> every node 84 pixels. A folded graph
 is drawn by default at the linear scale that spans its reference across
-about 1,100 pixels, so a variant's size reads off the map.</p></dd>
+about 1,100 pixels, so a variant's size reads off the map. A linear scale
+with no <code>domain</code> or <code>range</code> draws 100 bases a character.</p></dd>
 
 
 <dt id="arg-tubes">tubes<a class="anchor" aria-label="anchor" href="#arg-tubes"></a></dt>
 <dd><p>The haplotypes part: <code>stat = "band"</code> draws one band per edge in
 place of the haplotypes beside the reference, each shaded by its <code>share</code>
 of them, on any graph but a folded one, whose tracks each stand for
-<code>frequency</code> haplotypes; <code>encoding = list(strokeWidth = )</code> sets a tube's width in layout
-pixels, as <code>list(value = 6)</code>, or by <code>frequency</code>, a track's <code>frequency</code>,
-its count of identical haplotypes: <code>list(field = "frequency", scale = list(type = "linear"))</code> draws n haplotypes n tubes wide, and the default <code>"log"</code>
+<code>count</code> haplotypes; <code>encoding = list(strokeWidth = )</code> sets a tube's width in layout
+pixels, as <code>list(value = 6)</code>, or by <code>count</code>, a track's <code>count</code>,
+its count of identical haplotypes: <code>list(field = "count", scale = list(type = "linear"))</code> draws n haplotypes n tubes wide, and the default <code>"log"</code>
 scale grows slowly, drawing a tube with none at its <code>invalid</code> width, 15.</p></dd>
 
 
@@ -118,7 +119,10 @@ scale grows slowly, drawing a tube with none at its <code>invalid</code> width, 
 <dd><p>The reads part: <code>data</code>, reads in sequenceTubeMap's extracted
 form, by default the graph's; <code>show = FALSE</code> draws none; <code>stat = "band"</code>
 one band per edge; and <code>filter</code>, the predicates a read must meet, as
-<code>list(list(field = "mapping_quality", gte = 20))</code>. A graph <code><a href="read_gfa.html">read_gfa()</a></code>
+<code>list(list(field = "mapping_quality", gte = 20))</code>: <code>gte</code>, <code>gt</code>, <code>lte</code> and
+<code>lt</code> bound <code>mapping_quality</code> or <code>score</code>, a read with none counting as 0,
+and <code>equal</code> or <code>oneOf</code> tests <code>read_group</code>, <code>sample_name</code> and <code>name</code>, <code>NA</code>
+for a read with none, and <code>is_reverse</code>. A graph <code><a href="read_gfa.html">read_gfa()</a></code>
 folded draws no reads, with a warning: reads map to the graph's own
 nodes, which the fold merged.</p></dd>
 

@@ -89,7 +89,7 @@ read_gfa(
   `1000`; `NULL` draws the graph as it is. Every smaller bubble is
   merged into the reference, so the nodes are the stretches of reference
   between the breakpoints of the variants kept, and walks that then take
-  the same steps become one track whose `frequency` counts them. A graph
+  the same steps become one track whose `count` counts them. A graph
   whose reference passes a node more than once, as a pggb graph's can,
   is not folded: a warning says so and the graph comes back as it is.
 

@@ -2,6 +2,38 @@
 
 ## ggtubemap (development version)
 
+- The bundle lays out with
+  [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core) 6.0.0,
+  up from 5.0.0. A track’s count of identical haplotypes is `count`,
+  where it was `frequency`, in the layout’s `tracks` and `shapes`, in
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s and
+  [`tubemap_example()`](https://gmod.org/ggtubemap/reference/tubemap_example.md)’s
+  tracks and as
+  [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  takes them, and a tube’s width by it is `field = "count"`. A track
+  given with `frequency`, or sequenceTubeMap’s `freq`, is refused naming
+  `count`, where `freq` was read. Rename the column in code that reads
+  these tables
+
+- The layout draws lane-change gaps, nodes no haplotype visits, read
+  rows, band widths and the banded reference lane differently, so a
+  figure may move a little
+
+- [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  drops a `NULL` member of a part at every level, where only the top
+  level’s was dropped and `tubes = list(stat = NULL)` reached the layout
+  as `null`, which 6.0.0 refuses. A `value` or `invalid` below 0, and a
+  `domain` or `range` on a log or identity node width, are refused in R
+
+- `nodes = list(encoding = list(width = list(scale = list(type = "linear"))))`
+  draws 100 bases a character, where a linear scale had to state
+  `domain` and `range`
+
+- `reads = list(filter = )` takes the predicates the layout does: `gte`,
+  `gt`, `lte` and `lt` on `mapping_quality` or `score`, and `equal` or
+  `oneOf` on `read_group`, `sample_name`, `name` and `is_reverse`, where
+  it took `mapping_quality` at or above a cutoff alone
+
 - The bundle folds with
   [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 3.0.0, up
   from 2.2.0.
