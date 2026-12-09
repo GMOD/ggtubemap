@@ -66,10 +66,11 @@ tubemap_layout(
   them, on any graph but a folded one, whose tracks each stand for
   `count` haplotypes; `encoding = list(strokeWidth = )` sets a tube's
   width in layout pixels, as `list(value = 6)`, or by `count`, a track's
-  `count`, its count of identical haplotypes:
-  `list(field = "count", scale = list(type = "linear"))` draws n
-  haplotypes n tubes wide, and the default `"log"` scale grows slowly,
-  drawing a tube with none at its `invalid` width, 15.
+  `count`, its count of identical haplotypes, which `field = "count"`
+  names and a `scale` alone implies:
+  `list(scale = list(type = "linear"))` draws n haplotypes n tubes wide,
+  and the default `"log"` scale grows slowly, drawing a tube with none
+  at its `invalid` width, 15.
 
 - reads:
 

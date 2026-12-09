@@ -25,6 +25,10 @@
   as `null`, which 6.0.0 refuses. A `value` or `invalid` below 0, and a
   `domain` or `range` on a log or identity node width, are refused in R
 
+- `tubes = list(encoding = list(strokeWidth = list(scale = )))` states a
+  tube width by its scale alone and reads as by `count`, where it had to
+  name `field = "count"`
+
 - `nodes = list(encoding = list(width = list(scale = list(type = "linear"))))`
   draws 100 bases a character, where a linear scale had to state
   `domain` and `range`
