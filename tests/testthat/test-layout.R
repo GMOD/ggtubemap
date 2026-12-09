@@ -290,6 +290,12 @@ test_that("a tube's width is a value, or its count on a log or linear scale", {
     )))),
     c(4, 24)
   )
+  expect_equal(
+    widths(tubes = list(encoding = list(strokeWidth = list(
+      scale = list(type = "linear", domain = c(0, 1), range = c(0, 4))
+    )))),
+    c(4, 24)
+  )
   graph$tracks <- lapply(graph$tracks, function(t) {
     t$count <- NULL
     t

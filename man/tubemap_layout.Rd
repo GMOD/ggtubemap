@@ -45,7 +45,8 @@ place of the haplotypes beside the reference, each shaded by its \code{share}
 of them, on any graph but a folded one, whose tracks each stand for
 \code{count} haplotypes; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
 pixels, as \code{list(value = 6)}, or by \code{count}, a track's \code{count},
-its count of identical haplotypes: \code{list(field = "count", scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
+its count of identical haplotypes, which \code{field = "count"} names and a
+\code{scale} alone implies: \code{list(scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
 scale grows slowly, drawing a tube with none at its \code{invalid} width, 15.}
 
 \item{reads}{The reads part: \code{data}, reads in sequenceTubeMap's extracted

@@ -152,8 +152,8 @@ compact <- function(x) {
 #'   of them, on any graph but a folded one, whose tracks each stand for
 #'   `count` haplotypes; `encoding = list(strokeWidth = )` sets a tube's width in layout
 #'   pixels, as `list(value = 6)`, or by `count`, a track's `count`,
-#'   its count of identical haplotypes: `list(field = "count", scale = list(type =
-#'   "linear"))` draws n haplotypes n tubes wide, and the default `"log"`
+#'   its count of identical haplotypes, which `field = "count"` names and a
+#'   `scale` alone implies: `list(scale = list(type = "linear"))` draws n haplotypes n tubes wide, and the default `"log"`
 #'   scale grows slowly, drawing a tube with none at its `invalid` width, 15.
 #' @param reads The reads part: `data`, reads in sequenceTubeMap's extracted
 #'   form, by default the graph's; `show = FALSE` draws none; `stat = "band"`
@@ -504,9 +504,6 @@ check_tubes <- function(tubes) {
   }
   check_keys(width, path, c("field", "scale"))
   check_value(width[["field"]], paste0(path, "$field"), "count")
-  if (is.null(width[["field"]])) {
-    stop(sprintf("`%s` is a `value`, or by `field = \"count\"`.", path), call. = FALSE)
-  }
   scale <- width[["scale"]]
   if (!is.null(scale)) {
     check_keys(scale, paste0(path, "$scale"), c("type", "invalid", "domain", "range"))
