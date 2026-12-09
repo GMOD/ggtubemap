@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 6.1.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 6.2.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -14953,7 +14953,7 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -14968,7 +14968,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -15012,7 +15012,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name2) {
     const [sample, haplotype, contig] = name2?.split("#") ?? [];
@@ -15028,11 +15028,11 @@
     return fragment ?? name2.replace(RANGE_SUFFIX, "");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength }
   ];
@@ -15057,6 +15057,7 @@
       ]))
     ];
   }
+  var BAND_ID_BASE = 1e9;
   var isUnsized = ({ value, required = false }) => value === void 0 ? required : !(isNumber(value) && value >= 0);
   function unreadInput(nodes, tracks) {
     const unmigrated = tracks.find((track) => "freq" in track);
@@ -15064,10 +15065,11 @@
       ...nodes.flatMap(sizesOfNode),
       ...tracks.flatMap(sizesOfTrack)
     ].find(isUnsized);
-    return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : void 0;
+    const banded = tracks.find((track) => track.id >= BAND_ID_BASE);
+    return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -15216,7 +15218,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -15340,6 +15342,7 @@
     state.nodeMap = generateNodeMap(state);
     generateTrackIndexSequences(state, state.tracks);
     generateTrackIndexSequences(state, state.reads);
+    state.tracks = orientedHaplotypes(state, state.tracks, state.tracks[0]);
     generateNodeWidth(state);
     if (state.config.merge) {
       generateNodeSuccessors(state);
@@ -16723,11 +16726,11 @@
     state.tracks.sort(compareTrackByInitialOrdering);
     state.tracks.forEach((track) => {
       const { id, name: name2, type, width, path } = track;
-      const rectangle = (xStart2, xEnd2, yStart2, isForward) => {
+      const rectangle = (xStart2, xEnd, yStart2, isForward) => {
         state.shapes.rectangles.push({
-          xStart: Math.min(xStart2, xEnd2),
+          xStart: Math.min(xStart2, xEnd),
           yStart: yStart2,
-          xEnd: Math.max(xStart2, xEnd2),
+          xEnd: Math.max(xStart2, xEnd),
           yEnd: yStart2 + width - 1,
           id,
           name: name2,
@@ -16736,25 +16739,32 @@
         });
       };
       const exitX = (seg) => seg.isForward ? orderEndX[seg.order] : orderStartX[seg.order];
+      const beyond = (isForward, ...xs) => isForward ? Math.max(...xs) : Math.min(...xs);
+      const band = state.bandMeta.has(id);
+      const last = path[path.length - 1];
+      const endX = band ? exitX({ ...last, isForward: !last.isForward }) : type === "read" ? readBaseX(state, last, track.finalNodeCoverLength ?? 0) : exitX(last) + (last.isForward ? 20 : -20);
       const first = path[0];
       let yStart = first.y;
-      let xStart = type === "read" ? readBaseX(state, first, track.firstNodeOffset ?? 0) : first.isForward ? orderStartX[first.order] - 20 : orderEndX[first.order] + 20;
+      let xStart = band ? exitX(first) : type === "read" ? readBaseX(state, first, track.firstNodeOffset ?? 0) : first.isForward ? orderStartX[first.order] - 20 : orderEndX[first.order] + 20;
       for (let i = 1; i < path.length; i += 1) {
         const prev = path[i - 1];
         const seg = path[i];
         if (seg.y === yStart) {
           continue;
         }
-        const xEnd2 = exitX(prev);
-        if (xEnd2 !== xStart) {
-          rectangle(xStart, xEnd2, yStart, prev.isForward);
+        const step2 = seg.order - prev.order;
+        const crosses = step2 === 1 || step2 === -1;
+        const readEnds = type === "read" && seg === last;
+        const xEnd = beyond(prev.isForward, exitX(prev), xStart, ...readEnds && !crosses ? [endX] : []);
+        if (xEnd !== xStart) {
+          rectangle(xStart, xEnd, yStart, prev.isForward);
         }
         const yEnd = seg.y;
-        const step2 = seg.order - prev.order;
-        if (step2 === 1 || step2 === -1) {
-          const xNext = step2 === 1 ? orderStartX[seg.order] : orderEndX[seg.order];
+        if (crosses) {
+          const entryX = step2 === 1 ? orderStartX[seg.order] : orderEndX[seg.order];
+          const xNext = readEnds ? beyond(step2 === -1, entryX, endX) : entryX;
           state.shapes.curves.push({
-            xStart: step2 === 1 ? xEnd2 : xEnd2 + 1,
+            xStart: step2 === 1 ? xEnd : xEnd + 1,
             yStart,
             xEnd: step2 === 1 ? xNext + 1 : xNext,
             yEnd,
@@ -16770,17 +16780,16 @@
           });
           xStart = xNext;
         } else {
-          generateTurnaround(state, track, prev.isForward ? 1 : -1, xEnd2, yStart, yEnd, seg.order);
-          xStart = xEnd2;
+          generateTurnaround(state, track, prev.isForward ? 1 : -1, { x: xEnd, edge: exitX(prev) }, yStart, yEnd, seg.order);
+          xStart = xEnd;
         }
         yStart = yEnd;
       }
-      const last = path[path.length - 1];
-      const xEnd = type === "read" ? readBaseX(state, last, track.finalNodeCoverLength ?? 0) : exitX(last) + (last.isForward ? 20 : -20);
-      rectangle(xStart, xEnd, yStart, last.isForward);
+      if (!band || endX !== xStart) {
+        rectangle(xStart, endX, yStart, last.isForward);
+      }
     });
   }
-  var BAND_ID_BASE = 1e9;
   function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
     const edges = /* @__PURE__ */ new Map();
     let total = 0;
@@ -16879,8 +16888,7 @@
   }
   function bandHaplotypes(state, ref, { firstId, busiestElsewhere, duplicates }) {
     const refDuplicates = duplicates ? (ref.count ?? 1) - 1 : 0;
-    const refVisits = firstVisits(state, ref);
-    const altHaplotypes = state.tracks.filter((track) => track !== ref).map((walk) => orientedLike(refVisits, walk));
+    const altHaplotypes = state.tracks.filter((track) => track !== ref);
     if (refDuplicates > 0) {
       altHaplotypes.push({ ...ref, count: refDuplicates });
     }
@@ -16890,28 +16898,98 @@
     const banding = buildBands(state, altHaplotypes, "haplotype", firstId, busiestElsewhere);
     return banding.bands.length > 0 ? banding : void 0;
   }
-  function orientedLike(refVisits, walk) {
-    const shared = walk.indexSequence.filter((visit) => refVisits[Math.abs(visit)] !== 0);
-    const refStep = (visit) => visit === void 0 ? 0 : Math.abs(refVisits[Math.abs(visit)]);
-    const progress = refStep(shared[shared.length - 1]) - refStep(shared[0]);
-    const agreement = shared.reduce((sum, visit) => sum + (Math.sign(refVisits[Math.abs(visit)]) === Math.sign(visit) ? 1 : -1), 0);
-    const oneWay = Math.abs(agreement) === shared.length;
-    const direction = progress === 0 || oneWay ? agreement : progress;
-    return direction >= 0 ? walk : {
+  function orientedHaplotypes(state, tracks, ref) {
+    var _a;
+    const steps = referenceSteps2(state, ref);
+    const referenceStrands = new Int8Array(state.nodes.length);
+    for (const visit of ref.indexSequence) {
+      referenceStrands[_a = Math.abs(visit)] || (referenceStrands[_a] = Math.sign(visit));
+    }
+    const votes = new Float64Array(state.nodes.length);
+    const strandOf2 = (node) => referenceStrands[node] || Math.sign(votes[node]);
+    const learn = (walk) => {
+      for (const visit of walk.indexSequence) {
+        votes[Math.abs(visit)] += Math.max(walk.count ?? 1, 1) * Math.sign(visit);
+      }
+    };
+    const oriented = /* @__PURE__ */ new Map([[ref, ref]]);
+    const orient = (walk, direction) => {
+      const settled = direction >= 0 ? walk : turned(walk);
+      oriented.set(walk, settled);
+      return settled;
+    };
+    let left = tracks.filter((walk) => {
+      const { agreement, bases } = strandAgreement(state, strandOf2, walk);
+      const progress = progressAlong(steps, walk.indexSequence) - progressAlong(steps, turned(walk).indexSequence);
+      const direction = Math.abs(agreement) === bases ? agreement : progress || agreement;
+      if (walk !== ref && direction !== 0) {
+        orient(walk, direction);
+      }
+      return !oriented.has(walk);
+    });
+    oriented.forEach(learn);
+    while (left.length > 0) {
+      const settledNow = left.flatMap((walk) => {
+        const { agreement } = strandAgreement(state, strandOf2, walk);
+        return agreement === 0 ? [] : [orient(walk, agreement)];
+      });
+      if (settledNow.length === 0) {
+        const walk = left.reduce((a, b) => outranks2(state, b, a) ? b : a);
+        settledNow.push(orient(walk, compareVisits(turned(walk).indexSequence, walk.indexSequence)));
+      }
+      settledNow.forEach(learn);
+      left = left.filter((walk) => !oriented.has(walk));
+    }
+    return tracks.map((track) => oriented.get(track) ?? track);
+  }
+  function turned(walk) {
+    return {
       ...walk,
       sequence: walk.sequence.map(flip).reverse(),
-      indexSequence: walk.indexSequence.map((visit) => -visit).reverse()
+      indexSequence: walk.indexSequence.map((visit) => -visit).reverse(),
+      isCompletelyReverse: walk.isCompletelyReverse !== true
     };
   }
-  function firstVisits(state, ref) {
-    const visits = new Int32Array(state.nodes.length);
-    for (const [step2, visit] of ref.indexSequence.entries()) {
-      const node = Math.abs(visit);
-      if (visits[node] === 0) {
-        visits[node] = Math.sign(visit) * (step2 + 1);
-      }
-    }
-    return visits;
+  var basesOf = (state, walk) => walk.indexSequence.reduce((sum, visit) => sum + state.nodes[Math.abs(visit)].sequenceLength, 0);
+  function outranks2(state, a, b) {
+    const lowEnd = (walk) => {
+      const other = turned(walk).indexSequence;
+      return compareVisits(other, walk.indexSequence) >= 0 ? walk.indexSequence : other;
+    };
+    return (basesOf(state, a) - basesOf(state, b) || compareVisits(lowEnd(b), lowEnd(a))) > 0;
+  }
+  function strandAgreement(state, strandOf2, walk) {
+    return walk.indexSequence.reduce(({ agreement, bases }, visit) => {
+      const strand2 = strandOf2(Math.abs(visit));
+      const length = Math.max(state.nodes[Math.abs(visit)].sequenceLength, 1);
+      return {
+        agreement: agreement + length * strand2 * Math.sign(visit),
+        bases: bases + length * Math.abs(strand2)
+      };
+    }, { agreement: 0, bases: 0 });
+  }
+  function progressAlong(steps, visits) {
+    const shared = visits.map((visit) => steps[Math.abs(visit)]).filter((options) => options.length > 0);
+    const once2 = shared.flatMap((options) => options.length === 1 ? options : []);
+    return once2.length > 1 ? once2.at(-1) - once2[0] : chainedProgress(shared);
+  }
+  function chainedProgress(shared) {
+    const nearest = (options, to) => options.reduce((best, step2) => Math.abs(step2 - to) < Math.abs(best - to) ? step2 : best);
+    const [first, second] = shared;
+    const start = first === void 0 ? 0 : second === void 0 ? first[0] : nearest(first, nearest(second, first[0]));
+    const end = shared.slice(1).reduce((step2, options) => nearest(options, step2), start);
+    return end - start;
+  }
+  function compareVisits(a, b) {
+    const i = a.findIndex((visit, j) => visit !== b[j]);
+    return i === -1 ? 0 : Math.abs(a[i]) - Math.abs(b[i]) || b[i] - a[i];
+  }
+  function referenceSteps2(state, ref) {
+    const steps = state.nodes.map(() => []);
+    ref.indexSequence.forEach((visit, step2) => {
+      steps[Math.abs(visit)].push(step2);
+    });
+    return steps;
   }
   function formatShare({ count: count2, total }) {
     const share = count2 / total;
@@ -16924,10 +17002,10 @@
     return `${Math.round(share * 100)}%`;
   }
   var MIN_BEND_WIDTH = 7;
-  function generateTurnaround(state, { width: trackWidth, id: trackID, name: trackName2, type }, dir, x, yStart, yEnd, order) {
+  function generateTurnaround(state, { width: trackWidth, id: trackID, name: trackName2, type }, dir, { x, edge }, yStart, yEnd, order) {
     const extra = dir === 1 ? state.extraRight : state.extraLeft;
     const offset = 10 * extra[order];
-    const apex = x + dir * (offset + 5);
+    const apex = edge + dir * (offset + 5);
     const radius = MIN_BEND_WIDTH;
     const stem = Math.min(MIN_BEND_WIDTH, trackWidth);
     const yTop = Math.min(yStart, yEnd);
@@ -17196,9 +17274,9 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
-  function compareCurvesByXYStartValue(a, b) {
-    return b.xStart - a.xStart || a.yStart - b.yStart;
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  function compareLanes(a, b) {
+    return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
   function curveEnds(curve) {
     return [
@@ -17219,9 +17297,8 @@
   }
   var STEEP_SHARE = 0.75;
   var MAX_SPREAD = 0.8;
-  function spreads(group, gapWidth) {
-    const first = group[0];
-    const span = Math.min(Math.abs(first.xEnd - first.xStart), gapWidth);
+  function spreads(group, groupSpan, gapWidth) {
+    const span = Math.min(groupSpan, gapWidth);
     if (span === 0) {
       return group.map(() => 0);
     }
@@ -17242,20 +17319,32 @@
   function curvePaths(curves, type, { gapWidth = Infinity } = {}) {
     const groupedCurves = groupBy(curves.filter((curve) => curve.type === type), (curve) => curveEnds(curve).join(","));
     groupedCurves.forEach((curveGroup) => {
-      curveGroup.sort(compareCurvesByXYStartValue);
-      const spread2 = spreads(curveGroup, gapWidth);
+      curveGroup.sort(compareLanes);
+      const first = curveGroup[0];
+      const rightward = first.xEnd >= first.xStart;
+      const gapStart = (rightward ? Math.max : Math.min)(...curveGroup.map((c) => c.xStart));
+      const gapEnd = (rightward ? Math.min : Math.max)(...curveGroup.map((c) => c.xEnd));
+      const spread2 = spreads(curveGroup, Math.abs(gapEnd - gapStart), gapWidth);
       let adjustValue = 0.5 - spread2.reduce((sum, s) => sum + s, 0) / 2;
+      const along = (from, to) => from === to ? "" : ` H ${to}`;
       curveGroup.forEach((curve, i) => {
-        const at2 = (share) => curve.xStart + (curve.xEnd - curve.xStart) * (curve.yStart < curve.yEnd ? 1 - share : share);
+        const at2 = (share) => gapStart + (gapEnd - gapStart) * (curve.yStart < curve.yEnd ? 1 - share : share);
         const xAdjusted = at2(adjustValue);
         adjustValue += spread2[i];
         const xNextAdjusted = at2(adjustValue);
-        let d = `M ${curve.xStart} ${curve.yStart}`;
-        d += ` C ${xAdjusted} ${curve.yStart} ${xAdjusted} ${curve.yEnd} ${curve.xEnd} ${curve.yEnd}`;
-        d += ` V ${curve.yEnd + curve.width}`;
-        d += ` C ${xNextAdjusted} ${curve.yEnd + curve.width} ${xNextAdjusted} ${curve.yStart + curve.width} ${curve.xStart} ${curve.yStart + curve.width}`;
-        d += " Z";
-        curve.path = d;
+        const bottomStart = curve.yStart + curve.width;
+        const bottomEnd = curve.yEnd + curve.width;
+        curve.path = [
+          `M ${curve.xStart} ${curve.yStart}`,
+          along(curve.xStart, gapStart),
+          ` C ${xAdjusted} ${curve.yStart} ${xAdjusted} ${curve.yEnd} ${gapEnd} ${curve.yEnd}`,
+          along(gapEnd, curve.xEnd),
+          ` V ${bottomEnd}`,
+          along(curve.xEnd, gapEnd),
+          ` C ${xNextAdjusted} ${bottomEnd} ${xNextAdjusted} ${bottomStart} ${gapStart} ${bottomStart}`,
+          along(gapStart, curve.xStart),
+          " Z"
+        ].join("");
       });
     });
     return [...groupedCurves.values()].sort((a, b) => compareTuples(curveEnds(a[0]), curveEnds(b[0]))).flat();
@@ -17352,7 +17441,7 @@
     return d;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -17402,7 +17491,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.1.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
