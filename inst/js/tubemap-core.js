@@ -186,7 +186,7 @@
     };
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.1/node_modules/generic-filehandle2/esm/util.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.2/node_modules/generic-filehandle2/esm/util.js
   async function toBytes(src) {
     return src.bytes ? src.bytes() : new Uint8Array(await src.arrayBuffer());
   }
@@ -242,7 +242,7 @@
     return received === out.length ? out : out.slice(0, received);
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.1/node_modules/generic-filehandle2/esm/remoteFile.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.2/node_modules/generic-filehandle2/esm/remoteFile.js
   function mergeHeaders(...sources) {
     const merged = /* @__PURE__ */ new Map();
     for (const source of sources) {
@@ -252,9 +252,12 @@
     }
     return Object.fromEntries(merged.values());
   }
+  function isCancelable(body) {
+    return typeof body === "object" && body !== null && "cancel" in body && typeof body.cancel === "function";
+  }
   function discardBody(res) {
     const body = res.body;
-    if (typeof body?.cancel === "function") {
+    if (isCancelable(body)) {
       body.cancel().catch(() => void 0);
     }
   }
@@ -423,7 +426,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.1/node_modules/generic-filehandle2/esm/browser.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.2/node_modules/generic-filehandle2/esm/browser.js
   var LocalFile = class {
     // takes the options argument too, for the same reason it takes `source`: a
     // bundle resolving the `browser` condition must still typecheck a call
@@ -450,7 +453,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -491,7 +494,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -531,7 +534,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var NO_NODES = { nodes: 0, held: 0 };
   var COUNTS = ["nodes", "held"];
   var BINS = 512;
@@ -1184,7 +1187,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1235,7 +1238,7 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
   var STRUCTURAL_BP = 50;
   var refOf = (d) => d.refEnd - d.refStart;
   var deltaOf = (d) => d.altLength - refOf(d);
@@ -1292,14 +1295,14 @@
     return { start, end };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -5639,7 +5642,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -6060,7 +6063,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6592,7 +6595,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -6672,7 +6675,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -6808,7 +6811,9 @@
     return events;
   }
   function readsBackToFront(events) {
-    const stretches = events.filter((e) => e.kind === "on");
+    const all = events.filter((e) => e.kind === "on");
+    const walked = all.filter((e) => e.hi > e.lo);
+    const stretches = walked.length > 0 ? walked : all;
     const first = stretches[0];
     const last = stretches.at(-1);
     const bp = (reversed) => stretches.filter((e) => e.reversed === reversed).reduce((sum, e) => sum + (e.hi - e.lo || 1), 0);
@@ -6892,7 +6897,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7190,7 +7195,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8497,7 +8502,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -9130,7 +9135,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -10881,7 +10886,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -10923,7 +10928,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.3.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
