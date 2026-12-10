@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 6.2.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 6.3.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -14953,7 +14953,7 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -14968,7 +14968,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -15012,7 +15012,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name2) {
     const [sample, haplotype, contig] = name2?.split("#") ?? [];
@@ -15028,11 +15028,11 @@
     return fragment ?? name2.replace(RANGE_SUFFIX, "");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength }
   ];
@@ -15069,7 +15069,7 @@
     return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -15218,7 +15218,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -15733,61 +15733,63 @@
       }
     });
     const bottomY = calculateBottomY(state);
-    const elementsWithoutNode = [];
-    state.reads.forEach((read, idx) => {
-      const prevSegment = [];
-      const nextSegment = [];
-      let visit;
-      read.path.forEach((seg, i) => {
-        prevSegment[i] = visit;
-        if (seg.node !== null) {
-          visit = seg;
-        }
-      });
-      visit = void 0;
-      for (let i = read.path.length - 1; i >= 0; i -= 1) {
-        nextSegment[i] = visit;
-        if (read.path[i].node !== null) {
-          visit = read.path[i];
-        }
+    const lanes = state.reads.flatMap((read) => read.path.flatMap((segment, pathIndex) => segment.node === null ? [
+      {
+        read,
+        segment,
+        rank: [
+          segment.order,
+          read.sourceTrackID,
+          ...laneRank(read, pathIndex)
+        ]
       }
-      read.path.forEach((element, pathIdx) => {
-        if (element.y === void 0) {
-          const previousVisitToNode = prevSegment[pathIdx];
-          const nextVisitToNode = nextSegment[pathIdx];
-          const betweenCycleReverseTraversal = Boolean(
-            // A segment can be between a cycle if it there are nodes on both sides
-            nextVisitToNode && previousVisitToNode && // A segment is between a cycle if the next node it visits is behind the previous node it visited
-            (previousVisitToNode.order > nextVisitToNode.order || // A segment can also be between a cycle if it's visiting the same node it just visited in the same direction
-            nextVisitToNode.order === previousVisitToNode.order && nextVisitToNode.isForward === previousVisitToNode.isForward)
-          );
-          element.betweenCycleReverseTraversal = betweenCycleReverseTraversal;
-          elementsWithoutNode.push({
-            readIndex: idx,
-            pathIndex: pathIdx,
-            previousY: previousVisitToNode?.y,
-            previousNode: previousVisitToNode?.node
-          });
-        }
-      });
-    });
-    elementsWithoutNode.sort((a, b) => compareNoNodeReads(state, a, b));
-    elementsWithoutNode.forEach((element) => {
-      const read = state.reads[element.readIndex];
-      const segment = read.path[element.pathIndex];
+    ] : []));
+    lanes.sort((a, b) => compareRanks(a.rank, b.rank));
+    for (const { read, segment } of lanes) {
       segment.y = bottomY[segment.order];
       bottomY[segment.order] += read.width;
-    });
+    }
+  }
+  function compareRanks(a, b) {
+    const differ = a.findIndex((value, i) => value !== b[i]);
+    return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
+  }
+  function laneRank(read, laneIndex) {
+    const step2 = read.path[laneIndex].isForward ? -1 : 1;
+    let end = laneIndex;
+    while (read.path[end].node === null) {
+      end += step2;
+    }
+    const { order, y } = read.path[end];
+    const turns = read.path[end - step2].order === order;
+    return [-order, turns ? 1 : 0, turns ? -y : y];
+  }
+  function leftRank(read, pathIndex) {
+    const segment = read.path[pathIndex];
+    const leftIndex = segment.isForward ? pathIndex - 1 : pathIndex + 1;
+    const left = read.path[leftIndex];
+    return left === void 0 || left.order !== segment.order - 1 ? void 0 : left.node === null ? [1, ...laneRank(read, leftIndex)] : [0, left.y];
+  }
+  function compareLeftRanks(a, b) {
+    return a === void 0 || b === void 0 ? (a === void 0 ? 1 : 0) - (b === void 0 ? 1 : 0) : compareRanks(a, b);
   }
   function placeReadSet(state, toPlace, node, topMargin) {
-    let incomingReads = node.incomingReads.filter(([readID]) => toPlace.has(readID));
-    const outgoingReads = node.outgoingReads.filter(([readID]) => toPlace.has(readID));
+    const ranked = (entries) => entries.filter(([readID]) => toPlace.has(readID)).map((entry) => ({
+      entry,
+      left: leftRank(state.reads[entry[0]], entry[1])
+    }));
+    const starting = groupBy(ranked(node.outgoingReads), ({ left }) => left === void 0 ? "right" : "left");
+    const stacked = [
+      ...ranked(node.incomingReads),
+      ...starting.get("left") ?? []
+    ];
+    const outgoingReads = (starting.get("right") ?? []).map(({ entry }) => entry);
     const internalReads = node.internalReads.filter((readID) => toPlace.has(readID));
-    if (incomingReads.length === 0 && outgoingReads.length === 0 && internalReads.length === 0) {
+    if (stacked.length === 0 && outgoingReads.length === 0 && internalReads.length === 0) {
       topMargin = 0;
     }
     const startY = node.y + node.contentHeight + topMargin * 2;
-    const incomingKeys = incomingReads.map((entry) => {
+    const incomingKeys = stacked.map(({ entry, left }) => {
       const [readID, pathIdx] = entry;
       const path = state.reads[readID].path;
       let decisionStep = pathIdx + 1;
@@ -15800,10 +15802,10 @@
           break;
         }
       }
-      return { entry, decisionStep, y: foundY };
+      return { entry, left, decisionStep, y: foundY };
     });
-    incomingKeys.sort(compareIncomingReadKeys);
-    incomingReads = incomingKeys.map((k) => k.entry);
+    incomingKeys.sort((a, b) => compareLeftRanks(a.left, b.left) || compareIncomingReadKeys(a, b));
+    const incomingReads = incomingKeys.map((k) => k.entry);
     let currentY = startY;
     const incomingAt = /* @__PURE__ */ new Map();
     incomingReads.forEach(([readID, pathIdx]) => {
@@ -15882,33 +15884,6 @@
   }
   function basesBetween(a, b) {
     return Math.max(b.start - a.end, a.start - b.end);
-  }
-  function compareNoNodeReads(state, a, b) {
-    const readA = state.reads[a.readIndex];
-    const readB = state.reads[b.readIndex];
-    const segmentA = readA.path[a.pathIndex];
-    const segmentB = readB.path[b.pathIndex];
-    if (segmentA.order !== segmentB.order) {
-      return segmentA.order - segmentB.order;
-    }
-    if (readA.sourceTrackID !== readB.sourceTrackID) {
-      return readA.sourceTrackID - readB.sourceTrackID;
-    }
-    if (a.previousNode && b.previousNode) {
-      const prevNodeA = state.nodes[a.previousNode];
-      const prevNodeB = state.nodes[b.previousNode];
-      if (prevNodeA && prevNodeB && prevNodeA.order !== prevNodeB.order) {
-        return prevNodeA.order - prevNodeB.order;
-      }
-    }
-    const aPrev = a.previousY ?? 0;
-    const bPrev = b.previousY ?? 0;
-    const aReverse = segmentA.betweenCycleReverseTraversal === true;
-    const bReverse = segmentB.betweenCycleReverseTraversal === true;
-    if (aReverse !== bReverse) {
-      return aReverse ? 1 : -1;
-    }
-    return aReverse ? bPrev - aPrev : aPrev - bPrev;
   }
   function compareReadOutgoingSegmentsByGoingTo(state, [readIndexA, pathIndexA], [readIndexB, pathIndexB]) {
     const readA = state.reads[readIndexA];
@@ -17274,7 +17249,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -17441,7 +17416,7 @@
     return d;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -17491,7 +17466,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.2.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
