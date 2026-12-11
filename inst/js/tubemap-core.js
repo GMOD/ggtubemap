@@ -186,7 +186,15 @@
     };
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.2/node_modules/generic-filehandle2/esm/util.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/util.js
+  function isByteOffset(n) {
+    return Number.isSafeInteger(n) && n >= 0;
+  }
+  function assertByteRange(length, position) {
+    if (!isByteOffset(length) || !isByteOffset(position)) {
+      throw new TypeError(`read() called with an invalid length or position (length=${length}, position=${position}). The index file may be corrupt.`);
+    }
+  }
   async function toBytes(src) {
     return src.bytes ? src.bytes() : new Uint8Array(await src.arrayBuffer());
   }
@@ -242,15 +250,15 @@
     return received === out.length ? out : out.slice(0, received);
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.2/node_modules/generic-filehandle2/esm/remoteFile.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/remoteFile.js
   function mergeHeaders(...sources) {
-    const merged = /* @__PURE__ */ new Map();
+    const merged2 = /* @__PURE__ */ new Map();
     for (const source of sources) {
       for (const [name2, value] of Object.entries(source ?? {})) {
-        merged.set(name2.toLowerCase(), [name2, value]);
+        merged2.set(name2.toLowerCase(), [name2, value]);
       }
     }
-    return Object.fromEntries(merged.values());
+    return Object.fromEntries(merged2.values());
   }
   function isCancelable(body) {
     return typeof body === "object" && body !== null && "cancel" in body && typeof body.cancel === "function";
@@ -260,9 +268,6 @@
     if (isCancelable(body)) {
       body.cancel().catch(() => void 0);
     }
-  }
-  function isByteOffset(n) {
-    return Number.isSafeInteger(n) && n >= 0;
   }
   function isNetworkFailure(e) {
     return typeof e === "object" && e !== null && "name" in e && e.name === "TypeError";
@@ -281,23 +286,18 @@
       this.baseHeaders = opts.headers ?? {};
       this.baseOverrides = opts.overrides ?? {};
       this.baseSignal = opts.signal;
-      this.fetchImplementation = opts.fetch ?? globalThis.fetch.bind(globalThis);
+      this.fetchImplementation = opts.fetch ?? ((input, init2) => globalThis.fetch(input, init2));
     }
-    /** the URL this handle fetches — see {@link GenericFilehandle.source} */
+    /** The URL this handle fetches */
     get source() {
       return this.url;
     }
     buildRequest(opts, extraHeaders) {
       const signal = opts.signal ?? this.baseSignal;
       return {
-        // defaults first: `overrides` is documented as extra fetch params, so a
-        // caller passing e.g. mode/redirect/method has to be able to win
         method: "GET",
         redirect: "follow",
         mode: "cors",
-        // a heuristically fresh copy of a since-replaced file would otherwise be
-        // served with no request, pairing an old index with new data or the
-        // reverse; revalidating costs a 304 and no body
         cache: "no-cache",
         ...this.baseOverrides,
         ...opts.overrides,
@@ -322,15 +322,15 @@
       return res.status === 200 && !this.rangesIgnored && init2?.cache !== "reload" && init2?.cache !== "no-store" && new Headers(init2?.headers).has("range");
     }
     async fetchWorkingAroundCorsCache(input, init2) {
-      const wrapError = (e) => isNetworkFailure(e) && !init2?.signal?.aborted ? new Error(`Network error fetching ${input}`, { cause: e }) : e;
-      let response;
+      const url = typeof input === "string" ? input : input.url;
+      const wrapError = (e) => isNetworkFailure(e) && !init2?.signal?.aborted ? new Error(`Network error fetching ${url}`, { cause: e }) : e;
       try {
-        response = await this.fetchImplementation(input, init2);
+        return await this.fetchImplementation(input, init2);
       } catch (e) {
         if (`${e}`.includes("Failed to fetch")) {
-          console.warn(`generic-filehandle: refetching ${input} to attempt to work around chrome CORS header caching bug`);
+          console.warn(`generic-filehandle: refetching ${url} to attempt to work around chrome CORS header caching bug`);
           try {
-            response = await this.fetchImplementation(input, {
+            return await this.fetchImplementation(input, {
               ...init2,
               cache: "reload"
             });
@@ -341,30 +341,12 @@
           throw wrapError(e);
         }
       }
-      return response;
     }
     async read(length, position, opts = {}) {
-      if (!isByteOffset(length) || !isByteOffset(position)) {
-        throw new TypeError(`read() called with an invalid length or position (length=${length}, position=${position}). The index file may be corrupt.`);
-      }
+      assertByteRange(length, position);
       return length === 0 ? new Uint8Array(0) : this.fetchBytes(length, position, opts);
     }
-    /**
-     * The bytes for one byte range — the seam a subclass that can serve those
-     * bytes some other way overrides.
-     *
-     * The alternative is overriding {@link fetch}, and for a subclass holding a
-     * byte cache that is the wrong altitude: it has bytes, so it has to wrap them
-     * in a `Response` that `read` immediately unwraps again. Both halves copy.
-     * Measured against JBrowse's `RemoteFileWithRangeCache` on a fully warm cache
-     * with no network at all, that round trip was **69-77% of the entire read** —
-     * 6.15ms vs 1.90ms for 16MB, and the same ratio down to 256KB.
-     *
-     * So: override this to serve bytes, override {@link fetch} to change how
-     * requests are made. Overriding neither leaves the ranged GET below, and the
-     * default implementation still goes through `this.fetch`, so a subclass that
-     * only wraps `fetch` keeps working untouched.
-     */
+    /** The bytes for one range. Override to serve bytes some other way, such as from a cache; see docs/api.md */
     async fetchBytes(length, position, opts) {
       const res = await this.fetch(this.url, this.buildRequest(opts, {
         range: `bytes=${position}-${position + length - 1}`
@@ -404,11 +386,7 @@
       }
       return body;
     }
-    /**
-     * Reads the body of a whole-file response. A subclass overrides it to learn
-     * when that body starts and ends, which `fetch` cannot tell it: `fetch`
-     * returns at the headers.
-     */
+    /** Reads a whole-file response's body. Override to run code when the body starts and ends */
     readFileBody(res, encoding, onProgress) {
       return readBody(res, encoding, onProgress);
     }
@@ -426,13 +404,10 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.2/node_modules/generic-filehandle2/esm/browser.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/browser.js
   var LocalFile = class {
-    // takes the options argument too, for the same reason it takes `source`: a
-    // bundle resolving the `browser` condition must still typecheck a call
-    // written against the node class, options and all
     constructor(source, _opts = {}) {
-      /** the path this stub was handed — see {@link GenericFilehandle.source} */
+      /** The path this stub was handed */
       __publicField(this, "source");
       this.source = source;
     }
@@ -449,11 +424,11 @@
       return this.unimplemented();
     }
     close() {
-      return this.unimplemented();
+      return Promise.resolve();
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -494,7 +469,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -534,7 +509,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var NO_NODES = { nodes: 0, held: 0 };
   var COUNTS = ["nodes", "held"];
   var BINS = 512;
@@ -1128,7 +1103,7 @@
         return held;
       };
       const read = [...this.walks.values()].filter((walk) => walk.read);
-      const every = [...names];
+      const every = [...new Set(names)];
       const unmatched = this.exactly === void 0 && typeof this.asked === "object" ? [...new Set(this.asked)].filter((prefix) => !panSNMatchesPrefix(region.refName, prefix) && !every.some((name2) => panSNMatchesPrefix(name2, prefix))) : [];
       const hollowNames = new Set(hollow.map((walk) => walk.name));
       const missed = new Set(hollow.map((walk) => walk.name).filter((name2) => this.requestedAs(name2) !== void 0));
@@ -1187,7 +1162,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1238,71 +1213,7 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
-  var STRUCTURAL_BP = 50;
-  var refOf = (d) => d.refEnd - d.refStart;
-  var deltaOf = (d) => d.altLength - refOf(d);
-  var isStructural = (d) => deltaOf(d) !== 0 || d.invertedBp > 0 || d.repeatedBp > 0;
-  var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
-  function joinRun(departures, joinBp) {
-    const out = [];
-    for (const d of departures) {
-      const last = out.at(-1);
-      if (last && d.refStart - last.refEnd < joinBp) {
-        last.refEnd = Math.max(last.refEnd, d.refEnd);
-        last.delta += deltaOf(d);
-        last.refBp += refOf(d);
-        last.ownBp += d.altLength;
-        last.invertedBp += d.invertedBp;
-        last.repeatedBp += d.repeatedBp;
-        if (d.copied) {
-          last.copied = last.copied ? [
-            Math.min(last.copied[0], d.copied[0]),
-            Math.max(last.copied[1], d.copied[1])
-          ] : d.copied;
-        }
-      } else {
-        out.push({
-          refStart: d.refStart,
-          refEnd: d.refEnd,
-          delta: deltaOf(d),
-          refBp: refOf(d),
-          ownBp: d.altLength,
-          invertedBp: d.invertedBp,
-          repeatedBp: d.repeatedBp,
-          ...d.copied ? { copied: d.copied } : {}
-        });
-      }
-    }
-    return out;
-  }
-  function joinDepartures(departures, joinBp) {
-    const structural = departures.filter(isStructural);
-    return joinRun(structural.filter(isSmall), joinBp).concat(joinRun(structural.filter((d) => !isSmall(d)), joinBp)).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
-  }
-  function crossedSpan(haplotypes, window, { joinBp = STRUCTURAL_BP, exclude = [] } = {}) {
-    let { start, end } = window;
-    for (const h of haplotypes) {
-      if (!exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))) {
-        for (const d of joinDepartures(h.departures, joinBp)) {
-          if (d.refEnd >= window.start && d.refStart <= window.end) {
-            start = Math.min(start, d.refStart);
-            end = Math.max(end, d.refEnd);
-          }
-        }
-      }
-    }
-    return { start, end };
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
-  function checkRange(refName, start, end) {
-    if (!Number.isFinite(start) || !Number.isFinite(end)) {
-      throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
-    }
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -2431,6 +2342,454 @@
       }
     }
     return nodes;
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  var ATTACH_BP = 65536;
+  function squeezer(holes, refName) {
+    const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
+    return spans.length === 0 ? (bp) => bp : (bp) => {
+      let out = bp;
+      for (const { start, end } of spans) {
+        if (end > bp) {
+          break;
+        }
+        out -= end - start;
+      }
+      return out;
+    };
+  }
+  function adjacentSteps(d, squeeze) {
+    return d.ownBp === 0 && d.leaveReversed === d.rejoinReversed && squeeze(d.leavePos) === squeeze(d.rejoinPos);
+  }
+  function departureKind(d, squeeze = (bp) => bp) {
+    if (d.leaveReversed !== d.rejoinReversed) {
+      return "switch";
+    }
+    const leave = squeeze(d.leavePos);
+    const rejoin = squeeze(d.rejoinPos);
+    return leave === rejoin ? "adjacent" : (d.leaveReversed ? rejoin > leave : rejoin < leave) ? "back" : "forward";
+  }
+  function departureStretch(d) {
+    const leaveBase = d.leaveReversed ? d.leavePos : d.leavePos - 1;
+    const rejoinBase = d.rejoinReversed ? d.rejoinPos - 1 : d.rejoinPos;
+    const lo = Math.max(0, Math.min(leaveBase, rejoinBase));
+    return [lo, Math.max(lo, leaveBase, rejoinBase) + 1];
+  }
+  function leavesOrRejoinsOn(d, span) {
+    const [lo, hi] = departureStretch(d);
+    const on2 = (base) => base >= span.start && base < span.end;
+    return on2(lo) || on2(hi - 1);
+  }
+  var attachesOwnSteps = (d, drawn, attachBp) => d.ownBp <= attachBp && leavesOrRejoinsOn(d, drawn);
+  var count = (field, row, least = 0) => {
+    const n = Number(field);
+    if (field === void 0 || field === "" || !Number.isInteger(n) || n < least) {
+      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
+    }
+    return n;
+  };
+  var strand = (field, row) => {
+    if (field !== "+" && field !== "-") {
+      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
+    }
+    return field === "-";
+  };
+  function parseDepartureRow(cols, from = 3) {
+    const n = (k) => count(cols[from + k], cols);
+    const passes = (k) => count(cols[from + k], cols, 1);
+    return {
+      name: cols[from + 1],
+      hapStart: n(2),
+      ownBp: n(3),
+      missingBp: n(4),
+      leavePos: n(5),
+      leaveReversed: strand(cols[from + 6], cols),
+      leavePasses: passes(7),
+      rejoinPos: n(8),
+      rejoinReversed: strand(cols[from + 9], cols),
+      rejoinPasses: passes(10),
+      fromSteps: false
+    };
+  }
+  function departureOwnTiles(cols, from = 3) {
+    const field = cols[from + 11];
+    const starts = field === "." || field === void 0 ? [] : field.split(",");
+    return starts.map((start) => {
+      const n = Number(start);
+      if (start === "" || !Number.isSafeInteger(n) || n < 0) {
+        throw new WalkRowError(`a departure record's ownTiles is not a list of tile starts: ${cols.join("	")}`);
+      }
+      return n;
+    });
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  var onR = (start) => !Number.isNaN(start);
+  function walkDepartures({ fragments, departures, nodes }, refName) {
+    const length = (id) => {
+      const node = nodes.get(id);
+      return node ? node.end - node.start : 0;
+    };
+    const reference = panSNHaplotypeOrSample(refName);
+    const byPath = /* @__PURE__ */ new Map();
+    const add = (name2, item) => {
+      const items = byPath.get(name2);
+      if (items) {
+        items.push(item);
+      } else {
+        byPath.set(name2, [item]);
+      }
+    };
+    for (const f of fragments) {
+      add(f.name, {
+        hap: [f.hapStart - f.trimmedBefore, f.hapEnd + f.trimmedAfter],
+        fragment: f
+      });
+    }
+    for (const d of departures) {
+      add(d.name, { hap: [d.hapStart, d.hapStart + d.ownBp], departure: d });
+    }
+    const byHaplotype = /* @__PURE__ */ new Map();
+    for (const [name2, items] of byPath) {
+      const haplotype = panSNHaplotypeOrSample(name2);
+      if (haplotype === reference || name2 === refName) {
+        continue;
+      }
+      let read = byHaplotype.get(haplotype);
+      if (!read) {
+        read = {
+          h: { haplotype, covered: [], departures: [] },
+          chains: [],
+          jumps: []
+        };
+        byHaplotype.set(haplotype, read);
+      }
+      for (const chain2 of pathChains(items, length)) {
+        readPath(chain2, read.h);
+        read.chains.push(chain2);
+      }
+      read.jumps.push(items.flatMap((item) => "departure" in item ? [item.departure] : []));
+    }
+    return [...byHaplotype.values()].map(({ h, chains, jumps }) => {
+      h.departures.sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
+      h.covered = coveredOnce(h.covered);
+      const twice = passesTwice(chains, jumps);
+      if (twice.length > 0) {
+        h.passedTwice = twice;
+      }
+      return h;
+    });
+  }
+  function passesTwice(chains, departures) {
+    const starts = [];
+    const ends = [];
+    for (const chain2 of chains) {
+      for (const e of chain2) {
+        if (e.kind === "on" && e.hi > e.lo) {
+          starts.push(e.lo);
+          ends.push(e.hi);
+        }
+      }
+    }
+    for (const path of departures) {
+      const seen = /* @__PURE__ */ new Set();
+      for (const d of path) {
+        if (!seen.has(d.hapStart) && departureKind(d) === "forward") {
+          seen.add(d.hapStart);
+          starts.push(Math.min(d.leavePos, d.rejoinPos));
+          ends.push(Math.max(d.leavePos, d.rejoinPos));
+        }
+      }
+    }
+    return deeperThanOnce(starts, ends);
+  }
+  function deeperThanOnce(startList, endList) {
+    const starts = Float64Array.from(startList).sort();
+    const ends = Float64Array.from(endList).sort();
+    const out = [];
+    let depth = 0;
+    let open = 0;
+    let j = 0;
+    for (const start of starts) {
+      while (ends[j] <= start) {
+        if (depth === 2) {
+          closeSpan(out, open, ends[j]);
+        }
+        depth--;
+        j++;
+      }
+      depth++;
+      if (depth === 2) {
+        open = start;
+      }
+    }
+    for (; j < ends.length; j++) {
+      if (depth === 2) {
+        closeSpan(out, open, ends[j]);
+      }
+      depth--;
+    }
+    return out;
+  }
+  function closeSpan(out, lo, hi) {
+    const last = out.at(-1);
+    if (last && last[1] >= lo) {
+      last[1] = Math.max(last[1], hi);
+    } else if (hi > lo) {
+      out.push([lo, hi]);
+    }
+  }
+  function pathChains(items, length) {
+    const all = items.map((item) => ({ item, edges: item.hap })).sort((a, b) => a.edges[0] - b.edges[0]);
+    const chains = [];
+    let chainEnd = -Infinity;
+    for (const { item, edges: [start, end] } of all) {
+      const chain2 = chains.at(-1);
+      if (chain2 && start <= chainEnd) {
+        chain2.push(item);
+      } else {
+        chains.push([item]);
+      }
+      chainEnd = Math.max(chainEnd, end);
+    }
+    return chains.map((chain2) => chainEvents(chain2, length));
+  }
+  var on = (from, to, reversed) => ({
+    kind: "on",
+    lo: Math.min(from, to),
+    hi: Math.max(from, to),
+    reversed
+  });
+  function chainEvents(items, length) {
+    var _a;
+    const anchors = [];
+    for (const item of items) {
+      if ("fragment" in item) {
+        const f = item.fragment;
+        const n = f.ids.length;
+        const sa = f.refStarts[0];
+        const sb = f.refStarts[n - 1];
+        const ra = f.against[0] === 1;
+        const rb = f.against[n - 1] === 1;
+        if (onR(sa)) {
+          const pos = ra ? sa + length(f.ids[0]) : sa;
+          anchors.push({ hap: f.hapStart, order: 1, pos, reversed: ra });
+        }
+        if (onR(sb)) {
+          const pos = rb ? sb : sb + length(f.ids[n - 1]);
+          anchors.push({ hap: f.hapEnd, order: 0, pos, reversed: rb, exit: true });
+        }
+      } else {
+        const d = item.departure;
+        anchors.push({
+          hap: d.hapStart,
+          order: 0,
+          pos: d.leavePos,
+          reversed: d.leaveReversed,
+          own: d.ownBp
+        }, {
+          hap: d.hapStart + d.ownBp,
+          order: 1,
+          pos: d.rejoinPos,
+          reversed: d.rejoinReversed
+        });
+      }
+    }
+    anchors.sort((a, b) => a.hap - b.hap || a.order - b.order);
+    const events = [];
+    let cur;
+    let end;
+    const close = () => {
+      if (cur) {
+        events.push(on(cur.pos, end !== null && end !== void 0 ? end : cur.pos, cur.reversed));
+      }
+      cur = void 0;
+      end = void 0;
+    };
+    for (const a of anchors) {
+      if (cur && cur.reversed !== a.reversed) {
+        close();
+      }
+      if (a.order === 1) {
+        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
+      } else if (a.exit) {
+        if (cur) {
+          end = a.pos;
+        }
+      } else {
+        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
+        end = a.pos;
+        close();
+        events.push({ kind: "own", bp: (_a = a.own) !== null && _a !== void 0 ? _a : 0 });
+      }
+    }
+    close();
+    return events;
+  }
+  function readsBackToFront(events) {
+    const all = events.filter((e) => e.kind === "on");
+    const walked = all.filter((e) => e.hi > e.lo);
+    const stretches = walked.length > 0 ? walked : all;
+    const first = stretches[0];
+    const last = stretches.at(-1);
+    const bp = (reversed) => stretches.filter((e) => e.reversed === reversed).reduce((sum, e) => sum + (e.hi - e.lo || 1), 0);
+    const along = bp(false);
+    const against = bp(true);
+    const progress = first && last ? (last.reversed ? last.lo : last.hi) - (first.reversed ? first.hi : first.lo) : 0;
+    return along === 0 || against === 0 || progress === 0 ? against > along : progress < 0;
+  }
+  function chainCrossings(events) {
+    const flip2 = readsBackToFront(events);
+    const crossings = [];
+    const spans = [];
+    let prevEnd = Number.NaN;
+    let own = 0;
+    let inverted = 0;
+    let loaded = true;
+    for (const e of flip2 ? events.toReversed() : events) {
+      if (e.kind === "own") {
+        own += e.bp;
+        loaded && (loaded = e.loaded !== false);
+      } else if (e.reversed !== flip2) {
+        inverted += e.hi - e.lo;
+      } else {
+        if (!Number.isNaN(prevEnd) && (e.lo !== prevEnd || own + inverted > 0)) {
+          crossings.push({
+            from: prevEnd,
+            to: e.lo,
+            ownBp: own,
+            invertedBp: inverted,
+            loaded
+          });
+          if (e.lo > prevEnd) {
+            spans.push([prevEnd, e.lo]);
+          }
+        }
+        if (e.hi > e.lo) {
+          spans.push([e.lo, e.hi]);
+        }
+        prevEnd = e.hi;
+        own = 0;
+        inverted = 0;
+        loaded = true;
+      }
+    }
+    return { flip: flip2, crossings, covered: merged(spans) };
+  }
+  function merged(spans) {
+    const out = [];
+    for (const [lo, hi] of spans.toSorted((a, b) => a[0] - b[0])) {
+      const last = out.at(-1);
+      if (last && lo <= last[1]) {
+        last[1] = Math.max(last[1], hi);
+      } else {
+        out.push([lo, hi]);
+      }
+    }
+    return out;
+  }
+  function readPath(events, h) {
+    const { crossings, covered } = chainCrossings(events);
+    for (const c of crossings) {
+      const repeated = c.to < c.from ? c.from - c.to : 0;
+      h.departures.push({
+        refStart: c.from,
+        refEnd: repeated > 0 ? c.from : c.to,
+        altLength: c.ownBp + c.invertedBp + repeated,
+        invertedBp: c.invertedBp,
+        repeatedBp: repeated,
+        ...repeated > 0 ? { copied: [c.to, c.from] } : {}
+      });
+    }
+    for (const span of covered) {
+      h.covered.push(span);
+    }
+  }
+  function coveredOnce(spans) {
+    const points = [...new Set(spans.flat())].sort((a, b) => a - b);
+    const out = [];
+    let lastPath = -1;
+    for (let k = 0; k + 1 < points.length; k++) {
+      const a = points[k];
+      const b = points[k + 1];
+      const paths = spans.flatMap(([s, e], i) => s <= a && e >= b ? [i] : []);
+      const last = out.at(-1);
+      if (paths.length !== 1) {
+        lastPath = -1;
+      } else if (last && paths[0] === lastPath && last[1] === a) {
+        last[1] = b;
+      } else {
+        out.push([a, b]);
+        lastPath = paths[0];
+      }
+    }
+    return out;
+  }
+  var FORMS_STEP_BUDGET = 16e6;
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  var STRUCTURAL_BP = 50;
+  var refOf = (d) => d.refEnd - d.refStart;
+  var deltaOf = (d) => d.altLength - refOf(d);
+  var isStructural = (d) => deltaOf(d) !== 0 || d.invertedBp > 0 || d.repeatedBp > 0;
+  var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
+  function joinRun(departures, joinBp) {
+    const out = [];
+    for (const d of departures) {
+      const last = out.at(-1);
+      if (last && d.refStart - last.refEnd < joinBp) {
+        last.refEnd = Math.max(last.refEnd, d.refEnd);
+        last.delta += deltaOf(d);
+        last.refBp += refOf(d);
+        last.ownBp += d.altLength;
+        last.invertedBp += d.invertedBp;
+        last.repeatedBp += d.repeatedBp;
+        if (d.copied) {
+          last.copied = last.copied ? [
+            Math.min(last.copied[0], d.copied[0]),
+            Math.max(last.copied[1], d.copied[1])
+          ] : d.copied;
+        }
+      } else {
+        out.push({
+          refStart: d.refStart,
+          refEnd: d.refEnd,
+          delta: deltaOf(d),
+          refBp: refOf(d),
+          ownBp: d.altLength,
+          invertedBp: d.invertedBp,
+          repeatedBp: d.repeatedBp,
+          ...d.copied ? { copied: d.copied } : {}
+        });
+      }
+    }
+    return out;
+  }
+  function joinDepartures(departures, joinBp) {
+    const structural = departures.filter(isStructural);
+    return joinRun(structural.filter(isSmall), joinBp).concat(joinRun(structural.filter((d) => !isSmall(d)), joinBp)).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
+  }
+  function crossedSpan(haplotypes, window, { joinBp = STRUCTURAL_BP, exclude = [] } = {}) {
+    let { start, end } = window;
+    for (const h of haplotypes) {
+      if (!exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))) {
+        for (const d of joinDepartures(h.departures, joinBp)) {
+          if (d.refEnd >= window.start && d.refStart <= window.end) {
+            start = Math.min(start, d.refStart);
+            end = Math.max(end, d.refEnd);
+          }
+        }
+      }
+    }
+    return { start, end };
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  function checkRange(refName, start, end) {
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
+    }
   }
 
   // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/constants.js
@@ -5642,7 +6001,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -6063,7 +6422,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6595,309 +6954,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
-  var ATTACH_BP = 65536;
-  function squeezer(holes, refName) {
-    const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
-    return spans.length === 0 ? (bp) => bp : (bp) => {
-      let out = bp;
-      for (const { start, end } of spans) {
-        if (end > bp) {
-          break;
-        }
-        out -= end - start;
-      }
-      return out;
-    };
-  }
-  function adjacentSteps(d, squeeze) {
-    return d.ownBp === 0 && d.leaveReversed === d.rejoinReversed && squeeze(d.leavePos) === squeeze(d.rejoinPos);
-  }
-  function departureKind(d, squeeze = (bp) => bp) {
-    if (d.leaveReversed !== d.rejoinReversed) {
-      return "switch";
-    }
-    const leave = squeeze(d.leavePos);
-    const rejoin = squeeze(d.rejoinPos);
-    return leave === rejoin ? "adjacent" : (d.leaveReversed ? rejoin > leave : rejoin < leave) ? "back" : "forward";
-  }
-  function departureStretch(d) {
-    const leaveBase = d.leaveReversed ? d.leavePos : d.leavePos - 1;
-    const rejoinBase = d.rejoinReversed ? d.rejoinPos - 1 : d.rejoinPos;
-    const lo = Math.max(0, Math.min(leaveBase, rejoinBase));
-    return [lo, Math.max(lo, leaveBase, rejoinBase) + 1];
-  }
-  function leavesOrRejoinsOn(d, span) {
-    const [lo, hi] = departureStretch(d);
-    const on2 = (base) => base >= span.start && base < span.end;
-    return on2(lo) || on2(hi - 1);
-  }
-  var attachesOwnSteps = (d, drawn, attachBp) => d.ownBp <= attachBp && leavesOrRejoinsOn(d, drawn);
-  var count = (field, row, least = 0) => {
-    const n = Number(field);
-    if (field === void 0 || field === "" || !Number.isInteger(n) || n < least) {
-      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
-    }
-    return n;
-  };
-  var strand = (field, row) => {
-    if (field !== "+" && field !== "-") {
-      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
-    }
-    return field === "-";
-  };
-  function parseDepartureRow(cols, from = 3) {
-    const n = (k) => count(cols[from + k], cols);
-    const passes = (k) => count(cols[from + k], cols, 1);
-    return {
-      name: cols[from + 1],
-      hapStart: n(2),
-      ownBp: n(3),
-      missingBp: n(4),
-      leavePos: n(5),
-      leaveReversed: strand(cols[from + 6], cols),
-      leavePasses: passes(7),
-      rejoinPos: n(8),
-      rejoinReversed: strand(cols[from + 9], cols),
-      rejoinPasses: passes(10),
-      fromSteps: false
-    };
-  }
-  function departureOwnTiles(cols, from = 3) {
-    const field = cols[from + 11];
-    const starts = field === "." || field === void 0 ? [] : field.split(",");
-    return starts.map((start) => {
-      const n = Number(start);
-      if (start === "" || !Number.isSafeInteger(n) || n < 0) {
-        throw new WalkRowError(`a departure record's ownTiles is not a list of tile starts: ${cols.join("	")}`);
-      }
-      return n;
-    });
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
-  var onR = (start) => !Number.isNaN(start);
-  function walkDepartures({ fragments, departures, nodes }, refName) {
-    const length = (id) => {
-      const node = nodes.get(id);
-      return node ? node.end - node.start : 0;
-    };
-    const reference = panSNHaplotypeOrSample(refName);
-    const byPath = /* @__PURE__ */ new Map();
-    const add = (name2, item) => {
-      const items = byPath.get(name2);
-      if (items) {
-        items.push(item);
-      } else {
-        byPath.set(name2, [item]);
-      }
-    };
-    for (const f of fragments) {
-      add(f.name, {
-        hap: [f.hapStart - f.trimmedBefore, f.hapEnd + f.trimmedAfter],
-        fragment: f
-      });
-    }
-    for (const d of departures) {
-      add(d.name, { hap: [d.hapStart, d.hapStart + d.ownBp], departure: d });
-    }
-    const byHaplotype = /* @__PURE__ */ new Map();
-    for (const [name2, items] of byPath) {
-      const haplotype = panSNHaplotypeOrSample(name2);
-      if (haplotype === reference || name2 === refName) {
-        continue;
-      }
-      let h = byHaplotype.get(haplotype);
-      if (!h) {
-        h = { haplotype, covered: [], departures: [] };
-        byHaplotype.set(haplotype, h);
-      }
-      for (const chain2 of pathChains(items, length)) {
-        readPath(chain2, h);
-      }
-    }
-    const out = [...byHaplotype.values()];
-    for (const h of out) {
-      h.departures.sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
-      h.covered = coveredOnce(h.covered);
-    }
-    return out;
-  }
-  function pathChains(items, length) {
-    const all = items.map((item) => ({ item, edges: item.hap })).sort((a, b) => a.edges[0] - b.edges[0]);
-    const chains = [];
-    let chainEnd = -Infinity;
-    for (const { item, edges: [start, end] } of all) {
-      const chain2 = chains.at(-1);
-      if (chain2 && start <= chainEnd) {
-        chain2.push(item);
-      } else {
-        chains.push([item]);
-      }
-      chainEnd = Math.max(chainEnd, end);
-    }
-    return chains.map((chain2) => chainEvents(chain2, length));
-  }
-  var on = (from, to, reversed) => ({
-    kind: "on",
-    lo: Math.min(from, to),
-    hi: Math.max(from, to),
-    reversed
-  });
-  function chainEvents(items, length) {
-    var _a;
-    const anchors = [];
-    for (const item of items) {
-      if ("fragment" in item) {
-        const f = item.fragment;
-        const n = f.ids.length;
-        const sa = f.refStarts[0];
-        const sb = f.refStarts[n - 1];
-        const ra = f.against[0] === 1;
-        const rb = f.against[n - 1] === 1;
-        if (onR(sa)) {
-          const pos = ra ? sa + length(f.ids[0]) : sa;
-          anchors.push({ hap: f.hapStart, order: 1, pos, reversed: ra });
-        }
-        if (onR(sb)) {
-          const pos = rb ? sb : sb + length(f.ids[n - 1]);
-          anchors.push({ hap: f.hapEnd, order: 0, pos, reversed: rb, exit: true });
-        }
-      } else {
-        const d = item.departure;
-        anchors.push({
-          hap: d.hapStart,
-          order: 0,
-          pos: d.leavePos,
-          reversed: d.leaveReversed,
-          own: d.ownBp
-        }, {
-          hap: d.hapStart + d.ownBp,
-          order: 1,
-          pos: d.rejoinPos,
-          reversed: d.rejoinReversed
-        });
-      }
-    }
-    anchors.sort((a, b) => a.hap - b.hap || a.order - b.order);
-    const events = [];
-    let cur;
-    let end;
-    const close = () => {
-      if (cur) {
-        events.push(on(cur.pos, end !== null && end !== void 0 ? end : cur.pos, cur.reversed));
-      }
-      cur = void 0;
-      end = void 0;
-    };
-    for (const a of anchors) {
-      if (cur && cur.reversed !== a.reversed) {
-        close();
-      }
-      if (a.order === 1) {
-        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
-      } else if (a.exit) {
-        if (cur) {
-          end = a.pos;
-        }
-      } else {
-        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
-        end = a.pos;
-        close();
-        events.push({ kind: "own", bp: (_a = a.own) !== null && _a !== void 0 ? _a : 0 });
-      }
-    }
-    close();
-    return events;
-  }
-  function readsBackToFront(events) {
-    const all = events.filter((e) => e.kind === "on");
-    const walked = all.filter((e) => e.hi > e.lo);
-    const stretches = walked.length > 0 ? walked : all;
-    const first = stretches[0];
-    const last = stretches.at(-1);
-    const bp = (reversed) => stretches.filter((e) => e.reversed === reversed).reduce((sum, e) => sum + (e.hi - e.lo || 1), 0);
-    const along = bp(false);
-    const against = bp(true);
-    const progress = first && last ? (last.reversed ? last.lo : last.hi) - (first.reversed ? first.hi : first.lo) : 0;
-    return along === 0 || against === 0 || progress === 0 ? against > along : progress < 0;
-  }
-  function chainCrossings(events) {
-    const flip2 = readsBackToFront(events);
-    const crossings = [];
-    let first = Number.NaN;
-    let prevEnd = Number.NaN;
-    let reach = -Infinity;
-    let own = 0;
-    let inverted = 0;
-    let loaded = true;
-    for (const e of flip2 ? events.toReversed() : events) {
-      if (e.kind === "own") {
-        own += e.bp;
-        loaded && (loaded = e.loaded !== false);
-      } else if (e.reversed !== flip2) {
-        inverted += e.hi - e.lo;
-      } else {
-        if (Number.isNaN(prevEnd)) {
-          first = e.lo;
-        } else if (e.lo !== prevEnd || own + inverted > 0) {
-          crossings.push({
-            from: prevEnd,
-            to: e.lo,
-            ownBp: own,
-            invertedBp: inverted,
-            loaded
-          });
-        }
-        prevEnd = e.hi;
-        reach = Math.max(reach, e.hi);
-        own = 0;
-        inverted = 0;
-        loaded = true;
-      }
-    }
-    return { flip: flip2, crossings, first, reach };
-  }
-  function readPath(events, h) {
-    const { crossings, first, reach } = chainCrossings(events);
-    for (const c of crossings) {
-      const repeated = c.to < c.from ? c.from - c.to : 0;
-      h.departures.push({
-        refStart: c.from,
-        refEnd: repeated > 0 ? c.from : c.to,
-        altLength: c.ownBp + c.invertedBp + repeated,
-        invertedBp: c.invertedBp,
-        repeatedBp: repeated,
-        ...repeated > 0 ? { copied: [c.to, c.from] } : {}
-      });
-    }
-    if (!Number.isNaN(first)) {
-      h.covered.push([first, reach]);
-    }
-  }
-  function coveredOnce(spans) {
-    const points = [...new Set(spans.flat())].sort((a, b) => a - b);
-    const out = [];
-    let lastPath = -1;
-    for (let k = 0; k + 1 < points.length; k++) {
-      const a = points[k];
-      const b = points[k + 1];
-      const paths = spans.flatMap(([s, e], i) => s <= a && e >= b ? [i] : []);
-      const last = out.at(-1);
-      if (paths.length !== 1) {
-        lastPath = -1;
-      } else if (last && paths[0] === lastPath && last[1] === a) {
-        last[1] = b;
-      } else {
-        out.push([a, b]);
-        lastPath = paths[0];
-      }
-    }
-    return out;
-  }
-  var FORMS_STEP_BUDGET = 16e6;
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7195,7 +7252,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8502,7 +8559,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -9135,7 +9192,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9598,13 +9655,14 @@
         keep: (_a = rest.keep) !== null && _a !== void 0 ? _a : haplotypes ? walksKept(haplotypes, sequence.refName) : void 0
       });
     }
-    async cut(refName, region, opts) {
-      return withTries(opts.signal, (tries) => this.cutOnce(refName, region, opts, tries));
+    async cut(refName, region, opts, hooks = {}) {
+      return withTries(opts.signal, (tries) => this.cutOnce(refName, region, opts, tries, hooks));
     }
     // One try at the cut, reading in full the walks its choice takes as
     // `tries` sets
-    async cutOnce(refName, region, opts, tries) {
-      var _a, _b, _c, _d, _e, _f, _g;
+    async cutOnce(refName, region, opts, tries, hooks) {
+      var _a;
+      var _b, _c, _d, _e, _f, _g, _h;
       const { signal, keep, context = WALK_CONTEXT, stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget, departureByteBudget = WALK_BUDGETS.departureByteBudget, attachBp = ATTACH_BP, links = "walked", contained = false, nodeLimit = Infinity, placeholderLimit = Infinity, tableNodeLimit = Infinity, unabridgedNodeLimit = Infinity } = opts;
       checkRange(refName, region.start, region.end);
       const [header, units] = await Promise.all([
@@ -10131,6 +10189,7 @@
         }) : [];
         checkBytes(bytesWith(jumps));
         const read = await this.container.read([...tiles, ...departureBlocks, ...jumps.map((x) => x.unit)], reads.signal);
+        (_a = hooks.fetched) === null || _a === void 0 ? void 0 : _a.call(hooks);
         const tilesAndRecords = tiles.length + departureBlocks.length;
         tileLines = read.slice(0, tiles.length);
         jumps.forEach((x, k) => {
@@ -10140,7 +10199,7 @@
         const { records, ownTiles } = departureRecords(read.slice(tiles.length, tilesAndRecords).flat(), drawn, keep);
         for (const d of records) {
           if (d.ownBp > 0) {
-            const held = (_a = ownRecords.get(d.name)) !== null && _a !== void 0 ? _a : [];
+            const held = (_b = ownRecords.get(d.name)) !== null && _b !== void 0 ? _b : [];
             ownRecords.set(d.name, held);
             held.push(d);
           }
@@ -10180,12 +10239,12 @@
         for (const departure of unattachedRecords(joined, graph.nodes, records, cutOptions)) {
           const { name: name2 } = departure;
           const from = Math.min(departure.leavePos, departure.rejoinPos, region.end + context - 1);
-          for (const unit of tilesOwning((_b = ownTiles.get(departure)) !== null && _b !== void 0 ? _b : [])) {
+          for (const unit of tilesOwning((_c = ownTiles.get(departure)) !== null && _c !== void 0 ? _c : [])) {
             if (!decodedFor(unit, name2)) {
               const wanting = fetches.get(unit);
               fetches.set(unit, {
-                names: ((_c = wanting === null || wanting === void 0 ? void 0 : wanting.names) !== null && _c !== void 0 ? _c : /* @__PURE__ */ new Set()).add(name2),
-                from: Math.min((_d = wanting === null || wanting === void 0 ? void 0 : wanting.from) !== null && _d !== void 0 ? _d : from, from)
+                names: ((_d = wanting === null || wanting === void 0 ? void 0 : wanting.names) !== null && _d !== void 0 ? _d : /* @__PURE__ */ new Set()).add(name2),
+                from: Math.min((_e = wanting === null || wanting === void 0 ? void 0 : wanting.from) !== null && _e !== void 0 ? _e : from, from)
               });
             }
           }
@@ -10216,7 +10275,7 @@
       const nodes = keptNodes(cut.kept);
       const tableLimit = heldLimit();
       const placeholders = cut.kept.size - nodes;
-      const tooMany = (_g = (_f = (_e = keptStepsError(cut.fragments, cut.departures, stepBudget, region, filtered)) !== null && _e !== void 0 ? _e : keptNodesError(nodes, nodeLimit, region, filtered)) !== null && _f !== void 0 ? _f : keptNodesError(placeholders, placeholderLimit, region, filtered)) !== null && _g !== void 0 ? _g : keptNodesError(cut.kept.size, tableLimit, region, filtered);
+      const tooMany = (_h = (_g = (_f = keptStepsError(cut.fragments, cut.departures, stepBudget, region, filtered)) !== null && _f !== void 0 ? _f : keptNodesError(nodes, nodeLimit, region, filtered)) !== null && _g !== void 0 ? _g : keptNodesError(placeholders, placeholderLimit, region, filtered)) !== null && _h !== void 0 ? _h : keptNodesError(cut.kept.size, tableLimit, region, filtered);
       if (tooMany) {
         const read = choice.reading;
         const stepsOf2 = (walks) => walks.reduce((sum, walk) => {
@@ -10793,11 +10852,19 @@
      * with no walk in the cut is listed with nothing covered.
      */
     async getFormsForRange(refName, start, end, opts = {}) {
-      const { stepBudget = FORMS_STEP_BUDGET, byteBudget, departureByteBudget, signal } = opts;
+      return this.forms(refName, start, end, opts, 1);
+    }
+    // getFormsForRange, its progress counting it as the window's `read`th read
+    async forms(refName, start, end, opts, read) {
+      const { stepBudget = FORMS_STEP_BUDGET, byteBudget, departureByteBudget, signal, onProgress } = opts;
+      const report = (phase) => {
+        onProgress === null || onProgress === void 0 ? void 0 : onProgress({ phase, read, start, end });
+      };
       const [header, sequence] = await Promise.all([
         this.getHeader({ signal }),
         this.resolve(refName, opts)
       ]);
+      report("fetching");
       const cut = await this.cut(sequence.refName, { start, end }, {
         links: "none",
         unabridged: "none",
@@ -10805,7 +10872,12 @@
         byteBudget,
         departureByteBudget,
         signal
+      }, {
+        fetched: () => {
+          report("cutting");
+        }
       });
+      report("departures");
       const haplotypes = walkDepartures({
         fragments: cut.fragments,
         departures: cut.departures,
@@ -10840,21 +10912,24 @@
         return haplotype !== reference && name2 !== sequence.refName && !exclude.some((prefix) => panSNMatchesPrefix(haplotype, prefix));
       };
       const fits = (w) => w.end - w.start <= maxBp;
-      const read = (w) => this.getFormsForRange(refName, w.start, w.end, formsOpts);
+      let reads = 0;
+      const read = (w) => this.forms(refName, w.start, w.end, formsOpts, ++reads);
       const asked = { start, end };
       let askedRead;
-      const close = async (window, reads) => {
+      const close = async (window) => {
         const haplotypes = await read(window);
         askedRead = window === asked ? haplotypes : askedRead;
         const crossed = crossedSpan(haplotypes, window, { exclude });
         const next = padded(crossed, window);
-        return within(crossed, window) ? { ...window, whole: true, haplotypes } : fits(next) && reads < WHOLE_FORMS_READS ? close(next, reads + 1) : void 0;
+        return within(crossed, window) ? { ...window, whole: true, haplotypes } : fits(next) && reads < WHOLE_FORMS_READS ? close(next) : void 0;
       };
       const hinted = async (hint) => {
+        var _a;
+        (_a = opts.onProgress) === null || _a === void 0 ? void 0 : _a.call(opts, { phase: "records", ...hint });
         const next = await this.recordsSpan(sequence.refName, hint, widens, opts);
         return !fits(next) ? asked : within(next, hint) ? hint : hinted(padded(next, hint));
       };
-      const whole = await hinted(asked).then((hint) => close(hint, 1)).catch((e) => {
+      const whole = await hinted(asked).then(close).catch((e) => {
         if (!budgetError(e)) {
           throw e;
         }
@@ -10886,7 +10961,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -10928,7 +11003,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@13.4.1/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -13588,13 +13663,13 @@
     for (const entry of args) {
       total += entry.length;
     }
-    const merged = new Uint8Array(total);
+    const merged2 = new Uint8Array(total);
     let offset = 0;
     for (const entry of args) {
-      merged.set(entry, offset);
+      merged2.set(entry, offset);
       offset += entry.length;
     }
-    return merged;
+    return merged2;
   }
   var NEWLINE = 10;
   function forEachLinePiece(segments, base, visit) {
@@ -13762,25 +13837,25 @@
         }
       }
       const lowest = this.lowestOffset(ba, min, indexData);
-      const merged = optimizeChunks(chunks, lowest);
+      const merged2 = optimizeChunks(chunks, lowest);
       const past = maxOffset(ba.binIndex, max, indexData.minShift, indexData.depth);
       if (past) {
-        let n = merged.length;
-        while (n > 0 && merged[n - 1].minv.compareTo(past) >= 0) {
+        let n = merged2.length;
+        while (n > 0 && merged2[n - 1].minv.compareTo(past) >= 0) {
           n--;
         }
-        merged.length = n;
+        merged2.length = n;
       }
-      const first = merged[0];
+      const first = merged2[0];
       if (first && lowest) {
         const span = 2 ** (indexData.minShift + 3);
         const window = this.lowestOffset(ba, Math.floor(min / span) * span, indexData);
         const floor = window && window.compareTo(lowest) < 0 ? window : lowest;
         if (first.minv.compareTo(floor) < 0) {
-          merged[0] = new Chunk(floor, first.maxv, first.bin, first.endPosition);
+          merged2[0] = new Chunk(floor, first.maxv, first.bin, first.endPosition);
         }
       }
-      return merged;
+      return merged2;
     }
     // SYNC: ~/src/gmod/bam-js/src/indexFile.ts parse — same shape and the same
     // reasoning below.
@@ -17196,10 +17271,10 @@
           carried.push(...mismatches);
         } else {
           const name2 = state.nodes[origin[index]].name;
-          const merged = isReverse(nodeName3) ? reverse(name2) : name2;
-          mergedSequence.push(merged);
+          const merged2 = isReverse(nodeName3) ? reverse(name2) : name2;
+          mergedSequence.push(merged2);
           mergedEntries.push({
-            nodeName: merged,
+            nodeName: merged2,
             mismatches: carried.concat(mismatches)
           });
           carried = [];

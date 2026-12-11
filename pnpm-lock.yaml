@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@gmod/gfa-tabix':
-        specifier: ^13.4.1
-        version: 13.4.1
+        specifier: ^14.1.0
+        version: 14.1.0
       '@gmod/tabix':
         specifier: ^3.13.1
         version: 3.13.1
@@ -185,8 +185,8 @@ packages:
   '@gmod/bgzf-filehandle@6.8.5':
     resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
 
-  '@gmod/gfa-tabix@13.4.1':
-    resolution: {integrity: sha512-3MBsQc31sJBer5D4fQW+wcWUEkppQAiORcoEWp+uXn7v2Pw1ss7W5qXBSMFmICzTYzJpQGmEVNKBCR2GMG6Jvw==}
+  '@gmod/gfa-tabix@14.1.0':
+    resolution: {integrity: sha512-oY8BT9WfEp+YucPJ05J3mzidg8b47gTN+/s4hmDDM8CtYRQXrJawyNrEEN+BFu041VS9pMWPQ1f5/IlBEDEylA==}
     engines: {node: '>=20'}
 
   '@gmod/shared-read-cache@2.1.0':
@@ -210,8 +210,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  generic-filehandle2@2.7.2:
-    resolution: {integrity: sha512-8P/0kx/A3Q5u4SDnLdicuCJDhftjz+gqiamRG6nn5STJpupJLwn/m//4KTlggtu8NGyEmoeiPN7AcpCfQ+rP/g==}
+  generic-filehandle2@2.7.3:
+    resolution: {integrity: sha512-/iuOhoSJ2Uqb/oxRKWEF9IsRzAvvoyOWho1nDG2s8aSfGGYgdrpLThY4Vd6AiYnn3nGAKukamEjPI/4EDRcvaQ==}
 
   pako-esm2@2.0.2:
     resolution: {integrity: sha512-bm+PwddAyroj8Ny8tNuLepGW28OUdI2b/PkvhaW2jHBVZ5fgcR1xsrLPiOKwk8LoXyc1az2NdHlvICBN2BjR6Q==}
@@ -298,14 +298,14 @@ snapshots:
 
   '@gmod/bgzf-filehandle@6.8.5':
     dependencies:
-      generic-filehandle2: 2.7.2
+      generic-filehandle2: 2.7.3
       pako-esm2: 2.0.2
 
-  '@gmod/gfa-tabix@13.4.1':
+  '@gmod/gfa-tabix@14.1.0':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
-      generic-filehandle2: 2.7.2
+      generic-filehandle2: 2.7.3
 
   '@gmod/shared-read-cache@2.1.0': {}
 
@@ -314,7 +314,7 @@ snapshots:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
       '@jbrowse/quick-lru': 8.0.0
-      generic-filehandle2: 2.7.2
+      generic-filehandle2: 2.7.3
 
   '@jbrowse/graph-fold@4.0.0': {}
 
@@ -351,6 +351,6 @@ snapshots:
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
 
-  generic-filehandle2@2.7.2: {}
+  generic-filehandle2@2.7.3: {}
 
   pako-esm2@2.0.2: {}
