@@ -11112,7 +11112,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
@@ -11144,7 +11144,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11300,7 +11300,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -11321,7 +11321,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps) {
@@ -11367,7 +11367,7 @@
     return 2 * reversed === steps.length ? against === along ? backward : against < along : 2 * reversed > steps.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -11509,7 +11509,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -11585,7 +11585,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function alleleKey({ left, right, inserted, beyond }) {
     return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
   }
@@ -11606,7 +11606,7 @@
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -11683,7 +11683,7 @@
     }).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -11742,7 +11742,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -11984,7 +11984,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -12109,7 +12109,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -12238,7 +12238,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -12362,7 +12362,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   function offReference(fold, scope) {
     const { walk, visits, absorbAround } = scope;
     const lengthOnly2 = walk.lengthOnly(0, walk.steps);
@@ -12403,7 +12403,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -12421,7 +12421,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -12469,8 +12469,38 @@
       runs: walk.runs.map(({ detours, ...run }) => ({ ...run, drawn: drawnDetours(detours) }))
     }));
   }
+  function mergedSites(walks, { refBp, endBp, siteOf }, haplotypesIn) {
+    const sites = /* @__PURE__ */ new Map();
+    const drawn = /* @__PURE__ */ new Set();
+    for (const { runs, index } of walks) {
+      for (const { anchors, detours } of runs) {
+        const drawnPairs = new Set(detours.map((detour) => detour.pair));
+        anchors.forEach((anchor, pair) => {
+          const before = anchors[pair - 1];
+          if (before !== void 0) {
+            const left = Math.min(lastRef(before), firstRef(anchor)) + 1;
+            const right = Math.max(lastRef(before), firstRef(anchor));
+            if (anchor.bp > endBp(before) || refBp(left, right) > 0) {
+              const site = siteOf({ left, right, inserted: 0 });
+              const key = siteKeyOf(site);
+              if (drawnPairs.has(pair)) {
+                drawn.add(key);
+              } else {
+                const seen = sites.get(key) ?? { site, walks: /* @__PURE__ */ new Set() };
+                sites.set(key, { site, walks: seen.walks.add(index) });
+              }
+            }
+          }
+        });
+      }
+    }
+    return [...sites].filter(([key]) => !drawn.has(key)).map(([, { site, walks: carried }]) => ({
+      ...site,
+      haplotypes: haplotypesIn(carried)
+    })).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
+  }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -12580,7 +12610,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -12598,7 +12628,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -12622,7 +12652,7 @@
     return `${plural2(haplotypes, "haplotype")}, ${hidden}`;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -12656,7 +12686,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -12751,7 +12781,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [] }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -12814,12 +12844,13 @@
       tracks: [referenceTrack, ...haplotypeTracks],
       members: fold.nodes.memberLists(),
       branches,
+      mergedSites: mergedSites(walks, frame, haplotypesIn),
       walks: tracks.map((_, index) => walkOfInput.get(index) ?? refWalk)
     };
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -12838,7 +12869,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.0.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -13193,7 +13224,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/chunk.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/chunk.js
   var Chunk = class {
     constructor(minv, maxv, bin, endPosition = maxv.blockPosition + (1 << 16)) {
       __publicField(this, "minv");
@@ -13453,7 +13484,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/long.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/long.js
   var TWO_PWR_32_DBL = 2 ** 32;
   function longFromBytesToUnsigned(source, i = 0) {
     const low = source[i] | source[i + 1] << 8 | source[i + 2] << 16 | source[i + 3] << 24;
@@ -13461,7 +13492,7 @@
     return (high >>> 0) * TWO_PWR_32_DBL + (low >>> 0);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/virtualOffset.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/virtualOffset.js
   var VirtualOffset = class {
     constructor(blockPosition, dataPosition) {
       __publicField(this, "blockPosition");
@@ -13480,7 +13511,7 @@
     return new VirtualOffset(bytes[offset + 7] * 1099511627776 + bytes[offset + 6] * 4294967296 + bytes[offset + 5] * 16777216 + bytes[offset + 4] * 65536 + bytes[offset + 3] * 256 + bytes[offset + 2], bytes[offset + 1] << 8 | bytes[offset]);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/util.js
   function optimizeChunks(chunks, lowest) {
     const n = chunks.length;
     if (n === 0) {
@@ -13641,6 +13672,14 @@
       coordinateType
     };
   }
+  function parseChunks(bytes, offset, count2, bin) {
+    const chunks = Array.from({ length: count2 });
+    for (let k = 0; k < count2; k++) {
+      const p = offset + k * 16;
+      chunks[k] = new Chunk(fromBytes(bytes, p), fromBytes(bytes, p + 8), bin);
+    }
+    return chunks;
+  }
   function parsePseudoBin(bytes, offset) {
     return { lineCount: longFromBytesToUnsigned(bytes, offset) };
   }
@@ -13731,7 +13770,7 @@
     return blockStart - dpositions[0] + v.dataPosition;
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/indexFile.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/indexFile.js
   function maxOffset(binIndex, end, minShift, depth) {
     if (end > 2 ** (minShift + depth * 3)) {
       return void 0;
@@ -13895,7 +13934,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/csi.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/csi.js
   var CSI1_MAGIC = 21582659;
   var CSI2_MAGIC = 38359875;
   function lshift(num, bits) {
@@ -13970,12 +14009,8 @@
             pos += 8;
             const chunkCount = dataView.getInt32(pos, true);
             pos += 4;
-            const chunks = Array.from({ length: chunkCount });
-            for (let k = 0; k < chunkCount; k++) {
-              chunks[k] = new Chunk(fromBytes(bytes, pos), fromBytes(bytes, pos + 8), bin);
-              pos += 16;
-            }
-            binIndex[bin] = chunks;
+            binIndex[bin] = parseChunks(bytes, pos, chunkCount, bin);
+            pos += 16 * chunkCount;
           }
         }
         clampChunkEnds(Object.values(binIndex).flat());
@@ -14042,7 +14077,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/tbi.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/tbi.js
   var TBI_MAGIC = 21578324;
   var TBI_DEPTH = 5;
   var TBI_MIN_SHIFT = 14;
@@ -14122,26 +14157,14 @@
         let stats;
         for (let j = 0; j < binCount; j++) {
           const bin = dataView.getUint32(pos, true);
-          pos += 4;
-          if (bin > maxBinNumber + 1) {
-            throw new Error("tabix index contains too many bins, please use a CSI index");
-          } else if (bin === maxBinNumber + 1) {
-            const chunkCount = dataView.getInt32(pos, true);
-            pos += 4;
-            if (chunkCount === 2) {
-              stats = parsePseudoBin(bytes, pos + 16);
-            }
-            pos += 16 * chunkCount;
-          } else {
-            const chunkCount = dataView.getInt32(pos, true);
-            pos += 4;
-            const chunks = Array.from({ length: chunkCount });
-            for (let k = 0; k < chunkCount; k++) {
-              chunks[k] = new Chunk(fromBytes(bytes, pos), fromBytes(bytes, pos + 8), bin);
-              pos += 16;
-            }
-            binIndex[bin] = chunks;
+          const chunkCount = dataView.getInt32(pos + 4, true);
+          pos += 8;
+          if (bin <= maxBinNumber) {
+            binIndex[bin] = parseChunks(bytes, pos, chunkCount, bin);
+          } else if (chunkCount === 2) {
+            stats = parsePseudoBin(bytes, pos + 16);
           }
+          pos += 16 * chunkCount;
         }
         const linearCount = dataView.getInt32(pos, true);
         pos += 4;
@@ -14172,7 +14195,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.1/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
   var TAB = 9;
   var NEWLINE2 = 10;
   var CARRIAGE_RETURN = 13;
@@ -14533,18 +14556,8 @@
      * @param opts callback invoked for each line, or an options object with `lineCallback` and optional `signal`
      */
     async getLines(refName, s, e, opts) {
-      let signal;
-      let options = {};
-      let callback;
-      let onProgress;
-      if (typeof opts === "function") {
-        callback = opts;
-      } else {
-        options = opts;
-        callback = opts.lineCallback;
-        signal = opts.signal;
-        onProgress = opts.onProgress;
-      }
+      const options = typeof opts === "function" ? { lineCallback: opts } : opts;
+      const { lineCallback: callback, signal, onProgress } = options;
       const metadata = await this.index.getMetadata(options);
       const start = s ?? 0;
       const end = e ?? metadata.maxRefLength;
@@ -14682,12 +14695,13 @@
      */
     async readHeaderBytes(opts) {
       const { firstDataLine, maxBlockSize } = await this.getMetadata(opts);
-      if (firstDataLine?.blockPosition === 0 && firstDataLine.dataPosition === 0) {
+      if (!firstDataLine) {
+        return unzip(await this.filehandle.readFile(opts));
+      } else if (firstDataLine.blockPosition === 0 && firstDataLine.dataPosition === 0) {
         return new Uint8Array(0);
+      } else {
+        return unzip(await this.filehandle.read(firstDataLine.blockPosition + maxBlockSize, 0, opts));
       }
-      const maxFetch = (firstDataLine?.blockPosition ?? 0) + maxBlockSize;
-      const buf = await this.filehandle.read(maxFetch, 0, opts);
-      return unzip(buf);
     }
     /**
      * Both header forms, from one read of the same bytes: the commented block
