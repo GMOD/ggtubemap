@@ -428,7 +428,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -469,7 +469,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -509,7 +509,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var NO_NODES = { nodes: 0, held: 0 };
   var COUNTS = ["nodes", "held"];
   var BINS = 512;
@@ -1162,7 +1162,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1213,7 +1213,7 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -2344,7 +2344,7 @@
     return nodes;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -2424,7 +2424,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -2465,10 +2465,9 @@
         };
         byHaplotype.set(haplotype, read);
       }
-      for (const chain2 of pathChains(items, length)) {
-        readPath(chain2, read.h);
-        read.chains.push(chain2);
-      }
+      const chain2 = pathEvents(items, length);
+      readPath(chain2, read.h);
+      read.chains.push(chain2);
       read.jumps.push(items.flatMap((item) => "departure" in item ? [item.departure] : []));
     }
     return [...byHaplotype.values()].map(({ h, chains, jumps }) => {
@@ -2540,20 +2539,16 @@
       out.push([lo, hi]);
     }
   }
-  function pathChains(items, length) {
-    const all = items.map((item) => ({ item, edges: item.hap })).sort((a, b) => a.edges[0] - b.edges[0]);
-    const chains = [];
-    let chainEnd = -Infinity;
-    for (const { item, edges: [start, end] } of all) {
-      const chain2 = chains.at(-1);
-      if (chain2 && start <= chainEnd) {
-        chain2.push(item);
-      } else {
-        chains.push([item]);
+  function unreadEnds(items) {
+    const ends = [];
+    let reach = -Infinity;
+    for (const { hap } of items.toSorted((a, b) => a.hap[0] - b.hap[0])) {
+      if (hap[0] > reach && reach > -Infinity) {
+        ends.push(hap[0]);
       }
-      chainEnd = Math.max(chainEnd, end);
+      reach = Math.max(reach, hap[1]);
     }
-    return chains.map((chain2) => chainEvents(chain2, length));
+    return ends;
   }
   var on = (from, to, reversed) => ({
     kind: "on",
@@ -2561,8 +2556,33 @@
     hi: Math.max(from, to),
     reversed
   });
-  function chainEvents(items, length) {
-    var _a;
+  function turns(f, length) {
+    const out = [];
+    let hap = f.hapStart;
+    let last;
+    for (let i = 0; i < f.ids.length; i++) {
+      const bp = length(f.ids[i]);
+      const start = f.refStarts[i];
+      if (onR(start)) {
+        const reversed = f.against[i] === 1;
+        if (last && last.reversed !== reversed) {
+          out.push({
+            hap: last.hap,
+            order: 0,
+            pos: last.pos,
+            reversed: last.reversed,
+            exit: true
+          }, { hap, order: 1, pos: reversed ? start + bp : start, reversed });
+        }
+        last = { pos: reversed ? start : start + bp, reversed, hap: hap + bp };
+      }
+      hap += bp;
+    }
+    return out;
+  }
+  function pathEvents(items, length) {
+    var _a, _b;
+    const unread = unreadEnds(items);
     const anchors = [];
     for (const item of items) {
       if ("fragment" in item) {
@@ -2575,6 +2595,9 @@
         if (onR(sa)) {
           const pos = ra ? sa + length(f.ids[0]) : sa;
           anchors.push({ hap: f.hapStart, order: 1, pos, reversed: ra });
+        }
+        for (const turn of turns(f, length)) {
+          anchors.push(turn);
         }
         if (onR(sb)) {
           const pos = rb ? sb : sb + length(f.ids[n - 1]);
@@ -2607,7 +2630,23 @@
       cur = void 0;
       end = void 0;
     };
+    let gap = 0;
+    let before;
     for (const a of anchors) {
+      const resumes = gap < unread.length && a.hap >= unread[gap];
+      while (gap < unread.length && a.hap >= unread[gap]) {
+        gap++;
+      }
+      if (resumes && before) {
+        const bp = a.hap - before.hap;
+        const from = (_a = end !== null && end !== void 0 ? end : cur === null || cur === void 0 ? void 0 : cur.pos) !== null && _a !== void 0 ? _a : Number.NaN;
+        const followsR = (cur === null || cur === void 0 ? void 0 : cur.reversed) === a.reversed && (a.reversed ? from - a.pos : a.pos - from) === bp;
+        if (!followsR) {
+          close();
+          events.push({ kind: "own", bp, loaded: false });
+        }
+      }
+      before = a;
       if (cur && cur.reversed !== a.reversed) {
         close();
       }
@@ -2621,7 +2660,7 @@
         cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
         end = a.pos;
         close();
-        events.push({ kind: "own", bp: (_a = a.own) !== null && _a !== void 0 ? _a : 0 });
+        events.push({ kind: "own", bp: (_b = a.own) !== null && _b !== void 0 ? _b : 0 });
       }
     }
     close();
@@ -2631,8 +2670,8 @@
     const all = events.filter((e) => e.kind === "on");
     const walked = all.filter((e) => e.hi > e.lo);
     const stretches = walked.length > 0 ? walked : all;
-    const first = stretches[0];
-    const last = stretches.at(-1);
+    const first = all[0];
+    const last = all.at(-1);
     const bp = (reversed) => stretches.filter((e) => e.reversed === reversed).reduce((sum, e) => sum + (e.hi - e.lo || 1), 0);
     const along = bp(false);
     const against = bp(true);
@@ -2699,7 +2738,8 @@
         altLength: c.ownBp + c.invertedBp + repeated,
         invertedBp: c.invertedBp,
         repeatedBp: repeated,
-        ...repeated > 0 ? { copied: [c.to, c.from] } : {}
+        ...repeated > 0 ? { copied: [c.to, c.from] } : {},
+        ...c.loaded ? {} : { loaded: false }
       });
     }
     for (const span of covered) {
@@ -2728,11 +2768,11 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
   var STRUCTURAL_BP = 50;
   var refOf = (d) => d.refEnd - d.refStart;
   var deltaOf = (d) => d.altLength - refOf(d);
-  var isStructural = (d) => deltaOf(d) !== 0 || d.invertedBp > 0 || d.repeatedBp > 0;
+  var isStructural = (d) => deltaOf(d) !== 0 || d.invertedBp > 0 || d.repeatedBp > 0 || d.loaded === false;
   var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
   function joinRun(departures, joinBp) {
     const out = [];
@@ -2745,6 +2785,7 @@
         last.ownBp += d.altLength;
         last.invertedBp += d.invertedBp;
         last.repeatedBp += d.repeatedBp;
+        last.loaded && (last.loaded = d.loaded !== false);
         if (d.copied) {
           last.copied = last.copied ? [
             Math.min(last.copied[0], d.copied[0]),
@@ -2760,7 +2801,8 @@
           ownBp: d.altLength,
           invertedBp: d.invertedBp,
           repeatedBp: d.repeatedBp,
-          ...d.copied ? { copied: d.copied } : {}
+          ...d.copied ? { copied: d.copied } : {},
+          loaded: d.loaded !== false
         });
       }
     }
@@ -2770,22 +2812,18 @@
     const structural = departures.filter(isStructural);
     return joinRun(structural.filter(isSmall), joinBp).concat(joinRun(structural.filter((d) => !isSmall(d)), joinBp)).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
   }
-  function crossedSpan(haplotypes, window, { joinBp = STRUCTURAL_BP, exclude = [] } = {}) {
-    let { start, end } = window;
-    for (const h of haplotypes) {
-      if (!exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))) {
-        for (const d of joinDepartures(h.departures, joinBp)) {
-          if (d.refEnd >= window.start && d.refStart <= window.end) {
-            start = Math.min(start, d.refStart);
-            end = Math.max(end, d.refEnd);
-          }
-        }
-      }
-    }
-    return { start, end };
+  var touchesWindow = (run, window) => run.refStart === run.refEnd ? run.refStart >= window.start && run.refStart <= window.end : run.refEnd > window.start && run.refStart < window.end;
+  function reachOf(runs, window) {
+    return runs.filter((run) => touchesWindow(run, window)).reduce((span, run) => ({
+      start: Math.min(span.start, run.refStart),
+      end: Math.max(span.end, run.refEnd)
+    }), window);
+  }
+  function crossedSpan(haplotypes, window, { joinBp = STRUCTURAL_BP, exclude = [], loadedOnly = false } = {}) {
+    return reachOf(haplotypes.filter((h) => !exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))).flatMap((h) => joinDepartures(loadedOnly ? h.departures.filter((d) => d.loaded !== false) : h.departures, joinBp)), window);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
@@ -6001,7 +6039,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -6422,7 +6460,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -6954,7 +6992,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7252,7 +7290,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8559,7 +8597,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -9192,7 +9230,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9289,9 +9327,10 @@
   var WHOLE_FORMS_READS = 8;
   var WHOLE_FORMS_PAD_BP = 1e3;
   var spanOf = (d) => ({
-    start: Math.min(d.leavePos, d.rejoinPos),
-    end: Math.max(d.leavePos, d.rejoinPos)
+    refStart: Math.min(d.leavePos, d.rejoinPos),
+    refEnd: Math.max(d.leavePos, d.rejoinPos)
   });
+  var recordsReach = (records, window) => reachOf(records.map(spanOf).filter((s) => Number.isFinite(s.refStart) && Number.isFinite(s.refEnd)), window);
   var padded = (to, from) => ({
     start: to.start < from.start ? Math.max(0, to.start - WHOLE_FORMS_PAD_BP) : from.start,
     end: to.end > from.end ? to.end + WHOLE_FORMS_PAD_BP : from.end
@@ -9493,13 +9532,17 @@
       }
     }
   }
-  function addPlaceholders(into, name2, ids) {
+  function addPlaceholders(name2, ids, into, also) {
     var _a;
-    for (const id of ids !== null && ids !== void 0 ? ids : []) {
-      if (isPlaceholder(id)) {
-        const own = (_a = into.get(name2)) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Set();
-        into.set(name2, own);
-        own.add(id);
+    if (ids) {
+      for (const id of ids) {
+        if (isPlaceholder(id)) {
+          for (const map of also ? [into, also] : [into]) {
+            const own = (_a = map.get(name2)) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Set();
+            map.set(name2, own);
+            own.add(id);
+          }
+        }
       }
     }
   }
@@ -9508,11 +9551,10 @@
     const held = /* @__PURE__ */ new Map();
     const onFragments = /* @__PURE__ */ new Map();
     for (const fragment of fragments) {
-      addPlaceholders(held, fragment.name, fragment.ids);
-      addPlaceholders(onFragments, fragment.name, fragment.ids);
+      addPlaceholders(fragment.name, fragment.ids, held, onFragments);
     }
     for (const departure of departures) {
-      addPlaceholders(held, departure.name, (_a = departure.steps) === null || _a === void 0 ? void 0 : _a.ids);
+      addPlaceholders(departure.name, (_a = departure.steps) === null || _a === void 0 ? void 0 : _a.ids, held);
     }
     const bpOf2 = (ids) => {
       let bp = 0;
@@ -10310,7 +10352,7 @@
         held: Math.min(tableNodeLimit, unabridgedNodeLimit)
       });
       const { kept, fragments, departures } = cut;
-      const abridged = choice.result(hollowWalks2(fragments, departures, graph.nodes), [...fragments, ...departures].map((walk) => walk.name).filter((name2) => name2 !== refName), { refName, ...region, context, contained, attachBp }, () => placedSteps(fragments, departures, drawn));
+      const abridged = choice.result(placeholders === 0 ? [] : hollowWalks2(fragments, departures, graph.nodes), [...fragments, ...departures].map((walk) => walk.name).filter((name2) => name2 !== refName), { refName, ...region, context, contained, attachBp }, () => placedSteps(fragments, departures, drawn));
       return {
         refName,
         abridged,
@@ -10897,7 +10939,10 @@
      * widens to the change's far end and WHOLE_FORMS_PAD_BP more, its departures
      * joined as structuralForms joins them (crossedSpan), and on until no
      * change crosses either edge. The departure records' ends give the first
-     * widening and each read's departures confirm it. `start` and `end` are
+     * widening and each read's departures confirm it. A departure over contig
+     * the read did not load widens it too, so that the wider read loads it,
+     * unless that window would be wider than `maxBp`: it then widens nothing,
+     * and its haplotype has no call where it lies. `start` and `end` are
      * the window read, to pass structuralForms as its `window`. Where that
      * window would be wider than `maxBp`, or past a budget, the read is the
      * range alone and `whole` is false: a change running past its edge states
@@ -10919,7 +10964,8 @@
       const close = async (window) => {
         const haplotypes = await read(window);
         askedRead = window === asked ? haplotypes : askedRead;
-        const crossed = crossedSpan(haplotypes, window, { exclude });
+        const reach = crossedSpan(haplotypes, window, { exclude });
+        const crossed = fits(padded(reach, window)) ? reach : crossedSpan(haplotypes, window, { exclude, loadedOnly: true });
         const next = padded(crossed, window);
         return within(crossed, window) ? { ...window, whole: true, haplotypes } : fits(next) && reads < WHOLE_FORMS_READS ? close(next) : void 0;
       };
@@ -10949,19 +10995,11 @@
       const { departureBlocks } = windowUnits(units, window);
       checkDepartureBytes(departureBlocks, departureByteBudget);
       const { records } = departureRecords((await this.container.read(departureBlocks, signal)).flat(), window, widens);
-      let { start, end } = window;
-      for (const d of records) {
-        const span = spanOf(d);
-        if (Number.isFinite(span.start) && Number.isFinite(span.end) && span.end >= window.start && span.start <= window.end) {
-          start = Math.min(start, span.start);
-          end = Math.max(end, span.end);
-        }
-      }
-      return { start, end };
+      return recordsReach(records, window);
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -11003,7 +11041,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.1.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -11112,7 +11150,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
@@ -11144,7 +11182,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11213,14 +11251,20 @@
     const { start, end } = runBounds(run);
     return offsets[end] - offsets[start];
   };
+  function ownBpBetween(before, after, offsets) {
+    const { from, to, bp } = before.anchors.at(-1);
+    return after.anchors[0].bp - bp - (offsets[to] - offsets[from]);
+  }
   function withoutShortRun(runs, offsets, threshold, read) {
     let shortest = -1;
     let shortestBp = threshold;
     const first = read[0] ? 0 : 1;
     const last = read[1] ? runs.length - 1 : runs.length - 2;
+    const outermost = runs.length - 1;
+    const endBesideLongOwn = (r) => r === 0 ? ownBpBetween(runs[0], runs[1], offsets) >= threshold : r === outermost && ownBpBetween(runs[r - 1], runs[r], offsets) >= threshold;
     for (let r = first; r <= last && runs.length > 1; r++) {
       const bp = runBp(runs[r], offsets);
-      if (bp < shortestBp) {
+      if (bp < shortestBp && !endBesideLongOwn(r)) {
         shortest = r;
         shortestBp = bp;
       }
@@ -11300,7 +11344,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -11321,7 +11365,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps) {
@@ -11367,7 +11411,7 @@
     return 2 * reversed === steps.length ? against === along ? backward : against < along : 2 * reversed > steps.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -11509,7 +11553,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -11585,7 +11629,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function alleleKey({ left, right, inserted, beyond }) {
     return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
   }
@@ -11606,7 +11650,7 @@
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -11683,7 +11727,7 @@
     }).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -11742,7 +11786,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -11984,7 +12028,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -12109,7 +12153,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -12238,7 +12282,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -12362,7 +12406,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   function offReference(fold, scope) {
     const { walk, visits, absorbAround } = scope;
     const lengthOnly2 = walk.lengthOnly(0, walk.steps);
@@ -12403,7 +12447,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -12421,7 +12465,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -12500,7 +12544,7 @@
     })).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -12610,7 +12654,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -12628,7 +12672,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -12652,7 +12696,7 @@
     return `${plural2(haplotypes, "haplotype")}, ${hidden}`;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -12686,7 +12730,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -12781,7 +12825,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [] }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -12850,7 +12894,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -12869,7 +12913,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -15855,8 +15899,8 @@
       end += step2;
     }
     const { order, y } = read.path[end];
-    const turns = read.path[end - step2].order === order;
-    return [-order, turns ? 1 : 0, turns ? -y : y];
+    const turns2 = read.path[end - step2].order === order;
+    return [-order, turns2 ? 1 : 0, turns2 ? -y : y];
   }
   function leftRank(read, pathIndex) {
     const segment = read.path[pathIndex];
@@ -17630,13 +17674,13 @@
       for (const c of curvePaths(curves, type)) {
         emit(c.id, type, "curve", flattenPath(c.path, steps));
       }
-      const turns = /* @__PURE__ */ new Map();
+      const turns2 = /* @__PURE__ */ new Map();
       const addTurn = (id, points) => {
-        const pieces = turns.get(id);
+        const pieces = turns2.get(id);
         if (pieces) {
           pieces.push(points);
         } else {
-          turns.set(id, [points]);
+          turns2.set(id, [points]);
         }
       };
       for (const r of verticalRectangles) {
@@ -17649,7 +17693,7 @@
           addTurn(c.id, flattenPath(c.path, steps));
         }
       }
-      for (const [id, pieces] of turns) {
+      for (const [id, pieces] of turns2) {
         for (const points of pieces) {
           emit(id, type, "turn", points);
         }
