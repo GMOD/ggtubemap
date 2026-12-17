@@ -11150,7 +11150,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
@@ -11182,7 +11182,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11204,6 +11204,34 @@
       }
     }
     return runs;
+  }
+  function droppedFrom(anchors, runs) {
+    const kept = runs.flatMap((run) => run.anchors);
+    const dropped = [];
+    let k = 0;
+    for (const anchor of anchors) {
+      const end = endStep(anchor);
+      let at2 = anchor.at;
+      const drop = (upTo) => {
+        if (upTo > at2) {
+          const { from, to, reversed } = anchor;
+          const first = at2 - anchor.at;
+          const last = upTo - anchor.at;
+          dropped.push({
+            from: reversed ? to - last : from + first,
+            to: reversed ? to - first : from + last,
+            reversed
+          });
+        }
+      };
+      while (k < kept.length && kept[k].at < end) {
+        drop(kept[k].at);
+        at2 = endStep(kept[k]);
+        k += 1;
+      }
+      drop(end);
+    }
+    return dropped;
   }
   function runBounds({ anchors }) {
     const first = anchors[0];
@@ -11344,7 +11372,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -11365,7 +11393,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps) {
@@ -11411,7 +11439,7 @@
     return 2 * reversed === steps.length ? against === along ? backward : against < along : 2 * reversed > steps.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -11553,7 +11581,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -11629,7 +11657,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function alleleKey({ left, right, inserted, beyond }) {
     return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
   }
@@ -11650,7 +11678,7 @@
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -11727,7 +11755,7 @@
     }).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -11786,7 +11814,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -12028,7 +12056,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -12039,7 +12067,9 @@
       absorbed: 0,
       clipped: 0,
       largestHidden: 0,
-      largestSkipped: 0
+      largestSkipped: 0,
+      passed: 0,
+      turned: 0
     };
   }
   function ownVisit(node, length, reversed) {
@@ -12073,6 +12103,7 @@
     const reversedRepeats = repeats.flatMap(({ from, to, walked }) => walked.against > 0 ? backbone.segmentsIn(from, to) : []);
     return {
       walk,
+      dropped: droppedFrom(walk.anchors, walk.runs),
       visits,
       totals,
       against,
@@ -12136,7 +12167,7 @@
   function foldedSteps(visits) {
     return visits.flatMap((visit, step2) => {
       const { kind, node, length, walked, absorbed, clipped } = visit;
-      const { largestHidden, largestSkipped } = visit;
+      const { largestHidden, largestSkipped, passed, turned: turned2 } = visit;
       const insertedBp = kind === "segment" ? absorbed : Math.max(0, absorbed + clipped - length);
       const skippedBp = kind === "segment" ? length - clipped - walked : Math.max(0, length - clipped - absorbed);
       return insertedBp > 0 || skippedBp > 0 || clipped > 0 || largestHidden > 0 || largestSkipped > 0 ? [
@@ -12147,13 +12178,14 @@
           skippedBp,
           clippedBp: clipped,
           largestInsertedBp: largestHidden,
-          largestSkippedBp: largestSkipped
+          largestSkippedBp: largestSkipped,
+          ...passed > 0 ? { passedBp: passed, turnedBp: turned2 } : {}
         }
       ] : [];
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -12282,7 +12314,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -12330,7 +12362,17 @@
       runVisits: inRefOrder(run, elements)
     };
   }
-  function foldGap({ frame, backbone }, { walk, absorbAround, hide, hideLengthOnly }, { bySegment, byPair, lengthOnlyAt, jumps }, { before, anchor, pair, home }) {
+  function passedBetween(dropped, run, left, right) {
+    const turnedAt = /* @__PURE__ */ new Map();
+    for (const { from, to, reversed } of dropped) {
+      const turned2 = reversed !== run.reversed;
+      for (let ref = Math.max(left, from); ref < Math.min(right, to); ref++) {
+        turnedAt.set(ref, turned2 && turnedAt.get(ref) !== false);
+      }
+    }
+    return turnedAt;
+  }
+  function foldGap({ frame, backbone }, { walk, dropped, absorbAround, hide, hideLengthOnly }, { bySegment, byPair, lengthOnlyAt, jumps }, run, { before, anchor, pair, home }) {
     const { refBp, endBp } = frame;
     const drawnAs = byPair.get(pair);
     const gapBp = anchor.bp - endBp(before);
@@ -12351,6 +12393,12 @@
       for (const s of backbone.segmentsIn(left, right)) {
         const visit = bySegment.get(s) ?? home;
         visit.largestSkipped = Math.max(visit.largestSkipped, refBp(left, right));
+      }
+      for (const [ref, turned2] of passedBetween(dropped, run, left, right)) {
+        const visit = bySegment.get(backbone.segmentOf[ref]) ?? home;
+        const bp = refBp(ref, ref + 1);
+        visit.passed += bp;
+        visit.turned += turned2 ? bp : 0;
       }
     }
   }
@@ -12379,7 +12427,7 @@
     run.anchors.forEach((anchor, pair) => {
       const before = run.anchors[pair - 1];
       if (before !== void 0) {
-        foldGap(fold, scope, elements, { before, anchor, pair, home });
+        foldGap(fold, scope, elements, run, { before, anchor, pair, home });
       }
       home = followAnchor(fold, scope, elements, anchor, home);
     });
@@ -12406,7 +12454,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   function offReference(fold, scope) {
     const { walk, visits, absorbAround } = scope;
     const lengthOnly2 = walk.lengthOnly(0, walk.steps);
@@ -12447,7 +12495,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -12465,7 +12513,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -12544,7 +12592,7 @@
     })).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -12654,7 +12702,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -12672,7 +12720,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -12696,7 +12744,7 @@
     return `${plural2(haplotypes, "haplotype")}, ${hidden}`;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -12730,7 +12778,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -12825,7 +12873,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [] }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -12894,7 +12942,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -12913,7 +12961,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.1.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
