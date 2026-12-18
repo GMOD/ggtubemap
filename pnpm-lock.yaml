@@ -9,14 +9,14 @@ importers:
   .:
     devDependencies:
       '@gmod/gfa-tabix':
-        specifier: ^14.2.0
-        version: 14.2.0
+        specifier: ^14.2.2
+        version: 14.2.2
       '@gmod/tabix':
         specifier: ^3.13.2
         version: 3.13.2
       '@jbrowse/graph-fold':
-        specifier: ^4.2.0
-        version: 4.2.0
+        specifier: ^4.2.1
+        version: 4.2.1
       '@jbrowse/tubemap-core':
         specifier: 6.3.0
         version: 6.3.0
@@ -185,8 +185,8 @@ packages:
   '@gmod/bgzf-filehandle@6.8.5':
     resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
 
-  '@gmod/gfa-tabix@14.2.0':
-    resolution: {integrity: sha512-8E5dNG0QMSpatltSu2aNPmaDCejwiRxHfd2tZ3FfohXOscwlbZlW1NFw2TMY1qM19UMba5rvujDBZdrvA3FMGA==}
+  '@gmod/gfa-tabix@14.2.2':
+    resolution: {integrity: sha512-/pGHG+4QT++3Tk0bPD5XtnvJEZWeOjHS0wy1SCIHvUrSN8U+XKIhEE9bjRifv4xlBlJcDAZA53Vk8BjpLTdGHQ==}
     engines: {node: '>=20'}
 
   '@gmod/shared-read-cache@2.1.0':
@@ -195,8 +195,8 @@ packages:
   '@gmod/tabix@3.13.2':
     resolution: {integrity: sha512-S/WIZb1fs5cqpKGFXrrBLdbzQA3PBh7YYz3so0HqnRup3iNf5oT8/tCXlkvVflpDkxIt2+knzLQ6k4+uwcARoA==}
 
-  '@jbrowse/graph-fold@4.2.0':
-    resolution: {integrity: sha512-WdZi0J+44Xux4/DEby+ozm7ypkdpu+I1Pyfi9WQCjVHmsHV01XfBtNCYFZ/6K4c8rCtgPS5sFnsjQCGsNfwz6w==}
+  '@jbrowse/graph-fold@4.2.1':
+    resolution: {integrity: sha512-Lz2uhCPIWHeWJN4YIsc8uA1Jr8yN3S6Pt51rPTb8G1DTDUM1dBaJ+3f8DLG97v4B+2DjvJFLXagzcffzBkFCJA==}
 
   '@jbrowse/quick-lru@8.0.0':
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
@@ -301,7 +301,7 @@ snapshots:
       generic-filehandle2: 2.7.3
       pako-esm2: 2.0.2
 
-  '@gmod/gfa-tabix@14.2.0':
+  '@gmod/gfa-tabix@14.2.2':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
@@ -316,7 +316,7 @@ snapshots:
       '@jbrowse/quick-lru': 8.0.0
       generic-filehandle2: 2.7.3
 
-  '@jbrowse/graph-fold@4.2.0': {}
+  '@jbrowse/graph-fold@4.2.1': {}
 
   '@jbrowse/quick-lru@8.0.0': {}
 
