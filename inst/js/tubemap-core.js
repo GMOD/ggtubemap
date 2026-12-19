@@ -186,6 +186,316 @@
     };
   }
 
+  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
+  function throwIfAborted(signal) {
+    if (signal?.aborted) {
+      throw abortReason(signal);
+    }
+  }
+  function abortReason(signal) {
+    const reason = signal.reason;
+    return reason === void 0 ? new DOMException("This operation was aborted", "AbortError") : reason;
+  }
+
+  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
+  function isSubscribable(signal) {
+    return typeof signal?.addEventListener === "function";
+  }
+  var SharedReadCache = class {
+    constructor({ fill, maxSize = Infinity, sizeOf = () => 1, cacheKey = (key) => String(key), idleTimeoutMs = 0, budget } = {}) {
+      __publicField(this, "entries", /* @__PURE__ */ new Map());
+      __publicField(this, "total", 0);
+      // maintained rather than counted, because evict() needs it on every settle
+      __publicField(this, "settledCount", 0);
+      __publicField(this, "limit");
+      __publicField(this, "shared");
+      __publicField(this, "fill");
+      __publicField(this, "sizeOf");
+      __publicField(this, "toCacheKey");
+      __publicField(this, "idleTimeoutMs");
+      __publicField(this, "sweepTimer");
+      this.fill = fill;
+      this.limit = maxSize;
+      this.shared = budget && { budget, membership: budget.register(this) };
+      this.sizeOf = sizeOf;
+      this.toCacheKey = cacheKey;
+      this.idleTimeoutMs = idleTimeoutMs > 0 && Number.isFinite(idleTimeoutMs) ? idleTimeoutMs : void 0;
+    }
+    /** Number of entries held, including reads still in flight. */
+    get size() {
+      return this.entries.size;
+    }
+    /** Sum of {@link SharedReadCacheOptions.sizeOf} over the settled entries. */
+    get totalSize() {
+      return this.total;
+    }
+    get maxSize() {
+      return this.limit;
+    }
+    /** Lowering it evicts immediately. */
+    set maxSize(maxSize) {
+      this.limit = maxSize;
+      this.evict();
+    }
+    /** How many caller signals the entry under `key` holds. Exposed for tests. */
+    waiterCount(key) {
+      return this.entries.get(this.toCacheKey(key))?.pending?.signals.size ?? 0;
+    }
+    async get(key, signal, fill) {
+      throwIfAborted(signal);
+      const cacheKey = this.toCacheKey(key);
+      let entry2 = this.entries.get(cacheKey);
+      if (entry2 && this.isDoomed(entry2)) {
+        this.release(cacheKey);
+        entry2 = void 0;
+      }
+      if (entry2) {
+        this.touch(cacheKey, entry2);
+      } else {
+        entry2 = this.start(cacheKey, key, fill);
+      }
+      if (entry2.pending) {
+        this.join(entry2.pending, signal);
+      }
+      try {
+        return await this.settleFor(entry2, signal);
+      } finally {
+        throwIfAborted(signal);
+      }
+    }
+    /** The shared read, raced against this caller's own abort. */
+    settleFor(entry2, signal) {
+      if (!entry2.pending || !isSubscribable(signal)) {
+        return entry2.promise;
+      }
+      let reject;
+      const aborted = new Promise((_resolve, rejectAborted) => {
+        reject = rejectAborted;
+      });
+      const onAbort = () => {
+        reject(abortReason(signal));
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      return Promise.race([entry2.promise, aborted]).finally(() => {
+        signal.removeEventListener("abort", onAbort);
+      });
+    }
+    /**
+     * The promise cached under `key`, or `undefined`. Marks the entry
+     * most-recently-used, but does not register the caller as a waiter.
+     */
+    getIfCached(key) {
+      const cacheKey = this.toCacheKey(key);
+      const entry2 = this.entries.get(cacheKey);
+      if (!entry2) {
+        return void 0;
+      }
+      if (this.isDoomed(entry2)) {
+        this.release(cacheKey);
+        return void 0;
+      }
+      this.touch(cacheKey, entry2);
+      return entry2.promise;
+    }
+    /** Whether {@link get} would hit, without touching the LRU order. */
+    has(key) {
+      const entry2 = this.entries.get(this.toCacheKey(key));
+      return entry2 !== void 0 && !this.isDoomed(entry2);
+    }
+    delete(key) {
+      this.release(this.toCacheKey(key));
+    }
+    clear() {
+      this.entries.clear();
+      this.shared?.budget.charge(this.shared.membership, -this.total);
+      this.total = 0;
+      this.settledCount = 0;
+      this.stopSweep();
+    }
+    // lruSpare() reads map order and reports seq, so the two move together
+    touch(cacheKey, entry2) {
+      this.entries.delete(cacheKey);
+      this.entries.set(cacheKey, entry2);
+      entry2.lastTouched = Date.now();
+      entry2.seq = this.stamp();
+    }
+    stamp() {
+      return this.shared?.budget.nextSeq() ?? 0;
+    }
+    /** In flight, but every caller waiting on it has already given up. */
+    isDoomed(entry2) {
+      return entry2.pending?.controller.signal.aborted === true;
+    }
+    /**
+     * Evict entries nothing has read for
+     * {@link SharedReadCacheOptions.idleTimeoutMs}. A no-op without one.
+     */
+    sweepIdle() {
+      const timeout = this.idleTimeoutMs;
+      if (timeout === void 0) {
+        return;
+      }
+      const cutoff = Date.now() - timeout;
+      for (const [cacheKey, entry2] of this.entries) {
+        if (!entry2.pending && entry2.lastTouched <= cutoff) {
+          this.release(cacheKey);
+        }
+      }
+      if (this.settledCount === 0) {
+        this.stopSweep();
+      }
+    }
+    // The timer holds the cache weakly, so a dropped cache is collected without
+    // a dispose() call.
+    startSweep() {
+      const timeout = this.idleTimeoutMs;
+      if (timeout === void 0 || this.sweepTimer !== void 0) {
+        return;
+      }
+      const interval = Math.min(2 ** 31 - 1, Math.max(1e3, Math.floor(timeout / 4)));
+      const ref = new WeakRef(this);
+      const timer = setInterval(() => {
+        const cache = ref.deref();
+        if (cache) {
+          cache.sweepIdle();
+        } else {
+          clearInterval(timer);
+        }
+      }, interval);
+      this.sweepTimer = timer;
+      timer.unref?.();
+    }
+    stopSweep() {
+      if (this.sweepTimer !== void 0) {
+        clearInterval(this.sweepTimer);
+        this.sweepTimer = void 0;
+      }
+    }
+    start(cacheKey, key, fill) {
+      const run = fill ?? (this.fill && ((s) => this.fill(key, s)));
+      if (!run) {
+        throw new Error("SharedReadCache needs a fill, either on the cache or on the get() call");
+      }
+      const pending = {
+        signals: /* @__PURE__ */ new Map(),
+        pinned: false,
+        controller: new AbortController()
+      };
+      const entry2 = {
+        // Promise.resolve so an untyped fill returning a bare value still works
+        promise: Promise.resolve(run(pending.controller.signal)),
+        pending,
+        size: 0,
+        lastTouched: Date.now(),
+        seq: this.stamp()
+      };
+      this.entries.set(cacheKey, entry2);
+      const isCurrent = () => this.entries.get(cacheKey) === entry2;
+      const settle = () => {
+        for (const [signal, onAbort] of pending.signals) {
+          signal.removeEventListener("abort", onAbort);
+        }
+        entry2.pending = void 0;
+      };
+      void entry2.promise.then((value) => {
+        const size = isCurrent() ? this.weigh(value) : void 0;
+        const current = isCurrent();
+        settle();
+        if (current) {
+          if (size === void 0) {
+            this.entries.delete(cacheKey);
+          } else {
+            entry2.lastTouched = Date.now();
+            entry2.size = size;
+            this.settledCount++;
+            this.total += size;
+            this.shared?.budget.charge(this.shared.membership, size);
+            this.startSweep();
+          }
+        }
+        this.evict();
+        this.shared?.budget.evict();
+      }, () => {
+        if (isCurrent()) {
+          this.release(cacheKey);
+        }
+        settle();
+      });
+      return entry2;
+    }
+    /**
+     * `sizeOf`, or `undefined` if it throws or returns anything but a finite
+     * non-negative number, which drops the entry. A `NaN` in `total` would make
+     * every later settle evict down to one entry.
+     */
+    weigh(value) {
+      try {
+        const size = this.sizeOf(value);
+        return Number.isFinite(size) && size >= 0 ? size : void 0;
+      } catch {
+        return void 0;
+      }
+    }
+    join(pending, signal) {
+      if (!isSubscribable(signal)) {
+        pending.pinned = true;
+      } else if (!signal.aborted && !pending.signals.has(signal)) {
+        const onAbort = () => {
+          pending.signals.delete(signal);
+          if (!pending.pinned && pending.signals.size === 0) {
+            pending.controller.abort(signal.reason);
+          }
+        };
+        pending.signals.set(signal, onAbort);
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+    }
+    /** @internal also how a budget evicts on this cache's behalf */
+    release(cacheKey) {
+      const entry2 = this.entries.get(cacheKey);
+      if (entry2) {
+        this.entries.delete(cacheKey);
+        if (!entry2.pending) {
+          this.settledCount--;
+        }
+        this.total -= entry2.size;
+        this.shared?.budget.charge(this.shared.membership, -entry2.size);
+      }
+    }
+    /**
+     * @internal The least-recently-used settled entry, or `undefined` if there
+     * is none, or only one and `offerLast` is not set.
+     */
+    lruSpare(offerLast = false) {
+      if (this.settledCount <= (offerLast ? 0 : 1)) {
+        return void 0;
+      }
+      for (const [cacheKey, entry2] of this.entries) {
+        if (!entry2.pending) {
+          return { cacheKey, seq: entry2.seq, last: this.settledCount === 1 };
+        }
+      }
+      return void 0;
+    }
+    /**
+     * Evict least-recently-used settled entries down to `maxSize`, skipping
+     * reads in flight and keeping the last settled entry.
+     */
+    evict() {
+      if (this.total <= this.limit) {
+        return;
+      }
+      for (const [cacheKey, entry2] of this.entries) {
+        if (this.total <= this.limit || this.settledCount <= 1) {
+          break;
+        }
+        if (!entry2.pending) {
+          this.release(cacheKey);
+        }
+      }
+    }
+  };
+
   // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/util.js
   function isByteOffset(n) {
     return Number.isSafeInteger(n) && n >= 0;
@@ -428,7 +738,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -469,7 +779,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -509,7 +819,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var NO_NODES = { nodes: 0, held: 0 };
   var COUNTS = ["nodes", "held"];
   var BINS = 512;
@@ -1162,7 +1472,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1213,7 +1523,7 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -1516,13 +1826,13 @@
       visit.step(h, i);
       emitted++;
     }
-    const tail = n - emitted;
-    if (tail < 0) {
+    const tail2 = n - emitted;
+    if (tail2 < 0) {
       throw new WalkRowError(`a walk row decodes to more than its ${n} steps`);
     }
-    if (tail > 0) {
+    if (tail2 > 0) {
       const forward2 = path.handles[i] === h;
-      const j = i + (forward2 ? tail : -tail);
+      const j = i + (forward2 ? tail2 : -tail2);
       if (j < 0 || j >= path.handles.length) {
         throw new WalkRowError("a walk row runs off its chunk");
       }
@@ -2344,7 +2654,7 @@
     return nodes;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -2424,7 +2734,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
   function walkDepartures({ fragments, departures, nodes }, refName) {
     const length = (id) => {
@@ -2979,7 +3289,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
   var STRUCTURAL_BP = 50;
   var refOf = (d) => d.refEnd - d.refStart;
   var deltaOf = (d) => d.altLength - refOf(d);
@@ -3034,7 +3344,7 @@
     return reachOf(haplotypes.filter((h) => !exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))).flatMap((h) => joinDepartures(loadedOnly ? h.departures.filter((d) => d.loaded !== false) : h.departures, joinBp)), window);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
@@ -5226,7 +5536,7 @@
       var chunkSize = this.options.chunkSize;
       var dictionary = this.options.dictionary;
       var status, _mode;
-      var next_out_utf8, tail, utf8str;
+      var next_out_utf8, tail2, utf8str;
       var dict;
       var allowBufError = false;
       if (this.ended) {
@@ -5272,12 +5582,12 @@
           if (strm.avail_out === 0 || status === Z_STREAM_END || strm.avail_in === 0 && (_mode === Z_FINISH || _mode === Z_SYNC_FLUSH)) {
             if (this.options.to === "string") {
               next_out_utf8 = utf8border(strm.output, strm.next_out);
-              tail = strm.next_out - next_out_utf8;
+              tail2 = strm.next_out - next_out_utf8;
               utf8str = buf2string(strm.output, next_out_utf8);
-              strm.next_out = tail;
-              strm.avail_out = chunkSize - tail;
-              if (tail) {
-                arraySet(strm.output, strm.output, next_out_utf8, tail, 0);
+              strm.next_out = tail2;
+              strm.avail_out = chunkSize - tail2;
+              if (tail2) {
+                arraySet(strm.output, strm.output, next_out_utf8, tail2, 0);
               }
               this.onData(utf8str);
             } else {
@@ -5940,317 +6250,7 @@
     }
   }
 
-  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
-  function throwIfAborted(signal) {
-    if (signal?.aborted) {
-      throw abortReason(signal);
-    }
-  }
-  function abortReason(signal) {
-    const reason = signal.reason;
-    return reason === void 0 ? new DOMException("This operation was aborted", "AbortError") : reason;
-  }
-
-  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
-  function isSubscribable(signal) {
-    return typeof signal?.addEventListener === "function";
-  }
-  var SharedReadCache = class {
-    constructor({ fill, maxSize = Infinity, sizeOf = () => 1, cacheKey = (key) => String(key), idleTimeoutMs = 0, budget } = {}) {
-      __publicField(this, "entries", /* @__PURE__ */ new Map());
-      __publicField(this, "total", 0);
-      // maintained rather than counted, because evict() needs it on every settle
-      __publicField(this, "settledCount", 0);
-      __publicField(this, "limit");
-      __publicField(this, "shared");
-      __publicField(this, "fill");
-      __publicField(this, "sizeOf");
-      __publicField(this, "toCacheKey");
-      __publicField(this, "idleTimeoutMs");
-      __publicField(this, "sweepTimer");
-      this.fill = fill;
-      this.limit = maxSize;
-      this.shared = budget && { budget, membership: budget.register(this) };
-      this.sizeOf = sizeOf;
-      this.toCacheKey = cacheKey;
-      this.idleTimeoutMs = idleTimeoutMs > 0 && Number.isFinite(idleTimeoutMs) ? idleTimeoutMs : void 0;
-    }
-    /** Number of entries held, including reads still in flight. */
-    get size() {
-      return this.entries.size;
-    }
-    /** Sum of {@link SharedReadCacheOptions.sizeOf} over the settled entries. */
-    get totalSize() {
-      return this.total;
-    }
-    get maxSize() {
-      return this.limit;
-    }
-    /** Lowering it evicts immediately. */
-    set maxSize(maxSize) {
-      this.limit = maxSize;
-      this.evict();
-    }
-    /** How many caller signals the entry under `key` holds. Exposed for tests. */
-    waiterCount(key) {
-      return this.entries.get(this.toCacheKey(key))?.pending?.signals.size ?? 0;
-    }
-    async get(key, signal, fill) {
-      throwIfAborted(signal);
-      const cacheKey = this.toCacheKey(key);
-      let entry2 = this.entries.get(cacheKey);
-      if (entry2 && this.isDoomed(entry2)) {
-        this.release(cacheKey);
-        entry2 = void 0;
-      }
-      if (entry2) {
-        this.touch(cacheKey, entry2);
-      } else {
-        entry2 = this.start(cacheKey, key, fill);
-      }
-      if (entry2.pending) {
-        this.join(entry2.pending, signal);
-      }
-      try {
-        return await this.settleFor(entry2, signal);
-      } finally {
-        throwIfAborted(signal);
-      }
-    }
-    /** The shared read, raced against this caller's own abort. */
-    settleFor(entry2, signal) {
-      if (!entry2.pending || !isSubscribable(signal)) {
-        return entry2.promise;
-      }
-      let reject;
-      const aborted = new Promise((_resolve, rejectAborted) => {
-        reject = rejectAborted;
-      });
-      const onAbort = () => {
-        reject(abortReason(signal));
-      };
-      signal.addEventListener("abort", onAbort, { once: true });
-      return Promise.race([entry2.promise, aborted]).finally(() => {
-        signal.removeEventListener("abort", onAbort);
-      });
-    }
-    /**
-     * The promise cached under `key`, or `undefined`. Marks the entry
-     * most-recently-used, but does not register the caller as a waiter.
-     */
-    getIfCached(key) {
-      const cacheKey = this.toCacheKey(key);
-      const entry2 = this.entries.get(cacheKey);
-      if (!entry2) {
-        return void 0;
-      }
-      if (this.isDoomed(entry2)) {
-        this.release(cacheKey);
-        return void 0;
-      }
-      this.touch(cacheKey, entry2);
-      return entry2.promise;
-    }
-    /** Whether {@link get} would hit, without touching the LRU order. */
-    has(key) {
-      const entry2 = this.entries.get(this.toCacheKey(key));
-      return entry2 !== void 0 && !this.isDoomed(entry2);
-    }
-    delete(key) {
-      this.release(this.toCacheKey(key));
-    }
-    clear() {
-      this.entries.clear();
-      this.shared?.budget.charge(this.shared.membership, -this.total);
-      this.total = 0;
-      this.settledCount = 0;
-      this.stopSweep();
-    }
-    // lruSpare() reads map order and reports seq, so the two move together
-    touch(cacheKey, entry2) {
-      this.entries.delete(cacheKey);
-      this.entries.set(cacheKey, entry2);
-      entry2.lastTouched = Date.now();
-      entry2.seq = this.stamp();
-    }
-    stamp() {
-      return this.shared?.budget.nextSeq() ?? 0;
-    }
-    /** In flight, but every caller waiting on it has already given up. */
-    isDoomed(entry2) {
-      return entry2.pending?.controller.signal.aborted === true;
-    }
-    /**
-     * Evict entries nothing has read for
-     * {@link SharedReadCacheOptions.idleTimeoutMs}. A no-op without one.
-     */
-    sweepIdle() {
-      const timeout = this.idleTimeoutMs;
-      if (timeout === void 0) {
-        return;
-      }
-      const cutoff = Date.now() - timeout;
-      for (const [cacheKey, entry2] of this.entries) {
-        if (!entry2.pending && entry2.lastTouched <= cutoff) {
-          this.release(cacheKey);
-        }
-      }
-      if (this.settledCount === 0) {
-        this.stopSweep();
-      }
-    }
-    // The timer holds the cache weakly, so a dropped cache is collected without
-    // a dispose() call.
-    startSweep() {
-      const timeout = this.idleTimeoutMs;
-      if (timeout === void 0 || this.sweepTimer !== void 0) {
-        return;
-      }
-      const interval = Math.min(2 ** 31 - 1, Math.max(1e3, Math.floor(timeout / 4)));
-      const ref = new WeakRef(this);
-      const timer = setInterval(() => {
-        const cache = ref.deref();
-        if (cache) {
-          cache.sweepIdle();
-        } else {
-          clearInterval(timer);
-        }
-      }, interval);
-      this.sweepTimer = timer;
-      timer.unref?.();
-    }
-    stopSweep() {
-      if (this.sweepTimer !== void 0) {
-        clearInterval(this.sweepTimer);
-        this.sweepTimer = void 0;
-      }
-    }
-    start(cacheKey, key, fill) {
-      const run = fill ?? (this.fill && ((s) => this.fill(key, s)));
-      if (!run) {
-        throw new Error("SharedReadCache needs a fill, either on the cache or on the get() call");
-      }
-      const pending = {
-        signals: /* @__PURE__ */ new Map(),
-        pinned: false,
-        controller: new AbortController()
-      };
-      const entry2 = {
-        // Promise.resolve so an untyped fill returning a bare value still works
-        promise: Promise.resolve(run(pending.controller.signal)),
-        pending,
-        size: 0,
-        lastTouched: Date.now(),
-        seq: this.stamp()
-      };
-      this.entries.set(cacheKey, entry2);
-      const isCurrent = () => this.entries.get(cacheKey) === entry2;
-      const settle = () => {
-        for (const [signal, onAbort] of pending.signals) {
-          signal.removeEventListener("abort", onAbort);
-        }
-        entry2.pending = void 0;
-      };
-      void entry2.promise.then((value) => {
-        const size = isCurrent() ? this.weigh(value) : void 0;
-        const current = isCurrent();
-        settle();
-        if (current) {
-          if (size === void 0) {
-            this.entries.delete(cacheKey);
-          } else {
-            entry2.lastTouched = Date.now();
-            entry2.size = size;
-            this.settledCount++;
-            this.total += size;
-            this.shared?.budget.charge(this.shared.membership, size);
-            this.startSweep();
-          }
-        }
-        this.evict();
-        this.shared?.budget.evict();
-      }, () => {
-        if (isCurrent()) {
-          this.release(cacheKey);
-        }
-        settle();
-      });
-      return entry2;
-    }
-    /**
-     * `sizeOf`, or `undefined` if it throws or returns anything but a finite
-     * non-negative number, which drops the entry. A `NaN` in `total` would make
-     * every later settle evict down to one entry.
-     */
-    weigh(value) {
-      try {
-        const size = this.sizeOf(value);
-        return Number.isFinite(size) && size >= 0 ? size : void 0;
-      } catch {
-        return void 0;
-      }
-    }
-    join(pending, signal) {
-      if (!isSubscribable(signal)) {
-        pending.pinned = true;
-      } else if (!signal.aborted && !pending.signals.has(signal)) {
-        const onAbort = () => {
-          pending.signals.delete(signal);
-          if (!pending.pinned && pending.signals.size === 0) {
-            pending.controller.abort(signal.reason);
-          }
-        };
-        pending.signals.set(signal, onAbort);
-        signal.addEventListener("abort", onAbort, { once: true });
-      }
-    }
-    /** @internal also how a budget evicts on this cache's behalf */
-    release(cacheKey) {
-      const entry2 = this.entries.get(cacheKey);
-      if (entry2) {
-        this.entries.delete(cacheKey);
-        if (!entry2.pending) {
-          this.settledCount--;
-        }
-        this.total -= entry2.size;
-        this.shared?.budget.charge(this.shared.membership, -entry2.size);
-      }
-    }
-    /**
-     * @internal The least-recently-used settled entry, or `undefined` if there
-     * is none, or only one and `offerLast` is not set.
-     */
-    lruSpare(offerLast = false) {
-      if (this.settledCount <= (offerLast ? 0 : 1)) {
-        return void 0;
-      }
-      for (const [cacheKey, entry2] of this.entries) {
-        if (!entry2.pending) {
-          return { cacheKey, seq: entry2.seq, last: this.settledCount === 1 };
-        }
-      }
-      return void 0;
-    }
-    /**
-     * Evict least-recently-used settled entries down to `maxSize`, skipping
-     * reads in flight and keeping the last settled entry.
-     */
-    evict() {
-      if (this.total <= this.limit) {
-        return;
-      }
-      for (const [cacheKey, entry2] of this.entries) {
-        if (this.total <= this.limit || this.settledCount <= 1) {
-          break;
-        }
-        if (!entry2.pending) {
-          this.release(cacheKey);
-        }
-      }
-    }
-  };
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -6378,15 +6378,15 @@
   function formatError(format) {
     return new WalkFormatError(format > WALK_FORMAT ? `This walk file is format ${format}; this version of @gmod/gfa-tabix reads format ${WALK_FORMAT}, so update the viewer, or @gmod/gfa-tabix, to one that reads format ${format}` : `This walk file is format ${format}; @gmod/gfa-tabix reads format ${WALK_FORMAT}, so rebuild it with gfa-to-tabix 5.0 or later`);
   }
-  function parseDirectory(text2) {
+  function parseDirectory(text2, kind) {
     var _a;
     const [first = "", ...rest] = text2.split("\n").filter((line) => line !== "");
     const fields = first.split("	");
-    if (fields[0] !== "#walks") {
-      throw new WalkFormatError(`This is not a walk file's directory: its first line starts ${JSON.stringify(first.slice(0, 40))}, not #walks`);
+    if (fields[0] !== kind) {
+      throw new WalkFormatError(kind === "#walks" ? `This is not a walk file's directory: its first line starts ${JSON.stringify(first.slice(0, 40))}, not #walks` : `This is not an events file's directory: its first line starts ${JSON.stringify(first.slice(0, 40))}, not #events`);
     }
     const format = (_a = integerTag(fields, "format")) !== null && _a !== void 0 ? _a : 1;
-    if (format !== WALK_FORMAT) {
+    if (kind === "#walks" && format !== WALK_FORMAT) {
       throw formatError(format);
     }
     let header;
@@ -6490,9 +6490,10 @@
     return runs;
   }
   var WalkContainer = class {
-    constructor(data, directory, { maxCacheBytes = DEFAULT_MAX_CACHE_BYTES, cacheIdleTimeoutMs = DEFAULT_CACHE_IDLE_TIMEOUT_MS, cacheBudget } = {}) {
+    constructor(data, directory, { maxCacheBytes = DEFAULT_MAX_CACHE_BYTES, cacheIdleTimeoutMs = DEFAULT_CACHE_IDLE_TIMEOUT_MS, cacheBudget } = {}, kind = "#walks") {
       this.tableReads = /* @__PURE__ */ new Map();
-      this.readDirectory = once(async () => parseDirectory(await this.directory.readFile("utf8")));
+      this.directoryBytes = once(() => this.directory.readFile());
+      this.readDirectory = once(async () => parseDirectory(decoder.decode(await this.directoryBytes()), this.kind));
       this.header = once(async () => {
         var _a, _b;
         const directory2 = await this.readDirectory();
@@ -6500,14 +6501,16 @@
         const header = await unitLines(await this.data.read(length, offset), "The header unit");
         const { size } = await this.data.stat();
         if (header[0] !== directory2.walks.join("	")) {
-          throw new WalkFormatError(`The walk file's directory does not match its data: the directory states ${directory2.walks.join(" ")}, the data ${(_a = header[0]) !== null && _a !== void 0 ? _a : "no #walks line"}`);
+          throw new WalkFormatError(`The ${this.noun}'s directory does not match its data: the directory states ${directory2.walks.join(" ")}, the data ${(_a = header[0]) !== null && _a !== void 0 ? _a : `no ${this.kind} line`}`);
         } else if (size > 0 && directory2.bytes !== size) {
-          throw new WalkFormatError(`The walk file's directory does not match its data: the directory states ${(_b = directory2.bytes) !== null && _b !== void 0 ? _b : "no"} bytes, the data holds ${size}`);
+          throw new WalkFormatError(`The ${this.noun}'s directory does not match its data: the directory states ${(_b = directory2.bytes) !== null && _b !== void 0 ? _b : "no"} bytes, the data holds ${size}`);
         }
         return header;
       });
       this.data = data;
       this.directory = directory;
+      this.kind = kind;
+      this.noun = kind === "#walks" ? "walk file" : "events file";
       this.unitBytes = new SharedReadCache({
         cacheKey: (unit) => `${unit.offset}:${unit.length}`,
         sizeOf: (bytes) => bytes.byteLength,
@@ -6518,6 +6521,10 @@
     }
     clearCache() {
       this.unitBytes.clear();
+    }
+    // Drops a unit's bytes, as for one whose rows a reader refused
+    forget(unit) {
+      this.unitBytes.delete(unit);
     }
     // The reference sequences, in the directory's order, once the directory
     // and the data agree
@@ -6671,7 +6678,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -7203,7 +7210,185 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
+  var EventsPairingError = class extends Error {
+    constructor() {
+      super(...arguments);
+      this.name = "EventsPairingError";
+    }
+  };
+  function fnv1a64(bytes) {
+    let hi = 3421674724;
+    let lo = 2216829733;
+    for (const byte of bytes) {
+      lo = (lo ^ byte) >>> 0;
+      const low = lo * 435;
+      const carry = Math.floor(low / 4294967296);
+      hi = Math.imul(hi, 435) + carry + (lo << 8) >>> 0;
+      lo = low >>> 0;
+    }
+    return hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0");
+  }
+  function checkPairing(headerLine, walkDirectory) {
+    var _a;
+    const fields = headerLine.split("	");
+    const stated2 = (_a = fields.find((field) => field.startsWith("walks:Z:"))) === null || _a === void 0 ? void 0 : _a.slice("walks:Z:".length);
+    const hash = fnv1a64(walkDirectory);
+    if (stated2 !== hash) {
+      throw new EventsPairingError(stated2 === void 0 ? `The events file's header line states no walks:Z:: ${JSON.stringify(headerLine.slice(0, 80))}` : `The events file was built from another walk file, or the walk file has changed since: it states walks:Z:${stated2}, and the walk directory hashes to ${hash}`);
+    }
+  }
+  var TAG2 = /^[A-Za-z][A-Za-z0-9]*:[A-Za-z]:/;
+  var FIXED = { cover: 5, event: 11 };
+  function decimal2(text2) {
+    const value = Number(text2);
+    return text2 !== void 0 && /^(?:0|[1-9]\d*)$/.test(text2) && Number.isSafeInteger(value) ? value : void 0;
+  }
+  function strand2(text2) {
+    return text2 === "+" || text2 === "-" ? text2 : void 0;
+  }
+  function parseHaps(text2, count2, { empty, repeats }) {
+    const haps = [];
+    const times = [];
+    if (text2 === "." && empty) {
+      return { haps, times };
+    }
+    for (const item of text2.split(",")) {
+      const star = repeats ? item.indexOf("*") : -1;
+      const hap = decimal2(star < 0 ? item : item.slice(0, star));
+      const k = star < 0 ? 1 : decimal2(item.slice(star + 1));
+      const last = haps.at(-1);
+      if (hap === void 0 || k === void 0 || star >= 0 && k < 2 || hap >= count2 || last !== void 0 && hap <= last) {
+        return void 0;
+      }
+      haps.push(hap);
+      times.push(k);
+    }
+    return { haps, times };
+  }
+  var ROW_BYTES = 250;
+  var HAP_BYTES = 24;
+  var unitBytes = ({ cover, events }) => {
+    let bytes = 0;
+    for (const row of cover) {
+      bytes += ROW_BYTES + HAP_BYTES * row.haps.length;
+    }
+    for (const row of events) {
+      bytes += ROW_BYTES + 2 * HAP_BYTES * row.haps.length;
+    }
+    return bytes;
+  };
+  function parseEventsUnit(rows, { refName, length, kind, haplotypes }) {
+    const cover = [];
+    const events = [];
+    let previous = "";
+    const refuse2 = (row, why) => new WalkFormatError(`${refName}'s ${kind} unit of the events file holds a row ${why}: ${JSON.stringify(row.slice(0, 120))}`);
+    for (const row of rows) {
+      const cols = row.split("	");
+      const rowKind = cols[3];
+      if (rowKind !== "cover" && rowKind !== "event") {
+        continue;
+      } else if (cols[0] !== refName) {
+        throw refuse2(row, `not of ${refName}`);
+      }
+      const fixed = FIXED[rowKind];
+      if (cols.length < fixed) {
+        throw refuse2(row, `of fewer columns than the ${fixed} a ${rowKind} row holds`);
+      } else if (cols.slice(fixed).some((col) => !TAG2.test(col))) {
+        throw refuse2(row, "with a column after its fixed ones that is no tag");
+      }
+      const start = decimal2(cols[1]);
+      const end = decimal2(cols[2]);
+      if (start === void 0 || end === void 0 || start > end || end > length) {
+        throw refuse2(row, `whose start and end are not within [0, ${length}]`);
+      }
+      if (rowKind === "cover") {
+        const parsed = parseHaps(cols[4], haplotypes, {
+          empty: true,
+          repeats: false
+        });
+        const last = cover.at(-1);
+        if (kind !== "coarse" || events.length > 0) {
+          throw refuse2(row, "of cover where only a coarse unit holds them, before its event rows");
+        } else if (parsed === void 0) {
+          throw refuse2(row, `whose haps are not ascending haplotypes below ${haplotypes}, or .`);
+        } else if (start === end || last && start < last.end) {
+          throw refuse2(row, "of cover that is empty or starts before the row above it ends");
+        }
+        cover.push(Object.freeze({ start, end, haps: Object.freeze(parsed.haps) }));
+      } else {
+        const leavePos = decimal2(cols[4]);
+        const leaveStrand = strand2(cols[5]);
+        const rejoinPos = decimal2(cols[6]);
+        const rejoinStrand = strand2(cols[7]);
+        const ownBp = decimal2(cols[8]);
+        const missingBp = decimal2(cols[9]);
+        const parsed = parseHaps(cols[10], haplotypes, {
+          empty: false,
+          repeats: true
+        });
+        if (leavePos === void 0 || leaveStrand === void 0 || rejoinPos === void 0 || rejoinStrand === void 0 || ownBp === void 0 || missingBp === void 0 || missingBp > ownBp) {
+          throw refuse2(row, "whose ends, strands or bp are not as an event row states them");
+        } else if (leavePos > rejoinPos || leavePos === rejoinPos && leaveStrand === "-" && rejoinStrand === "-") {
+          throw refuse2(row, "not stated the way round with the lesser leavePos");
+        } else if (start !== Math.max(leavePos - 1, 0) || end !== Math.min(rejoinPos + 1, length)) {
+          throw refuse2(row, "whose start and end are not leavePos - 1 to rejoinPos + 1");
+        } else if (parsed === void 0) {
+          throw refuse2(row, `whose haps are not ascending haplotypes below ${haplotypes}, each i or i*k`);
+        }
+        const before = events.at(-1);
+        if (before && compareRows({ start: before.start, end: before.end, line: previous }, { start, end, line: row }) > 0) {
+          throw refuse2(row, "out of order of start, end and bytes");
+        }
+        previous = row;
+        events.push(Object.freeze({
+          start,
+          end,
+          leavePos,
+          leaveStrand,
+          rejoinPos,
+          rejoinStrand,
+          ownBp,
+          missingBp,
+          haps: Object.freeze(parsed.haps),
+          times: Object.freeze(parsed.times)
+        }));
+      }
+    }
+    return { cover, events };
+  }
+  function compareRows(a, b) {
+    return a.start - b.start || a.end - b.end || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0);
+  }
+  var tail = (e) => [
+    e.leavePos,
+    e.leaveStrand,
+    e.rejoinPos,
+    e.rejoinStrand,
+    e.ownBp,
+    e.missingBp,
+    e.haps.map((hap, k) => e.times[k] > 1 ? `${hap}*${e.times[k]}` : hap).join(",")
+  ].join("	");
+  var eventOrder = (a, b) => a.start - b.start || a.end - b.end || compareRows({ start: 0, end: 0, line: tail(a) }, { start: 0, end: 0, line: tail(b) });
+  function mergeEvents(a, b) {
+    const merged2 = [];
+    let i = 0;
+    let j = 0;
+    while (i < a.length || j < b.length) {
+      const x = a[i];
+      const y = b[j];
+      if (x && (!y || eventOrder(x, y) <= 0)) {
+        merged2.push(x);
+        i++;
+      } else if (y) {
+        merged2.push(y);
+        j++;
+      }
+    }
+    return merged2;
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7501,7 +7686,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -8081,10 +8266,10 @@
       const bp = before(run);
       const found = [];
       const splits = [];
-      const take = (i, left, tail) => {
+      const take = (i, left, tail2) => {
         const stepBp2 = bp[i + 1] - bp[i];
         if (stepBp2 > left && ids[i] < 0 && ids[i] !== SKIPPED) {
-          splits.push({ at: i, keep: left, tail });
+          splits.push({ at: i, keep: left, tail: tail2 });
         }
         return left - stepBp2;
       };
@@ -8808,7 +8993,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -9093,7 +9278,7 @@
     const close = (at2) => {
       if (first && last) {
         const lead = contained ? contextBp(items, first, from, context, true) : { bp: 0, loaded: true };
-        const tail = contained ? contextBp(items, last, at2, context, false) : { bp: 0, loaded: true };
+        const tail2 = contained ? contextBp(items, last, at2, context, false) : { bp: 0, loaded: true };
         spans.push({
           first,
           last,
@@ -9101,8 +9286,8 @@
           lastItem: last.item,
           leadBp: lead.bp,
           leadLoaded: lead.loaded,
-          tailBp: tail.bp,
-          tailLoaded: tail.loaded
+          tailBp: tail2.bp,
+          tailLoaded: tail2.loaded
         });
       }
       first = void 0;
@@ -9232,9 +9417,9 @@
           }
         }
         const head = coordinates(firstItem, first.k);
-        const tail = coordinates(lastItem, last.k);
+        const tail2 = coordinates(lastItem, last.k);
         const firstBreak = breakpoint(head.lo, head.hi, firstItem.against, false);
-        const lastBreak = breakpoint(tail.lo, tail.hi, lastItem.against, true);
+        const lastBreak = breakpoint(tail2.lo, tail2.hi, lastItem.against, true);
         const computed = (own, item, k, leave, at2, against) => {
           const c = coordinates(item, k);
           const pos = breakpoint(c.lo, c.hi, item.against, !leave);
@@ -9408,9 +9593,9 @@
         stretches.loaded[at2] = s.loaded ? 1 : 0;
       });
       const head = f.stretches[0];
-      const tail = f.stretches.at(-1);
+      const tail2 = f.stretches.at(-1);
       setEnd(before, p, f.before, f.firstBreak, head.against, true, f.readBefore);
-      setEnd(after, p, f.after, f.lastBreak, tail.against, false, f.readAfter);
+      setEnd(after, p, f.after, f.lastBreak, tail2.against, false, f.readAfter);
     });
     return {
       refName,
@@ -9441,7 +9626,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9695,6 +9880,19 @@
     const idx = (_b = opts.idxFilehandle) !== null && _b !== void 0 ? _b : opts.idxPath !== void 0 ? new LocalFile(opts.idxPath) : opts.idxUrl !== void 0 ? new RemoteFile(opts.idxUrl) : opts.walksPath !== void 0 ? new LocalFile(`${opts.walksPath}.idx`) : new RemoteFile(directoryOf(opts.walksUrl));
     return new WalkContainer(walks, idx, opts);
   }
+  function openEventsFile(opts) {
+    var _a, _b;
+    const given = sourcesGiven(opts.eventsUrl, opts.eventsPath, opts.eventsFilehandle);
+    const idxGiven = sourcesGiven(opts.eventsIdxUrl, opts.eventsIdxPath, opts.eventsIdxFilehandle);
+    if (given === 0 && idxGiven === 0) {
+      return void 0;
+    } else if (given !== 1 || idxGiven > 1 || idxGiven === 0 && opts.eventsFilehandle !== void 0) {
+      throw new TypeError("A WalkFile takes at most one of eventsUrl, eventsPath or eventsFilehandle, and with one at most one of eventsIdxUrl, eventsIdxPath or eventsIdxFilehandle, which an eventsFilehandle needs");
+    }
+    const events = (_a = opts.eventsFilehandle) !== null && _a !== void 0 ? _a : opts.eventsPath !== void 0 ? new LocalFile(opts.eventsPath) : new RemoteFile(opts.eventsUrl);
+    const idx = (_b = opts.eventsIdxFilehandle) !== null && _b !== void 0 ? _b : opts.eventsIdxPath !== void 0 ? new LocalFile(opts.eventsIdxPath) : opts.eventsIdxUrl !== void 0 ? new RemoteFile(opts.eventsIdxUrl) : opts.eventsPath !== void 0 ? new LocalFile(`${opts.eventsPath}.idx`) : new RemoteFile(directoryOf(opts.eventsUrl));
+    return new WalkContainer(events, idx, opts, "#events");
+  }
   var TooLargeInFull = class extends Error {
     constructor(refusal2) {
       super(refusal2.message, { cause: refusal2 });
@@ -9783,6 +9981,7 @@
   }
   var WalkFile = class {
     constructor(opts) {
+      var _a, _b;
       this.readHeader = once(async () => {
         const header = walkHeader(await this.container.header());
         const { tile } = header;
@@ -9792,11 +9991,30 @@
         return { ...header, tile };
       });
       this.readLookup = once(async () => refNameLookup(await this.container.sequences()));
+      this.eventsPaired = once(async () => {
+        const events = this.events;
+        const [[line = ""], walkDirectory] = await Promise.all([
+          events.header(),
+          this.container.directoryBytes()
+        ]);
+        checkPairing(line, walkDirectory);
+      });
       this.container = openWalkFile(opts);
+      this.events = openEventsFile(opts);
+      this.eventsUnits = new SharedReadCache({
+        cacheKey: (unit) => `${unit.offset}:${unit.length}`,
+        sizeOf: unitBytes,
+        maxSize: (_a = opts.maxCacheBytes) !== null && _a !== void 0 ? _a : DEFAULT_MAX_CACHE_BYTES,
+        idleTimeoutMs: typeof setInterval === "function" ? (_b = opts.cacheIdleTimeoutMs) !== null && _b !== void 0 ? _b : DEFAULT_CACHE_IDLE_TIMEOUT_MS : 0,
+        budget: opts.cacheBudget
+      });
     }
     // Drops every unit the file holds, which the next cut of each reads again
     clearCache() {
+      var _a;
       this.container.clearCache();
+      (_a = this.events) === null || _a === void 0 ? void 0 : _a.clearCache();
+      this.eventsUnits.clear();
     }
     // The header, read once for every caller: one caller giving up stops only
     // its own wait, and a read that fails is tried again by the next caller
@@ -9852,6 +10070,70 @@
         throw new MissingSequenceError(refName, sample, await this.getReferenceSequences({ signal }));
       }
       return { refName: name2, sample };
+    }
+    /**
+     * The events file's rows for a reference sequence, or undefined where the
+     * WalkFile was given no events file. `coarse` reads the sequence's coarse
+     * unit alone: its cover rows and its events of 100 kb or more, which draw
+     * a whole chromosome. `all` reads its fine unit too, every event of
+     * 1,000 bp or more or on the other strand, merged in row order. A
+     * haplotype is the number of its line in `getHeader().haplotypes`. The
+     * walk file's directory and header and the events file's directory,
+     * header and table are read once. Each unit's rows are parsed once and
+     * kept within `maxCacheBytes`, `cacheIdleTimeoutMs` and `cacheBudget`, as
+     * the units' bytes are; the arrays returned are the caller's own and each
+     * row is frozen.
+     *
+     * Throws EventsPairingError where the events file's `walks:Z:` is not
+     * the hash of the walk file's directory
+     */
+    async getEvents(refName, opts = {}) {
+      var _a, _b;
+      const { events } = this;
+      const { signal } = opts;
+      const level = (_a = opts.level) !== null && _a !== void 0 ? _a : "coarse";
+      if (level !== "coarse" && level !== "all") {
+        throw new TypeError(`getEvents takes level 'coarse' or 'all', not ${JSON.stringify(level)}`);
+      } else if (!events) {
+        return void 0;
+      }
+      const [{ refName: name2 }] = await Promise.all([
+        this.resolve(refName, opts),
+        raceAbort(this.eventsPaired(), signal)
+      ]);
+      const [header, units, [length = 0]] = await raceAbort(Promise.all([
+        this.readHeader(),
+        events.units(name2),
+        events.lengths([name2])
+      ]), signal);
+      const coarse = units.find((unit) => unit.kind === "coarse");
+      const fine = units.find((unit) => unit.kind === "fine");
+      if (!coarse) {
+        throw new WalkFormatError(`The events file has no coarse unit for ${name2}`);
+      }
+      const wanted = level === "all" && fine ? [coarse, fine] : [coarse];
+      const unheld = wanted.filter((unit) => !this.eventsUnits.has(unit));
+      const fetched = unheld.length > 1 ? events.read(unheld, signal).catch(() => void 0) : void 0;
+      const [coarseRows, fineRows] = await Promise.all(wanted.map((unit) => this.eventsUnits.get(unit, signal, async (reading) => {
+        await fetched;
+        const [rows = []] = await events.read([unit], reading);
+        try {
+          return parseEventsUnit(rows, {
+            refName: name2,
+            length,
+            kind: unit.kind === "fine" ? "fine" : "coarse",
+            haplotypes: header.haplotypes.length
+          });
+        } catch (error) {
+          events.forget(unit);
+          throw error;
+        }
+      })));
+      return {
+        length,
+        cover: [...coarseRows.cover],
+        events: mergeEvents(coarseRows.events, (_b = fineRows === null || fineRows === void 0 ? void 0 : fineRows.events) !== null && _b !== void 0 ? _b : [])
+      };
     }
     /**
      * The compressed bytes a cut of the range reads when it keeps every walk
@@ -11210,7 +11492,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -11252,7 +11534,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.2.2/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.3.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -11361,7 +11643,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
@@ -11393,7 +11675,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11584,7 +11866,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -11605,7 +11887,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps) {
@@ -11651,7 +11933,7 @@
     return 2 * reversed === steps.length ? against === along ? backward : against < along : 2 * reversed > steps.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -11793,15 +12075,15 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
   }
   function breakpointsOf(walks, { refNames, unwalkedPast }, threshold) {
     const breakpoints = /* @__PURE__ */ new Set([0, refNames.length]);
-    for (const { runs, lead, tail } of walks) {
-      for (const { open } of [lead, tail]) {
+    for (const { runs, lead, tail: tail2 } of walks) {
+      for (const { open } of [lead, tail2]) {
         if (open?.emitted === true) {
           breakpoints.add(open.boundary);
         }
@@ -11869,7 +12151,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function alleleKey({ left, right, inserted, beyond }) {
     return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
   }
@@ -11890,7 +12172,7 @@
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -11967,7 +12249,7 @@
     }).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -12026,7 +12308,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -12179,12 +12461,17 @@
       ...r > 0 ? [entryOf(run)] : [],
       ...r < runs.length - 1 ? [exitOf(run)] : []
     ]));
+    const unread = new Set(runs.slice(1).flatMap((run, r) => {
+      const before = runs[r];
+      const steps = walk.lengthOnly(endStep(before.anchors.at(-1)), run.anchors[0].at);
+      return lengthOnlyGroups(steps, threshold, { keepShort: false }).length > 0 ? [exitOf(before), entryOf(run)] : [];
+    }));
     const jumped = runs.flatMap((run) => run.drawn.filter((detour) => detour.right > detour.left));
     for (const span of segmentSpans(passes.map((p) => p.total === 0 ? "unwalked" : void 0))) {
       const left = backbone.segments[span.from].start;
       const right = backbone.segments[span.to - 1].end;
       const site = { left, right, inserted: 0 };
-      if (frame.refBp(left, right) >= threshold && junctions.has(left) && junctions.has(right) && jumped.every((detour) => detour.right <= left || detour.left >= right)) {
+      if (frame.refBp(left, right) >= threshold && junctions.has(left) && junctions.has(right) && !unread.has(left) && !unread.has(right) && jumped.every((detour) => detour.right <= left || detour.left >= right)) {
         reportDetour(fold, scope, { drawn: site, original: site });
       }
     }
@@ -12218,11 +12505,11 @@
     } : void 0;
   }
   function reportInversion({ frame, boxed, backbone, nodes, branches }, { walk }, r, inverted) {
-    const { runs, lead, tail } = walk;
+    const { runs, lead, tail: tail2 } = walk;
     const { segmentNameAt, segmentNames } = backbone;
     if (inverted !== void 0) {
       const { start, end } = inverted;
-      const open = r === 0 && !lead.nowhere || r === runs.length - 1 && !tail.nowhere || r === 1 && lead.shortRun || r === runs.length - 2 && tail.shortRun;
+      const open = r === 0 && !lead.nowhere || r === runs.length - 1 && !tail2.nowhere || r === 1 && lead.shortRun || r === runs.length - 2 && tail2.shortRun;
       branches.carry(`inversion:${start}:${end}:${open}`, walk, () => ({
         kind: "inversion",
         form: "inversion",
@@ -12268,7 +12555,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -12397,7 +12684,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -12526,7 +12813,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -12671,7 +12958,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   function offReference(fold, scope) {
     const { walk, visits, absorbAround } = scope;
     const lengthOnly2 = walk.lengthOnly(0, walk.steps);
@@ -12712,7 +12999,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -12730,7 +13017,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -12744,7 +13031,7 @@
       const seen = siteWalks.get(alleleKey(site)) ?? { site, walks: /* @__PURE__ */ new Set() };
       siteWalks.set(alleleKey(site), { site, walks: seen.walks.add(index) });
     };
-    for (const { runs, index, lead, tail } of walks) {
+    for (const { runs, index, lead, tail: tail2 } of walks) {
       for (const { detours } of runs) {
         for (const { left, right, inserted, isAllele } of detours) {
           if (isAllele) {
@@ -12752,7 +13039,7 @@
           }
         }
       }
-      for (const { open } of [lead, tail]) {
+      for (const { open } of [lead, tail2]) {
         if (open?.site !== void 0 && open.emitted) {
           tallySite(open.site, index);
         }
@@ -12809,7 +13096,7 @@
     })).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -12919,7 +13206,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -12937,7 +13224,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -12961,7 +13248,7 @@
     return `${plural2(haplotypes, "haplotype")}, ${hidden}`;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -12995,7 +13282,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -13090,7 +13377,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [] }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -13159,7 +13446,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -13178,7 +13465,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.2.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.3.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -14042,10 +14329,10 @@
       if (last >= from && visit(segment.subarray(from, last + 1), base + from)) {
         return true;
       }
-      const tail = Math.max(from, last + 1);
-      if (tail < segment.length) {
-        carry = segment.slice(tail);
-        carryAt = base + tail;
+      const tail2 = Math.max(from, last + 1);
+      if (tail2 < segment.length) {
+        carry = segment.slice(tail2);
+        carryAt = base + tail2;
       }
       base += segment.length;
     }
@@ -17338,11 +17625,11 @@
   }
   function strandAgreement(state, strandOf2, walk) {
     return walk.indexSequence.reduce(({ agreement, bases }, visit) => {
-      const strand2 = strandOf2(Math.abs(visit));
+      const strand3 = strandOf2(Math.abs(visit));
       const length = Math.max(state.nodes[Math.abs(visit)].sequenceLength, 1);
       return {
-        agreement: agreement + length * strand2 * Math.sign(visit),
-        bases: bases + length * Math.abs(strand2)
+        agreement: agreement + length * strand3 * Math.sign(visit),
+        bases: bases + length * Math.abs(strand3)
       };
     }, { agreement: 0, bases: 0 });
   }
