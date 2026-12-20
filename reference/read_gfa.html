@@ -162,6 +162,8 @@ takes the place of, 1-based; an insertion, between two bases, has the
 base before it as <code>ref_end</code> and the one after as <code>ref_start</code></p></li>
 <li><p><code>haplotypes</code>, how many carry it, and <code>tracks</code>, which of the folded
 tracks do</p></li>
+<li><p><code>crossing</code>, how many haplotypes have a walk across its site, where that
+is fewer than the fold took, and <code>NA</code> where every haplotype does</p></li>
 <li><p><code>anchored</code>, <code>FALSE</code> for a branch with no node or step of its own to
 label, such as a walk that ends inside the window</p></li>
 <li><p><code>open</code>, for an inversion the cut runs through or a branch that
@@ -174,7 +176,9 @@ either side of it</p></li>
 and <code>cluster_min_length</code> and <code>cluster_max_length</code></p></li>
 <li><p><code>label</code>, its kind, size and carriers in words, such as
 <code>"deletion 45.5 kb, 306 haplotypes"</code>, which <code><a href="tubemap_layers.html">geom_tubemap_branches()</a></code>
-prints</p></li>
+prints, and <code>"deletion 45.5 kb, 263 of 406 haplotypes"</code> where fewer
+haplotypes than the fold took cross its site, so the carriers are
+counted among those that do</p></li>
 </ul><p>A folded track stands for every haplotype that takes its steps, and
 lists them in <code>haplotypes</code>; its <code>name</code> is their count. They share its
 route and orientation and nothing under the threshold, which <code>tubes</code>

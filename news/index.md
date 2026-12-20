@@ -2,6 +2,15 @@
 
 ## ggtubemap (development version)
 
+- The bundle folds with
+  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 4.5.0, and
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
+  branch `label` comes from its `branchLabels()`, as haplotubemap’s
+  does. Where fewer haplotypes than the fold took have a walk across a
+  branch’s site, the label counts its carriers among those that do,
+  `deletion 45.5 kb, 263 of 406 haplotypes`, and the branches table’s
+  new `crossing` column says how many cross it, `NA` where all do
+
 - The bundle lays out with
   [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core) 6.0.0,
   up from 5.0.0. A track’s count of identical haplotypes is `count`,

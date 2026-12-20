@@ -135,6 +135,9 @@ in reference order:
 - `haplotypes`, how many carry it, and `tracks`, which of the folded
   tracks do
 
+- `crossing`, how many haplotypes have a walk across its site, where
+  that is fewer than the fold took, and `NA` where every haplotype does
+
 - `anchored`, `FALSE` for a branch with no node or step of its own to
   label, such as a walk that ends inside the window
 
@@ -152,7 +155,9 @@ in reference order:
 - `label`, its kind, size and carriers in words, such as
   `"deletion 45.5 kb, 306 haplotypes"`, which
   [`geom_tubemap_branches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
-  prints
+  prints, and `"deletion 45.5 kb, 263 of 406 haplotypes"` where fewer
+  haplotypes than the fold took cross its site, so the carriers are
+  counted among those that do
 
 A folded track stands for every haplotype that takes its steps, and
 lists them in `haplotypes`; its `name` is their count. They share its
