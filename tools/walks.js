@@ -17,7 +17,7 @@ import {
   unmatchedText,
   unreadErrorText,
 } from '@gmod/gfa-tabix/text'
-import { bpLabel, foldGraph, variationLabel } from '@jbrowse/graph-fold'
+import { branchLabels, crossingHaplotypes, foldGraph, variationLabel } from '@jbrowse/graph-fold'
 
 import { rangeFile } from './v8-host.mjs'
 
@@ -187,53 +187,10 @@ function legendNames(tracks) {
   return tracks.map(t => (count.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label))
 }
 
-function plural(count, noun) {
-  return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
-}
-
-// A replacement, kind other with both sizes, is named by its sizes alone
-const formNames = {
-  detour: '',
-  departure: '',
-  'walk-end': 'walk end',
-  repeat: 'repeat',
-  'out-of-order': 'out-of-order',
-  inversion: 'inversion',
-  overhang: 'overhang',
-  junction: 'junction',
-  'length-only': 'length only',
-}
-
-function kindName({ kind, form }) {
-  return kind === 'other' ? formNames[form] : kind
-}
-
-function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
-  const replaced = insertedBp > 0 && deletedBp > 0 ? ` in place of ${bpLabel(deletedBp)}` : ''
-  const shortest = cluster ? bpLabel(cluster.minLength) : ''
-  const longest = cluster ? bpLabel(cluster.maxLength) : ''
-  const own = Math.max(insertedBp, deletedBp)
-  return cluster
-    ? `${shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`}${replaced} (cluster of ${plural(cluster.members, 'allele')})`
-    : replaced
-      ? `${bpLabel(insertedBp)}${replaced}`
-      : own > 0
-        ? bpLabel(own)
-        : refEnd > refStart
-          ? bpLabel(refEnd - refStart)
-          : ''
-}
-
-// A branch's kind, size and carriers in words, which geom_tubemap_branches()
-// prints, such as `deletion 45.5 kb, 306 haplotypes`; one of no size, where
-// a walk starts or ends, gives its place
-function branchLabel(branch) {
-  const size = sizeLabel(branch) || `at ${(branch.refStart + 1).toLocaleString('en-US')}`
-  const cut = branch.open === true ? ', continues past the window' : ''
-  return `${[kindName(branch), size].filter(Boolean).join(' ')}${cut}, ${plural(branch.haplotypes, 'haplotype')}`
-}
-
-function branchTable(branches) {
+// `labels` and `crossing` are graph-fold's, one per branch of the result and
+// in its order; `crossing` is the haplotypes with a walk across the site where
+// fewer than the fold took cross it, and NA, null, where all do or none is known
+function branchTable(branches, labels, crossing) {
   return {
     kind: branches.map(b => b.kind),
     form: branches.map(b => b.form),
@@ -252,7 +209,8 @@ function branchTable(branches) {
     cluster_members: branches.map(b => b.cluster?.members ?? null),
     cluster_min_length: branches.map(b => b.cluster?.minLength ?? null),
     cluster_max_length: branches.map(b => b.cluster?.maxLength ?? null),
-    label: branches.map(branchLabel),
+    crossing: crossing,
+    label: labels,
   }
 }
 
@@ -281,25 +239,35 @@ function tubeTable(tracks, names) {
 
 // A length-only box says its own length, so a branch made of them has no
 // label over it
-function branchesRead({ branches }) {
-  return branches.filter(branch => branch.form !== 'length-only')
+function branchesRead(result, walks) {
+  const crossing = crossingHaplotypes(result, walks)
+  const labels = branchLabels(result, walks, crossing)
+  const kept = result.branches.map((branch, i) => i).filter(i => result.branches[i].form !== 'length-only')
+  return branchTable(
+    kept.map(i => result.branches[i]),
+    kept.map(i => labels[i]),
+    kept.map(i =>
+      crossing[i] !== undefined && crossing[i] < result.haplotypes ? crossing[i] : null,
+    ),
+  )
 }
 
 // The window with its small variation merged into the reference by
 // @jbrowse/graph-fold, or as it came with the reason it cannot be folded
 function foldedWindow(nodes, tracks, options) {
+  const walks = tracks.map(t => ({
+    name: t.name,
+    sequence: t.sequence,
+    indexOfFirstBase: t.index_of_first_base,
+    ...(t.name === undefined ? {} : { haplotype: t.name.split('#', 2).join('#') }),
+  }))
   const result = foldGraph(
     nodes.name.map((name, i) => ({
       name,
       sequenceLength: nodes.sequence_length[i],
       ...(nodes.abridged?.[i] === true ? { lengthOnly: true } : {}),
     })),
-    tracks.map(t => ({
-      name: t.name,
-      sequence: t.sequence,
-      indexOfFirstBase: t.index_of_first_base,
-      ...(t.name === undefined ? {} : { haplotype: t.name.split('#', 2).join('#') }),
-    })),
+    walks,
     options,
   )
   const fold = {
@@ -328,10 +296,10 @@ function foldedWindow(nodes, tracks, options) {
           haplotypes: t.names,
         })),
         fold,
-        branches: branchTable(branchesRead(result)),
+        branches: branchesRead(result, walks),
         tubes: tubeTable(result.tracks, names),
       }
-    : { nodes, tracks, fold, branches: branchTable([]), tubes: tubeTable([], []) }
+    : { nodes, tracks, fold, branches: branchTable([], [], []), tubes: tubeTable([], []) }
 }
 
 // where each walk the cut drew no track for leaves the reference and rejoins

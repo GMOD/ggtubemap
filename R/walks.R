@@ -146,13 +146,15 @@ branch_frame <- function(branches) {
       anchored = logical(), open = logical(), beyond = numeric(),
       from = character(), to = character(),
       cluster_members = numeric(), cluster_min_length = numeric(),
-      cluster_max_length = numeric(), label = character(),
+      cluster_max_length = numeric(), crossing = numeric(),
+      label = character(),
       stringsAsFactors = FALSE
     )
   }
   out$from <- as.character(out$from)
   out$to <- as.character(out$to)
   out$beyond <- as.numeric(out$beyond)
+  out$crossing <- as.numeric(out$crossing)
   out$cluster <- !is.na(out$cluster_members)
   out$nodes <- I(lapply(branches$nodes, function(n) as.character(unlist(n))))
   out$tracks <- I(lapply(branches$tracks, function(t) as.integer(unlist(t))))

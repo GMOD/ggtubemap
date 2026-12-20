@@ -102,6 +102,8 @@ takes the place of, 1-based; an insertion, between two bases, has the
 base before it as \code{ref_end} and the one after as \code{ref_start}
 \item \code{haplotypes}, how many carry it, and \code{tracks}, which of the folded
 tracks do
+\item \code{crossing}, how many haplotypes have a walk across its site, where that
+is fewer than the fold took, and \code{NA} where every haplotype does
 \item \code{anchored}, \code{FALSE} for a branch with no node or step of its own to
 label, such as a walk that ends inside the window
 \item \code{open}, for an inversion the cut runs through or a branch that
@@ -114,7 +116,9 @@ either side of it
 and \code{cluster_min_length} and \code{cluster_max_length}
 \item \code{label}, its kind, size and carriers in words, such as
 \code{"deletion 45.5 kb, 306 haplotypes"}, which \code{\link[=geom_tubemap_branches]{geom_tubemap_branches()}}
-prints
+prints, and \code{"deletion 45.5 kb, 263 of 406 haplotypes"} where fewer
+haplotypes than the fold took cross its site, so the carriers are
+counted among those that do
 }
 
 A folded track stands for every haplotype that takes its steps, and

@@ -139,7 +139,8 @@ dashed rule between panels, as sequenceTubeMap draws them. Labels are
 
 \item \code{geom_tubemap_branches()}: The branches \code{\link[=read_gfa]{read_gfa()}}'s \code{fold} kept, each
 labelled above the map with its kind, size and how many haplotypes carry
-it, such as "deletion 45.5 kb, 306 haplotypes". A leader runs from the
+it, such as "deletion 45.5 kb, 306 haplotypes", or "deletion 45.5 kb, 263 of 406
+haplotypes" where fewer haplotypes than the fold took cross its site. A leader runs from the
 label to the branch, and the box of an insertion or inversion is edged in
 the colour of its kind. A cluster's label gives the range of lengths it
 stands for and how many alleles. Draws nothing for a graph that was not

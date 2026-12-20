@@ -49,6 +49,40 @@ test_that("fold keeps the variants of its size or more as branches, in reference
                           "deletion 1 kb, 1 haplotype"))
 })
 
+# The cut with SNP's walk cut short after its first two nodes, as a contig
+# that ends inside the window, folded
+shortened <- function() {
+  call <- js_call
+  function(fun, args, ...) {
+    if (fun == "cutWalks") {
+      cut <- jsonlite::fromJSON(
+        call(fun, args[setdiff(names(args), c("fold", "cluster"))], ...),
+        simplifyVector = FALSE
+      )
+      cut$tracks <- lapply(cut$tracks, function(t) {
+        if (startsWith(t$name, "SNP")) t$sequence <- t$sequence[1:2]
+        t
+      })
+      cut$threshold <- args$fold
+      cut$cluster <- args$cluster
+      call("foldCut", jsonlite::toJSON(cut, auto_unbox = TRUE, null = "null"))
+    } else {
+      call(fun, args, ...)
+    }
+  }
+}
+
+test_that("a branch counts its carriers among the haplotypes with a walk across its site", {
+  local_mocked_bindings(js_call = shortened())
+  g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
+  b <- g$branches
+  expect_equal(b$form, c("detour", "detour", "walk-end"))
+  expect_equal(b$crossing, c(3, 3, NA))
+  expect_equal(b$label, c("deletion 4 kb, 1 of 3 haplotypes",
+                          "2 kb in place of 4 kb, 1 of 3 haplotypes",
+                          "walk end at 2,001, 1 haplotype"))
+})
+
 test_that("the folded nodes are the reference between breakpoints, and every step is on one", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   expect_equal(g$tracks[[1]]$name, "REF#0#chr1")
@@ -282,7 +316,7 @@ inverted <- function() {
            from = list("A"), to = list("C"),
            nodes = list(list("B")), tracks = list(list(2)), cluster_members = list(NULL),
            cluster_min_length = list(NULL), cluster_max_length = list(NULL),
-           label = list("inversion 6 kb, 3 haplotypes"))
+           crossing = list(NULL), label = list("inversion 6 kb, 3 haplotypes"))
     )
   )
 }
