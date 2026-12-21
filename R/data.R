@@ -119,8 +119,9 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'     base before it as `ref_end` and the one after as `ref_start`
 #'   - `haplotypes`, how many carry it, and `tracks`, which of the folded
 #'     tracks do
-#'   - `crossing`, how many haplotypes have a walk across its site, where that
-#'     is fewer than the fold took, and `NA` where every haplotype does
+#'   - `crossing`, how many haplotypes aside from the reference's have a walk
+#'     across its site, as a VCF's `AN` counts them, where that is fewer than
+#'     the fold took, and `NA` where every one does
 #'   - `anchored`, `FALSE` for a branch with no node or step of its own to
 #'     label, such as a walk that ends inside the window
 #'   - `open`, for an inversion the cut runs through or a branch that

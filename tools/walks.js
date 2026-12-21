@@ -17,7 +17,13 @@ import {
   unmatchedText,
   unreadErrorText,
 } from '@gmod/gfa-tabix/text'
-import { branchLabels, crossingHaplotypes, foldGraph, variationLabel } from '@jbrowse/graph-fold'
+import {
+  branchLabels,
+  crossingHaplotypes,
+  foldGraph,
+  haplotypesBesideReference,
+  variationLabel,
+} from '@jbrowse/graph-fold'
 
 import { rangeFile } from './v8-host.mjs'
 
@@ -242,12 +248,14 @@ function tubeTable(tracks, names) {
 function branchesRead(result, walks) {
   const crossing = crossingHaplotypes(result, walks)
   const labels = branchLabels(result, walks, crossing)
+  // crossingHaplotypes leaves the reference out, as a VCF's AN does
+  const beside = haplotypesBesideReference(result, walks) ?? 0
   const kept = result.branches.map((branch, i) => i).filter(i => result.branches[i].form !== 'length-only')
   return branchTable(
     kept.map(i => result.branches[i]),
     kept.map(i => labels[i]),
     kept.map(i =>
-      crossing[i] !== undefined && crossing[i] < result.haplotypes ? crossing[i] : null,
+      crossing[i] !== undefined && crossing[i] < beside ? crossing[i] : null,
     ),
   )
 }

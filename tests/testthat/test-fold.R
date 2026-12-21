@@ -77,9 +77,10 @@ test_that("a branch counts its carriers among the haplotypes with a walk across 
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   b <- g$branches
   expect_equal(b$form, c("detour", "detour", "walk-end"))
-  expect_equal(b$crossing, c(3, 3, NA))
-  expect_equal(b$label, c("deletion 4 kb, 1 of 3 haplotypes",
-                          "2 kb in place of 4 kb, 1 of 3 haplotypes",
+  # the reference is not counted among them, as in a VCF's AN
+  expect_equal(b$crossing, c(2, 2, NA))
+  expect_equal(b$label, c("deletion 4 kb, 1 of 2 haplotypes",
+                          "2 kb in place of 4 kb, 1 of 2 haplotypes",
                           "walk end at 2,001, 1 haplotype"))
 })
 

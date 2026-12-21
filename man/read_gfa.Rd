@@ -102,8 +102,9 @@ takes the place of, 1-based; an insertion, between two bases, has the
 base before it as \code{ref_end} and the one after as \code{ref_start}
 \item \code{haplotypes}, how many carry it, and \code{tracks}, which of the folded
 tracks do
-\item \code{crossing}, how many haplotypes have a walk across its site, where that
-is fewer than the fold took, and \code{NA} where every haplotype does
+\item \code{crossing}, how many haplotypes aside from the reference's have a walk
+across its site, as a VCF's \code{AN} counts them, where that is fewer than
+the fold took, and \code{NA} where every one does
 \item \code{anchored}, \code{FALSE} for a branch with no node or step of its own to
 label, such as a walk that ends inside the window
 \item \code{open}, for an inversion the cut runs through or a branch that
