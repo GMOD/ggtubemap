@@ -162,8 +162,9 @@ takes the place of, 1-based; an insertion, between two bases, has the
 base before it as <code>ref_end</code> and the one after as <code>ref_start</code></p></li>
 <li><p><code>haplotypes</code>, how many carry it, and <code>tracks</code>, which of the folded
 tracks do</p></li>
-<li><p><code>crossing</code>, how many haplotypes have a walk across its site, where that
-is fewer than the fold took, and <code>NA</code> where every haplotype does</p></li>
+<li><p><code>crossing</code>, how many haplotypes aside from the reference's have a walk
+across its site, as a VCF's <code>AN</code> counts them, where that is fewer than
+the fold took, and <code>NA</code> where every one does</p></li>
 <li><p><code>anchored</code>, <code>FALSE</code> for a branch with no node or step of its own to
 label, such as a walk that ends inside the window</p></li>
 <li><p><code>open</code>, for an inversion the cut runs through or a branch that

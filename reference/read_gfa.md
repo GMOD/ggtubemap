@@ -135,8 +135,9 @@ in reference order:
 - `haplotypes`, how many carry it, and `tracks`, which of the folded
   tracks do
 
-- `crossing`, how many haplotypes have a walk across its site, where
-  that is fewer than the fold took, and `NA` where every haplotype does
+- `crossing`, how many haplotypes aside from the reference's have a walk
+  across its site, as a VCF's `AN` counts them, where that is fewer than
+  the fold took, and `NA` where every one does
 
 - `anchored`, `FALSE` for a branch with no node or step of its own to
   label, such as a walk that ends inside the window
