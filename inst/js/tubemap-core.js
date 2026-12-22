@@ -1076,7 +1076,7 @@
       ].filter(({ lack }) => lack > 0);
       const filled = this.filled.likely > 0 || this.filled.read > 0 || this.filled.bytes > 0;
       if (filled && lacking2.every(({ lack, held }) => held >= lack)) {
-        const share = lacking2.reduce((most, { lack, held }) => Math.max(most, lack / held), 0);
+        const share = lacking2.reduce((most2, { lack, held }) => Math.max(most2, lack / held), 0);
         const cap = this.filled.likely * (1 - share) * CAP_MARGIN;
         this.tries.fill = Math.min(this.tries.fill, cap > 0 ? cap : -1);
         throw new FillTookRoom();
@@ -1288,15 +1288,15 @@
       const { final } = this;
       const reading = this.readingWith([walk.name]);
       const base = final && this.reading.size === 0 ? final.counted : (_a = this.tries.hollowCounted) !== null && _a !== void 0 ? _a : NO_NODES;
-      return final === void 0 || walk.read ? 0 : this.tries.counted.filter((tried) => tried.reading === reading).flatMap((tried) => COUNTS.map((count2) => (base[count2] + tried.counted[count2] - final.counted[count2]) / final.limits[count2])).reduce((most, share) => Math.max(most, share), 0);
+      return final === void 0 || walk.read ? 0 : this.tries.counted.filter((tried) => tried.reading === reading).flatMap((tried) => COUNTS.map((count2) => (base[count2] + tried.counted[count2] - final.counted[count2]) / final.limits[count2])).reduce((most2, share) => Math.max(most2, share), 0);
     }
     // the share of a node limit each likely step of `walks` read alone takes,
     // the read's or what is known of a walk where that is more
     nodeShareOf(walks) {
-      return walks.reduce((most, walk) => {
+      return walks.reduce((most2, walk) => {
         const { likely } = this.need(walk.pieces, this.drawn);
         const alone = this.aloneNodes(walk);
-        return alone > 0 && likely > 0 ? Math.max(most, alone / likely) : most;
+        return alone > 0 && likely > 0 ? Math.max(most2, alone / likely) : most2;
       }, this.tries.nodeShare);
     }
     // whether the steps a try kept of `walk` in full, with those this read or
@@ -1911,11 +1911,11 @@
       at2 += length;
     }
   }
-  var isCount = (field, least = 0) => field !== void 0 && field !== "" && Number.isSafeInteger(Number(field)) && Number(field) >= least;
+  var isCount = (field, least2 = 0) => field !== void 0 && field !== "" && Number.isSafeInteger(Number(field)) && Number(field) >= least2;
   var abridgedCounts = (cols) => [1, 2, 5, 6, 7, 8, 10].every((k) => isCount(cols[k])) && isCount(cols[9], 1);
   function abridgedPiece(cols, tileStart) {
-    const count2 = (k, least = 0) => {
-      if (!isCount(cols[k], least)) {
+    const count2 = (k, least2 = 0) => {
+      if (!isCount(cols[k], least2)) {
         throw new WalkRowError(`not an abridged row: ${cols.join("	")}`);
       }
       return Number(cols[k]);
@@ -2692,9 +2692,9 @@
     return on2(lo) || on2(hi - 1);
   }
   var attachesOwnSteps = (d, drawn, attachBp) => d.ownBp <= attachBp && leavesOrRejoinsOn(d, drawn);
-  var count = (field, row, least = 0) => {
+  var count = (field, row, least2 = 0) => {
     const n = Number(field);
-    if (field === void 0 || field === "" || !Number.isInteger(n) || n < least) {
+    if (field === void 0 || field === "" || !Number.isInteger(n) || n < least2) {
       throw new WalkRowError(`not a departure row: ${row.join("	")}`);
     }
     return n;
@@ -8975,11 +8975,11 @@
   function bytesOver(bytesTo, budget, window, tile) {
     const bytes = bytesTo(window.end);
     let fitsBp = 0;
-    let least;
+    let least2;
     let more = bytes > budget;
     for (let cs = Math.floor(window.start / tile) * tile; more && cs < window.end; cs += tile) {
       const read = bytesTo(cs + 1);
-      least !== null && least !== void 0 ? least : least = read;
+      least2 !== null && least2 !== void 0 ? least2 : least2 = read;
       more = read <= budget;
       fitsBp = more ? cs + tile - window.start : fitsBp;
     }
@@ -8988,7 +8988,7 @@
     return bytes > budget ? {
       bytes,
       fitsBp: narrower,
-      least: reaches && narrower === 0 ? bytesTo(window.start + 1) : least !== null && least !== void 0 ? least : bytes
+      least: reaches && narrower === 0 ? bytesTo(window.start + 1) : least2 !== null && least2 !== void 0 ? least2 : bytes
     } : void 0;
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
@@ -11643,7 +11643,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
@@ -11675,7 +11675,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11866,7 +11866,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -11887,7 +11887,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps) {
@@ -11933,7 +11933,7 @@
     return 2 * reversed === steps.length ? against === along ? backward : against < along : 2 * reversed > steps.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -12130,7 +12130,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -12206,7 +12206,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function alleleKey({ left, right, inserted, beyond }) {
     return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
   }
@@ -12227,7 +12227,7 @@
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -12284,9 +12284,24 @@
       copies: copies.sort((a, b) => a.passes - b.passes || a.reversed - b.reversed)
     } : {};
   }
-  function listBranches({ drafts, carriers, tallies, repeats }, nodes, listing) {
+  function carrierGroups({ carriers, inversions }, key) {
+    const walks = [...carriers.get(key) ?? []];
+    const reads = inversions.get(key);
+    const closed = [...reads?.values() ?? []].includes("closed");
+    const isOpen = (walk) => reads !== void 0 && (!closed || reads.get(walk) === "unread");
+    return [
+      { open: false, walks: walks.filter((walk) => !isOpen(walk)) },
+      { open: true, walks: walks.filter(isOpen) }
+    ].filter((group) => group.walks.length > 0);
+  }
+  function listBranches(registry, nodes, listing) {
+    const { drafts, tallies, repeats } = registry;
     const { haplotypesIn, trackOfWalk } = listing;
-    return [...drafts].map(([key, draft]) => {
+    return [...drafts].flatMap(([key, draft]) => carrierGroups(registry, key).map(({ open, walks }) => ({
+      key,
+      draft: open ? { ...draft, open } : draft,
+      walks
+    }))).map(({ key, draft, walks }) => {
       const clustered = clusterOf(tallies.get(key), listing);
       if (clustered !== void 0) {
         for (const name2 of draft.nodes) {
@@ -12295,37 +12310,45 @@
       }
       return {
         ...draft,
-        haplotypes: haplotypesIn(carriers.get(key) ?? []),
+        haplotypes: haplotypesIn(walks),
         ...clustered,
         ...copiesOf(repeats.get(key), listing),
-        tracks: tracksOf(carriers.get(key) ?? [], trackOfWalk),
+        tracks: tracksOf(walks, trackOfWalk),
         anchored: draft.nodes.length > 0 || draft.from !== void 0 && draft.to !== void 0
       };
     }).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
   }
+  function carriedBranches(registry) {
+    const carried = /* @__PURE__ */ new Map();
+    for (const key of registry.drafts.keys()) {
+      for (const { open, walks } of carrierGroups(registry, key)) {
+        for (const walk of walks) {
+          const keys = carried.get(walk) ?? [];
+          keys.push(`${key}:${open}`);
+          carried.set(walk, keys);
+        }
+      }
+    }
+    for (const keys of carried.values()) {
+      keys.sort();
+    }
+    return carried;
+  }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
-  function branchRegistry(ends) {
+  function branchRegistry() {
     const drafts = /* @__PURE__ */ new Map();
     const carriers = /* @__PURE__ */ new Map();
     const tallies = /* @__PURE__ */ new Map();
-    const marked = /* @__PURE__ */ new Map();
     const repeats = /* @__PURE__ */ new Map();
+    const inversions = /* @__PURE__ */ new Map();
     const carry = (key, walk, branch) => {
       const draft = drafts.get(key) ?? branch();
       drafts.set(key, draft);
       carriers.set(key, (carriers.get(key) ?? /* @__PURE__ */ new Set()).add(walk.index));
-      if (ends !== void 0 && (draft.form === "departure" || draft.form === "walk-end")) {
-        const marks = marked.get(walk.index);
-        if (marks === void 0) {
-          marked.set(walk.index, [key]);
-        } else {
-          marks.push(key);
-        }
-      }
     };
     const listNode = (key, node) => {
       const listed2 = drafts.get(key);
@@ -12350,20 +12373,24 @@
     const countRepeat = (key, walk, passes) => {
       repeats.set(key, (repeats.get(key) ?? /* @__PURE__ */ new Map()).set(walk.index, passes));
     };
+    const readInversion = (key, walk, read) => {
+      inversions.set(key, (inversions.get(key) ?? /* @__PURE__ */ new Map()).set(walk.index, read));
+    };
     return {
       drafts,
       carriers,
       tallies,
-      marked,
       repeats,
       carry,
       listNode,
       tallyAllele,
-      countRepeat
+      countRepeat,
+      inversions,
+      readInversion
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -12594,8 +12621,12 @@
     const { segmentNameAt, segmentNames } = backbone;
     if (inverted !== void 0) {
       const { start, end } = inverted;
-      const open = r === 0 && !lead.nowhere || r === runs.length - 1 && !tail2.nowhere || r === 1 && lead.shortRun || r === runs.length - 2 && tail2.shortRun;
-      branches.carry(`inversion:${start}:${end}:${open}`, walk, () => ({
+      const { anchors } = runs[r];
+      const unread = walk.anchors[0].at === anchors[0].at && !lead.nowhere || endStep(walk.anchors.at(-1)) === endStep(anchors.at(-1)) && !tail2.nowhere;
+      const short = r === 0 && !lead.nowhere || r === runs.length - 1 && !tail2.nowhere || r === 1 && lead.shortRun || r === runs.length - 2 && tail2.shortRun;
+      const key = `inversion:${start}:${end}`;
+      branches.readInversion(key, walk, unread ? "unread" : short ? "short" : "closed");
+      branches.carry(key, walk, () => ({
         kind: "inversion",
         form: "inversion",
         insertedBp: 0,
@@ -12604,8 +12635,7 @@
         refEnd: frame.refPos(end),
         nodes: boxed ? segmentNames(start, end).map(nodes.invertedCopy) : segmentNames(start, end),
         ...start > 0 ? { from: segmentNameAt(start - 1) } : {},
-        ...end < frame.refNames.length ? { to: segmentNameAt(end) } : {},
-        ...open ? { open } : {}
+        ...end < frame.refNames.length ? { to: segmentNameAt(end) } : {}
       }));
     }
   }
@@ -12640,7 +12670,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -12771,7 +12801,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -12900,7 +12930,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -13046,7 +13076,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   var onNode = (visit) => visit.walked + visit.passed > 0;
   function unionBp(ranges, refBp) {
     let bp = 0;
@@ -13141,7 +13171,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -13159,7 +13189,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -13207,9 +13237,9 @@
       runs: walk.runs.map(({ detours, ...run }) => ({ ...run, drawn: drawnDetours(detours) }))
     }));
   }
-  function mergedSites(walks, { refBp, endBp, siteOf }, haplotypesIn) {
+  function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn, haplotypeOf) {
     const sites = /* @__PURE__ */ new Map();
-    const drawn = /* @__PURE__ */ new Set();
+    const drawn = /* @__PURE__ */ new Map();
     for (const { runs, index } of walks) {
       for (const { anchors, detours } of runs) {
         const drawnPairs = new Set(detours.flatMap((detour) => detour.moved === true ? [] : [detour.pair]));
@@ -13223,7 +13253,7 @@
               const site = siteOf({ left, right, inserted: 0 });
               const key = siteKeyOf(site);
               if (drawnPairs.has(pair)) {
-                drawn.add(key);
+                drawn.set(key, (drawn.get(key) ?? /* @__PURE__ */ new Set()).add(haplotypeOf(index)));
               } else {
                 const seen = sites.get(key) ?? { site, walks: /* @__PURE__ */ new Set() };
                 sites.set(key, { site, walks: seen.walks.add(index) });
@@ -13233,13 +13263,20 @@
         });
       }
     }
-    return [...sites].filter(([key]) => !drawn.has(key)).map(([, { site, walks: carried }]) => ({
-      ...site,
-      haplotypes: haplotypesIn(carried)
-    })).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
+    const listed2 = [...sites].map(([key, { site, walks: carried }]) => {
+      const drawing = drawn.get(key);
+      const folding = [...carried].filter((walk) => drawing?.has(haplotypeOf(walk)) !== true);
+      return {
+        partly: drawing !== void 0,
+        folding,
+        site: { ...site, haplotypes: haplotypesIn(folding) }
+      };
+    });
+    const inOrder = (partly) => listed2.filter((entry2) => entry2.partly === partly && entry2.folding.length > 0).map((entry2) => entry2.site).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
+    return { mergedSites: inOrder(false), partlyMergedSites: inOrder(true) };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -13349,7 +13386,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -13367,7 +13404,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/crossing.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/crossing.js
   var REFERENCE_TRACK = 0;
   var bare = (step2) => step2.startsWith("-") ? step2.slice(1) : step2;
   var SITED = /* @__PURE__ */ new Set([
@@ -13381,6 +13418,10 @@
     if (!fold.folded) {
       return [];
     }
+    const besideReference = besideReferenceCounter(fold, tracks);
+    return crossingWalks(fold, tracks).map((walks) => walks === void 0 ? void 0 : besideReference(walks));
+  }
+  function crossingWalks(fold, tracks) {
     const { nodes, tracks: folded, walks, branches } = fold;
     if (tracks.length !== walks.length) {
       throw new Error(`crossingHaplotypes takes a track per walk of the result, ${walks.length}, and was given ${tracks.length}`);
@@ -13444,7 +13485,6 @@
         return start >= 0 && end <= lastJunction ? [start, end] : void 0;
       }
     };
-    const besideReference = besideReferenceCounter(fold, tracks);
     return branches.map((branch) => {
       const site = siteOf(branch);
       if (site === void 0) {
@@ -13452,14 +13492,14 @@
       }
       const [start, end] = site;
       const carried = new Set(branch.tracks);
-      return besideReference(walks.flatMap(({ track }, i) => {
+      return walks.flatMap(({ track }, i) => {
         if (track === REFERENCE_TRACK) {
           return [];
         }
         const junctions = walkedJunctions[track];
         const read = readSpans[i];
         return carried.has(track) || junctions?.has(start) === true && junctions.has(end) || read.first <= start && read.last > end ? [i] : [];
-      }));
+      });
     });
   }
   function besideReferenceCounter({ walks }, tracks) {
@@ -13471,7 +13511,7 @@
     return fold.folded ? besideReferenceCounter(fold, tracks)([...fold.walks.keys()]) : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -13489,9 +13529,9 @@
   }
   function variationLabel({ haplotypes, variation }) {
     const { foldedAwayBp } = variation;
-    const least = bpLabel(foldedAwayBp.min);
-    const most = bpLabel(foldedAwayBp.max);
-    const hidden = foldedAwayBp.max === 0 ? "nothing folded away" : foldedAwayBp.min === foldedAwayBp.max ? `${most} folded away in each` : least === most ? `about ${most} folded away in each` : `${least} to ${most} folded away in each`;
+    const least2 = bpLabel(foldedAwayBp.min);
+    const most2 = bpLabel(foldedAwayBp.max);
+    const hidden = foldedAwayBp.max === 0 ? "nothing folded away" : foldedAwayBp.min === foldedAwayBp.max ? `${most2} folded away in each` : least2 === most2 ? `about ${most2} folded away in each` : `${least2} to ${most2} folded away in each`;
     return `${plural2(haplotypes, "haplotype")}, ${hidden}`;
   }
   var FORM_NAMES = {
@@ -13508,20 +13548,25 @@
   function kindName({ kind, form }) {
     return kind === "other" ? FORM_NAMES[form] : kind;
   }
-  function clusterRange({ minLength, maxLength }) {
-    const shortest = bpLabel(minLength);
-    const longest = bpLabel(maxLength);
-    return shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`;
+  function rangeLabel(least2, most2) {
+    const shortest = bpLabel(least2);
+    const longest = bpLabel(most2);
+    return least2 === most2 ? longest : shortest === longest ? `about ${longest}` : `${shortest} to ${longest}`;
   }
+  function clusterRange({ minLength, maxLength }) {
+    return minLength === maxLength ? `about ${bpLabel(maxLength)}` : rangeLabel(minLength, maxLength);
+  }
+  function carriersLabel(haplotypes, crossing) {
+    return crossing === void 0 ? plural2(haplotypes, "haplotype") : `${haplotypes.toLocaleString("en-US")} of ${plural2(crossing, "haplotype")}`;
+  }
+  var pastWindow = (open) => open === true ? ", continues past the window" : "";
   function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
     const replaced = insertedBp > 0 && deletedBp > 0 ? ` in place of ${bpLabel(deletedBp)}` : "";
     const own = Math.max(insertedBp, deletedBp);
     return cluster ? `${clusterRange(cluster)}${replaced} (cluster of ${plural2(cluster.members, "allele")})` : replaced ? `${bpLabel(insertedBp)}${replaced}` : own > 0 ? bpLabel(own) : refEnd > refStart ? bpLabel(refEnd - refStart) : `at ${(refStart + 1).toLocaleString("en-US")}`;
   }
   function branchLabel(branch, crossing) {
-    const cut = branch.open === true ? ", continues past the window" : "";
-    const carriers = crossing === void 0 ? plural2(branch.haplotypes, "haplotype") : `${branch.haplotypes.toLocaleString("en-US")} of ${plural2(crossing, "haplotype")}`;
-    return `${[kindName(branch), sizeLabel(branch)].filter(Boolean).join(" ")}${cut}, ${carriers}`;
+    return `${[kindName(branch), sizeLabel(branch)].filter(Boolean).join(" ")}${pastWindow(branch.open)}, ${carriersLabel(branch.haplotypes, crossing)}`;
   }
   function branchLabels(fold, tracks, crossing = crossingHaplotypes(fold, tracks)) {
     const beside = haplotypesBesideReference(fold, tracks) ?? 0;
@@ -13531,7 +13576,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -13565,7 +13610,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -13576,13 +13621,13 @@
       }
     });
   }
-  function groupWalks(foldedWalks, marked) {
+  function groupWalks(foldedWalks, carried) {
     const groups = /* @__PURE__ */ new Map();
     foldedWalks.forEach(({ walk, sequence, lengthOnlyBp }, w) => {
       const key = [
         sequence.join("\0"),
         lengthOnlyBp > 0 ? "hides length only" : "",
-        ...marked.get(walk.index) ?? []
+        ...carried.get(walk.index) ?? []
       ].join("\n");
       const group = groups.get(key);
       if (group === void 0) {
@@ -13614,8 +13659,8 @@
     }
     return [...byHaplotype.values()];
   }
-  function foldedTracks(foldedWalks, { tracks, reference, referenceSequence, marked, haplotypesIn }) {
-    const groups = groupWalks(foldedWalks, marked);
+  function foldedTracks(foldedWalks, { tracks, reference, referenceSequence, carried, haplotypesIn }) {
+    const groups = groupWalks(foldedWalks, carried);
     const trackOfWalk = /* @__PURE__ */ new Map();
     const refTrack = tracks[reference];
     const refName = trackName(refTrack, reference);
@@ -13660,7 +13705,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [] }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -13677,14 +13722,14 @@
       leaderOf,
       backbone,
       nodes: nodeRegistry(frame, backbone, taken),
-      branches: branchRegistry(ends)
+      branches: branchRegistry()
     };
     const foldedWalks = drawn.map((walk) => foldWalk(fold, walk));
     const { referenceTrack, haplotypeTracks, trackOfWalk } = foldedTracks(foldedWalks, {
       tracks,
       reference,
       referenceSequence: backbone.segments.map((segment) => segment.name),
-      marked: fold.branches.marked,
+      carried: carriedBranches(fold.branches),
       haplotypesIn
     });
     const refLength = frame.offsets.at(-1);
@@ -13723,13 +13768,13 @@
       tracks: [referenceTrack, ...haplotypeTracks],
       members: fold.nodes.memberLists(),
       branches,
-      mergedSites: mergedSites(walks, frame, haplotypesIn),
+      ...foldedSites(walks, frame, haplotypesIn, (walk) => haplotypeKey(tracks, walk)),
       walks: tracks.map((_, index) => walkOfInput.get(index) ?? refWalk)
     };
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -13748,7 +13793,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@4.6.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -13843,6 +13888,73 @@
       ends,
       openSites
     }) : unfolded(nodes, tracks, threshold, reason);
+  }
+
+  // node_modules/.pnpm/@jbrowse+graph-fold@4.8.0/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
+  var defaultWithin = 50;
+  var least = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
+  var most = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
+  var nearSize = (a, b, within2) => Math.abs(a - b) <= Math.max(within2, Math.max(a, b) / 10);
+  function near2(leader, branch, within2) {
+    const nearPlace = (a, b) => Math.abs(a - b) <= within2;
+    return leader.form === branch.form && leader.kind === branch.kind && leader.open === branch.open && nearPlace(leader.refStart, branch.refStart) && nearPlace(leader.refEnd, branch.refEnd) && (leader.beyond === branch.beyond || leader.beyond !== void 0 && branch.beyond !== void 0 && nearPlace(leader.beyond, branch.beyond)) && // one that replaces nothing has no `in place of` to give a range of
+    leader.insertedBp > 0 === branch.insertedBp > 0 && leader.deletedBp > 0 === branch.deletedBp > 0 && nearSize(leader.insertedBp, branch.insertedBp, within2) && nearSize(leader.deletedBp, branch.deletedBp, within2);
+  }
+  function sizeRange(branches) {
+    const sizes = branches.flatMap(({ cluster, insertedBp, deletedBp, refStart, refEnd }) => cluster ? [cluster.minLength, cluster.maxLength] : [insertedBp || deletedBp || refEnd - refStart]);
+    return { min: least(sizes), max: most(sizes) };
+  }
+  function placeRange(branches) {
+    const first = least(branches.map((b) => b.refStart)) + 1;
+    const last = most(branches.map((b) => b.refStart)) + 1;
+    return first === last ? `at ${first.toLocaleString("en-US")}` : `at ${first.toLocaleString("en-US")} to ${last.toLocaleString("en-US")}`;
+  }
+  function groupLabel(leader, { branches, alleles, haplotypes }, crossing) {
+    const { min, max } = sizeRange(branches);
+    const replaced = branches.map((b) => b.deletedBp);
+    const size = max === 0 ? placeRange(branches) : leader.insertedBp > 0 && leader.deletedBp > 0 ? `${rangeLabel(min, max)} in place of ${rangeLabel(least(replaced), most(replaced))}` : rangeLabel(min, max);
+    const noun = leader.form === "walk-end" ? "places" : "alleles";
+    return `${[kindName(leader), size].filter(Boolean).join(" ")} (${alleles.toLocaleString("en-US")} nearby ${noun})${pastWindow(leader.open)}, ${carriersLabel(haplotypes, crossing)}`;
+  }
+  function branchGroups(fold, tracks, { within: within2 = defaultWithin } = {}) {
+    if (!(within2 >= 0)) {
+      throw new Error(`within must be 0 or more, and is ${within2}`);
+    }
+    if (!fold.folded) {
+      return [];
+    }
+    const crossing = crossingWalks(fold, tracks);
+    const besideReference = besideReferenceCounter(fold, tracks);
+    const beside = haplotypesBesideReference(fold, tracks) ?? 0;
+    const haplotypesIn = haplotypeCounter([...tracks]);
+    const places = fold.branches.map((branch, i) => ({ branch, i }));
+    const groups = [];
+    for (const place2 of [...places].sort((a, b) => b.branch.haplotypes - a.branch.haplotypes || a.i - b.i)) {
+      const group = groups.find(([leader]) => near2(leader.branch, place2.branch, within2));
+      if (group === void 0) {
+        groups.push([place2]);
+      } else {
+        group.push(place2);
+      }
+    }
+    return groups.sort(([a], [b]) => a.i - b.i).map((members) => {
+      const branches = members.map((m) => m.branch);
+      const leader = branches[0];
+      const carriers = new Set(branches.flatMap((b) => b.tracks));
+      const across = members.map((m) => crossing[m.i]);
+      const crossed = across.includes(void 0) ? void 0 : besideReference([...new Set(across.flatMap((walks) => walks ?? []))]);
+      const shown2 = crossed !== void 0 && crossed < beside ? crossed : void 0;
+      const group = {
+        branches,
+        alleles: branches.reduce((n, b) => n + (b.cluster?.members ?? 1), 0),
+        haplotypes: haplotypesIn(fold.walks.flatMap(({ track }, i) => carriers.has(track) ? [i] : [])),
+        tracks: [...carriers].sort((a, b) => a - b)
+      };
+      return {
+        ...group,
+        label: branches.length === 1 ? branchLabel(leader, shown2) : groupLabel(leader, group, shown2)
+      };
+    });
   }
 
   // tools/walks.js
@@ -13973,7 +14085,8 @@
     }
     return tracks.map((t) => count2.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label);
   }
-  function branchTable(branches, labels, crossing) {
+  function branchTable(branches, labels, crossing, groups) {
+    const grouped2 = new Map(groups.flatMap((g, i) => g.branches.map((b) => [b, i])));
     return {
       kind: branches.map((b) => b.kind),
       form: branches.map((b) => b.form),
@@ -13993,7 +14106,9 @@
       cluster_min_length: branches.map((b) => b.cluster?.minLength ?? null),
       cluster_max_length: branches.map((b) => b.cluster?.maxLength ?? null),
       crossing,
-      label: labels
+      label: labels,
+      group: branches.map((b) => grouped2.get(b) + 1),
+      group_label: branches.map((b) => groups[grouped2.get(b)].label)
     };
   }
   function tubeTable(tracks, names) {
@@ -14021,13 +14136,16 @@
     const crossing = crossingHaplotypes(result, walks);
     const labels = branchLabels(result, walks, crossing);
     const beside = haplotypesBesideReference(result, walks) ?? 0;
-    const kept = result.branches.map((branch, i) => i).filter((i) => result.branches[i].form !== "length-only");
+    const drawn = (branch) => branch.form !== "length-only";
+    const kept = result.branches.map((branch, i) => i).filter((i) => drawn(result.branches[i]));
     return branchTable(
       kept.map((i) => result.branches[i]),
       kept.map((i) => labels[i]),
       kept.map(
         (i) => crossing[i] !== void 0 && crossing[i] < beside ? crossing[i] : null
-      )
+      ),
+      // the branches of a group are all of one form
+      branchGroups(result, walks).filter(({ branches }) => drawn(branches[0]))
     );
   }
   function foldedWindow(nodes, tracks, options) {
@@ -14071,7 +14189,7 @@
       fold,
       branches: branchesRead(result, walks),
       tubes: tubeTable(result.tracks, names)
-    } : { nodes, tracks, fold, branches: branchTable([], [], []), tubes: tubeTable([], []) };
+    } : { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) };
   }
   function absentDepartures(fragments, departures) {
     const drawn = new Set(fragments.map((f) => f.name));
@@ -15779,8 +15897,8 @@
         continue;
       }
       const first = top ?? members[0];
-      const start = top?.start ?? members.reduce((least, r) => Math.min(least, r.start), Infinity);
-      const end = top?.end ?? members.reduce((most, r) => Math.max(most, r.end), -Infinity);
+      const start = top?.start ?? members.reduce((least2, r) => Math.min(least2, r.start), Infinity);
+      const end = top?.end ?? members.reduce((most2, r) => Math.max(most2, r.end), -Infinity);
       const a = first.attrs;
       const spans = (type) => members.filter((r) => r.type === type).map((r) => ({ start: r.start, end: r.end }));
       const exons = spans("exon");

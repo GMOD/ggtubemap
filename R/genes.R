@@ -269,18 +269,43 @@ gene_verbs <- list(
   other = c(contains = "spans", overlaps = "overlaps")
 )
 
-# What one branch does to the genes under it, as "cuts GSTM2, deletes GSTM1",
-# or NA where it touches none. An insertion is a point between two bases,
-# inside a gene only when it falls between two of the gene's own. The branch
-# is 1-based and closed, and the genes 0-based and half-open, as BED is
-branch_genes <- function(branch, genes) {
+# How a branch meets each gene, the most it can do to one first
+gene_hits <- c("contains", "overlaps", "exon", "intron")
+
+# How one branch meets each gene, as a place in `gene_hits`, NA for a gene it
+# does not touch. An insertion is a point between two bases, inside a gene only
+# when it falls between two of the gene's own. The branch is 1-based and
+# closed, and the genes 0-based and half-open, as BED is
+branch_hits <- function(branch, genes) {
   start <- branch$ref_start - 1
   end <- branch$ref_end
   point <- start == end
   inside <- function(from, to) {
     if (point) from < start & start < to else from < end & start < to
   }
-  touched <- genes[inside(genes$start, genes$end), , drop = FALSE]
+  hits <- rep(NA_character_, nrow(genes))
+  for (i in which(inside(genes$start, genes$end))) {
+    gene <- genes[i, ]
+    exons <- gene$exons[[1]]
+    hits[i] <- if (!point && start <= gene$start && gene$end <= end) {
+      "contains"
+    } else if (gene$start <= start && end <= gene$end) {
+      if (any(inside(exons[, "start"], exons[, "end"]))) "exon" else "intron"
+    } else {
+      "overlaps"
+    }
+  }
+  match(hits, gene_hits)
+}
+
+# What branches of one kind do to the genes under them, as "cuts GSTM2, deletes
+# GSTM1", or NA where they touch none. A gene is named once, by the most any of
+# them does to it
+branch_genes <- function(branches, genes) {
+  branch <- branches[1, ]
+  hits <- do.call(pmin, c(lapply(seq_len(nrow(branches)), function(i) {
+    branch_hits(branches[i, , drop = FALSE], genes)
+  }), na.rm = TRUE))
   verbs <- gene_verbs[[
     if (branch$kind %in% c("deletion", "inversion")) {
       branch$kind
@@ -290,21 +315,13 @@ branch_genes <- function(branch, genes) {
       "other"
     }
   ]]
-  phrase <- vapply(seq_len(nrow(touched)), function(i) {
-    gene <- touched[i, ]
-    exons <- gene$exons[[1]]
-    if (!point && start <= gene$start && gene$end <= end) {
-      verbs[["contains"]]
-    } else if (gene$start <= start && end <= gene$end) {
-      if (any(inside(exons[, "start"], exons[, "end"]))) "in an exon of" else "in an intron of"
-    } else {
-      verbs[["overlaps"]]
-    }
-  }, "")
-  if (nrow(touched) == 0) {
+  verbs <- c(verbs, exon = "in an exon of", intron = "in an intron of")
+  touched <- !is.na(hits)
+  if (!any(touched)) {
     NA_character_
   } else {
-    names <- split(touched$name, factor(phrase, unique(phrase)))
+    phrase <- verbs[gene_hits[hits[touched]]]
+    names <- split(genes$name[touched], factor(phrase, unique(phrase)))
     paste(vapply(names(names), function(p) {
       n <- names[[p]]
       listed <- if (length(n) > 4) {
@@ -317,20 +334,25 @@ branch_genes <- function(branch, genes) {
   }
 }
 
-# Each branch's label, with what it does to the genes after it. A cluster
-# stands for alleles at several places, so one that spans reference names no
-# genes: a gene between two of its alleles would read as hit. Nor does a
-# branch that neither inserts nor deletes, which has no size to hit one with
+# Each branch's label and its group's, with what the branch or the group does
+# to the genes after it. A cluster stands for alleles at several places, so one
+# that spans reference names no genes: a gene between two of its alleles would
+# read as hit. Nor does a branch that neither inserts nor deletes, which has no
+# size to hit one with
 name_branch_genes <- function(branches, genes) {
   if (!is.null(branches) && nrow(branches) > 0) {
-    branches$genes <- vapply(seq_len(nrow(branches)), function(i) {
-      b <- branches[i, , drop = FALSE]
-      dispersed <- b$cluster && b$ref_end >= b$ref_start
-      sized <- b$inserted_bp > 0 || b$deleted_bp > 0 || b$kind == "inversion"
-      if (dispersed || !sized) NA_character_ else branch_genes(b, genes)
-    }, "")
-    named <- !is.na(branches$genes)
-    branches$label[named] <- paste0(branches$label[named], ": ", branches$genes[named])
+    dispersed <- branches$cluster & branches$ref_end >= branches$ref_start
+    sized <- branches$inserted_bp > 0 | branches$deleted_bp > 0 | branches$kind == "inversion"
+    genes_of <- function(rows) {
+      rows <- rows[!dispersed[rows] & sized[rows]]
+      if (length(rows)) branch_genes(branches[rows, , drop = FALSE], genes) else NA_character_
+    }
+    with_genes <- function(label, genes) ifelse(is.na(genes), label, paste0(label, ": ", genes))
+    of_group <- vapply(split(seq_len(nrow(branches)), branches$group), genes_of, "")
+    branches$genes <- vapply(seq_len(nrow(branches)), genes_of, "")
+    branches$label <- with_genes(branches$label, branches$genes)
+    branches$group_label <- with_genes(branches$group_label,
+                                       unname(of_group[as.character(branches$group)]))
   }
   branches
 }

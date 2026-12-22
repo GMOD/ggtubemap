@@ -133,10 +133,18 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   - `cluster`, and for a cluster `cluster_members`, the alleles it joins,
 #'     and `cluster_min_length` and `cluster_max_length`
 #'   - `label`, its kind, size and carriers in words, such as
-#'     `"deletion 45.5 kb, 306 haplotypes"`, which [geom_tubemap_branches()]
-#'     prints, and `"deletion 45.5 kb, 263 of 406 haplotypes"` where fewer
+#'     `"deletion 45.5 kb, 306 haplotypes"`, and `"deletion 45.5 kb, 263 of 406 haplotypes"` where fewer
 #'     haplotypes than the fold took cross its site, so the carriers are
 #'     counted among those that do
+#'   - `group`, a number shared by branches of one `form` and `kind` with like
+#'     sizes and breakpoints within 50 bp, as where one variant ends a few bases
+#'     apart in different haplotypes, and `group_label`, the label of the group,
+#'     such as `"deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"`, or
+#'     of a branch alone in its group the same as `label`.
+#'     [geom_tubemap_branches()] prints one label for each group. Number the
+#'     groups apart before the layout, as
+#'     `g$branches$group <- seq_len(nrow(g$branches))`, for a label on each
+#'     branch
 #'
 #'   A folded track stands for every haplotype that takes its steps, and
 #'   lists them in `haplotypes`; its `name` is their count. They share its

@@ -18,6 +18,7 @@ import {
   unreadErrorText,
 } from '@gmod/gfa-tabix/text'
 import {
+  branchGroups,
   branchLabels,
   crossingHaplotypes,
   foldGraph,
@@ -195,8 +196,10 @@ function legendNames(tracks) {
 
 // `labels` and `crossing` are graph-fold's, one per branch of the result and
 // in its order; `crossing` is the haplotypes with a walk across the site where
-// fewer than the fold took cross it, and NA, null, where all do or none is known
-function branchTable(branches, labels, crossing) {
+// fewer than the fold took cross it, and NA, null, where all do or none is known.
+// `groups` are its branchGroups, which number the branches that share a label
+function branchTable(branches, labels, crossing, groups) {
+  const grouped = new Map(groups.flatMap((g, i) => g.branches.map(b => [b, i])))
   return {
     kind: branches.map(b => b.kind),
     form: branches.map(b => b.form),
@@ -217,6 +220,8 @@ function branchTable(branches, labels, crossing) {
     cluster_max_length: branches.map(b => b.cluster?.maxLength ?? null),
     crossing: crossing,
     label: labels,
+    group: branches.map(b => grouped.get(b) + 1),
+    group_label: branches.map(b => groups[grouped.get(b)].label),
   }
 }
 
@@ -250,13 +255,16 @@ function branchesRead(result, walks) {
   const labels = branchLabels(result, walks, crossing)
   // crossingHaplotypes leaves the reference out, as a VCF's AN does
   const beside = haplotypesBesideReference(result, walks) ?? 0
-  const kept = result.branches.map((branch, i) => i).filter(i => result.branches[i].form !== 'length-only')
+  const drawn = branch => branch.form !== 'length-only'
+  const kept = result.branches.map((branch, i) => i).filter(i => drawn(result.branches[i]))
   return branchTable(
     kept.map(i => result.branches[i]),
     kept.map(i => labels[i]),
     kept.map(i =>
       crossing[i] !== undefined && crossing[i] < beside ? crossing[i] : null,
     ),
+    // the branches of a group are all of one form
+    branchGroups(result, walks).filter(({ branches }) => drawn(branches[0])),
   )
 }
 
@@ -307,7 +315,7 @@ function foldedWindow(nodes, tracks, options) {
         branches: branchesRead(result, walks),
         tubes: tubeTable(result.tracks, names),
       }
-    : { nodes, tracks, fold, branches: branchTable([], [], []), tubes: tubeTable([], []) }
+    : { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) }
 }
 
 // where each walk the cut drew no track for leaves the reference and rejoins

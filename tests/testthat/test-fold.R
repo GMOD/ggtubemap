@@ -255,6 +255,89 @@ test_that("a branch with no box or tube of its own is named in the caption", {
   expect_null(autoplot(tm, branches = FALSE)$labels$caption)
 })
 
+# Three deletions of one stretch whose ends are 20 bp apart, on four
+# haplotypes, and an insertion after them on another
+near_deletions <- function() {
+  sizes <- c("1" = 1000, "2" = 20, "3" = 4000, "4" = 20, "5" = 1000, "6" = 2000, "7" = 1000)
+  walks <- list(
+    "REF#0#chr1" = c("1", "2", "3", "4", "5", "7"),
+    "A#1#chr1" = c("1", "5", "7"),
+    "B#1#chr1" = c("1", "5", "7"),
+    "C#1#chr1" = c("1", "2", "5", "7"),
+    "D#1#chr1" = c("1", "4", "5", "7"),
+    "E#1#chr1" = c("1", "2", "3", "4", "5", "6", "7")
+  )
+  cut <- list(
+    threshold = 500, cluster = FALSE, referenceRevisits = 0,
+    nodes = list(name = names(sizes), seq = rep(list(NULL), 7), sequence_length = unname(sizes)),
+    tracks = unname(Map(function(name, sequence) {
+      list(name = name, sequence = sequence, index_of_first_base = 0)
+    }, names(walks), walks)),
+    absent = list()
+  )
+  call <- js_call
+  local_mocked_bindings(js_call = function(fun, args, ...) {
+    call("foldCut", as.character(jsonlite::toJSON(cut, auto_unbox = TRUE, null = "null")))
+  })
+  read_gfa(stepless, region = "chr1:1-7040", fold = 500)
+}
+
+test_that("near branches of like size are a group, with one label over a line to each", {
+  g <- near_deletions()
+  b <- g$branches
+  expect_equal(b$kind, c("deletion", "deletion", "deletion", "insertion"))
+  expect_setequal(b$label[1:3], c("deletion 4 kb, 2 haplotypes", "deletion 4 kb, 1 haplotype"))
+  expect_equal(b$group, c(1, 1, 1, 2))
+  together <- "deletion about 4 kb (3 nearby alleles), 4 haplotypes"
+  alone <- "insertion 2 kb, 1 haplotype"
+  expect_equal(b$group_label, c(rep(together, 3), alone))
+  expect_equal(b$label[4], alone)
+
+  tm <- tubemap_layout(g)
+  placed <- tm$branches
+  expect_false(anyNA(placed[c("x", "y", "label_x", "label_y")]))
+  expect_length(unique(placed$label_x[1:3]), 1)
+  expect_length(unique(placed$label_y[1:3]), 1)
+  layers <- geom_tubemap_branches(data = tm)
+  expect_equal(layers[[4]]$data$label, c(together, alone))
+  leaders <- layers[[2]]$data
+  down <- leaders[leaders$x == leaders$xend, ]
+  for (i in seq_len(nrow(placed))) {
+    expect_true(any(down$x == placed$x[i] & down$yend == placed$y[i]))
+  }
+  expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(autoplot(tm))))
+  expect_setequal(unique(tm$shapes$allele),
+                  c("REF", "deletion 4 kb", "insertion 2 kb"))
+})
+
+test_that("groups numbered apart, or left with one branch, are drawn under each branch's own label", {
+  g <- near_deletions()
+  g$branches$group <- seq_len(nrow(g$branches))
+  expect_equal(geom_tubemap_branches(data = tubemap_layout(g))[[4]]$data$label, g$branches$label)
+  g <- near_deletions()
+  g$branches <- g$branches[c(2, 4), ]
+  expect_equal(geom_tubemap_branches(data = tubemap_layout(g))[[4]]$data$label, g$branches$label)
+})
+
+test_that("a group's label names a gene once, by the most any of its branches does to it", {
+  g <- near_deletions()
+  own <- sort(g$branches$ref_start[1:3])
+  expect_equal(own, c(1001, 1001, 1021))
+  # the gene starts at the first base only the longer deletions take
+  genes <- data.frame(name = "EDGE", start = 1010, end = 4000)
+  b <- tubemap_layout(g, genes = genes)$branches
+  expect_setequal(b$genes[1:3], c("deletes EDGE", "cuts EDGE"))
+  expect_equal(unique(b$group_label[1:3]),
+               "deletion about 4 kb (3 nearby alleles), 4 haplotypes: deletes EDGE")
+  expect_equal(b$group_label[4], "insertion 2 kb, 1 haplotype")
+})
+
+test_that("the caption names a group with no box once, and not one that has a box", {
+  branches <- data.frame(group = c(1, 1, 2, 2, 3), x = c(NA, NA, NA, 5, NA),
+                         label = letters[1:5], group_label = c("A", "A", "B", "B", "e"))
+  expect_equal(unplaced_branches(list(branches = branches)), c("A", "e"))
+})
+
 test_that("a folded graph draws no reads, and says so", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   reads <- tubemap_example("example-6")$reads
@@ -317,7 +400,8 @@ inverted <- function() {
            from = list("A"), to = list("C"),
            nodes = list(list("B")), tracks = list(list(2)), cluster_members = list(NULL),
            cluster_min_length = list(NULL), cluster_max_length = list(NULL),
-           crossing = list(NULL), label = list("inversion 6 kb, 3 haplotypes"))
+           crossing = list(NULL), label = list("inversion 6 kb, 3 haplotypes"),
+           group = list(1), group_label = list("inversion 6 kb, 3 haplotypes"))
     )
   )
 }

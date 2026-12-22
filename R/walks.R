@@ -134,7 +134,8 @@ warn_unfolded <- function(fold, region) {
 }
 
 # The branches graph-fold kept, one row each in reference order, with a
-# label for each from its data, which geom_tubemap_branches() prints
+# label for each and one for the group of near branches it is in, which
+# geom_tubemap_branches() prints
 branch_frame <- function(branches) {
   lists <- c("nodes", "tracks")
   out <- as_frame(branches[setdiff(names(branches), lists)])
@@ -147,7 +148,7 @@ branch_frame <- function(branches) {
       from = character(), to = character(),
       cluster_members = numeric(), cluster_min_length = numeric(),
       cluster_max_length = numeric(), crossing = numeric(),
-      label = character(),
+      label = character(), group = integer(), group_label = character(),
       stringsAsFactors = FALSE
     )
   }

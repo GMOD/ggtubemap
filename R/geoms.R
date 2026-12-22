@@ -369,7 +369,8 @@ geom_tubemap_panel_labels <- function(mapping = NULL, data = NULL, size = 8, ...
 branch_colours <- c(insertion = "#1f77b4", deletion = "#d62728",
                     inversion = "#8e44ad", other = "#e67e22")
 
-branch_columns <- c("x", "y", "label_x", "label_y", "label_width", "label", "kind")
+branch_columns <- c("x", "y", "label_x", "label_y", "label_width", "label", "kind",
+                    "group", "group_label")
 
 placed_branches <- function(tm) {
   branches <- rows_of(tm$branches, branch_columns)
@@ -377,6 +378,38 @@ placed_branches <- function(tm) {
   branches$.branch_colour <- unname(branch_colours[branches$kind])
   branches$.size <- rep(tm$branch_size %||% 0, nrow(branches))
   branches
+}
+
+# One row for each group of the branches drawn, with the label it is given
+branch_labels <- function(tm) {
+  branches <- rows_of(tm$branches, branch_columns)
+  drawn <- drawn_labels(branches)[!is.na(branches$x)]
+  labels <- placed_branches(tm)
+  labels$label <- drawn
+  labels[!duplicated(labels$group), , drop = FALSE]
+}
+
+# A line from each label to its branch, or, for a group, to a bar over its
+# branches with a line from that to each
+branch_leaders <- function(tm) {
+  branches <- placed_branches(tm)
+  line <- function(rows, x, xend, y, yend) {
+    data.frame(x = x, xend = xend, y = y, yend = yend, .branch_colour = rows$.branch_colour)
+  }
+  groups <- lapply(split(branches, branches$group), function(rows) {
+    first <- rows[1, ]
+    under <- first$label_y + first$.size * 0.3
+    if (nrow(rows) == 1) {
+      line(first, first$x, first$x, under, first$y)
+    } else {
+      bar <- first$label_y + first$.size * 0.8
+      reach <- range(rows$x)
+      rbind(line(first, mean(reach), mean(reach), under, bar),
+            line(first, reach[1], reach[2], bar, bar),
+            line(rows, rows$x, rows$x, bar, rows$y))
+    }
+  })
+  rows_of(do.call(rbind, unname(groups)), c("x", "xend", "y", "yend", ".branch_colour"))
 }
 
 branch_boxes <- function(tm) {
@@ -396,8 +429,11 @@ branch_boxes <- function(tm) {
 #'   haplotypes" where fewer haplotypes than the fold took cross its site. A leader runs from the
 #'   label to the branch, and the box of an insertion or inversion is edged in
 #'   the colour of its kind. A cluster's label gives the range of lengths it
-#'   stands for and how many alleles. Draws nothing for a graph that was not
-#'   folded.
+#'   stands for and how many alleles. Branches of one kind and like size whose
+#'   breakpoints are within 50 bp share a label, such as "deletion 4 kb to 4.1 kb
+#'   (3 nearby alleles), 12 haplotypes", with a line to each; the `group`
+#'   column of the layout's `branches` numbers them. Draws nothing for a graph
+#'   that was not folded.
 #' @export
 geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
   list(
@@ -405,15 +441,14 @@ geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
                   aes(x = x, y = y, group = group, colour = I(.branch_colour),
                       linewidth = I(.size / 5)),
                   list(fill = NA)),
-    tubemap_layer(GeomSegment, table_from(data, placed_branches),
-                  aes(x = x, xend = x, y = label_y + .size * 0.3, yend = y,
-                      colour = I(.branch_colour)),
+    tubemap_layer(GeomSegment, table_from(data, branch_leaders),
+                  aes(x = x, xend = xend, y = y, yend = yend, colour = I(.branch_colour)),
                   list(linewidth = 0.3)),
-    tubemap_layer(GeomRect, table_from(data, placed_branches),
+    tubemap_layer(GeomRect, table_from(data, branch_labels),
                   aes(xmin = label_x - label_width / 2, xmax = label_x + label_width / 2,
                       ymin = label_y - .size * 0.6, ymax = label_y + .size * 0.6),
                   list(fill = "white", alpha = 0.85)),
-    tubemap_layer(GeomTubemapText, table_from(data, placed_branches),
+    tubemap_layer(GeomTubemapText, table_from(data, branch_labels),
                   with_defaults(mapping, aes(x = label_x, y = label_y, label = label,
                                              colour = I(.branch_colour), size = I(.size))),
                   fixed(list(min_size = 0, vjust = 0.5, family = "sans"), mapping, ...))
@@ -543,9 +578,11 @@ geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.55, ...) {
 }
 
 # The branches with no box or tube of their own, such as a walk that starts
-# inside the window, which the caption names in place of a label
+# inside the window, which the caption names in place of a label, by group
 unplaced_branches <- function(tubemap) {
-  tubemap$branches$label[is.na(tubemap$branches$x)]
+  branches <- tubemap$branches
+  unplaced <- !duplicated(branches$group) & !branches$group %in% branches$group[!is.na(branches$x)]
+  drawn_labels(branches)[unplaced]
 }
 
 tubemap_limits <- function(tubemap, xlim, ylim, pad) {

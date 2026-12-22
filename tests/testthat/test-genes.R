@@ -201,11 +201,12 @@ test_that("a dispersed cluster, and a branch of no size, name no genes", {
   branches <- data.frame(
     kind = c("insertion", "other"), inserted_bp = c(900, 0), deleted_bp = c(0, 0),
     ref_start = c(1001, 2001), ref_end = c(5000, 2000), cluster = c(TRUE, FALSE),
-    label = c("a", "b")
+    label = c("a", "b"), group = 1:2, group_label = c("a", "b")
   )
   named <- name_branch_genes(branches, gene_table(genes[1, ]))
   expect_equal(named$genes, c(NA_character_, NA_character_))
   expect_equal(named$label, c("a", "b"))
+  expect_equal(named$group_label, c("a", "b"))
 })
 
 test_that("the bounds hold a branch label that gene names make wider than the map", {

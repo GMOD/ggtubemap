@@ -176,6 +176,13 @@ autoplot(tubemap_layout(del))
   the text drawn on the map, and it gives the kind, the size and the haplotypes
   with the variant. `geom_tubemap_branches()` draws the labels, and `autoplot()`
   adds that layer
+- Variants of one kind and like size whose breakpoints are within 50 bp share
+  one label on the map, with a line to each. The label gives their range of
+  sizes, how many there are and every haplotype with one of them. In
+  `del$branches` each still has its own row, and `group` and `group_label` say
+  which label it is under. To label each variant instead, run
+  `del$branches$group <- seq_len(nrow(del$branches))` before
+  `tubemap_layout()`
 - With `cluster = TRUE`, every allele at one site that has non-reference
   sequence is drawn as one branch, whatever its length. The insertion here is 56
   alleles from 8.9 to 9.5 kb, and its label gives that count and range. Without

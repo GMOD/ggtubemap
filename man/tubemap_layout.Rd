@@ -99,9 +99,9 @@ graph, the shapes' \code{allele} lists the variants on each track's path, as
 the branch labels name them, or \code{"as GRCh38"} for none; \code{branches} is the graph's
 \code{branches} with where each is drawn
 (\code{xmin}, \code{xmax}, \code{x} and \code{y}, \code{NA} for one with no box or tube of its
-own) and where its label goes (\code{label_x}, \code{label_y}), and the \code{bounds}
-hold the labels; \code{tubes} is the graph's \code{tubes}; and \code{pieces} has a row
-for each straight piece of a tube in each \code{panel}, cut where it enters and leaves the
+own) and where its label goes (\code{label_x}, \code{label_y}), the same for every
+branch of a \code{group}, and the \code{bounds} hold the labels; \code{tubes} is the
+graph's \code{tubes}; and \code{pieces} has a row for each straight piece of a tube in each \code{panel}, cut where it enters and leaves the
 nodes its walk steps on: whether it \code{reads} a node or passes outside one,
 and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} holds
 each node visit of the ruler track, the first track with an

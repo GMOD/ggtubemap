@@ -200,9 +200,9 @@ compact <- function(x) {
 #'   the branch labels name them, or `"as GRCh38"` for none; `branches` is the graph's
 #'   `branches` with where each is drawn
 #'   (`xmin`, `xmax`, `x` and `y`, `NA` for one with no box or tube of its
-#'   own) and where its label goes (`label_x`, `label_y`), and the `bounds`
-#'   hold the labels; `tubes` is the graph's `tubes`; and `pieces` has a row
-#'   for each straight piece of a tube in each `panel`, cut where it enters and leaves the
+#'   own) and where its label goes (`label_x`, `label_y`), the same for every
+#'   branch of a `group`, and the `bounds` hold the labels; `tubes` is the
+#'   graph's `tubes`; and `pieces` has a row for each straight piece of a tube in each `panel`, cut where it enters and leaves the
 #'   nodes its walk steps on: whether it `reads` a node or passes outside one,
 #'   and its `direction`, 1 left to right and -1 right to left. `ruler` holds
 #'   each node visit of the ruler track, the first track with an
@@ -734,9 +734,16 @@ tube_pieces <- function(tubemap, tracks, stub = 20) {
   out
 }
 
-# Branch labels sit in rows above the map, each centred over its branch where
-# it fits, in text an 80th of the map's width. The
-# bounds grow to hold the rows, and a label wider than the map
+# The label drawn for each branch: its group's where the table holds another of
+# the group, and its own where it does not
+drawn_labels <- function(branches) {
+  shared <- branches$group %in% branches$group[duplicated(branches$group)]
+  ifelse(shared, branches$group_label, branches$label)
+}
+
+# Branch labels sit in rows above the map, one for each group of near branches,
+# centred over those drawn where it fits, in text an 80th of the map's width.
+# The bounds grow to hold the rows, and a label wider than the map
 place_branches <- function(tubemap, graph) {
   branches <- graph$branches
   if (!is.null(branches)) {
@@ -749,17 +756,20 @@ place_branches <- function(tubemap, graph) {
     branches$x <- (branches$xmin + branches$xmax) / 2
     branches$y <- anchors[3, ]
     size <- max(14, (b$maxX - b$minX) / 80)
-    width <- nchar(branches$label) * size * 0.55
-    left <- pmin(pmax(branches$x - width / 2, b$minX), pmax(b$maxX - width, b$minX))
     row_end <- numeric()
-    branches$label_x <- left + width / 2
-    branches$label_width <- width
+    branches$label_x <- rep(NA_real_, nrow(branches))
+    branches$label_width <- nchar(drawn_labels(branches)) * size * 0.55
     branches$label_y <- rep(NA_real_, nrow(branches))
-    for (i in which(!is.na(branches$x))) {
-      free <- which(row_end + size < left[i])
+    placed <- which(!is.na(branches$x))
+    for (group in split(placed, branches$group[placed])) {
+      reach <- range(branches$x[group])
+      width <- branches$label_width[group[1]]
+      left <- min(max(mean(reach) - width / 2, b$minX), max(b$maxX - width, b$minX))
+      free <- which(row_end + size < min(left, reach[1]))
       row <- if (length(free)) free[1] else length(row_end) + 1
-      row_end[row] <- left[i] + width[i]
-      branches$label_y[i] <- b$minY - size * (1.6 * row - 0.6)
+      row_end[row] <- max(left + width, reach[2])
+      branches$label_x[group] <- left + width / 2
+      branches$label_y[group] <- b$minY - size * (1.6 * row - 0.6)
     }
     tubemap$branches <- branches
     tubemap$branch_size <- size

@@ -1,5 +1,13 @@
 # ggtubemap (development version)
 
+- A folded map draws one label for variants of one kind and like size whose
+  breakpoints are within 50 bp, `deletion 4 kb to 4.1 kb (3 nearby alleles), 12
+  haplotypes`, with a line to each, where it drew one for each variant. The
+  groups are [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 4.8.0's
+  `branchGroups()`, as haplotubemap's are. No variant is merged: `read_gfa()`'s
+  `branches` keeps a row and a `label` for each, and gains `group` and
+  `group_label`. `g$branches$group <- seq_len(nrow(g$branches))` before the
+  layout gives each its own label again
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
   4.6.0, and `read_gfa()`'s branch `label` comes from its `branchLabels()`, as
   haplotubemap's does. Where fewer haplotypes than the fold took have a walk
