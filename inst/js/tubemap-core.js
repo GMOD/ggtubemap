@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 6.3.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 7.1.1, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -8269,7 +8269,7 @@
       const bp = before(run);
       const found = [];
       const splits = [];
-      const take = (i, left, tail2) => {
+      const take2 = (i, left, tail2) => {
         const stepBp2 = bp[i + 1] - bp[i];
         if (stepBp2 > left && ids[i] < 0 && ids[i] !== SKIPPED) {
           splits.push({ at: i, keep: left, tail: tail2 });
@@ -8284,10 +8284,10 @@
         if (i === ids.length || ids[i] === SKIPPED || onR2(run, i) && !on2) {
           if (first >= 0) {
             for (let left = context; first > from && left > 0; ) {
-              left = take(--first, left, true);
+              left = take2(--first, left, true);
             }
             for (let left = context; last < i - 1 && left > 0; ) {
-              left = take(++last, left, false);
+              left = take2(++last, left, false);
             }
             found.push({ run, first, last });
           }
@@ -13597,10 +13597,10 @@
     return `${[kindName(branch), sizeLabel(branch)].filter(Boolean).join(" ")}${pastWindow(branch.open)}, ${carriersLabel(branch.haplotypes, crossing)}`;
   }
   function branchLabels(fold, tracks, crossing = crossingHaplotypes(fold, tracks)) {
-    const beside = haplotypesBesideReference(fold, tracks) ?? 0;
+    const beside2 = haplotypesBesideReference(fold, tracks) ?? 0;
     return fold.branches.map((branch, i) => {
       const across = crossing[i];
-      return branchLabel(branch, across !== void 0 && across < beside ? across : void 0);
+      return branchLabel(branch, across !== void 0 && across < beside2 ? across : void 0);
     });
   }
 
@@ -13953,7 +13953,7 @@
     }
     const crossing = crossingWalks(fold, tracks);
     const besideReference = besideReferenceCounter(fold, tracks);
-    const beside = haplotypesBesideReference(fold, tracks) ?? 0;
+    const beside2 = haplotypesBesideReference(fold, tracks) ?? 0;
     const haplotypesIn = haplotypeCounter([...tracks]);
     const places = fold.branches.map((branch, i) => ({ branch, i }));
     const groups = [];
@@ -13971,7 +13971,7 @@
       const carriers = new Set(branches.flatMap((b) => b.tracks));
       const across = members.map((m) => crossing[m.i]);
       const crossed = across.includes(void 0) ? void 0 : besideReference([...new Set(across.flatMap((walks) => walks ?? []))]);
-      const shown2 = crossed !== void 0 && crossed < beside ? crossed : void 0;
+      const shown2 = crossed !== void 0 && crossed < beside2 ? crossed : void 0;
       const group = {
         branches,
         alleles: branches.reduce((n, b) => n + (b.cluster?.members ?? 1), 0),
@@ -14163,14 +14163,14 @@
   function branchesRead(result, walks) {
     const crossing = crossingHaplotypes(result, walks);
     const labels = branchLabels(result, walks, crossing);
-    const beside = haplotypesBesideReference(result, walks) ?? 0;
+    const beside2 = haplotypesBesideReference(result, walks) ?? 0;
     const drawn = (branch) => branch.form !== "length-only";
     const kept = result.branches.map((branch, i) => i).filter((i) => drawn(result.branches[i]));
     return branchTable(
       kept.map((i) => result.branches[i]),
       kept.map((i) => labels[i]),
       kept.map(
-        (i) => crossing[i] !== void 0 && crossing[i] < beside ? crossing[i] : null
+        (i) => crossing[i] !== void 0 && crossing[i] < beside2 ? crossing[i] : null
       ),
       // the branches of a group are all of one form
       branchGroups(result, walks).filter(({ branches }) => drawn(branches[0]))
@@ -16055,86 +16055,11 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
-  function groupBy(items, key) {
-    const groups = /* @__PURE__ */ new Map();
-    for (const item of items) {
-      const k = key(item);
-      const group = groups.get(k);
-      if (group === void 0) {
-        groups.set(k, [item]);
-      } else {
-        group.push(item);
-      }
-    }
-    return groups;
-  }
-
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
-  var MinHeap = class {
-    constructor(key) {
-      __publicField(this, "items", []);
-      __publicField(this, "key");
-      this.key = key;
-    }
-    get size() {
-      return this.items.length;
-    }
-    push(item) {
-      const { items, key } = this;
-      let i = items.length;
-      items.push(item);
-      while (i > 0 && key(items[i - 1 >> 1]) > key(item)) {
-        items[i] = items[i - 1 >> 1];
-        i = i - 1 >> 1;
-      }
-      items[i] = item;
-    }
-    pop() {
-      const { items, key } = this;
-      const top = items[0];
-      const last = items.pop();
-      if (items.length > 0 && last !== void 0) {
-        let i = 0;
-        let child = this.lesserChild(0);
-        while (child !== void 0 && key(items[child]) < key(last)) {
-          items[i] = items[child];
-          i = child;
-          child = this.lesserChild(i);
-        }
-        items[i] = last;
-      }
-      return top;
-    }
-    lesserChild(i) {
-      const { items, key } = this;
-      const left = 2 * i + 1;
-      const right = left + 1;
-      return left >= items.length ? void 0 : right < items.length && key(items[right]) < key(items[left]) ? right : left;
-    }
-  };
-
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
-  var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
-  function parsePanSN(name2) {
-    const [sample, haplotype, contig] = name2?.split("#") ?? [];
-    if (sample === void 0 || sample === "" || NOT_SAMPLES.has(sample) || haplotype === void 0 || !/^\d+$/.test(haplotype) || contig === void 0 || contig === "") {
-      return void 0;
-    }
-    return { sample, haplotype: Number(haplotype), contig };
-  }
-  var VG_FRAGMENT = /^([^#]*#[^#]*#[^#[]*)#\d+(?:\[\d+-\d+\])?$/;
-  var RANGE_SUFFIX = /(?::\d+-\d+|\[\d+-\d+\])$/;
-  function walkOrigin(name2) {
-    const fragment = VG_FRAGMENT.exec(name2)?.[1];
-    return fragment ?? name2.replace(RANGE_SUFFIX, "");
-  }
-
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength }
   ];
@@ -16171,7 +16096,1228 @@
     return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  function groupBy(items, key) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      const k = key(item);
+      const group = groups.get(k);
+      if (group === void 0) {
+        groups.set(k, [item]);
+      } else {
+        group.push(item);
+      }
+    }
+    return groups;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/minMax.js
+  function minOf(values) {
+    let min = Infinity;
+    for (const value of values) {
+      min = Math.min(min, value);
+    }
+    return min;
+  }
+  function maxOf(values) {
+    let max = -Infinity;
+    for (const value of values) {
+      max = Math.max(max, value);
+    }
+    return max;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
+  var ROUNDS = 4;
+  var ROUNDING = 1e-9;
+  var stepTo = (side) => side === "left" ? -1 : 1;
+  function beside(path, at2, side) {
+    return path[at2 + (path[at2].isForward ? 1 : -1) * stepTo(side)];
+  }
+  function joinedLeft(tube) {
+    const near3 = beside(tube.track.path, tube.at, "left");
+    return near3?.order === tube.segment.order - 1 ? near3 : void 0;
+  }
+  function besideTubes(tracks, columns2, side) {
+    const tubes = columns2.flat();
+    const step2 = stepTo(side);
+    const next = new Int32Array(tubes.length).fill(-1);
+    const turns2 = new Int32Array(tubes.length);
+    const partner = new Int32Array(tubes.length).fill(-1);
+    for (const { path } of tracks) {
+      const visits = /* @__PURE__ */ new Map();
+      let turned2 = 0;
+      const start = side === "left" ? 0 : path.length - 1;
+      for (let at2 = start; path[at2] !== void 0; at2 -= step2) {
+        const { order, lane } = path[at2];
+        const tube = lane;
+        turned2 += path[at2 + step2]?.order === order ? 1 : 0;
+        const near3 = beside(path, at2, side);
+        const visit = visits.get(order + step2);
+        if (near3?.order === order + step2) {
+          next[tube] = near3.lane;
+        } else {
+          next[tube] = visit?.tube ?? -1;
+          turns2[tube] = visit === void 0 ? 0 : turned2 - visit.turned;
+          partner[tube] = near3?.lane ?? -1;
+        }
+        visits.set(order, { tube, turned: turned2 });
+      }
+    }
+    const turning = columns2.map((column) => column.flatMap(({ segment: { lane } }) => partner[lane] === -1 ? [] : [lane]));
+    return { next, turns: turns2, partner, turning };
+  }
+  var _sums;
+  var RunningSums = class {
+    constructor(size) {
+      __privateAdd(this, _sums);
+      __privateSet(this, _sums, new Float64Array(size + 1));
+    }
+    clear() {
+      __privateGet(this, _sums).fill(0);
+    }
+    add(place2, amount2) {
+      for (let i = place2 + 1; i < __privateGet(this, _sums).length; i += i & -i) {
+        __privateGet(this, _sums)[i] += amount2;
+      }
+    }
+    // of the places before this one
+    before(place2) {
+      let sum = 0;
+      for (let i = place2; i > 0; i -= i & -i) {
+        sum += __privateGet(this, _sums)[i];
+      }
+      return sum;
+    }
+  };
+  _sums = new WeakMap();
+  function orderLanes(state) {
+    const blocks = state.columns.flat();
+    const inColumn = state.columns.map((column) => column.flatMap((b) => b.tubes));
+    const tubes = inColumn.flat();
+    tubes.forEach(({ segment }, tube) => {
+      segment.lane = tube;
+    });
+    const sides = {
+      left: besideTubes(state.tracks, inColumn, "left"),
+      right: besideTubes(state.tracks, inColumn, "right")
+    };
+    const width = Float64Array.from(tubes, ({ track }) => track.width);
+    const blockOf = Int32Array.from(blocks.flatMap((block, i) => block.tubes.map(() => i)));
+    const starts = [0];
+    for (const column of inColumn) {
+      starts.push(starts.at(-1) + column.length);
+    }
+    const mostLanes = maxOf(inColumn.map((column) => column.length));
+    const order = Int32Array.from(tubes, (_, tube) => tube);
+    const lane = new Int32Array(tubes.length);
+    const stackOf = (column) => order.subarray(starts[column], starts[column + 1]);
+    const key = new Int32Array(tubes.length);
+    const mean = new Float64Array(blocks.length);
+    const nudge = new Int32Array(blocks.length);
+    const sum = new Float64Array(blocks.length);
+    const weight = new Float64Array(blocks.length);
+    const straight = new Uint8Array(blocks.length);
+    const meanBlocks = (stack, { turns: turns3, partner }, nest) => {
+      const stacked = [];
+      for (const tube of stack) {
+        const block = blockOf[tube];
+        const first = block !== stacked.at(-1);
+        const goesOn = !nest || partner[tube] === -1 || turns3[tube] === 0;
+        if (first) {
+          stacked.push(block);
+        }
+        if (first || goesOn && straight[block] === 0) {
+          sum[block] = 0;
+          weight[block] = 0;
+          straight[block] = goesOn ? 1 : 0;
+        }
+        if (goesOn || straight[block] === 0) {
+          const by = width[tube] || 1;
+          sum[block] += key[tube] * by;
+          weight[block] += by;
+        }
+      }
+      for (const block of stacked) {
+        mean[block] = Math.round(sum[block] / weight[block] / ROUNDING);
+        nudge[block] = 0;
+      }
+      return stacked;
+    };
+    const nestTurns = ({ turns: turns3, partner }, turning, mostKey) => {
+      turning.filter((tube) => turns3[tube] > 0).map((tube) => {
+        const taken = turns3[tube];
+        const block = blockOf[tube];
+        const inGap = blocks[block].node === null;
+        const node = inGap ? blockOf[partner[tube]] : block;
+        const edge = key[tube] / ROUNDING >= mean[node] ? 1 : -1;
+        return {
+          tube,
+          node,
+          inGap,
+          edge,
+          outward: edge * (inGap ? -taken : taken),
+          nested: taken % 2 === 1 ? -key[tube] : key[tube]
+        };
+      }).sort((a, b) => a.edge - b.edge || a.outward - b.outward || a.nested - b.nested).forEach(({ tube, node, inGap, edge }, i, { length }) => {
+        const place3 = edge === -1 ? i - length : i + 1;
+        if (inGap) {
+          mean[blockOf[tube]] = mean[node];
+          nudge[blockOf[tube]] = place3;
+        } else {
+          key[tube] = edge === -1 ? place3 : mostKey + place3;
+        }
+      });
+    };
+    const counts = new Int32Array(2 * mostLanes + Math.max(mostLanes, state.tracks.length) + 1);
+    const sorted = new Int32Array(mostLanes);
+    const place2 = new Int32Array(blocks.length);
+    const orderColumn = (column, side, nest, lone) => {
+      const { next } = sides[side];
+      const stack = stackOf(column);
+      const turning = nest ? sides[side].turning[column] : [];
+      let mostKey = 0;
+      for (const tube of stack) {
+        const follows = next[tube];
+        key[tube] = follows === -1 ? lone[tube] : lane[follows];
+        mostKey = Math.max(mostKey, key[tube]);
+      }
+      const stacked = meanBlocks(stack, sides[side], nest);
+      if (turning.length > 0) {
+        nestTurns(sides[side], turning, mostKey);
+      }
+      const size = mostKey + 2 * turning.length + 2;
+      counts.fill(0, 0, size);
+      for (const tube of stack) {
+        counts[key[tube] + turning.length + 1] += 1;
+      }
+      for (let i = 1; i < size; i += 1) {
+        counts[i] += counts[i - 1];
+      }
+      for (const tube of stack) {
+        sorted[counts[key[tube] + turning.length]++] = tube;
+      }
+      let top = 0;
+      for (const block of stacked.sort((a, b) => mean[a] - mean[b] || nudge[a] - nudge[b])) {
+        place2[block] = top;
+        top += blocks[block].tubes.length;
+      }
+      for (let i = 0; i < stack.length; i += 1) {
+        const tube = sorted[i];
+        const at2 = place2[blockOf[tube]]++;
+        lane[tube] = at2;
+        stack[at2] = tube;
+      }
+    };
+    const widths = new RunningSums(mostLanes);
+    const crossedBetween = (column) => {
+      const { next, turns: turns3, partner } = sides.left;
+      let area = 0;
+      let met = 0;
+      widths.clear();
+      for (const tube of stackOf(column)) {
+        const from = next[tube];
+        if (from !== -1 && partner[tube] === -1 && turns3[tube] === 0) {
+          area += width[tube] * (met - widths.before(lane[from] + 1));
+          widths.add(lane[from], width[tube]);
+          met += width[tube];
+        }
+      }
+      return area;
+    };
+    const over = new Float64Array(mostLanes);
+    const crossedByTurns = (column, side) => {
+      const { next, turns: turns3, partner, turning } = sides[side];
+      let area = 0;
+      if (turning[column].length > 0) {
+        let past = 0;
+        let open = 0;
+        widths.clear();
+        for (const tube of stackOf(column)) {
+          const end = partner[tube];
+          if (end === -1) {
+            past += next[tube] !== -1 && turns3[tube] === 0 ? width[tube] : 0;
+          } else if (lane[end] > lane[tube]) {
+            over[lane[tube]] = past;
+            widths.add(lane[tube], width[tube]);
+            open += width[tube];
+          } else {
+            const top = lane[end];
+            widths.add(top, -width[tube]);
+            open -= width[tube];
+            area += width[tube] * (past - over[top] + open - widths.before(top + 1));
+          }
+        }
+      }
+      return area;
+    };
+    const crossedArea = () => state.columns.reduce((area, _, column) => area + crossedBetween(column) + (crossedByTurns(column, "left") + crossedByTurns(column, "right")) / 2, 0);
+    const given = new Map(state.tracks.map((track, i) => [track, i]));
+    const input = Int32Array.from(tubes, ({ track }) => given.get(track));
+    let best = { order: order.slice(), area: Infinity };
+    const sweep = (side, nest, lone = lane) => {
+      for (let i = 0; i < inColumn.length; i += 1) {
+        const column = side === "left" ? i : inColumn.length - 1 - i;
+        orderColumn(column, side, nest, lone);
+      }
+      const area = crossedArea();
+      const better = area < best.area - ROUNDING * (Math.min(best.area, area) + 1);
+      if (better) {
+        best = { order: order.slice(), area };
+      }
+      return better;
+    };
+    const turns2 = [...sides.left.turning, ...sides.right.turning].some((turning) => turning.length > 0);
+    for (const nest of turns2 ? [true, false] : [false]) {
+      order.set(Int32Array.from(tubes, (_, tube) => tube));
+      sweep("left", nest, input);
+      for (let round = 0; round < ROUNDS; round += 1) {
+        if (best.area <= ROUNDING) {
+          break;
+        }
+        const fromRight = sweep("right", nest);
+        const fromLeft = sweep("left", nest);
+        if (!fromRight && !fromLeft) {
+          break;
+        }
+      }
+    }
+    state.columns = state.columns.map((_, column) => {
+      const stacked = [];
+      best.order.subarray(starts[column], starts[column + 1]).forEach((tube, i) => {
+        const { node } = blocks[blockOf[tube]];
+        tubes[tube].segment.lane = i;
+        if (i > 0 && node !== null && stacked.at(-1).node === node) {
+          stacked.at(-1).tubes.push(tubes[tube]);
+        } else {
+          stacked.push({ node, tubes: [tubes[tube]] });
+        }
+      });
+      return stacked;
+    });
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/strand.js
+  function isReverse(nodeName3) {
+    return nodeName3.startsWith("-");
+  }
+  function forward(nodeName3) {
+    return isReverse(nodeName3) ? nodeName3.substring(1) : nodeName3;
+  }
+  function reverse(nodeName3) {
+    return isReverse(nodeName3) ? nodeName3 : `-${nodeName3}`;
+  }
+  function flip(nodeName3) {
+    return isReverse(nodeName3) ? forward(nodeName3) : reverse(nodeName3);
+  }
+  function isForwardIndex(n) {
+    return n > 0;
+  }
+  function turnNode(node) {
+    node.seq = getReverseComplement(node.seq);
+    node.members = node.members.toReversed().map(flip);
+    node.switched = node.switched !== true;
+  }
+  function mirroredMismatch(mm, sequenceLength) {
+    const span = mm.type === "insertion" ? 0 : mm.type === "deletion" ? mm.length ?? 0 : mm.seq?.length ?? 0;
+    return {
+      ...mm,
+      pos: sequenceLength - mm.pos - span,
+      ...mm.seq !== void 0 && { seq: getReverseComplement(mm.seq) }
+    };
+  }
+  var IUPAC_BASES = "ACGTRYSWKMBDHVNacgtryswkmbdhvn";
+  var IUPAC_COMPLEMENTS = "TGCAYRSWMKVHDBNtgcayrswmkvhdbn";
+  function getReverseComplement(s) {
+    let result = "";
+    for (let i = s.length - 1; i >= 0; i -= 1) {
+      const at2 = IUPAC_BASES.indexOf(s.charAt(i));
+      result += at2 === -1 ? "N" : IUPAC_COMPLEMENTS.charAt(at2);
+    }
+    return result;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/lanes.js
+  function basicPath(state, track) {
+    const path = [];
+    const pass = (order, isForward) => {
+      path.push({ order, isForward, node: null });
+    };
+    const visit = (order, isForward, node) => {
+      path.push({ order, isForward, node });
+    };
+    let currentNodeIndex = Math.abs(track.indexSequence[0]);
+    let currentNodeIsForward = isForwardIndex(track.indexSequence[0]);
+    let currentNode = state.nodes[currentNodeIndex];
+    visit(currentNode.order, currentNodeIsForward, currentNodeIndex);
+    for (let i = 1; i < track.sequence.length; i += 1) {
+      const previousNode = currentNode;
+      const previousNodeIsForward = currentNodeIsForward;
+      currentNodeIndex = Math.abs(track.indexSequence[i]);
+      currentNodeIsForward = isForwardIndex(track.indexSequence[i]);
+      currentNode = state.nodes[currentNodeIndex];
+      const { order } = currentNode;
+      if (order > previousNode.order) {
+        if (!previousNodeIsForward) {
+          pass(previousNode.order, true);
+        }
+        for (let j = previousNode.order + 1; j < order; j += 1) {
+          pass(j, true);
+        }
+        if (!currentNodeIsForward) {
+          pass(order, true);
+        }
+      } else if (order < previousNode.order) {
+        if (previousNodeIsForward) {
+          pass(previousNode.order, false);
+        }
+        for (let j = previousNode.order - 1; j > order; j -= 1) {
+          pass(j, false);
+        }
+        if (currentNodeIsForward) {
+          pass(order, false);
+        }
+      } else if (currentNodeIsForward === previousNodeIsForward) {
+        pass(order, !currentNodeIsForward);
+      }
+      visit(order, currentNodeIsForward, currentNodeIndex);
+    }
+    return path;
+  }
+  function spaceBetween({ nodeGap, tubeGap }, above, below) {
+    if (below.node !== null) {
+      return above.node === null ? tubeGap : nodeGap;
+    }
+    const turns2 = above.tubes.at(-1).track === below.tubes[0].track;
+    return (above.node === null ? 0 : tubeGap) + (turns2 ? 10 : 0);
+  }
+  function cheapestShift(pulls, reference = Infinity) {
+    const total = pulls.reduce((sum, { weight }) => sum + weight, 0);
+    const rounding = total * 1e-9;
+    let below = 0;
+    let least2;
+    let most2 = pulls.at(-1)?.by;
+    for (const { by, weight } of pulls) {
+      below += weight;
+      if (least2 === void 0 && 2 * below >= total - rounding) {
+        least2 = by;
+      }
+      if (2 * below > total + rounding) {
+        most2 = by;
+        break;
+      }
+    }
+    return least2 === void 0 || most2 === void 0 ? void 0 : Math.min(Math.max(reference, least2), most2);
+  }
+  function poolOf(blocks, pulls, reference) {
+    const sorted = pulls.toSorted((a, b) => a.by - b.by);
+    return {
+      blocks,
+      pulls: sorted,
+      reference,
+      shift: cheapestShift(sorted, reference)
+    };
+  }
+  function placeColumn(state, column, reference) {
+    let y = 20;
+    const pools = [];
+    column.forEach((block, i) => {
+      if (i > 0) {
+        y += spaceBetween(state.config.spacing, column[i - 1], block);
+      }
+      const top = y;
+      const pulls = [];
+      let referencePull;
+      for (const tube of block.tubes) {
+        const { track, segment } = tube;
+        const joined = joinedLeft(tube);
+        segment.y = y;
+        if (joined !== void 0) {
+          const by = joined.y - y;
+          pulls.push({ by, weight: track.width });
+          if (track === reference) {
+            referencePull = by;
+          }
+        }
+        y += track.width;
+      }
+      if (block.node !== null) {
+        const node = state.nodes[block.node];
+        node.y = top;
+        node.contentHeight = y - top;
+      }
+      let pool = poolOf([block], pulls, referencePull);
+      for (let above = pools.at(-1); above !== void 0 && (above.shift === void 0 || pool.shift === void 0 || above.shift > pool.shift); above = pools.at(-1)) {
+        pools.pop();
+        pool = poolOf(above.blocks.concat(pool.blocks), above.pulls.concat(pool.pulls), above.reference ?? pool.reference);
+      }
+      pools.push(pool);
+    });
+    for (const { blocks, shift = 0 } of pools) {
+      for (const { node, tubes } of blocks) {
+        if (node !== null) {
+          state.nodes[node].y += shift;
+        }
+        for (const { segment } of tubes) {
+          segment.y += shift;
+        }
+      }
+    }
+  }
+  function generateLaneAssignment(state) {
+    state.columns = Array.from({ length: state.maxOrder + 1 }, () => []);
+    const byNode = /* @__PURE__ */ new Map();
+    for (const track of state.tracks) {
+      track.path = basicPath(state, track);
+      track.path.forEach((segment, at2) => {
+        const { node, order } = segment;
+        const tube = { track, segment, at: at2 };
+        const block = node === null ? void 0 : byNode.get(node);
+        if (block !== void 0) {
+          block.tubes.push(tube);
+        } else {
+          const opened = { node, tubes: [tube] };
+          state.columns[order].push(opened);
+          if (node !== null) {
+            byNode.set(node, opened);
+          }
+        }
+      });
+    }
+    orderLanes(state);
+    for (const column of state.columns) {
+      placeColumn(state, column, state.tracks[0]);
+    }
+  }
+  function budgeBelow(state, node, adjustBy) {
+    const { order, y } = node;
+    for (const { node: index, tubes } of state.columns[order] ?? []) {
+      const other = index === null ? void 0 : state.nodes[index];
+      if (other !== void 0 && other !== node && other.y > y) {
+        other.y += adjustBy;
+        for (const { segment } of tubes) {
+          segment.y += adjustBy;
+        }
+      } else if (other === void 0) {
+        for (const { segment } of tubes) {
+          if (segment.y >= y) {
+            segment.y += adjustBy;
+          }
+        }
+      }
+    }
+    for (const index of state.nodesPerOrder[order]) {
+      const other = state.nodes[index];
+      if (other !== node && other.y > y) {
+        other.y += adjustBy;
+      }
+    }
+  }
+  var NARROW_WIDTH = 4;
+  function logTubeWidth(track, invalid) {
+    return track.count !== void 0 ? Math.round((Math.log(Math.max(track.count, 1)) + 1) * NARROW_WIDTH) : track.type === "read" ? NARROW_WIDTH : invalid;
+  }
+  function calculateTrackWidth(state, topologyTracks, bandedReference) {
+    const sizing = state.config.tubeWidth;
+    if (sizing.by === "log") {
+      const placeholders = topologyTracks.every((track) => logTubeWidth(track, sizing.invalid) === NARROW_WIDTH);
+      for (const track of state.tracks) {
+        track.width = track === bandedReference || placeholders && track.count !== void 0 ? sizing.invalid : logTubeWidth(track, sizing.invalid);
+      }
+    } else {
+      for (const track of state.tracks) {
+        const haplotypes = track === bandedReference ? 1 : Math.max(1, Math.round(track.count ?? 1));
+        track.width = track.type === "read" ? NARROW_WIDTH : sizing.by === "value" ? sizing.px : haplotypes * sizing.pxPerHaplotype;
+      }
+    }
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
+  function compareRanks(a, b) {
+    const differ = a.findIndex((value, i) => value !== b[i]);
+    return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
+  }
+  function laneRank(read, laneIndex) {
+    const step2 = read.path[laneIndex].isForward ? -1 : 1;
+    let end = laneIndex;
+    while (read.path[end].node === null) {
+      end += step2;
+    }
+    const { order, y } = read.path[end];
+    const turns2 = read.path[end - step2].order === order;
+    return [-order, turns2 ? 1 : 0, turns2 ? -y : y];
+  }
+  function runsOf2(read) {
+    const runs = [];
+    let segments = [];
+    read.path.forEach((segment, i) => {
+      if (segment.node === null) {
+        segments.push(segment);
+      } else if (segments.length > 0) {
+        const ends = [segments[0].order, segments.at(-1).order];
+        runs.push({
+          read,
+          segments,
+          first: Math.min(ends[0], ends[1]),
+          last: Math.max(ends[0], ends[1]),
+          rank: laneRank(read, i - 1)
+        });
+        segments = [];
+      }
+    });
+    return runs;
+  }
+  function take(column, { top, bottom }) {
+    const from = column.findIndex((taken) => taken.bottom >= top);
+    const start = from === -1 ? column.length : from;
+    let end = start;
+    let joined = { top, bottom };
+    while (end < column.length && column[end].top <= bottom) {
+      joined = {
+        top: Math.min(joined.top, column[end].top),
+        bottom: Math.max(joined.bottom, column[end].bottom)
+      };
+      end += 1;
+    }
+    column.splice(start, end - start, joined);
+  }
+  function placePassingLanes(reads, bottoms) {
+    const runs = reads.flatMap(runsOf2);
+    runs.sort((a, b) => a.read.sourceTrackID - b.read.sourceTrackID || compareRanks(a.rank, b.rank));
+    const columns2 = bottoms.map((bottom) => [{ top: -Infinity, bottom }]);
+    let inside = bottoms.map(() => /* @__PURE__ */ new Map());
+    let source;
+    for (const { read, segments, first, last } of runs) {
+      if (read.sourceTrackID !== source) {
+        source = read.sourceTrackID;
+        inside = bottoms.map(() => /* @__PURE__ */ new Map());
+        columns2.forEach((column, i) => {
+          columns2[i] = [{ top: -Infinity, bottom: column.at(-1).bottom }];
+        });
+      }
+      let y = -Infinity;
+      for (let order = first; order <= last; order += 1) {
+        y = Math.max(y, columns2[order][0].bottom);
+        for (const [end, bottom] of inside[order]) {
+          y = end <= last || order === first ? Math.max(y, bottom) : y;
+        }
+      }
+      for (let order = first; order <= last; order += 1) {
+        const blocking = columns2[order].find((taken) => taken.top < y + read.width && taken.bottom > y);
+        if (blocking !== void 0) {
+          y = blocking.bottom;
+          order = first - 1;
+        }
+      }
+      for (const segment of segments) {
+        segment.y = y;
+        take(columns2[segment.order], { top: y, bottom: y + read.width });
+      }
+      inside[first].set(last, y + read.width);
+    }
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
+  var endsOf = ({ path }) => [path[0], path.at(-1)];
+  function skipsAlongReference({ tracks, reads, nodes }) {
+    const onReference = new Set(tracks.length === 1 ? tracks[0].path.map(({ node }) => node) : []);
+    const tops = /* @__PURE__ */ new Map();
+    const placed = [
+      ...nodes.filter(({ order }) => order >= 0),
+      ...tracks.flatMap(({ path }) => path)
+    ];
+    for (const { order, y } of placed) {
+      tops.set(order, Math.min(tops.get(order) ?? Infinity, y));
+    }
+    const isTop = ({ node, order }) => onReference.has(node) && nodes[node].y <= tops.get(order);
+    return reads.filter((read) => {
+      const [first, last] = endsOf(read);
+      const passed = read.path.slice(1, -1);
+      return passed.length > 0 && passed.every(({ node }) => node === null) && read.path.every(({ isForward }) => isForward) && isTop(first) && isTop(last) && (read.firstNodeOffset ?? 0) >= nodes[first.node].sequenceLength && (read.finalNodeCoverLength ?? 0) === 0;
+    });
+  }
+  function placeSkipsOver(state, skips) {
+    const raised = /* @__PURE__ */ new Map();
+    for (const [end, other] of [
+      [0, 1],
+      [1, 0]
+    ]) {
+      const tops2 = /* @__PURE__ */ new Map();
+      const reach = (read) => Math.abs(endsOf(read)[other].order - endsOf(read)[end].order);
+      for (const read of skips.toSorted((a, b) => compareRanks([a.sourceTrackID, reach(a)], [b.sourceTrackID, reach(b)]))) {
+        const segment = endsOf(read)[end];
+        const node = segment.node;
+        segment.y = tops2.get(node) ?? -state.nodes[node].y;
+        const top = segment.y + read.width;
+        tops2.set(node, top);
+        raised.set(node, Math.max(raised.get(node) ?? top, top));
+      }
+    }
+    for (const [index, top] of raised) {
+      const node = state.nodes[index];
+      node.contentHeight += node.y + top;
+      node.y = -top;
+    }
+    const tops = new Array(state.maxOrder + 1).fill(-Infinity);
+    const cover = (order, top) => {
+      tops[order] = Math.max(tops[order], top);
+    };
+    state.nodes.forEach(({ order, y }) => {
+      if (order >= 0) {
+        cover(order, state.config.spacing.passingGap - y);
+      }
+    });
+    for (const { order, y } of state.tracks.flatMap(({ path }) => path)) {
+      cover(order, -y);
+    }
+    placePassingLanes(skips, tops);
+    for (const { path, width } of skips) {
+      for (const segment of path) {
+        segment.y = -segment.y - width;
+      }
+    }
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/state.js
+  function emptyTrackShapes() {
+    return {
+      rectangles: [],
+      curves: [],
+      corners: [],
+      verticalRectangles: []
+    };
+  }
+  function emptyState(config) {
+    return {
+      config,
+      nodes: [],
+      tracks: [],
+      reads: [],
+      nodeMap: /* @__PURE__ */ new Map(),
+      nodesPerOrder: [],
+      nodeOrders: [],
+      columns: [],
+      turns: { slots: /* @__PURE__ */ new Map(), left: [], right: [] },
+      maxOrder: -1,
+      shapes: emptyTrackShapes(),
+      trackForRuler: void 0,
+      bandMeta: /* @__PURE__ */ new Map()
+    };
+  }
+  function generateTrackIndexSequences(state, tracksOrReads) {
+    const signedIndexOf = /* @__PURE__ */ new Map();
+    tracksOrReads.forEach((track) => {
+      track.indexSequence = track.sequence.map((nodeName3) => {
+        let signed = signedIndexOf.get(nodeName3);
+        if (signed === void 0) {
+          const index = state.nodeMap.get(forward(nodeName3));
+          if (index === void 0) {
+            throw new Error(`Track ${track.name ?? track.id} visits unknown node ${nodeName3}`);
+          }
+          signed = isReverse(nodeName3) ? -index : index;
+          signedIndexOf.set(nodeName3, signed);
+        }
+        return signed;
+      });
+    });
+  }
+  function nodeByName(state, nodeName3) {
+    const index = state.nodeMap.get(forward(nodeName3));
+    const node = index === void 0 ? void 0 : state.nodes[index];
+    if (node === void 0) {
+      throw new Error(`Unknown node ${nodeName3}`);
+    }
+    return node;
+  }
+  function generateNodeMap(state) {
+    const nodeMap = /* @__PURE__ */ new Map();
+    state.nodes.forEach((node, index) => {
+      nodeMap.set(node.name, index);
+    });
+    return nodeMap;
+  }
+  function compareNodesByOrder(a, b) {
+    if (a.order !== b.order) {
+      return a.order - b.order;
+    }
+    if (a.y !== void 0 && b.y !== void 0) {
+      return a.y - b.y;
+    }
+    return 0;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
+  function generateReadOnlyNodeAttributes(state) {
+    state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
+    const orderY = /* @__PURE__ */ new Map();
+    state.nodes.forEach((node) => {
+      if (node.y !== void 0) {
+        setMapToMax(orderY, node.order, node.y + node.contentHeight);
+      }
+    });
+    state.tracks.forEach((track) => {
+      if (track.type === "haplotype") {
+        track.path.forEach((step2) => {
+          setMapToMax(orderY, step2.order, (step2.y ?? 0) + track.width);
+        });
+      }
+    });
+    state.nodes.forEach((node, i) => {
+      if (node.order >= 0 && node.y === void 0) {
+        node.y = (orderY.get(node.order) ?? 0) + state.config.spacing.nodeGap;
+        node.contentHeight = 0;
+        orderY.set(node.order, node.y);
+        state.nodesPerOrder[node.order].push(i);
+      }
+    });
+  }
+  function setMapToMax(map, key, value) {
+    const existing = map.get(key);
+    if (existing === void 0) {
+      map.set(key, value);
+    } else {
+      map.set(key, Math.max(existing, value));
+    }
+  }
+  var READ_WIDTH = 7;
+  function assignReadsToNodes(state) {
+    state.nodes.forEach((node) => {
+      node.incomingReads = [];
+      node.outgoingReads = [];
+      node.internalReads = [];
+    });
+    state.reads.forEach((read, idx) => {
+      if (read.width === void 0 || read.width === 0) {
+        read.width = READ_WIDTH;
+      }
+      read.path.forEach((segment, pathIdx) => {
+        if (segment.node === null) {
+          return;
+        }
+        const node = state.nodes[segment.node];
+        if (read.path.length === 1) {
+          node.internalReads.push(idx);
+        } else if (pathIdx === 0) {
+          node.outgoingReads.push([idx, pathIdx]);
+        } else {
+          node.incomingReads.push([idx, pathIdx]);
+        }
+      });
+    });
+  }
+  function placeReads(state) {
+    state.reads.forEach((read) => {
+      read.path = basicPath(state, read);
+    });
+    assignReadsToNodes(state);
+    const sortedNodes = state.nodes.filter((node) => node.order >= 0);
+    sortedNodes.sort(compareNodesByOrder);
+    const over = new Set(skipsAlongReference(state));
+    const sets = /* @__PURE__ */ new Map();
+    for (let i = 0; i < state.reads.length; i++) {
+      const read = state.reads[i];
+      if (over.has(read)) {
+        continue;
+      }
+      const layer = read.haplotypeShare === void 0 ? 1 : 0;
+      const source = read.sourceTrackID;
+      const key = `${layer}:${source}`;
+      const set = sets.get(key);
+      if (set === void 0) {
+        sets.set(key, { layer, source, reads: /* @__PURE__ */ new Set([i]) });
+      } else {
+        set.reads.add(i);
+      }
+    }
+    const orderedSets = [...sets.values()].sort((a, b) => a.layer - b.layer || a.source - b.source);
+    const topMargin = orderedSets.length > 1 ? READ_WIDTH : 0;
+    sortedNodes.forEach((node) => {
+      for (const { reads } of orderedSets) {
+        placeReadSet(state, reads, node, topMargin);
+      }
+    });
+    placePassingLanes(state.reads.filter((read) => !over.has(read)), calculateBottomY(state));
+    placeSkipsOver(state, [...over]);
+  }
+  function leftRank(read, pathIndex) {
+    const segment = read.path[pathIndex];
+    const leftIndex = segment.isForward ? pathIndex - 1 : pathIndex + 1;
+    const left = read.path[leftIndex];
+    return left === void 0 || left.order !== segment.order - 1 ? void 0 : left.node === null ? [1, ...laneRank(read, leftIndex)] : [0, left.y];
+  }
+  function compareLeftRanks(a, b) {
+    return a === void 0 || b === void 0 ? (a === void 0 ? 1 : 0) - (b === void 0 ? 1 : 0) : compareRanks(a, b);
+  }
+  var ROUNDING2 = 1e-6;
+  function placeReadSet(state, toPlace, node, topMargin) {
+    const ranked = (entries) => entries.filter(([readID]) => toPlace.has(readID)).map((entry2) => ({
+      entry: entry2,
+      left: leftRank(state.reads[entry2[0]], entry2[1])
+    }));
+    const starting = groupBy(ranked(node.outgoingReads), ({ left }) => left === void 0 ? "right" : "left");
+    const stacked = [
+      ...ranked(node.incomingReads),
+      ...starting.get("left") ?? []
+    ];
+    const outgoingReads = (starting.get("right") ?? []).map(({ entry: entry2 }) => entry2);
+    const internalReads = node.internalReads.filter((readID) => toPlace.has(readID));
+    if (stacked.length === 0 && outgoingReads.length === 0 && internalReads.length === 0) {
+      topMargin = 0;
+    }
+    const startY = node.y + node.contentHeight + topMargin * 2;
+    const incomingKeys = stacked.map(({ entry: entry2, left }) => {
+      const [readID, pathIdx] = entry2;
+      const path = state.reads[readID].path;
+      let decisionStep = pathIdx + 1;
+      let foundY;
+      for (let k = 1; k <= pathIdx; k++) {
+        const y = path[pathIdx - k]?.y;
+        if (y !== void 0) {
+          decisionStep = k;
+          foundY = y;
+          break;
+        }
+      }
+      return { entry: entry2, left, decisionStep, y: foundY };
+    });
+    incomingKeys.sort((a, b) => compareLeftRanks(a.left, b.left) || compareIncomingReadKeys(a, b));
+    let currentY = startY;
+    const incoming = incomingKeys.map(({ entry: [readID, pathIdx] }) => {
+      const read = state.reads[readID];
+      const segment = read.path[pathIdx];
+      const top = currentY;
+      segment.y = top;
+      currentY += read.width;
+      return {
+        segment,
+        span: forwardStrandSpan(read, pathIdx, node),
+        top,
+        bottom: currentY
+      };
+    });
+    let next = 0;
+    let pushed = 0;
+    const incomingAt = /* @__PURE__ */ new Map();
+    const settle2 = (until) => {
+      while (next < incoming.length && !until(incoming[next])) {
+        const { segment, span, top } = incoming[next];
+        segment.y = top + pushed;
+        incomingAt.set(segment.y, span);
+        next += 1;
+      }
+    };
+    outgoingReads.sort((a, b) => compareReadOutgoingSegmentsByGoingTo(state, a, b));
+    const outgoingAt = /* @__PURE__ */ new Map();
+    currentY = startY;
+    outgoingReads.forEach(([readID, pathIdx]) => {
+      const read = state.reads[readID];
+      const span = forwardStrandSpan(read, pathIdx, node);
+      settle2(({ bottom }) => bottom + pushed > currentY + ROUNDING2);
+      for (let i = next; i < incoming.length && incoming[i].top + pushed < currentY + read.width - ROUNDING2; i += 1) {
+        const row = incoming[i];
+        if (basesBetween(row.span, span) < 1) {
+          if (row.top + pushed < currentY - ROUNDING2) {
+            currentY = row.bottom + pushed;
+          } else {
+            settle2((other) => other === row);
+            pushed = currentY + read.width - row.top;
+          }
+        }
+      }
+      read.path[pathIdx].y = currentY;
+      outgoingAt.set(currentY, span);
+      currentY += read.width;
+    });
+    settle2(() => false);
+    let maxY = Math.max(currentY, (incoming.at(-1)?.bottom ?? startY) + pushed);
+    internalReads.sort((a, b) => compareInternalReads(state, a, b));
+    const internalAt = /* @__PURE__ */ new Map();
+    internalReads.forEach((readIdx) => {
+      const read = state.reads[readIdx];
+      const span = forwardStrandSpan(read, 0, node);
+      const fits = (y) => [incomingAt.get(y), outgoingAt.get(y), internalAt.get(y)].every((other) => other === void 0 || span.start - other.end >= 2 || other.start - span.end >= 3);
+      currentY = startY;
+      while (!fits(currentY)) {
+        currentY += read.width;
+      }
+      read.path[0].y = currentY;
+      internalAt.set(currentY, span);
+      maxY = Math.max(maxY, currentY + read.width);
+    });
+    const heightIncrease = maxY - node.y - node.contentHeight;
+    node.contentHeight += heightIncrease;
+    budgeBelow(state, node, heightIncrease);
+  }
+  function compareIncomingReadKeys(a, b) {
+    if (a.decisionStep !== b.decisionStep) {
+      return a.decisionStep - b.decisionStep;
+    }
+    if (a.y === void 0 || b.y === void 0) {
+      return (a.y === void 0 ? 0 : 1) - (b.y === void 0 ? 0 : 1);
+    }
+    return a.y - b.y;
+  }
+  function forwardStrandSpan(read, pathIndex, node) {
+    const from = pathIndex === 0 ? read.firstNodeOffset ?? 0 : 0;
+    const to = pathIndex === read.path.length - 1 ? read.finalNodeCoverLength ?? 0 : node.sequenceLength;
+    return read.path[pathIndex].isForward ? { start: from, end: to } : { start: node.sequenceLength - to, end: node.sequenceLength - from };
+  }
+  function basesBetween(a, b) {
+    return Math.max(b.start - a.end, a.start - b.end);
+  }
+  function compareReadOutgoingSegmentsByGoingTo(state, [readIndexA, pathIndexA], [readIndexB, pathIndexB]) {
+    const readA = state.reads[readIndexA];
+    const readB = state.reads[readIndexB];
+    const lastYA = readA.path.findLast((seg) => seg.y !== void 0)?.y;
+    const lastYB = readB.path.findLast((seg) => seg.y !== void 0)?.y;
+    if (lastYA !== void 0 && lastYB !== void 0) {
+      return lastYA - lastYB;
+    }
+    const nodeAt = (read, i) => {
+      const node = read.path[i]?.node;
+      return node === null || node === void 0 ? null : state.nodes[node] ?? null;
+    };
+    const nextVisit = (read, i) => {
+      let next = i + 1;
+      while (read.path[next]?.node === null) {
+        next += 1;
+      }
+      return next;
+    };
+    let nodeA = nodeAt(readA, pathIndexA);
+    let nodeB = nodeAt(readB, pathIndexB);
+    while (nodeA !== null && nodeA === nodeB) {
+      pathIndexA = nextVisit(readA, pathIndexA);
+      pathIndexB = nextVisit(readB, pathIndexB);
+      nodeA = nodeAt(readA, pathIndexA);
+      nodeB = nodeAt(readB, pathIndexB);
+    }
+    if (nodeA !== null && nodeB !== null) {
+      return compareNodesByOrder(nodeA, nodeB);
+    }
+    if (nodeA !== null || nodeB !== null) {
+      return nodeA === null ? -1 : 1;
+    }
+    return (readA.firstNodeOffset ?? 0) - (readB.firstNodeOffset ?? 0) || (readA.finalNodeCoverLength ?? 0) - (readB.finalNodeCoverLength ?? 0);
+  }
+  function compareInternalReads(state, idxA, idxB) {
+    const a = state.reads[idxA];
+    const b = state.reads[idxB];
+    return (a.firstNodeOffset ?? 0) - (b.firstNodeOffset ?? 0) || (a.finalNodeCoverLength ?? 0) - (b.finalNodeCoverLength ?? 0);
+  }
+  function calculateBottomY(state) {
+    const bottomY = new Array(state.maxOrder + 1).fill(0);
+    state.nodes.forEach((node) => {
+      if (node.y !== void 0) {
+        bottomY[node.order] = Math.max(bottomY[node.order], node.y + node.contentHeight + state.config.spacing.passingGap);
+      }
+    });
+    state.tracks.forEach((track) => {
+      track.path.forEach((element) => {
+        bottomY[element.order] = Math.max(bottomY[element.order], (element.y ?? 0) + track.width);
+      });
+    });
+    return bottomY;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/bands.js
+  function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
+    const edges = /* @__PURE__ */ new Map();
+    let total = 0;
+    const span = state.nodes.length;
+    const edgeKey2 = (s, d) => (s + span) * (2 * span + 1) + d + span;
+    const unstrand = state.config.unstrand;
+    for (const [sourceIndex, item] of source.entries()) {
+      const weight = Math.max(item.count ?? 1, 1);
+      total += weight;
+      const seq = item.indexSequence;
+      if (seq.length < 2) {
+        continue;
+      }
+      for (let i2 = 0; i2 < seq.length - 1; i2 += 1) {
+        const sSigned = seq[i2];
+        const dSigned = seq[i2 + 1];
+        const srcNode = state.nodes[Math.abs(sSigned)];
+        const dstNode = state.nodes[Math.abs(dSigned)];
+        const key = unstrand ? Math.min(edgeKey2(sSigned, dSigned), edgeKey2(-dSigned, -sSigned)) : edgeKey2(sSigned, dSigned);
+        const existing = edges.get(key);
+        if (existing === void 0) {
+          edges.set(key, {
+            sSigned,
+            dSigned,
+            sName: sSigned < 0 ? `-${srcNode.name}` : srcNode.name,
+            dName: dSigned < 0 ? `-${dstNode.name}` : dstNode.name,
+            count: weight,
+            crossings: weight,
+            sourceTrackID: item.sourceTrackID,
+            lastSource: sourceIndex
+          });
+        } else {
+          existing.crossings += weight;
+          if (existing.lastSource !== sourceIndex) {
+            existing.count += weight;
+            existing.lastSource = sourceIndex;
+          }
+        }
+      }
+    }
+    let maxEdgeCount = busiestElsewhere;
+    for (const edge of edges.values()) {
+      maxEdgeCount = Math.max(maxEdgeCount, edge.crossings);
+    }
+    const BAND_MIN_WIDTH = READ_WIDTH;
+    const BAND_MAX_WIDTH = 60;
+    const widthForCount = (c) => {
+      if (maxEdgeCount <= 1) {
+        return BAND_MIN_WIDTH;
+      }
+      return BAND_MIN_WIDTH + (BAND_MAX_WIDTH - BAND_MIN_WIDTH) * Math.sqrt(c / maxEdgeCount);
+    };
+    const synthetic = [];
+    let i = 0;
+    for (const edge of edges.values()) {
+      const id = firstId + i;
+      const share = unit === "haplotype" ? { count: edge.count, total } : void 0;
+      const shareText = share === void 0 ? "" : ` (${formatShare(share)})`;
+      const crossingsText = edge.crossings === edge.count ? "" : `, ${edge.crossings.toLocaleString("en-US")} crossings`;
+      const label = `${edge.count.toLocaleString("en-US")} ${unit}${edge.count === 1 ? "" : "s"}${shareText}${crossingsText}: Node ${edge.sName} \u2192 Node ${edge.dName}`;
+      state.bandMeta.set(id, { count: edge.count, label });
+      const srcLen = state.nodes[Math.abs(edge.sSigned)].sequenceLength;
+      synthetic.push({
+        id,
+        sourceTrackID: edge.sourceTrackID,
+        type: "read",
+        // Human-readable so the name surfaces sensibly in any UI that uses it
+        // (right-click → add to group, etc.) — and so trackTooltipText fallback
+        // shows something meaningful.
+        name: label,
+        sequence: [edge.sName, edge.dName],
+        indexSequence: [],
+        path: [],
+        // assignReadsToNodes keeps a width already set
+        width: widthForCount(edge.crossings),
+        firstNodeOffset: srcLen,
+        finalNodeCoverLength: 0,
+        sequenceNew: [
+          { nodeName: edge.sName, mismatches: [] },
+          { nodeName: edge.dName, mismatches: [] }
+        ],
+        mapping_quality: 0,
+        is_secondary: false,
+        sample_name: null,
+        read_group: null,
+        score: edge.count,
+        haplotypeShare: share
+      });
+      i += 1;
+    }
+    return { bands: synthetic, total, busiest: maxEdgeCount };
+  }
+  function laneReference(state) {
+    const ruler = state.trackForRuler === void 0 ? void 0 : state.tracks.find((track) => track.name === state.trackForRuler);
+    return ruler ?? state.tracks[0];
+  }
+  function bandHaplotypes(state, ref, { firstId, busiestElsewhere, duplicates }) {
+    const refDuplicates = duplicates ? (ref.count ?? 1) - 1 : 0;
+    const altHaplotypes = state.tracks.filter((track) => track !== ref);
+    if (refDuplicates > 0) {
+      altHaplotypes.push({ ...ref, count: refDuplicates });
+    }
+    if (altHaplotypes.length === 0) {
+      return void 0;
+    }
+    const banding = buildBands(state, altHaplotypes, "haplotype", firstId, busiestElsewhere);
+    return banding.bands.length > 0 ? banding : void 0;
+  }
+  function formatShare({ count: count2, total }) {
+    const share = count2 / total;
+    if (share < 0.01) {
+      return "<1%";
+    }
+    if (share > 0.99 && count2 < total) {
+      return ">99%";
+    }
+    return `${Math.round(share * 100)}%`;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/spacing.js
+  var NODE_PAD = 5;
+  var LETTERED_NODE_PAD = 9;
+  var COLUMN_GAP = 28;
+  var WIDE_COLUMN_GAP = 40;
+  var TURN_ROOM = 12;
+  function spacingAround(nodePad) {
+    const columnGap = COLUMN_GAP + 2 * (nodePad - NODE_PAD);
+    return {
+      nodePad,
+      nodeGap: 2 * nodePad + 4,
+      tubeGap: nodePad + 4,
+      passingGap: 2 * nodePad,
+      columnGap,
+      wideRoom: WIDE_COLUMN_GAP - columnGap,
+      endStub: columnGap / 2 - 2
+    };
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/config.js
+  var DEFAULT_CHAR_WIDTH = 8.401;
+  var TUBE_WIDTH = 15;
+  var LINEAR_BASES_PER_CHARACTER = 100;
+  function scaledNodeSizing({ type, domain: domain2, range: range2 }, charWidth) {
+    return type === "linear" || type === void 0 && (domain2 !== void 0 || range2 !== void 0) ? {
+      by: "linear",
+      basesPerPixel: (domain2 ?? [0, LINEAR_BASES_PER_CHARACTER])[1] / (range2 ?? [0, DEFAULT_CHAR_WIDTH])[1]
+    } : type === "identity" ? { by: "character", charWidth } : { by: "log" };
+  }
+  function nodeSizing(width, charWidth) {
+    return "value" in width ? { by: "value", px: width.value } : scaledNodeSizing(width.scale ?? {}, charWidth);
+  }
+  function tubeSizing(width) {
+    if ("value" in width) {
+      return { by: "value", px: width.value };
+    }
+    const scale = width.scale;
+    if (scale?.type === "linear") {
+      const domain2 = scale.domain ?? [0, 1];
+      const range2 = scale.range ?? [0, TUBE_WIDTH];
+      return { by: "linear", pxPerHaplotype: range2[1] / domain2[1] };
+    }
+    return { by: "log", invalid: scale?.invalid ?? TUBE_WIDTH };
+  }
+  function configFrom(spec2, host2) {
+    const steps = spec2.transform ?? [];
+    const nodeWidth2 = nodeSizing(spec2.nodes?.encoding?.width ?? {}, host2.charWidth ?? DEFAULT_CHAR_WIDTH);
+    return {
+      merge: steps.some((step2) => step2.type === "merge"),
+      unstrand: steps.some((step2) => step2.type === "unstrand"),
+      showReads: spec2.reads?.show ?? true,
+      stats: {
+        tubes: spec2.tubes?.stat ?? "identity",
+        reads: spec2.reads?.stat ?? "identity"
+      },
+      nodeWidth: nodeWidth2,
+      tubeWidth: tubeSizing(spec2.tubes?.encoding?.strokeWidth ?? { field: "count" }),
+      spacing: spacingAround(nodeWidth2.by === "character" ? LETTERED_NODE_PAD : NODE_PAD)
+    };
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
+  function parsePanSN(name2) {
+    const [sample, haplotype, contig] = name2?.split("#") ?? [];
+    if (sample === void 0 || sample === "" || NOT_SAMPLES.has(sample) || haplotype === void 0 || !/^\d+$/.test(haplotype) || contig === void 0 || contig === "") {
+      return void 0;
+    }
+    return { sample, haplotype: Number(haplotype), contig };
+  }
+  var VG_FRAGMENT = /^([^#]*#[^#]*#[^#[]*)#\d+(?:\[\d+-\d+\])?$/;
+  var RANGE_SUFFIX = /(?::\d+-\d+|\[\d+-\d+\])$/;
+  function walkOrigin(name2) {
+    const fragment = VG_FRAGMENT.exec(name2)?.[1];
+    return fragment ?? name2.replace(RANGE_SUFFIX, "");
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -16320,160 +17466,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
-  function topologySpec(spec2) {
-    const { transform, nodes, tubes, reads } = spec2;
-    const kept = { transform, nodes, tubes };
-    if (reads?.show !== void 0 || reads?.stat !== void 0) {
-      kept.reads = { show: reads.show, stat: reads.stat };
-    }
-    return kept;
-  }
-  var DEFAULT_CHAR_WIDTH = 8.401;
-  var TUBE_WIDTH = 15;
-  var LINEAR_BASES_PER_CHARACTER = 100;
-  function scaledNodeSizing({ type, domain: domain2, range: range2 }, charWidth) {
-    return type === "linear" || type === void 0 && (domain2 !== void 0 || range2 !== void 0) ? {
-      by: "linear",
-      basesPerPixel: (domain2 ?? [0, LINEAR_BASES_PER_CHARACTER])[1] / (range2 ?? [0, DEFAULT_CHAR_WIDTH])[1]
-    } : type === "identity" ? { by: "character", charWidth } : { by: "log" };
-  }
-  function nodeSizing(width, charWidth) {
-    return "value" in width ? { by: "value", px: width.value } : scaledNodeSizing(width.scale ?? {}, charWidth);
-  }
-  function tubeSizing(width) {
-    if ("value" in width) {
-      return { by: "value", px: width.value };
-    }
-    const scale = width.scale;
-    if (scale?.type === "linear") {
-      const domain2 = scale.domain ?? [0, 1];
-      const range2 = scale.range ?? [0, TUBE_WIDTH];
-      return { by: "linear", pxPerHaplotype: range2[1] / domain2[1] };
-    }
-    return { by: "log", invalid: scale?.invalid ?? TUBE_WIDTH };
-  }
-  function configFrom(spec2, host2) {
-    const steps = spec2.transform ?? [];
-    return {
-      merge: steps.some((step2) => step2.type === "merge"),
-      unstrand: steps.some((step2) => step2.type === "unstrand"),
-      showReads: spec2.reads?.show ?? true,
-      stats: {
-        tubes: spec2.tubes?.stat ?? "identity",
-        reads: spec2.reads?.stat ?? "identity"
-      },
-      nodeWidth: nodeSizing(spec2.nodes?.encoding?.width ?? {}, host2.charWidth ?? DEFAULT_CHAR_WIDTH),
-      tubeWidth: tubeSizing(spec2.tubes?.encoding?.strokeWidth ?? { field: "count" })
-    };
-  }
-  function emptyTrackShapes() {
-    return {
-      rectangles: [],
-      curves: [],
-      corners: [],
-      verticalRectangles: []
-    };
-  }
-  function emptyState(config) {
-    return {
-      config,
-      nodes: [],
-      tracks: [],
-      reads: [],
-      nodeMap: /* @__PURE__ */ new Map(),
-      nodesPerOrder: [],
-      nodeOrders: [],
-      assignments: [],
-      extraLeft: [],
-      extraRight: [],
-      maxOrder: -1,
-      shapes: emptyTrackShapes(),
-      trackForRuler: void 0,
-      bandMeta: /* @__PURE__ */ new Map()
-    };
-  }
-  var measurements = /* @__PURE__ */ new WeakMap();
-  function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
-    tubeMapSpecOf(spec2);
-    tubeMapHostOf(host2);
-    const topology = arrangeTopology(inputNodes, inputTracks, inputReads, topologySpec(spec2), { charWidth: host2.charWidth });
-    if (topology === void 0) {
-      return void 0;
-    }
-    const everything = place(topology, topology.tracks, topology.reads, "measure");
-    everything.layout.nodes.forEach((node, i) => {
-      if (node.order >= 0) {
-        topology.nodes[i].x = node.x;
-      }
-    });
-    measurements.set(topology, everything);
-    return topology;
-  }
-  function placeSubset(topology, tracks, reads, bandIdBase) {
-    const measured = measurements.get(topology);
-    return measured !== void 0 && tracks.length === topology.tracks.length && reads.length === topology.reads.length ? measured.layout : place(topology, tracks, reads, "topology", bandIdBase, measured?.busiest).layout;
-  }
-  function arrangeTopology(inputNodes, inputTracks, inputReads, spec2, host2) {
-    const unread = unreadInput(inputNodes, [...inputTracks, ...inputReads]);
-    if (unread !== void 0) {
-      throw new Error(unread);
-    }
-    const state = emptyState(configFrom(spec2, host2));
-    if (inputNodes.length === 0 || inputTracks.length === 0) {
-      return void 0;
-    }
-    structuredClone(inputNodes).forEach((node, i) => {
-      node.seq ?? (node.seq = "");
-      node.sequenceLength ?? (node.sequenceLength = node.seq.length);
-      state.nodes[i + 1] = node;
-    });
-    state.tracks = structuredClone(inputTracks.filter((track) => track.hidden !== true && track.sequence.length > 0));
-    state.reads = state.config.showReads ? structuredClone(inputReads.filter((read) => read.is_secondary !== true)) : [];
-    if (state.tracks.length === 0) {
-      return void 0;
-    }
-    for (const track of state.tracks) {
-      track.type ?? (track.type = "haplotype");
-    }
-    for (const read of state.reads) {
-      read.type = "read";
-    }
-    state.trackForRuler = state.tracks.find((track) => track.indexOfFirstBase !== void 0)?.name;
-    straightenTrack(state, 0);
-    state.nodeMap = generateNodeMap(state);
-    generateTrackIndexSequences(state, state.tracks);
-    generateTrackIndexSequences(state, state.reads);
-    state.tracks = orientedHaplotypes(state, state.tracks, state.tracks[0]);
-    generateNodeWidth(state);
-    if (state.config.merge) {
-      generateNodeSuccessors(state);
-      generateNodeOrder(state);
-      reverseReversedReads(state);
-      mergeNodes(state);
-      state.nodeMap = generateNodeMap(state);
-      generateNodeWidth(state);
-      generateTrackIndexSequences(state, state.tracks);
-      generateTrackIndexSequences(state, state.reads);
-    }
-    generateNodeSuccessors(state);
-    generateNodeDegree(state);
-    generateNodeOrder(state);
-    switchNodeOrientation(state);
-    generateNodeOrder(state);
-    reverseReversedReads(state);
-    generateTrackIndexSequences(state, state.reads);
-    return {
-      spec: spec2,
-      host: host2,
-      nodes: state.nodes,
-      tracks: state.tracks,
-      reads: state.reads,
-      nodeMap: state.nodeMap,
-      maxOrder: getMaxOrder(state),
-      trackForRuler: state.trackForRuler
-    };
-  }
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/facets.js
   function readFilter(spec2, host2) {
     return {
       predicates: spec2.reads?.filter ?? [],
@@ -16582,643 +17575,247 @@
     const reads = keys.length === 0 ? [] : selectReads(topology, readFilter(spec2, host2), facet);
     return reads.length === 0 ? ofWalk : [...ofWalk, { facet, tracks: selectTracks(topology, facet), reads }];
   }
-  var FACET_LABEL_HEIGHT = 30;
-  var FACET_GAP = 40;
-  function placeFacets(topology, spec2 = {}, host2 = {}) {
-    tubeMapSpecOf(spec2);
-    tubeMapHostOf(host2);
-    const field = spec2.facet?.field;
-    const subsets = field === void 0 ? [] : field === "sample" ? facetSamples(topology, spec2, host2) : field === "walk" ? facetWalks(topology, spec2, host2) : facetReads(topology, field, spec2, host2);
-    if (subsets.length === 0) {
-      const reads = selectReads(topology, readFilter(spec2, host2), void 0);
-      const layout = placeSubset(topology, topology.tracks, reads);
-      return {
-        panels: [
-          {
-            layout,
-            readCount: reads.length,
-            haplotypeCount: haplotypeCount(topology, topology.tracks),
-            offsetY: 0
-          }
-        ],
-        bounds: layout.bounds
-      };
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
+  function pushAll(target, items) {
+    for (const item of items) {
+      target.push(item);
     }
-    let nextBandId = BAND_ID_BASE;
-    let everyHaplotypeBandId;
-    let bottom = 0;
-    const panels = subsets.map(({ facet, tracks, reads }, i) => {
-      const tubes = tracks.length === topology.tracks.length ? everyHaplotypeBandId ?? (everyHaplotypeBandId = nextBandId) : nextBandId;
-      const layout = placeSubset(topology, tracks, reads, {
-        tubes,
-        ...tubes < nextBandId && { reads: nextBandId }
-      });
-      for (const id of layout.bandMeta.keys()) {
-        nextBandId = Math.max(nextBandId, id + 1);
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/merge.js
+  var TRACK_END = 0;
+  function noNeighbors(nodeCount) {
+    return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
+  }
+  function addNeighbor(neighbors, index, neighbor) {
+    const count2 = neighbors.count[index];
+    if (count2 === 0) {
+      neighbors.first[index] = neighbor;
+      neighbors.count[index] = 1;
+    } else if (count2 === 1 && neighbors.first[index] !== neighbor) {
+      neighbors.count[index] = 2;
+    }
+  }
+  function soleNeighbor(neighbors, index) {
+    return neighbors.count[index] === 1 ? Math.abs(neighbors.first[index]) : 0;
+  }
+  function mergeNodes(state) {
+    const pred = noNeighbors(state.nodes.length);
+    const succ = noNeighbors(state.nodes.length);
+    const signedIndexOf = /* @__PURE__ */ new Map();
+    const visit = (nodeName3) => {
+      let signed = signedIndexOf.get(nodeName3);
+      if (signed === void 0) {
+        const index = state.nodeMap.get(forward(nodeName3));
+        signed = isReverse(nodeName3) ? -index : index;
+        signedIndexOf.set(nodeName3, signed);
       }
-      const offsetY = i === 0 ? 0 : bottom + FACET_GAP + FACET_LABEL_HEIGHT - layout.bounds.minY;
-      bottom = offsetY + layout.bounds.maxY;
-      return {
-        facet,
-        readCount: reads.length,
-        haplotypeCount: haplotypeCount(topology, tracks),
-        layout,
-        offsetY
-      };
-    });
-    return {
-      panels,
-      bounds: {
-        minX: Math.min(...panels.map((p) => p.layout.bounds.minX)),
-        maxX: Math.max(...panels.map((p) => p.layout.bounds.maxX)),
-        minY: panels[0].layout.bounds.minY - FACET_LABEL_HEIGHT,
-        maxY: bottom
-      }
+      return signed;
     };
-  }
-  function place(topology, tracks, reads, x, bandIdBase = {}, busiest = {}) {
-    const state = emptyState(configFrom(topology.spec, topology.host));
-    topology.nodes.forEach((node, i) => {
-      state.nodes[i] = { ...node };
-    });
-    state.tracks = tracks.map((track) => ({ ...track }));
-    state.reads = reads.map((read) => ({ ...read }));
-    state.nodeMap = topology.nodeMap;
-    state.maxOrder = topology.maxOrder;
-    state.trackForRuler = topology.trackForRuler;
-    const { stats, unstrand } = state.config;
-    const haplotypeBandIdBase = bandIdBase.tubes ?? BAND_ID_BASE;
-    const reference = stats.tubes === "band" ? laneReference(state) : void 0;
-    const haplotypeBands = reference === void 0 ? void 0 : bandHaplotypes(state, reference, {
-      firstId: haplotypeBandIdBase,
-      busiestElsewhere: busiest.tubes,
-      duplicates: tracks.length === topology.tracks.length
-    });
-    if (reference !== void 0 && haplotypeBands !== void 0) {
-      state.tracks = [reference];
-    }
-    calculateTrackWidth(state, topology.tracks, reference);
-    generateLaneAssignment(state);
-    generateReadOnlyNodeAttributes(state);
-    const readBands = stats.reads === "band" && state.reads.length > 0 ? buildBands(state, state.reads, "read", bandIdBase.reads ?? haplotypeBandIdBase + (haplotypeBands?.bands.length ?? 0), busiest.reads) : void 0;
-    if (readBands !== void 0) {
-      state.reads = readBands.bands;
-    }
-    const banded = {};
-    for (const [part, unit, banding] of [
-      ["tubes", "haplotype", haplotypeBands],
-      ["reads", "read", readBands]
-    ]) {
-      if (banding !== void 0) {
-        reverseReversedReads(state, banding.bands);
-        generateTrackIndexSequences(state, banding.bands);
-        banded[part] = {
-          unit,
-          total: banding.total,
-          reverse: !unstrand && banding.bands.some((b) => b.is_reverse)
-        };
-      }
-    }
-    if (haplotypeBands !== void 0) {
-      state.reads = haplotypeBands.bands.concat(state.reads);
-    }
-    placeReads(state);
-    state.tracks = state.tracks.concat(state.reads);
-    if (x === "measure") {
-      generateNodeXCoords(state);
-    }
-    generateSVGShapesFromPath(state);
-    return {
-      layout: {
-        nodes: state.nodes,
-        tracks: state.tracks,
-        reads: state.reads,
-        nodeMap: state.nodeMap,
-        shapes: state.shapes,
-        bounds: getImageDimensions(state),
-        maxOrder: state.maxOrder,
-        trackForRuler: state.trackForRuler,
-        bandMeta: state.bandMeta,
-        banded
-      },
-      busiest: { tubes: haplotypeBands?.busiest, reads: readBands?.busiest }
-    };
-  }
-  function isReverse(nodeName3) {
-    return nodeName3.startsWith("-");
-  }
-  function forward(nodeName3) {
-    return isReverse(nodeName3) ? nodeName3.substring(1) : nodeName3;
-  }
-  function reverse(nodeName3) {
-    return isReverse(nodeName3) ? nodeName3 : `-${nodeName3}`;
-  }
-  function flip(nodeName3) {
-    return isReverse(nodeName3) ? forward(nodeName3) : reverse(nodeName3);
-  }
-  function isForwardIndex(n) {
-    return n > 0;
-  }
-  function straightenTrack(state, index) {
-    const nodesToInvert = /* @__PURE__ */ new Set();
-    const visitedForward = /* @__PURE__ */ new Set();
-    for (const visit of state.tracks[index].sequence) {
-      if (!isReverse(visit)) {
-        visitedForward.add(visit);
-      } else if (!visitedForward.has(forward(visit))) {
-        nodesToInvert.add(forward(visit));
-      }
-    }
-    if (nodesToInvert.size === 0) {
-      return;
-    }
-    for (const { sequence } of [...state.tracks, ...state.reads]) {
-      for (let j = 0; j < sequence.length; j += 1) {
-        if (nodesToInvert.has(forward(sequence[j]))) {
-          sequence[j] = flip(sequence[j]);
-        }
-      }
-    }
-    state.nodes.forEach((node) => {
-      if (nodesToInvert.has(node.name)) {
-        turnNode(node);
-      }
-    });
-  }
-  function turnNode(node) {
-    node.seq = getReverseComplement(node.seq);
-    node.switched = node.switched !== true;
-  }
-  function generateReadOnlyNodeAttributes(state) {
-    state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
-    const orderY = /* @__PURE__ */ new Map();
-    state.nodes.forEach((node) => {
-      if (node.y !== void 0) {
-        setMapToMax(orderY, node.order, node.y + node.contentHeight);
-      }
-    });
-    state.tracks.forEach((track) => {
-      if (track.type === "haplotype") {
-        track.path.forEach((step2) => {
-          setMapToMax(orderY, step2.order, (step2.y ?? 0) + track.width);
-        });
-      }
-    });
-    state.nodes.forEach((node, i) => {
-      if (node.order >= 0 && node.y === void 0) {
-        node.y = (orderY.get(node.order) ?? 0) + 25;
-        node.contentHeight = 0;
-        orderY.set(node.order, node.y);
-        state.nodesPerOrder[node.order].push(i);
-      }
-    });
-  }
-  function setMapToMax(map, key, value) {
-    const existing = map.get(key);
-    if (existing === void 0) {
-      map.set(key, value);
-    } else {
-      map.set(key, Math.max(existing, value));
-    }
-  }
-  var READ_WIDTH = 7;
-  function assignReadsToNodes(state) {
-    state.nodes.forEach((node) => {
-      node.incomingReads = [];
-      node.outgoingReads = [];
-      node.internalReads = [];
-    });
-    state.reads.forEach((read, idx) => {
-      if (read.width === void 0 || read.width === 0) {
-        read.width = READ_WIDTH;
-      }
-      read.path.forEach((segment, pathIdx) => {
-        if (segment.node === null) {
-          return;
-        }
-        const node = state.nodes[segment.node];
-        if (read.path.length === 1) {
-          node.internalReads.push(idx);
-        } else if (pathIdx === 0) {
-          node.outgoingReads.push([idx, pathIdx]);
-        } else {
-          node.incomingReads.push([idx, pathIdx]);
-        }
-      });
-    });
-  }
-  function placeReads(state) {
-    state.reads.forEach((read) => {
-      read.path = basicPath(state, read);
-    });
-    assignReadsToNodes(state);
-    const sortedNodes = state.nodes.filter((node) => node.order >= 0);
-    sortedNodes.sort(compareNodesByOrder);
-    const sets = /* @__PURE__ */ new Map();
-    for (let i = 0; i < state.reads.length; i++) {
-      const read = state.reads[i];
-      const layer = read.haplotypeShare === void 0 ? 1 : 0;
-      const source = read.sourceTrackID;
-      const key = `${layer}:${source}`;
-      const set = sets.get(key);
-      if (set === void 0) {
-        sets.set(key, { layer, source, reads: /* @__PURE__ */ new Set([i]) });
-      } else {
-        set.reads.add(i);
-      }
-    }
-    const orderedSets = [...sets.values()].sort((a, b) => a.layer - b.layer || a.source - b.source);
-    const topMargin = orderedSets.length > 1 ? READ_WIDTH : 0;
-    sortedNodes.forEach((node) => {
-      for (const { reads } of orderedSets) {
-        placeReadSet(state, reads, node, topMargin);
-      }
-    });
-    const bottomY = calculateBottomY(state);
-    const lanes = state.reads.flatMap((read) => read.path.flatMap((segment, pathIndex) => segment.node === null ? [
-      {
-        read,
-        segment,
-        rank: [
-          segment.order,
-          read.sourceTrackID,
-          ...laneRank(read, pathIndex)
-        ]
-      }
-    ] : []));
-    lanes.sort((a, b) => compareRanks(a.rank, b.rank));
-    for (const { read, segment } of lanes) {
-      segment.y = bottomY[segment.order];
-      bottomY[segment.order] += read.width;
-    }
-  }
-  function compareRanks(a, b) {
-    const differ = a.findIndex((value, i) => value !== b[i]);
-    return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
-  }
-  function laneRank(read, laneIndex) {
-    const step2 = read.path[laneIndex].isForward ? -1 : 1;
-    let end = laneIndex;
-    while (read.path[end].node === null) {
-      end += step2;
-    }
-    const { order, y } = read.path[end];
-    const turns2 = read.path[end - step2].order === order;
-    return [-order, turns2 ? 1 : 0, turns2 ? -y : y];
-  }
-  function leftRank(read, pathIndex) {
-    const segment = read.path[pathIndex];
-    const leftIndex = segment.isForward ? pathIndex - 1 : pathIndex + 1;
-    const left = read.path[leftIndex];
-    return left === void 0 || left.order !== segment.order - 1 ? void 0 : left.node === null ? [1, ...laneRank(read, leftIndex)] : [0, left.y];
-  }
-  function compareLeftRanks(a, b) {
-    return a === void 0 || b === void 0 ? (a === void 0 ? 1 : 0) - (b === void 0 ? 1 : 0) : compareRanks(a, b);
-  }
-  function placeReadSet(state, toPlace, node, topMargin) {
-    const ranked = (entries) => entries.filter(([readID]) => toPlace.has(readID)).map((entry2) => ({
-      entry: entry2,
-      left: leftRank(state.reads[entry2[0]], entry2[1])
-    }));
-    const starting = groupBy(ranked(node.outgoingReads), ({ left }) => left === void 0 ? "right" : "left");
-    const stacked = [
-      ...ranked(node.incomingReads),
-      ...starting.get("left") ?? []
-    ];
-    const outgoingReads = (starting.get("right") ?? []).map(({ entry: entry2 }) => entry2);
-    const internalReads = node.internalReads.filter((readID) => toPlace.has(readID));
-    if (stacked.length === 0 && outgoingReads.length === 0 && internalReads.length === 0) {
-      topMargin = 0;
-    }
-    const startY = node.y + node.contentHeight + topMargin * 2;
-    const incomingKeys = stacked.map(({ entry: entry2, left }) => {
-      const [readID, pathIdx] = entry2;
-      const path = state.reads[readID].path;
-      let decisionStep = pathIdx + 1;
-      let foundY;
-      for (let k = 1; k <= pathIdx; k++) {
-        const y = path[pathIdx - k]?.y;
-        if (y !== void 0) {
-          decisionStep = k;
-          foundY = y;
-          break;
-        }
-      }
-      return { entry: entry2, left, decisionStep, y: foundY };
-    });
-    incomingKeys.sort((a, b) => compareLeftRanks(a.left, b.left) || compareIncomingReadKeys(a, b));
-    const incomingReads = incomingKeys.map((k) => k.entry);
-    let currentY = startY;
-    const incomingAt = /* @__PURE__ */ new Map();
-    incomingReads.forEach(([readID, pathIdx]) => {
-      const read = state.reads[readID];
-      read.path[pathIdx].y = currentY;
-      incomingAt.set(currentY, forwardStrandSpan(read, pathIdx, node));
-      currentY += read.width;
-    });
-    let maxY = currentY;
-    outgoingReads.sort((a, b) => compareReadOutgoingSegmentsByGoingTo(state, a, b));
-    const outgoingAt = /* @__PURE__ */ new Map();
-    currentY = startY;
-    outgoingReads.forEach(([readID, pathIdx]) => {
-      const read = state.reads[readID];
-      const span = forwardStrandSpan(read, pathIdx, node);
-      read.path[pathIdx].y = currentY;
-      outgoingAt.set(currentY, span);
-      const incoming = incomingAt.get(currentY);
-      if (incoming === void 0 || basesBetween(incoming, span) >= 1) {
-        currentY += read.width;
-        maxY = Math.max(maxY, currentY);
-      } else {
-        const moved = incomingReads.flatMap(([id, idx]) => {
-          const pushed = state.reads[id];
-          const segment = pushed.path[idx];
-          return segment.y !== void 0 && segment.y >= currentY ? [
-            {
-              segment,
-              y: segment.y,
-              held: forwardStrandSpan(pushed, idx, node)
+    const tracksAndReads = state.tracks.concat(state.reads);
+    tracksAndReads.forEach((track) => {
+      const { sequence } = track;
+      const isHaplotype = track.type === "haplotype";
+      const last = sequence.length - 1;
+      let previous = TRACK_END;
+      let current = last >= 0 ? visit(sequence[0]) : TRACK_END;
+      for (let i = 0; i <= last; i += 1) {
+        const next = i < last ? visit(sequence[i + 1]) : TRACK_END;
+        if (current > 0) {
+          if (i > 0) {
+            addNeighbor(pred, current, previous);
+            if (previous < 0) {
+              addNeighbor(pred, current, -previous);
             }
-          ] : [];
-        });
-        for (const { y } of moved) {
-          incomingAt.delete(y);
+          } else if (isHaplotype) {
+            addNeighbor(pred, current, TRACK_END);
+          }
+          if (i < last) {
+            addNeighbor(succ, current, next);
+            if (next < 0) {
+              addNeighbor(succ, current, -next);
+            }
+          } else if (isHaplotype) {
+            addNeighbor(succ, current, TRACK_END);
+          }
+        } else {
+          const index = -current;
+          if (i > 0) {
+            addNeighbor(succ, index, -previous);
+            if (previous > 0) {
+              addNeighbor(succ, index, previous);
+            }
+          } else if (isHaplotype) {
+            addNeighbor(succ, index, TRACK_END);
+          }
+          if (i < last) {
+            addNeighbor(pred, index, -next);
+            if (next > 0) {
+              addNeighbor(pred, index, next);
+            }
+          } else if (isHaplotype) {
+            addNeighbor(pred, index, TRACK_END);
+          }
         }
-        for (const { segment, y, held } of moved) {
-          segment.y = y + read.width;
-          incomingAt.set(segment.y, held);
-        }
-        currentY += read.width;
-        maxY += read.width;
+        previous = current;
+        current = next;
       }
     });
-    internalReads.sort((a, b) => compareInternalReads(state, a, b));
-    const internalAt = /* @__PURE__ */ new Map();
-    internalReads.forEach((readIdx) => {
-      const read = state.reads[readIdx];
-      const span = forwardStrandSpan(read, 0, node);
-      const fits = (y) => [incomingAt.get(y), outgoingAt.get(y), internalAt.get(y)].every((other) => other === void 0 || span.start - other.end >= 2 || other.start - span.end >= 3);
-      currentY = startY;
-      while (!fits(currentY)) {
-        currentY += read.width;
-      }
-      read.path[0].y = currentY;
-      internalAt.set(currentY, span);
-      maxY = Math.max(maxY, currentY);
-    });
-    const heightIncrease = maxY - node.y - node.contentHeight;
-    node.contentHeight += heightIncrease;
-    adjustVertically3(state, node, heightIncrease);
-  }
-  function compareIncomingReadKeys(a, b) {
-    if (a.decisionStep !== b.decisionStep) {
-      return a.decisionStep - b.decisionStep;
-    }
-    if (a.y === void 0 || b.y === void 0) {
-      return (a.y === void 0 ? 0 : 1) - (b.y === void 0 ? 0 : 1);
-    }
-    return a.y - b.y;
-  }
-  function forwardStrandSpan(read, pathIndex, node) {
-    const from = pathIndex === 0 ? read.firstNodeOffset ?? 0 : 0;
-    const to = pathIndex === read.path.length - 1 ? read.finalNodeCoverLength ?? 0 : node.sequenceLength;
-    return read.path[pathIndex].isForward ? { start: from, end: to } : { start: node.sequenceLength - to, end: node.sequenceLength - from };
-  }
-  function basesBetween(a, b) {
-    return Math.max(b.start - a.end, a.start - b.end);
-  }
-  function compareReadOutgoingSegmentsByGoingTo(state, [readIndexA, pathIndexA], [readIndexB, pathIndexB]) {
-    const readA = state.reads[readIndexA];
-    const readB = state.reads[readIndexB];
-    const lastYA = readA.path.findLast((seg) => seg.y !== void 0)?.y;
-    const lastYB = readB.path.findLast((seg) => seg.y !== void 0)?.y;
-    if (lastYA !== void 0 && lastYB !== void 0) {
-      return lastYA - lastYB;
-    }
-    const nodeAt = (read, i) => {
-      const node = read.path[i]?.node;
-      return node === null || node === void 0 ? null : state.nodes[node] ?? null;
-    };
-    const nextVisit = (read, i) => {
-      let next = i + 1;
-      while (read.path[next]?.node === null) {
-        next += 1;
-      }
-      return next;
-    };
-    let nodeA = nodeAt(readA, pathIndexA);
-    let nodeB = nodeAt(readB, pathIndexB);
-    while (nodeA !== null && nodeA === nodeB) {
-      pathIndexA = nextVisit(readA, pathIndexA);
-      pathIndexB = nextVisit(readB, pathIndexB);
-      nodeA = nodeAt(readA, pathIndexA);
-      nodeB = nodeAt(readB, pathIndexB);
-    }
-    if (nodeA !== null && nodeB !== null) {
-      return compareNodesByOrder(nodeA, nodeB);
-    }
-    if (nodeA !== null || nodeB !== null) {
-      return nodeA === null ? -1 : 1;
-    }
-    return (readA.firstNodeOffset ?? 0) - (readB.firstNodeOffset ?? 0) || (readA.finalNodeCoverLength ?? 0) - (readB.finalNodeCoverLength ?? 0);
-  }
-  function compareTrackByInitialOrdering(trackA, trackB) {
-    const pathA = trackA.path;
-    const pathB = trackB.path;
-    let AIndex = 0;
-    let BIndex = 0;
-    while (AIndex < pathA.length && BIndex < pathB.length) {
-      const a = pathA[AIndex];
-      const b = pathB[BIndex];
-      const trackAOrder = a.order;
-      const trackBOrder = b.order;
-      if (trackAOrder === trackBOrder && a.node && b.node) {
-        return (b.y ?? 0) - (a.y ?? 0);
-      } else if (trackAOrder < trackBOrder) {
-        AIndex += 1;
-      } else if (trackAOrder > trackBOrder) {
-        BIndex += 1;
-      } else {
-        AIndex += 1;
-        BIndex += 1;
-      }
-    }
-    return 0;
-  }
-  function compareInternalReads(state, idxA, idxB) {
-    const a = state.reads[idxA];
-    const b = state.reads[idxB];
-    return (a.firstNodeOffset ?? 0) - (b.firstNodeOffset ?? 0) || (a.finalNodeCoverLength ?? 0) - (b.finalNodeCoverLength ?? 0);
-  }
-  function calculateBottomY(state) {
-    const bottomY = new Array(state.maxOrder + 1).fill(0);
-    state.nodes.forEach((node) => {
-      if (node.y !== void 0) {
-        bottomY[node.order] = Math.max(bottomY[node.order], node.y + node.contentHeight + 20);
+    const absorbed = new Uint8Array(state.nodes.length);
+    state.nodes.forEach((_, i) => {
+      if (mergeableWithPred(i, pred, succ)) {
+        absorbed[i] = 1;
       }
     });
-    state.tracks.forEach((track) => {
-      track.path.forEach((element) => {
-        bottomY[element.order] = Math.max(bottomY[element.order], (element.y ?? 0) + track.width);
-      });
-    });
-    return bottomY;
-  }
-  function basicPath(state, track) {
-    const path = [];
-    const pass = (order, isForward) => {
-      path.push({ order, isForward, node: null });
-    };
-    const visit = (order, isForward, node) => {
-      path.push({ order, isForward, node });
-    };
-    let currentNodeIndex = Math.abs(track.indexSequence[0]);
-    let currentNodeIsForward = isForwardIndex(track.indexSequence[0]);
-    let currentNode = state.nodes[currentNodeIndex];
-    visit(currentNode.order, currentNodeIsForward, currentNodeIndex);
-    for (let i = 1; i < track.sequence.length; i += 1) {
-      const previousNode = currentNode;
-      const previousNodeIsForward = currentNodeIsForward;
-      currentNodeIndex = Math.abs(track.indexSequence[i]);
-      currentNodeIsForward = isForwardIndex(track.indexSequence[i]);
-      currentNode = state.nodes[currentNodeIndex];
-      const { order } = currentNode;
-      if (order > previousNode.order) {
-        if (!previousNodeIsForward) {
-          pass(previousNode.order, true);
-        }
-        for (let j = previousNode.order + 1; j < order; j += 1) {
-          pass(j, true);
-        }
-        if (!currentNodeIsForward) {
-          pass(order, true);
-        }
-      } else if (order < previousNode.order) {
-        if (previousNodeIsForward) {
-          pass(previousNode.order, false);
-        }
-        for (let j = previousNode.order - 1; j > order; j -= 1) {
-          pass(j, false);
-        }
-        if (currentNodeIsForward) {
-          pass(order, false);
-        }
-      } else if (currentNodeIsForward === previousNodeIsForward) {
-        pass(order, !currentNodeIsForward);
-      }
-      visit(order, currentNodeIsForward, currentNodeIndex);
-    }
-    return path;
-  }
-  function reverseReversedReads(state, reads = state.reads) {
-    reads.forEach((read) => {
-      if (!read.sequence.every(isReverse)) {
+    const origin = new Int32Array(state.nodes.length);
+    const start = new Float64Array(state.nodes.length);
+    const end = new Float64Array(state.nodes.length);
+    state.nodes.forEach((node, head) => {
+      if (absorbed[head] === 1) {
         return;
       }
-      read.is_reverse = read.is_reverse !== true;
-      read.sequence = read.sequence.toReversed().map(forward);
-      if (read.sequenceNew !== void 0) {
-        read.sequenceNew = read.sequenceNew.toReversed();
+      origin[head] = head;
+      end[head] = node.sequenceLength;
+      for (let donor = head; mergeableWithSucc(donor, pred, succ); ) {
+        donor = soleNeighbor(succ, donor);
+        origin[donor] = head;
+        start[donor] = node.sequenceLength;
+        node.sequenceLength += state.nodes[donor].sequenceLength;
+        node.seq += state.nodes[donor].seq;
+        pushAll(node.members, state.nodes[donor].members);
+        end[donor] = node.sequenceLength;
       }
-      for (const entry2 of read.sequenceNew ?? []) {
-        entry2.nodeName = forward(entry2.nodeName);
-        const { sequenceLength } = nodeByName(state, entry2.nodeName);
-        entry2.mismatches = entry2.mismatches.map((mm) => mirroredMismatch(mm, sequenceLength));
-      }
-      const firstOffset = read.firstNodeOffset ?? 0;
-      const firstLen = nodeByName(state, read.sequence[0]).sequenceLength;
-      const lastLen = nodeByName(state, read.sequence.at(-1)).sequenceLength;
-      read.firstNodeOffset = firstLen - (read.finalNodeCoverLength ?? 0);
-      read.finalNodeCoverLength = lastLen - firstOffset;
     });
-  }
-  function mirroredMismatch(mm, sequenceLength) {
-    const span = mm.type === "insertion" ? 0 : mm.type === "deletion" ? mm.length ?? 0 : mm.seq?.length ?? 0;
-    return {
-      ...mm,
-      pos: sequenceLength - mm.pos - span,
-      ...mm.seq !== void 0 && { seq: getReverseComplement(mm.seq) }
-    };
-  }
-  var IUPAC_BASES = "ACGTRYSWKMBDHVNacgtryswkmbdhvn";
-  var IUPAC_COMPLEMENTS = "TGCAYRSWMKVHDBNtgcayrswmkvhdbn";
-  function getReverseComplement(s) {
-    let result = "";
-    for (let i = s.length - 1; i >= 0; i -= 1) {
-      const at2 = IUPAC_BASES.indexOf(s.charAt(i));
-      result += at2 === -1 ? "N" : IUPAC_COMPLEMENTS.charAt(at2);
-    }
-    return result;
-  }
-  function generateTrackIndexSequences(state, tracksOrReads) {
-    const signedIndexOf = /* @__PURE__ */ new Map();
-    tracksOrReads.forEach((track) => {
-      track.indexSequence = track.sequence.map((nodeName3) => {
-        let signed = signedIndexOf.get(nodeName3);
-        if (signed === void 0) {
-          const index = state.nodeMap.get(forward(nodeName3));
-          if (index === void 0) {
-            throw new Error(`Track ${track.name ?? track.id} visits unknown node ${nodeName3}`);
-          }
-          signed = isReverse(nodeName3) ? -index : index;
-          signedIndexOf.set(nodeName3, signed);
+    state.reads.forEach((read) => {
+      const { sequence } = read;
+      const mismatchesAt = mismatchesByVisit(sequence, read.sequenceNew);
+      const shift = (nodeName3) => {
+        const index = Math.abs(visit(nodeName3));
+        return isReverse(nodeName3) ? state.nodes[origin[index]].sequenceLength - end[index] : start[index];
+      };
+      const last = sequence.length - 1;
+      read.firstNodeOffset = (read.firstNodeOffset ?? 0) + shift(sequence[0]);
+      read.finalNodeCoverLength = (read.finalNodeCoverLength ?? 0) + shift(sequence[last]);
+      const mergedSequence = [];
+      const mergedEntries = [];
+      let carried = [];
+      sequence.forEach((nodeName3, i) => {
+        const index = Math.abs(visit(nodeName3));
+        const mismatches = mismatchesAt[i];
+        const by = shift(nodeName3);
+        mismatches.forEach((mismatch) => {
+          mismatch.pos += by;
+        });
+        if (absorbed[index] === 1 && !isReverse(nodeName3) && i > 0) {
+          pushAll(mergedEntries.at(-1).mismatches, mismatches);
+        } else if (absorbed[index] === 1 && isReverse(nodeName3) && i < last) {
+          pushAll(carried, mismatches);
+        } else {
+          const name2 = state.nodes[origin[index]].name;
+          const merged2 = isReverse(nodeName3) ? reverse(name2) : name2;
+          mergedSequence.push(merged2);
+          mergedEntries.push({
+            nodeName: merged2,
+            mismatches: carried.concat(mismatches)
+          });
+          carried = [];
         }
-        return signed;
       });
-    });
-  }
-  var NODE_HORIZONTAL_SLACK = 20;
-  function getImageDimensions(state) {
-    const bounds = {
-      minX: Infinity,
-      maxX: -Infinity,
-      minY: Infinity,
-      maxY: -Infinity
-    };
-    const { rectangles, verticalRectangles, curves } = state.shapes;
-    for (const shapes of [rectangles, verticalRectangles, curves]) {
-      for (const { xStart, xEnd } of shapes) {
-        bounds.minX = Math.min(bounds.minX, xStart, xEnd);
-        bounds.maxX = Math.max(bounds.maxX, xStart, xEnd);
-      }
-    }
-    for (const { xEnd } of verticalRectangles) {
-      bounds.maxX = Math.max(bounds.maxX, xEnd + 1);
-    }
-    state.nodes.forEach((node) => {
-      if (node.x !== void 0) {
-        bounds.minX = Math.min(bounds.minX, node.x - 9);
-        bounds.maxX = Math.max(bounds.maxX, node.x + NODE_HORIZONTAL_SLACK + node.pixelWidth);
-      }
-      if (node.y !== void 0) {
-        bounds.minY = Math.min(bounds.minY, node.y - 10);
-        bounds.maxY = Math.max(bounds.maxY, node.y + node.contentHeight + 10);
+      read.sequence = mergedSequence;
+      if (read.sequenceNew !== void 0) {
+        read.sequenceNew = mergedEntries;
       }
     });
     state.tracks.forEach((track) => {
-      track.path.forEach((segment) => {
-        const y = segment.y ?? 0;
-        bounds.maxY = Math.max(bounds.maxY, y + track.width);
-        bounds.minY = Math.min(bounds.minY, y);
-      });
+      const { sequence } = track;
+      let kept2 = 0;
+      for (const nodeName3 of sequence) {
+        if (absorbed[Math.abs(visit(nodeName3))] === 0) {
+          sequence[kept2] = nodeName3;
+          kept2 += 1;
+        }
+      }
+      sequence.length = kept2;
     });
-    return bounds;
-  }
-  function nodeByName(state, nodeName3) {
-    const index = state.nodeMap.get(forward(nodeName3));
-    const node = index === void 0 ? void 0 : state.nodes[index];
-    if (node === void 0) {
-      throw new Error(`Unknown node ${nodeName3}`);
+    let kept = 1;
+    for (let i = 1; i < state.nodes.length; i += 1) {
+      if (absorbed[i] === 0) {
+        state.nodes[kept] = state.nodes[i];
+        kept += 1;
+      }
     }
-    return node;
+    state.nodes.length = kept;
   }
-  function generateNodeMap(state) {
-    const nodeMap = /* @__PURE__ */ new Map();
-    state.nodes.forEach((node, index) => {
-      nodeMap.set(node.name, index);
-    });
-    return nodeMap;
+  function mismatchesByVisit(sequence, entries = []) {
+    const byVisit = sequence.map(() => []);
+    let from = 0;
+    for (const { nodeName: nodeName3, mismatches } of entries) {
+      let at2 = from;
+      while (at2 < sequence.length && forward(sequence[at2]) !== forward(nodeName3)) {
+        at2 += 1;
+      }
+      if (at2 < sequence.length) {
+        pushAll(byVisit[at2], mismatches);
+        from = at2 + 1;
+      }
+    }
+    return byVisit;
   }
+  function mergeableWithPred(index, pred, succ) {
+    const predecessor = soleNeighbor(pred, index);
+    return predecessor !== 0 && soleNeighbor(succ, predecessor) !== 0;
+  }
+  function mergeableWithSucc(index, pred, succ) {
+    const successor = soleNeighbor(succ, index);
+    return successor !== 0 && soleNeighbor(pred, successor) !== 0;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  var MinHeap = class {
+    constructor(key) {
+      __publicField(this, "items", []);
+      __publicField(this, "key");
+      this.key = key;
+    }
+    get size() {
+      return this.items.length;
+    }
+    push(item) {
+      const { items, key } = this;
+      let i = items.length;
+      items.push(item);
+      while (i > 0 && key(items[i - 1 >> 1]) > key(item)) {
+        items[i] = items[i - 1 >> 1];
+        i = i - 1 >> 1;
+      }
+      items[i] = item;
+    }
+    pop() {
+      const { items, key } = this;
+      const top = items[0];
+      const last = items.pop();
+      if (items.length > 0 && last !== void 0) {
+        let i = 0;
+        let child = this.lesserChild(0);
+        while (child !== void 0 && key(items[child]) < key(last)) {
+          items[i] = items[child];
+          i = child;
+          child = this.lesserChild(i);
+        }
+        items[i] = last;
+      }
+      return top;
+    }
+    lesserChild(i) {
+      const { items, key } = this;
+      const left = 2 * i + 1;
+      const right = left + 1;
+      return left >= items.length ? void 0 : right < items.length && key(items[right]) < key(items[left]) ? right : left;
+    }
+  };
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
   function generateNodeSuccessors(state) {
     const successorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
     const predecessorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
@@ -17484,6 +18081,231 @@
       node.degree = node.tracks.length;
     });
   }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/turns.js
+  var SLOT_PX = 10;
+  var CLEAR = 2;
+  function turnReach(slots) {
+    return slots < 2 ? 0 : SLOT_PX * slots + TURN_ROOM;
+  }
+  function slotsOf(turns2) {
+    const slots = [];
+    const height = ({ top, bottom }) => bottom - top;
+    return new Map(turns2.toSorted((a, b) => height(a) - height(b) || a.top - b.top).map((turn) => {
+      var _a;
+      let nearest = { slot: slots.length, at: 0 };
+      for (let slot = slots.length - 1; slot >= 0; slot -= 1) {
+        const held = slots[slot];
+        const at2 = firstToMeet(held, turn);
+        if (!meets3(held[at2], turn)) {
+          nearest = { slot, at: at2 };
+        } else if (rings(turn, held, at2)) {
+          break;
+        }
+      }
+      ;
+      (slots[_a = nearest.slot] ?? (slots[_a] = [])).splice(nearest.at, 0, turn);
+      return [turn.to, nearest.slot];
+    }));
+  }
+  function firstToMeet(held, { top }) {
+    let low = 0;
+    let high = held.length;
+    while (low < high) {
+      const middle = low + high >> 1;
+      if (held[middle].bottom + CLEAR > top) {
+        high = middle;
+      } else {
+        low = middle + 1;
+      }
+    }
+    return low;
+  }
+  var meets3 = (other, { bottom }) => other !== void 0 && other.top < bottom + CLEAR;
+  function rings(turn, held, from) {
+    for (let i = from; meets3(held[i], turn); i += 1) {
+      if (held[i].top >= turn.top && held[i].bottom <= turn.bottom) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function placeTurns({ tracks, maxOrder }) {
+    const columns2 = () => Array.from({ length: maxOrder + 1 }, () => []);
+    const left = columns2();
+    const right = columns2();
+    for (const { path, width } of tracks) {
+      path.forEach((to, i) => {
+        const from = path[i - 1];
+        if (from?.order === to.order) {
+          ;
+          (to.isForward ? left : right)[to.order].push({
+            to,
+            top: Math.min(from.y, to.y),
+            bottom: Math.max(from.y, to.y) + width
+          });
+        }
+      });
+    }
+    const slots = /* @__PURE__ */ new Map();
+    const place2 = (turns2) => {
+      const placed = slotsOf(turns2);
+      placed.forEach((slot, segment) => {
+        slots.set(segment, slot);
+      });
+      return placed.size === 0 ? 0 : maxOf(placed.values()) + 1;
+    };
+    return { slots, left: left.map(place2), right: right.map(place2) };
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
+  function generateNodeXCoords(state) {
+    let currentX = 0;
+    let nextX = 20;
+    let currentOrder = -1;
+    const sortedNodes = state.nodes.slice();
+    sortedNodes.sort(compareNodesByOrder);
+    const extra = extraGaps(state);
+    const { columnGap } = state.config.spacing;
+    sortedNodes.forEach((node) => {
+      if (node.order >= 0) {
+        if (node.order > currentOrder) {
+          currentOrder = node.order;
+          currentX = nextX + extra[node.order];
+        }
+        node.x = currentX;
+        nextX = Math.max(nextX, currentX + columnGap + node.pixelWidth);
+      }
+    });
+  }
+  var RISE_KNEE = 35;
+  function riseExtra(rise) {
+    return (rise <= RISE_KNEE ? rise : RISE_KNEE * Math.sqrt(rise / RISE_KNEE)) / 1.75;
+  }
+  function extraGaps({ tracks, turns: turns2, maxOrder, config }) {
+    const rises = new Array(maxOrder + 1).fill(0);
+    const widest = new Array(maxOrder + 1).fill(0);
+    for (const { path, width } of tracks) {
+      path.forEach((segment, i) => {
+        const before = path[i - 1];
+        if (before !== void 0 && before.order !== segment.order) {
+          const gap = Math.max(segment.order, before.order);
+          const rise = Math.abs((segment.y ?? 0) - (before.y ?? 0));
+          rises[gap] = Math.max(rises[gap], rise);
+          widest[gap] = Math.max(widest[gap], Math.min(rise, width));
+        }
+      });
+    }
+    return rises.map((rise, i) => {
+      const slots = [turns2.left[i], turns2.right[i - 1] ?? 0];
+      return riseExtra(rise) + Math.min(widest[i] / 2, config.spacing.wideRoom) + slots.reduce((sum, count2) => sum + turnReach(count2), 0) + (maxOf(slots) > 0 ? TURN_ROOM : 0);
+    });
+  }
+  function getXCoordinateOfBaseWithinNode(node, base) {
+    if (base > node.sequenceLength) {
+      return null;
+    }
+    return clampedXCoordinateOfBaseWithinNode(node, base);
+  }
+  function clampedXCoordinateOfBaseWithinNode(node, base) {
+    const [nodeLeftX, nodeRightX] = nodePixelCoordinatesInX(node);
+    if (node.sequenceLength === 0) {
+      return nodeLeftX;
+    }
+    const clamped = Math.min(Math.max(base, 0), node.sequenceLength);
+    return nodeLeftX + clamped / node.sequenceLength * (nodeRightX - nodeLeftX);
+  }
+  function nodePixelCoordinatesInX(node) {
+    const nodeLeftX = node.x - 4;
+    const nodeRightX = node.x + node.pixelWidth + 4;
+    return [nodeLeftX, nodeRightX];
+  }
+  function generateNodeWidth(state) {
+    const sizing = state.config.nodeWidth;
+    state.nodes.forEach((node) => {
+      node.pad = state.config.spacing.nodePad;
+    });
+    switch (sizing.by) {
+      case "log":
+        state.nodes.forEach((node) => {
+          node.width = 1 + Math.log2(Math.max(node.sequenceLength, 1));
+          node.pixelWidth = Math.round((node.width - 1) * DEFAULT_CHAR_WIDTH);
+        });
+        break;
+      case "linear": {
+        const basesPerCharacter = sizing.basesPerPixel * DEFAULT_CHAR_WIDTH;
+        state.nodes.forEach((node) => {
+          node.width = node.sequenceLength / basesPerCharacter;
+          node.pixelWidth = Math.max(Math.round((node.width - 1) * DEFAULT_CHAR_WIDTH), 0);
+        });
+        break;
+      }
+      case "value":
+        state.nodes.forEach((node) => {
+          node.width = sizing.px / DEFAULT_CHAR_WIDTH;
+          node.pixelWidth = Math.round(sizing.px);
+        });
+        break;
+      case "character": {
+        const charWidth = sizing.charWidth;
+        state.nodes.forEach((node) => {
+          node.width = node.sequenceLength;
+          node.pixelWidth = Math.round(charWidth * Math.max(node.sequenceLength - 1, 0));
+        });
+        break;
+      }
+    }
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/orientation.js
+  function straightenTrack(state, index) {
+    const nodesToInvert = /* @__PURE__ */ new Set();
+    const visitedForward = /* @__PURE__ */ new Set();
+    for (const visit of state.tracks[index].sequence) {
+      if (!isReverse(visit)) {
+        visitedForward.add(visit);
+      } else if (!visitedForward.has(forward(visit))) {
+        nodesToInvert.add(forward(visit));
+      }
+    }
+    if (nodesToInvert.size === 0) {
+      return;
+    }
+    for (const { sequence } of [...state.tracks, ...state.reads]) {
+      for (let j = 0; j < sequence.length; j += 1) {
+        if (nodesToInvert.has(forward(sequence[j]))) {
+          sequence[j] = flip(sequence[j]);
+        }
+      }
+    }
+    state.nodes.forEach((node) => {
+      if (nodesToInvert.has(node.name)) {
+        turnNode(node);
+      }
+    });
+  }
+  function reverseReversedReads(state, reads = state.reads) {
+    reads.forEach((read) => {
+      if (!read.sequence.every(isReverse)) {
+        return;
+      }
+      read.is_reverse = read.is_reverse !== true;
+      read.sequence = read.sequence.toReversed().map(forward);
+      if (read.sequenceNew !== void 0) {
+        read.sequenceNew = read.sequenceNew.toReversed();
+      }
+      for (const entry2 of read.sequenceNew ?? []) {
+        entry2.nodeName = forward(entry2.nodeName);
+        const { sequenceLength } = nodeByName(state, entry2.nodeName);
+        entry2.mismatches = entry2.mismatches.map((mm) => mirroredMismatch(mm, sequenceLength));
+      }
+      const firstOffset = read.firstNodeOffset ?? 0;
+      const firstLen = nodeByName(state, read.sequence[0]).sequenceLength;
+      const lastLen = nodeByName(state, read.sequence.at(-1)).sequenceLength;
+      read.firstNodeOffset = firstLen - (read.finalNodeCoverLength ?? 0);
+      read.finalNodeCoverLength = lastLen - firstOffset;
+    });
+  }
   function switchNodeOrientation(state) {
     switchNodeOrientationForPaths(state, [...state.tracks.slice(1), ...state.reads], state.tracks[0]);
   }
@@ -17530,450 +18352,6 @@
         turnNode(node);
       }
     });
-  }
-  function generateNodeXCoords(state) {
-    let currentX = 0;
-    let nextX = 20;
-    let currentOrder = -1;
-    const sortedNodes = state.nodes.slice();
-    sortedNodes.sort(compareNodesByOrder);
-    const extra = calculateExtraSpace(state);
-    sortedNodes.forEach((node) => {
-      if (node.order >= 0) {
-        if (node.order > currentOrder) {
-          currentOrder = node.order;
-          currentX = nextX + 10 * extra[node.order];
-        }
-        node.x = currentX;
-        nextX = Math.max(nextX, currentX + 40 + node.pixelWidth);
-      }
-    });
-  }
-  var RISE_KNEE = 35;
-  function riseExtra(rise) {
-    return rise <= RISE_KNEE ? rise / 17.5 : RISE_KNEE / 17.5 * Math.sqrt(rise / RISE_KNEE);
-  }
-  function calculateExtraSpace(state) {
-    const slots = state.maxOrder + 1;
-    const leftSideEdges = new Array(slots).fill(0);
-    const rightSideEdges = new Array(slots).fill(0);
-    const fallAngleAdjustment = new Array(slots).fill(0);
-    const extra = [];
-    state.tracks.forEach((track) => {
-      for (let i = 1; i < track.path.length; i += 1) {
-        const seg = track.path[i];
-        const prevSeg = track.path[i - 1];
-        if (seg.order === prevSeg.order) {
-          if (seg.isForward) {
-            leftSideEdges[seg.order] += 1;
-          } else {
-            rightSideEdges[seg.order] += 1;
-          }
-        } else {
-          const gap = Math.max(seg.order, prevSeg.order);
-          fallAngleAdjustment[gap] = Math.max(riseExtra(Math.abs((seg.y ?? 0) - (prevSeg.y ?? 0))), fallAngleAdjustment[gap]);
-        }
-      }
-    });
-    extra.push(Math.max(0, leftSideEdges[0] - 1));
-    for (let i = 1; i <= state.maxOrder; i += 1) {
-      extra.push(Math.max(Math.max(0, leftSideEdges[i] - 1) + Math.max(0, rightSideEdges[i - 1] - 1), fallAngleAdjustment[i]));
-    }
-    return extra;
-  }
-  function generateLaneAssignment(state) {
-    state.assignments = Array.from({ length: state.maxOrder + 1 }, () => []);
-    const byNode = /* @__PURE__ */ new Map();
-    state.tracks.forEach((track, trackID) => {
-      track.path = basicPath(state, track);
-      track.path.forEach(({ order, node }, segmentID) => {
-        const segment = { trackID, segmentID };
-        const existing = node === null ? void 0 : byNode.get(node);
-        if (existing === void 0) {
-          const assignment = { node, tracks: [segment] };
-          state.assignments[order].push(assignment);
-          if (node !== null) {
-            byNode.set(node, assignment);
-          }
-        } else {
-          existing.tracks.push(segment);
-        }
-      });
-    });
-    for (let i = 0; i <= state.maxOrder; i += 1) {
-      generateSingleLaneAssignment(state, state.assignments[i], i);
-    }
-  }
-  function getIdealLanesAndCoords(state, assignment, order) {
-    assignment.forEach((node) => {
-      let laneSum = 0;
-      node.tracks.forEach((track) => {
-        const from = segmentToTheLeft(state.tracks[track.trackID].path, track.segmentID, order - 1);
-        track.idealLane = from === void 0 ? track.trackID : from.lane;
-        track.idealY = from === void 0 ? null : from.y;
-        laneSum += track.idealLane;
-      });
-      node.idealLane = laneSum / node.tracks.length;
-    });
-  }
-  function segmentToTheLeft(path, segmentID, leftOrder) {
-    if (segmentID === 0) {
-      return void 0;
-    }
-    if (path[segmentID - 1].order === leftOrder) {
-      return path[segmentID - 1];
-    }
-    if (path[segmentID + 1]?.order === leftOrder) {
-      return path[segmentID + 1];
-    }
-    return path.slice(0, segmentID).findLast((seg) => seg.order === leftOrder);
-  }
-  function generateSingleLaneAssignment(state, assignment, order) {
-    let currentLane = 0;
-    const potentialAdjustmentValues = /* @__PURE__ */ new Set();
-    let currentY = 20;
-    let prevNameIsNull = false;
-    let prevTrack = -1;
-    getIdealLanesAndCoords(state, assignment, order);
-    assignment.sort(compareByIdealLane);
-    assignment.forEach((node) => {
-      const placed = node.node === null ? void 0 : state.nodes[node.node];
-      if (placed !== void 0) {
-        if (prevNameIsNull) {
-          currentY -= 10;
-        }
-        placed.y = currentY;
-        placed.contentHeight = 0;
-        prevNameIsNull = false;
-      } else {
-        if (prevNameIsNull) {
-          currentY -= 25;
-        } else if (currentY > 20) {
-          currentY -= 10;
-        }
-        prevNameIsNull = true;
-      }
-      node.tracks.sort(compareByIdealLane);
-      node.tracks.forEach((track) => {
-        const { path, width } = state.tracks[track.trackID];
-        if (track.trackID === prevTrack && placed === void 0 && prevNameIsNull) {
-          currentY += 10;
-        }
-        path[track.segmentID].lane = currentLane;
-        path[track.segmentID].y = currentY;
-        if (typeof track.idealY === "number") {
-          potentialAdjustmentValues.add(track.idealY - currentY);
-        }
-        currentLane += 1;
-        currentY += width;
-        if (placed !== void 0) {
-          placed.contentHeight += width;
-        }
-        prevTrack = track.trackID;
-      });
-      currentY += 25;
-    });
-    adjustVertically(state, assignment, potentialAdjustmentValues);
-  }
-  function adjustVertically(state, assignment, potentialAdjustmentValues) {
-    let verticalAdjustment = 0;
-    let minAdjustmentCost = Number.MAX_SAFE_INTEGER;
-    potentialAdjustmentValues.forEach((moveBy) => {
-      const cost = getVerticalAdjustmentCost(state, assignment, moveBy);
-      if (cost < minAdjustmentCost) {
-        minAdjustmentCost = cost;
-        verticalAdjustment = moveBy;
-      }
-    });
-    assignment.forEach((node) => {
-      if (node.node !== null) {
-        state.nodes[node.node].y += verticalAdjustment;
-      }
-      node.tracks.forEach((track) => {
-        const seg = state.tracks[track.trackID].path[track.segmentID];
-        seg.y = seg.y + verticalAdjustment;
-      });
-    });
-  }
-  function adjustVertically3(state, node, adjustBy) {
-    if (node.order < 0 || state.assignments[node.order] === void 0) {
-      return;
-    }
-    state.assignments[node.order].forEach((assignmentNode) => {
-      if (assignmentNode.node !== null) {
-        const aNode = state.nodes[assignmentNode.node];
-        if (aNode !== node && aNode.y > node.y) {
-          aNode.y += adjustBy;
-          assignmentNode.tracks.forEach((track) => {
-            const seg = state.tracks[track.trackID].path[track.segmentID];
-            seg.y = seg.y + adjustBy;
-          });
-        }
-      } else {
-        assignmentNode.tracks.forEach((track) => {
-          const seg = state.tracks[track.trackID].path[track.segmentID];
-          if (seg.y >= node.y) {
-            seg.y = seg.y + adjustBy;
-          }
-        });
-      }
-    });
-    state.nodesPerOrder[node.order].forEach((nodeIndex) => {
-      const other = state.nodes[nodeIndex];
-      if (other !== node && other.y > node.y) {
-        other.y += adjustBy;
-      }
-    });
-  }
-  function getVerticalAdjustmentCost(state, assignment, moveBy) {
-    let result = 0;
-    assignment.forEach((node) => {
-      node.tracks.forEach((track) => {
-        const { type, path, width } = state.tracks[track.trackID];
-        if (typeof track.idealY === "number" && type !== "read") {
-          result += Math.abs(track.idealY - moveBy - path[track.segmentID].y) * width;
-        }
-      });
-    });
-    return result;
-  }
-  function compareByIdealLane(a, b) {
-    if (a.idealLane === void 0 || b.idealLane === void 0) {
-      return Number(a.idealLane === void 0) - Number(b.idealLane === void 0);
-    }
-    return a.idealLane - b.idealLane;
-  }
-  function compareNodesByOrder(a, b) {
-    if (a.order !== b.order) {
-      return a.order - b.order;
-    }
-    if (a.y !== void 0 && b.y !== void 0) {
-      return a.y - b.y;
-    }
-    return 0;
-  }
-  var NARROW_WIDTH = 4;
-  function logTubeWidth(track, invalid) {
-    return track.count !== void 0 ? Math.round((Math.log(Math.max(track.count, 1)) + 1) * NARROW_WIDTH) : track.type === "read" ? NARROW_WIDTH : invalid;
-  }
-  function calculateTrackWidth(state, topologyTracks, bandedReference) {
-    const sizing = state.config.tubeWidth;
-    if (sizing.by === "log") {
-      const placeholders = topologyTracks.every((track) => logTubeWidth(track, sizing.invalid) === NARROW_WIDTH);
-      for (const track of state.tracks) {
-        track.width = track === bandedReference || placeholders && track.count !== void 0 ? sizing.invalid : logTubeWidth(track, sizing.invalid);
-      }
-    } else {
-      for (const track of state.tracks) {
-        const haplotypes = track === bandedReference ? 1 : Math.max(1, Math.round(track.count ?? 1));
-        track.width = track.type === "read" ? NARROW_WIDTH : sizing.by === "value" ? sizing.px : haplotypes * sizing.pxPerHaplotype;
-      }
-    }
-  }
-  function readBaseX(state, seg, base) {
-    const node = state.nodes[seg.node];
-    return clampedXCoordinateOfBaseWithinNode(node, seg.isForward ? base : node.sequenceLength - base);
-  }
-  function getXCoordinateOfBaseWithinNode(node, base) {
-    if (base > node.sequenceLength) {
-      return null;
-    }
-    return clampedXCoordinateOfBaseWithinNode(node, base);
-  }
-  function clampedXCoordinateOfBaseWithinNode(node, base) {
-    const [nodeLeftX, nodeRightX] = nodePixelCoordinatesInX(node);
-    if (node.sequenceLength === 0) {
-      return nodeLeftX;
-    }
-    const clamped = Math.min(Math.max(base, 0), node.sequenceLength);
-    return nodeLeftX + clamped / node.sequenceLength * (nodeRightX - nodeLeftX);
-  }
-  function generateSVGShapesFromPath(state) {
-    state.extraLeft = new Array(state.maxOrder + 1).fill(0);
-    state.extraRight = new Array(state.maxOrder + 1).fill(0);
-    const orderStartX = [];
-    const orderEndX = [];
-    state.nodes.forEach((node) => {
-      if (node.x !== void 0) {
-        orderStartX[node.order] = node.x;
-        orderEndX[node.order] = Math.max(orderEndX[node.order] ?? -Infinity, node.x + node.pixelWidth);
-      }
-    });
-    const reference = state.tracks[0];
-    state.tracks.sort(compareTrackByInitialOrdering);
-    state.tracks.forEach((track) => {
-      const { id, name: name2, type, width, path } = track;
-      const rectangle = (xStart2, xEnd, yStart2, isForward) => {
-        state.shapes.rectangles.push({
-          xStart: Math.min(xStart2, xEnd),
-          yStart: yStart2,
-          xEnd: Math.max(xStart2, xEnd),
-          yEnd: yStart2 + width - 1,
-          id,
-          name: name2,
-          type,
-          ...isForward ? {} : { reverse: true }
-        });
-      };
-      const exitX = (seg) => seg.isForward ? orderEndX[seg.order] : orderStartX[seg.order];
-      const beyond = (isForward, ...xs) => isForward ? Math.max(...xs) : Math.min(...xs);
-      const band = state.bandMeta.has(id);
-      const last = path[path.length - 1];
-      const endX = band ? exitX({ ...last, isForward: !last.isForward }) : type === "read" ? readBaseX(state, last, track.finalNodeCoverLength ?? 0) : exitX(last) + (last.isForward ? 20 : -20);
-      const first = path[0];
-      let yStart = first.y;
-      let xStart = band ? exitX(first) : type === "read" ? readBaseX(state, first, track.firstNodeOffset ?? 0) : first.isForward ? orderStartX[first.order] - 20 : orderEndX[first.order] + 20;
-      for (let i = 1; i < path.length; i += 1) {
-        const prev = path[i - 1];
-        const seg = path[i];
-        if (seg.y === yStart) {
-          continue;
-        }
-        const step2 = seg.order - prev.order;
-        const crosses = step2 === 1 || step2 === -1;
-        const readEnds = type === "read" && seg === last;
-        const xEnd = beyond(prev.isForward, exitX(prev), xStart, ...readEnds && !crosses ? [endX] : []);
-        if (xEnd !== xStart) {
-          rectangle(xStart, xEnd, yStart, prev.isForward);
-        }
-        const yEnd = seg.y;
-        if (crosses) {
-          const entryX = step2 === 1 ? orderStartX[seg.order] : orderEndX[seg.order];
-          const xNext = readEnds ? beyond(step2 === -1, entryX, endX) : entryX;
-          state.shapes.curves.push({
-            xStart: step2 === 1 ? xEnd : xEnd + 1,
-            yStart,
-            xEnd: step2 === 1 ? xNext + 1 : xNext,
-            yEnd,
-            width,
-            id,
-            name: name2,
-            type,
-            nodeStart: prev.node,
-            nodeEnd: seg.node,
-            orderStart: prev.order,
-            orderEnd: seg.order,
-            ...track === reference ? { reference: true } : {}
-          });
-          xStart = xNext;
-        } else {
-          generateTurnaround(state, track, prev.isForward ? 1 : -1, { x: xEnd, edge: exitX(prev) }, yStart, yEnd, seg.order);
-          xStart = xEnd;
-        }
-        yStart = yEnd;
-      }
-      if (!band || endX !== xStart) {
-        rectangle(xStart, endX, yStart, last.isForward);
-      }
-    });
-  }
-  function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
-    const edges = /* @__PURE__ */ new Map();
-    let total = 0;
-    const span = state.nodes.length;
-    const edgeKey2 = (s, d) => (s + span) * (2 * span + 1) + d + span;
-    const unstrand = state.config.unstrand;
-    for (const [sourceIndex, item] of source.entries()) {
-      const weight = Math.max(item.count ?? 1, 1);
-      total += weight;
-      const seq = item.indexSequence;
-      if (seq.length < 2) {
-        continue;
-      }
-      for (let i2 = 0; i2 < seq.length - 1; i2 += 1) {
-        const sSigned = seq[i2];
-        const dSigned = seq[i2 + 1];
-        const srcNode = state.nodes[Math.abs(sSigned)];
-        const dstNode = state.nodes[Math.abs(dSigned)];
-        const key = unstrand ? Math.min(edgeKey2(sSigned, dSigned), edgeKey2(-dSigned, -sSigned)) : edgeKey2(sSigned, dSigned);
-        const existing = edges.get(key);
-        if (existing === void 0) {
-          edges.set(key, {
-            sSigned,
-            dSigned,
-            sName: sSigned < 0 ? `-${srcNode.name}` : srcNode.name,
-            dName: dSigned < 0 ? `-${dstNode.name}` : dstNode.name,
-            count: weight,
-            crossings: weight,
-            sourceTrackID: item.sourceTrackID,
-            lastSource: sourceIndex
-          });
-        } else {
-          existing.crossings += weight;
-          if (existing.lastSource !== sourceIndex) {
-            existing.count += weight;
-            existing.lastSource = sourceIndex;
-          }
-        }
-      }
-    }
-    let maxEdgeCount = busiestElsewhere;
-    for (const edge of edges.values()) {
-      maxEdgeCount = Math.max(maxEdgeCount, edge.crossings);
-    }
-    const BAND_MIN_WIDTH = READ_WIDTH;
-    const BAND_MAX_WIDTH = 60;
-    const widthForCount = (c) => {
-      if (maxEdgeCount <= 1) {
-        return BAND_MIN_WIDTH;
-      }
-      return BAND_MIN_WIDTH + (BAND_MAX_WIDTH - BAND_MIN_WIDTH) * Math.sqrt(c / maxEdgeCount);
-    };
-    const synthetic = [];
-    let i = 0;
-    for (const edge of edges.values()) {
-      const id = firstId + i;
-      const share = unit === "haplotype" ? { count: edge.count, total } : void 0;
-      const shareText = share === void 0 ? "" : ` (${formatShare(share)})`;
-      const crossingsText = edge.crossings === edge.count ? "" : `, ${edge.crossings.toLocaleString("en-US")} crossings`;
-      const label = `${edge.count.toLocaleString("en-US")} ${unit}${edge.count === 1 ? "" : "s"}${shareText}${crossingsText}: Node ${edge.sName} \u2192 Node ${edge.dName}`;
-      state.bandMeta.set(id, { count: edge.count, label });
-      const srcLen = state.nodes[Math.abs(edge.sSigned)].sequenceLength;
-      synthetic.push({
-        id,
-        sourceTrackID: edge.sourceTrackID,
-        type: "read",
-        // Human-readable so the name surfaces sensibly in any UI that uses it
-        // (right-click → add to group, etc.) — and so trackTooltipText fallback
-        // shows something meaningful.
-        name: label,
-        sequence: [edge.sName, edge.dName],
-        indexSequence: [],
-        path: [],
-        // assignReadsToNodes keeps a width already set
-        width: widthForCount(edge.crossings),
-        firstNodeOffset: srcLen,
-        finalNodeCoverLength: 0,
-        sequenceNew: [
-          { nodeName: edge.sName, mismatches: [] },
-          { nodeName: edge.dName, mismatches: [] }
-        ],
-        mapping_quality: 0,
-        is_secondary: false,
-        sample_name: null,
-        read_group: null,
-        score: edge.count,
-        haplotypeShare: share
-      });
-      i += 1;
-    }
-    return { bands: synthetic, total, busiest: maxEdgeCount };
-  }
-  function laneReference(state) {
-    const ruler = state.trackForRuler === void 0 ? void 0 : state.tracks.find((track) => track.name === state.trackForRuler);
-    return ruler ?? state.tracks[0];
-  }
-  function bandHaplotypes(state, ref, { firstId, busiestElsewhere, duplicates }) {
-    const refDuplicates = duplicates ? (ref.count ?? 1) - 1 : 0;
-    const altHaplotypes = state.tracks.filter((track) => track !== ref);
-    if (refDuplicates > 0) {
-      altHaplotypes.push({ ...ref, count: refDuplicates });
-    }
-    if (altHaplotypes.length === 0) {
-      return void 0;
-    }
-    const banding = buildBands(state, altHaplotypes, "haplotype", firstId, busiestElsewhere);
-    return banding.bands.length > 0 ? banding : void 0;
   }
   function orientedHaplotypes(state, tracks, ref) {
     var _a;
@@ -18068,21 +18446,159 @@
     });
     return steps;
   }
-  function formatShare({ count: count2, total }) {
-    const share = count2 / total;
-    if (share < 0.01) {
-      return "<1%";
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  function compareTrackByInitialOrdering(trackA, trackB) {
+    const pathA = trackA.path;
+    const pathB = trackB.path;
+    let AIndex = 0;
+    let BIndex = 0;
+    while (AIndex < pathA.length && BIndex < pathB.length) {
+      const a = pathA[AIndex];
+      const b = pathB[BIndex];
+      const trackAOrder = a.order;
+      const trackBOrder = b.order;
+      if (trackAOrder === trackBOrder && a.node && b.node) {
+        return (b.y ?? 0) - (a.y ?? 0);
+      } else if (trackAOrder < trackBOrder) {
+        AIndex += 1;
+      } else if (trackAOrder > trackBOrder) {
+        BIndex += 1;
+      } else {
+        AIndex += 1;
+        BIndex += 1;
+      }
     }
-    if (share > 0.99 && count2 < total) {
-      return ">99%";
+    return 0;
+  }
+  function getImageDimensions(state) {
+    const bounds = {
+      minX: Infinity,
+      maxX: -Infinity,
+      minY: Infinity,
+      maxY: -Infinity
+    };
+    const { nodePad, endStub } = state.config.spacing;
+    const outline = nodePad + 1;
+    const { rectangles, verticalRectangles, curves } = state.shapes;
+    for (const shapes of [rectangles, verticalRectangles, curves]) {
+      for (const { xStart, xEnd } of shapes) {
+        bounds.minX = Math.min(bounds.minX, xStart, xEnd);
+        bounds.maxX = Math.max(bounds.maxX, xStart, xEnd);
+      }
     }
-    return `${Math.round(share * 100)}%`;
+    for (const { xEnd } of verticalRectangles) {
+      bounds.maxX = Math.max(bounds.maxX, xEnd + 1);
+    }
+    state.nodes.forEach((node) => {
+      if (node.x !== void 0) {
+        bounds.minX = Math.min(bounds.minX, node.x - outline);
+        bounds.maxX = Math.max(bounds.maxX, node.x + endStub + node.pixelWidth);
+      }
+      if (node.y !== void 0) {
+        bounds.minY = Math.min(bounds.minY, node.y - outline);
+        bounds.maxY = Math.max(bounds.maxY, node.y + node.contentHeight + outline);
+      }
+    });
+    state.tracks.forEach((track) => {
+      track.path.forEach((segment) => {
+        const y = segment.y ?? 0;
+        bounds.maxY = Math.max(bounds.maxY, y + track.width);
+        bounds.minY = Math.min(bounds.minY, y);
+      });
+    });
+    return bounds;
+  }
+  function readBaseX(state, seg, base) {
+    const node = state.nodes[seg.node];
+    return clampedXCoordinateOfBaseWithinNode(node, seg.isForward ? base : node.sequenceLength - base);
+  }
+  function generateSVGShapesFromPath(state) {
+    const orderStartX = [];
+    const orderEndX = [];
+    const { endStub } = state.config.spacing;
+    state.nodes.forEach((node) => {
+      if (node.x !== void 0) {
+        orderStartX[node.order] = node.x;
+        orderEndX[node.order] = Math.max(orderEndX[node.order] ?? -Infinity, node.x + node.pixelWidth);
+      }
+    });
+    const reference = state.tracks[0];
+    state.tracks.sort(compareTrackByInitialOrdering);
+    state.tracks.forEach((track) => {
+      const { id, name: name2, type, width, path } = track;
+      const rectangle = (xStart2, xEnd, yStart2, isForward) => {
+        state.shapes.rectangles.push({
+          xStart: Math.min(xStart2, xEnd),
+          yStart: yStart2,
+          xEnd: Math.max(xStart2, xEnd),
+          yEnd: yStart2 + width - 1,
+          id,
+          name: name2,
+          type,
+          ...isForward ? {} : { reverse: true }
+        });
+      };
+      const exitX = (seg) => seg.isForward ? orderEndX[seg.order] : orderStartX[seg.order];
+      const clear = (order, right) => right ? turnReach(state.turns.right[order]) : -turnReach(state.turns.left[order]);
+      const beyond = (isForward, xs) => isForward ? maxOf(xs) : minOf(xs);
+      const band = state.bandMeta.has(id);
+      const last = path[path.length - 1];
+      const endX = band ? exitX({ ...last, isForward: !last.isForward }) : type === "read" ? readBaseX(state, last, track.finalNodeCoverLength ?? 0) : exitX(last) + (last.isForward ? endStub : -endStub);
+      const first = path[0];
+      let yStart = first.y;
+      let xStart = band ? exitX(first) : type === "read" ? readBaseX(state, first, track.firstNodeOffset ?? 0) : first.isForward ? orderStartX[first.order] - endStub : orderEndX[first.order] + endStub;
+      for (let i = 1; i < path.length; i += 1) {
+        const prev = path[i - 1];
+        const seg = path[i];
+        if (seg.y === yStart) {
+          continue;
+        }
+        const step2 = seg.order - prev.order;
+        const crosses = step2 === 1 || step2 === -1;
+        const readEnds = type === "read" && seg === last;
+        const xEnd = beyond(prev.isForward, [
+          exitX(prev) + (crosses ? clear(prev.order, prev.isForward) : 0),
+          xStart,
+          ...readEnds && !crosses ? [endX] : []
+        ]);
+        if (xEnd !== xStart) {
+          rectangle(xStart, xEnd, yStart, prev.isForward);
+        }
+        const yEnd = seg.y;
+        if (crosses) {
+          const entryX = clear(seg.order, step2 === -1) + (step2 === 1 ? orderStartX[seg.order] : orderEndX[seg.order]);
+          const xNext = readEnds ? beyond(step2 === -1, [entryX, endX]) : entryX;
+          state.shapes.curves.push({
+            xStart: step2 === 1 ? xEnd : xEnd + 1,
+            yStart,
+            xEnd: step2 === 1 ? xNext + 1 : xNext,
+            yEnd,
+            width,
+            id,
+            name: name2,
+            type,
+            nodeStart: prev.node,
+            nodeEnd: seg.node,
+            orderStart: prev.order,
+            orderEnd: seg.order,
+            ...track === reference ? { reference: true } : {}
+          });
+          xStart = xNext;
+        } else {
+          generateTurnaround(state, track, prev.isForward ? 1 : -1, { x: xEnd, edge: exitX(prev) }, yStart, yEnd, state.turns.slots.get(seg));
+          xStart = xEnd;
+        }
+        yStart = yEnd;
+      }
+      if (!band || endX !== xStart) {
+        rectangle(xStart, endX, yStart, last.isForward);
+      }
+    });
   }
   var MIN_BEND_WIDTH = 7;
-  function generateTurnaround(state, { width: trackWidth, id: trackID, name: trackName2, type }, dir, { x, edge }, yStart, yEnd, order) {
-    const extra = dir === 1 ? state.extraRight : state.extraLeft;
-    const offset = 10 * extra[order];
-    const apex = edge + dir * (offset + 5);
+  function generateTurnaround(state, { width: trackWidth, id: trackID, name: trackName2, type }, dir, { x, edge }, yStart, yEnd, slot) {
+    const apex = edge + dir * (SLOT_PX * slot + 5);
     const radius = MIN_BEND_WIDTH;
     const stem = Math.min(MIN_BEND_WIDTH, trackWidth);
     const yTop = Math.min(yStart, yEnd);
@@ -18125,233 +18641,244 @@
     d += ` Q ${inner} ${yTop + trackWidth} ${apex} ${yTop + trackWidth}`;
     d += " Z ";
     state.shapes.corners.push({ path: d, id: trackID, name: trackName2, type });
-    extra[order] += 1;
-  }
-  function nodePixelCoordinatesInX(node) {
-    const nodeLeftX = node.x - 4;
-    const nodeRightX = node.x + node.pixelWidth + 4;
-    return [nodeLeftX, nodeRightX];
-  }
-  function generateNodeWidth(state) {
-    const sizing = state.config.nodeWidth;
-    switch (sizing.by) {
-      case "log":
-        state.nodes.forEach((node) => {
-          node.width = 1 + Math.log2(Math.max(node.sequenceLength, 1));
-          node.pixelWidth = Math.round((node.width - 1) * DEFAULT_CHAR_WIDTH);
-        });
-        break;
-      case "linear": {
-        const basesPerCharacter = sizing.basesPerPixel * DEFAULT_CHAR_WIDTH;
-        state.nodes.forEach((node) => {
-          node.width = node.sequenceLength / basesPerCharacter;
-          node.pixelWidth = Math.max(Math.round((node.width - 1) * DEFAULT_CHAR_WIDTH), 0);
-        });
-        break;
-      }
-      case "value":
-        state.nodes.forEach((node) => {
-          node.width = sizing.px / DEFAULT_CHAR_WIDTH;
-          node.pixelWidth = Math.round(sizing.px);
-        });
-        break;
-      case "character": {
-        const charWidth = sizing.charWidth;
-        state.nodes.forEach((node) => {
-          node.width = node.sequenceLength;
-          node.pixelWidth = Math.round(charWidth * Math.max(node.sequenceLength - 1, 0));
-        });
-        break;
-      }
-    }
-  }
-  var TRACK_END = 0;
-  function noNeighbors(nodeCount) {
-    return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
-  }
-  function addNeighbor(neighbors, index, neighbor) {
-    const count2 = neighbors.count[index];
-    if (count2 === 0) {
-      neighbors.first[index] = neighbor;
-      neighbors.count[index] = 1;
-    } else if (count2 === 1 && neighbors.first[index] !== neighbor) {
-      neighbors.count[index] = 2;
-    }
-  }
-  function soleNeighbor(neighbors, index) {
-    return neighbors.count[index] === 1 ? Math.abs(neighbors.first[index]) : 0;
-  }
-  function mergeNodes(state) {
-    const pred = noNeighbors(state.nodes.length);
-    const succ = noNeighbors(state.nodes.length);
-    const signedIndexOf = /* @__PURE__ */ new Map();
-    const visit = (nodeName3) => {
-      let signed = signedIndexOf.get(nodeName3);
-      if (signed === void 0) {
-        const index = state.nodeMap.get(forward(nodeName3));
-        signed = isReverse(nodeName3) ? -index : index;
-        signedIndexOf.set(nodeName3, signed);
-      }
-      return signed;
-    };
-    const tracksAndReads = state.tracks.concat(state.reads);
-    tracksAndReads.forEach((track) => {
-      const { sequence } = track;
-      const isHaplotype = track.type === "haplotype";
-      const last = sequence.length - 1;
-      let previous = TRACK_END;
-      let current = last >= 0 ? visit(sequence[0]) : TRACK_END;
-      for (let i = 0; i <= last; i += 1) {
-        const next = i < last ? visit(sequence[i + 1]) : TRACK_END;
-        if (current > 0) {
-          if (i > 0) {
-            addNeighbor(pred, current, previous);
-            if (previous < 0) {
-              addNeighbor(pred, current, -previous);
-            }
-          } else if (isHaplotype) {
-            addNeighbor(pred, current, TRACK_END);
-          }
-          if (i < last) {
-            addNeighbor(succ, current, next);
-            if (next < 0) {
-              addNeighbor(succ, current, -next);
-            }
-          } else if (isHaplotype) {
-            addNeighbor(succ, current, TRACK_END);
-          }
-        } else {
-          const index = -current;
-          if (i > 0) {
-            addNeighbor(succ, index, -previous);
-            if (previous > 0) {
-              addNeighbor(succ, index, previous);
-            }
-          } else if (isHaplotype) {
-            addNeighbor(succ, index, TRACK_END);
-          }
-          if (i < last) {
-            addNeighbor(pred, index, -next);
-            if (next > 0) {
-              addNeighbor(pred, index, next);
-            }
-          } else if (isHaplotype) {
-            addNeighbor(pred, index, TRACK_END);
-          }
-        }
-        previous = current;
-        current = next;
-      }
-    });
-    const absorbed = new Uint8Array(state.nodes.length);
-    state.nodes.forEach((_, i) => {
-      if (mergeableWithPred(i, pred, succ)) {
-        absorbed[i] = 1;
-      }
-    });
-    const origin = new Int32Array(state.nodes.length);
-    const start = new Float64Array(state.nodes.length);
-    const end = new Float64Array(state.nodes.length);
-    state.nodes.forEach((node, head) => {
-      if (absorbed[head] === 1) {
-        return;
-      }
-      origin[head] = head;
-      end[head] = node.sequenceLength;
-      for (let donor = head; mergeableWithSucc(donor, pred, succ); ) {
-        donor = soleNeighbor(succ, donor);
-        origin[donor] = head;
-        start[donor] = node.sequenceLength;
-        node.sequenceLength += state.nodes[donor].sequenceLength;
-        node.seq += state.nodes[donor].seq;
-        end[donor] = node.sequenceLength;
-      }
-    });
-    state.reads.forEach((read) => {
-      const { sequence } = read;
-      const mismatchesAt = mismatchesByVisit(sequence, read.sequenceNew);
-      const shift = (nodeName3) => {
-        const index = Math.abs(visit(nodeName3));
-        return isReverse(nodeName3) ? state.nodes[origin[index]].sequenceLength - end[index] : start[index];
-      };
-      const last = sequence.length - 1;
-      read.firstNodeOffset = (read.firstNodeOffset ?? 0) + shift(sequence[0]);
-      read.finalNodeCoverLength = (read.finalNodeCoverLength ?? 0) + shift(sequence[last]);
-      const mergedSequence = [];
-      const mergedEntries = [];
-      let carried = [];
-      sequence.forEach((nodeName3, i) => {
-        const index = Math.abs(visit(nodeName3));
-        const mismatches = mismatchesAt[i];
-        const by = shift(nodeName3);
-        mismatches.forEach((mismatch) => {
-          mismatch.pos += by;
-        });
-        if (absorbed[index] === 1 && !isReverse(nodeName3) && i > 0) {
-          mergedEntries.at(-1).mismatches.push(...mismatches);
-        } else if (absorbed[index] === 1 && isReverse(nodeName3) && i < last) {
-          carried.push(...mismatches);
-        } else {
-          const name2 = state.nodes[origin[index]].name;
-          const merged2 = isReverse(nodeName3) ? reverse(name2) : name2;
-          mergedSequence.push(merged2);
-          mergedEntries.push({
-            nodeName: merged2,
-            mismatches: carried.concat(mismatches)
-          });
-          carried = [];
-        }
-      });
-      read.sequence = mergedSequence;
-      if (read.sequenceNew !== void 0) {
-        read.sequenceNew = mergedEntries;
-      }
-    });
-    state.tracks.forEach((track) => {
-      const { sequence } = track;
-      let kept2 = 0;
-      for (const nodeName3 of sequence) {
-        if (absorbed[Math.abs(visit(nodeName3))] === 0) {
-          sequence[kept2] = nodeName3;
-          kept2 += 1;
-        }
-      }
-      sequence.length = kept2;
-    });
-    let kept = 1;
-    for (let i = 1; i < state.nodes.length; i += 1) {
-      if (absorbed[i] === 0) {
-        state.nodes[kept] = state.nodes[i];
-        kept += 1;
-      }
-    }
-    state.nodes.length = kept;
-  }
-  function mismatchesByVisit(sequence, entries = []) {
-    const byVisit = sequence.map(() => []);
-    let from = 0;
-    for (const { nodeName: nodeName3, mismatches } of entries) {
-      let at2 = from;
-      while (at2 < sequence.length && forward(sequence[at2]) !== forward(nodeName3)) {
-        at2 += 1;
-      }
-      if (at2 < sequence.length) {
-        byVisit[at2].push(...mismatches);
-        from = at2 + 1;
-      }
-    }
-    return byVisit;
-  }
-  function mergeableWithPred(index, pred, succ) {
-    const predecessor = soleNeighbor(pred, index);
-    return predecessor !== 0 && soleNeighbor(succ, predecessor) !== 0;
-  }
-  function mergeableWithSucc(index, pred, succ) {
-    const successor = soleNeighbor(succ, index);
-    return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/spec.js
+  function topologySpec(spec2) {
+    const { transform, nodes, tubes, reads } = spec2;
+    const kept = { transform, nodes, tubes };
+    if (reads?.show !== void 0 || reads?.stat !== void 0) {
+      kept.reads = { show: reads.show, stat: reads.stat };
+    }
+    return kept;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  var measurements = /* @__PURE__ */ new WeakMap();
+  function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
+    tubeMapSpecOf(spec2);
+    tubeMapHostOf(host2);
+    const topology = arrangeTopology(inputNodes, inputTracks, inputReads, topologySpec(spec2), { charWidth: host2.charWidth });
+    if (topology === void 0) {
+      return void 0;
+    }
+    const everything = place(topology, topology.tracks, topology.reads, "measure");
+    everything.layout.nodes.forEach((node, i) => {
+      if (node.order >= 0) {
+        topology.nodes[i].x = node.x;
+      }
+    });
+    measurements.set(topology, everything);
+    return topology;
+  }
+  function placeSubset(topology, tracks, reads, bandIdBase) {
+    const measured = measurements.get(topology);
+    return measured !== void 0 && tracks.length === topology.tracks.length && reads.length === topology.reads.length ? measured.layout : place(topology, tracks, reads, "topology", bandIdBase, measured).layout;
+  }
+  function mergeChains(state) {
+    mergeNodes(state);
+    state.nodeMap = generateNodeMap(state);
+    generateNodeWidth(state);
+    generateTrackIndexSequences(state, state.tracks);
+    generateTrackIndexSequences(state, state.reads);
+    return state.nodes.length;
+  }
+  function arrangeTopology(inputNodes, inputTracks, inputReads, spec2, host2) {
+    const unread = unreadInput(inputNodes, [...inputTracks, ...inputReads]);
+    if (unread !== void 0) {
+      throw new Error(unread);
+    }
+    const state = emptyState(configFrom(spec2, host2));
+    if (inputNodes.length === 0 || inputTracks.length === 0) {
+      return void 0;
+    }
+    structuredClone(inputNodes).forEach((node, i) => {
+      node.seq ?? (node.seq = "");
+      node.sequenceLength ?? (node.sequenceLength = node.seq.length);
+      state.nodes[i + 1] = Object.assign(node, {
+        members: [node.name]
+      });
+    });
+    state.tracks = structuredClone(inputTracks.filter((track) => track.hidden !== true && track.sequence.length > 0));
+    state.reads = state.config.showReads ? structuredClone(inputReads.filter((read) => read.is_secondary !== true)) : [];
+    if (state.tracks.length === 0) {
+      return void 0;
+    }
+    for (const track of state.tracks) {
+      track.type ?? (track.type = "haplotype");
+    }
+    for (const read of state.reads) {
+      read.type = "read";
+    }
+    state.trackForRuler = state.tracks.find((track) => track.indexOfFirstBase !== void 0)?.name;
+    straightenTrack(state, 0);
+    state.nodeMap = generateNodeMap(state);
+    generateTrackIndexSequences(state, state.tracks);
+    generateTrackIndexSequences(state, state.reads);
+    state.tracks = orientedHaplotypes(state, state.tracks, state.tracks[0]);
+    generateNodeWidth(state);
+    if (state.config.merge) {
+      generateNodeSuccessors(state);
+      generateNodeOrder(state);
+      reverseReversedReads(state);
+      mergeChains(state);
+    }
+    generateNodeSuccessors(state);
+    generateNodeDegree(state);
+    generateNodeOrder(state);
+    switchNodeOrientation(state);
+    generateNodeOrder(state);
+    reverseReversedReads(state);
+    generateTrackIndexSequences(state, state.reads);
+    const before = state.nodes.length;
+    if (state.config.merge && mergeChains(state) < before) {
+      generateNodeSuccessors(state);
+      generateNodeDegree(state);
+      generateNodeOrder(state);
+    }
+    return {
+      spec: spec2,
+      host: host2,
+      nodes: state.nodes,
+      tracks: state.tracks,
+      reads: state.reads,
+      nodeMap: state.nodeMap,
+      maxOrder: getMaxOrder(state),
+      trackForRuler: state.trackForRuler
+    };
+  }
+  var FACET_LABEL_HEIGHT = 30;
+  var FACET_GAP = 40;
+  function placeFacets(topology, spec2 = {}, host2 = {}) {
+    tubeMapSpecOf(spec2);
+    tubeMapHostOf(host2);
+    const field = spec2.facet?.field;
+    const subsets = field === void 0 ? [] : field === "sample" ? facetSamples(topology, spec2, host2) : field === "walk" ? facetWalks(topology, spec2, host2) : facetReads(topology, field, spec2, host2);
+    if (subsets.length === 0) {
+      const reads = selectReads(topology, readFilter(spec2, host2), void 0);
+      const layout = placeSubset(topology, topology.tracks, reads);
+      return {
+        panels: [
+          {
+            layout,
+            readCount: reads.length,
+            haplotypeCount: haplotypeCount(topology, topology.tracks),
+            offsetY: 0
+          }
+        ],
+        bounds: layout.bounds
+      };
+    }
+    let nextBandId = BAND_ID_BASE;
+    let everyHaplotypeBandId;
+    let bottom = 0;
+    const panels = subsets.map(({ facet, tracks, reads }, i) => {
+      const tubes = tracks.length === topology.tracks.length ? everyHaplotypeBandId ?? (everyHaplotypeBandId = nextBandId) : nextBandId;
+      const layout = placeSubset(topology, tracks, reads, {
+        tubes,
+        ...tubes < nextBandId && { reads: nextBandId }
+      });
+      for (const id of layout.bandMeta.keys()) {
+        nextBandId = Math.max(nextBandId, id + 1);
+      }
+      const offsetY = i === 0 ? 0 : bottom + FACET_GAP + FACET_LABEL_HEIGHT - layout.bounds.minY;
+      bottom = offsetY + layout.bounds.maxY;
+      return {
+        facet,
+        readCount: reads.length,
+        haplotypeCount: haplotypeCount(topology, tracks),
+        layout,
+        offsetY
+      };
+    });
+    return {
+      panels,
+      bounds: {
+        minX: minOf(panels.map((p) => p.layout.bounds.minX)),
+        maxX: maxOf(panels.map((p) => p.layout.bounds.maxX)),
+        minY: panels[0].layout.bounds.minY - FACET_LABEL_HEIGHT,
+        maxY: bottom
+      }
+    };
+  }
+  function place(topology, tracks, reads, x, bandIdBase = {}, measured) {
+    const busiest = measured?.busiest ?? {};
+    const state = emptyState(configFrom(topology.spec, topology.host));
+    topology.nodes.forEach((node, i) => {
+      state.nodes[i] = { ...node };
+    });
+    state.tracks = tracks.map((track) => ({ ...track }));
+    state.reads = reads.map((read) => ({ ...read }));
+    state.nodeMap = topology.nodeMap;
+    state.maxOrder = topology.maxOrder;
+    state.trackForRuler = topology.trackForRuler;
+    const { stats, unstrand } = state.config;
+    const haplotypeBandIdBase = bandIdBase.tubes ?? BAND_ID_BASE;
+    const reference = stats.tubes === "band" ? laneReference(state) : void 0;
+    const haplotypeBands = reference === void 0 ? void 0 : bandHaplotypes(state, reference, {
+      firstId: haplotypeBandIdBase,
+      busiestElsewhere: busiest.tubes,
+      duplicates: tracks.length === topology.tracks.length
+    });
+    if (reference !== void 0 && haplotypeBands !== void 0) {
+      state.tracks = [reference];
+    }
+    calculateTrackWidth(state, topology.tracks, reference);
+    generateLaneAssignment(state);
+    generateReadOnlyNodeAttributes(state);
+    const readBands = stats.reads === "band" && state.reads.length > 0 ? buildBands(state, state.reads, "read", bandIdBase.reads ?? haplotypeBandIdBase + (haplotypeBands?.bands.length ?? 0), busiest.reads) : void 0;
+    if (readBands !== void 0) {
+      state.reads = readBands.bands;
+    }
+    const banded = {};
+    for (const [part, unit, banding] of [
+      ["tubes", "haplotype", haplotypeBands],
+      ["reads", "read", readBands]
+    ]) {
+      if (banding !== void 0) {
+        reverseReversedReads(state, banding.bands);
+        generateTrackIndexSequences(state, banding.bands);
+        banded[part] = {
+          unit,
+          total: banding.total,
+          reverse: !unstrand && banding.bands.some((b) => b.is_reverse)
+        };
+      }
+    }
+    if (haplotypeBands !== void 0) {
+      state.reads = haplotypeBands.bands.concat(state.reads);
+    }
+    placeReads(state);
+    state.tracks = state.tracks.concat(state.reads);
+    state.turns = placeTurns(state);
+    if (measured !== void 0) {
+      const { left, right } = measured.turns;
+      state.turns.left = state.turns.left.map((n, i) => Math.min(n, left[i]));
+      state.turns.right = state.turns.right.map((n, i) => Math.min(n, right[i]));
+    }
+    if (x === "measure") {
+      generateNodeXCoords(state);
+    }
+    generateSVGShapesFromPath(state);
+    return {
+      layout: {
+        nodes: state.nodes,
+        tracks: state.tracks,
+        reads: state.reads,
+        nodeMap: state.nodeMap,
+        shapes: state.shapes,
+        bounds: getImageDimensions(state),
+        maxOrder: state.maxOrder,
+        trackForRuler: state.trackForRuler,
+        bandMeta: state.bandMeta,
+        banded
+      },
+      busiest: { tubes: haplotypeBands?.busiest, reads: readBands?.busiest },
+      turns: state.turns
+    };
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -18380,10 +18907,11 @@
       return group.map(() => 0);
     }
     const floor = group.length > 5 ? 0.4 / group.length : 0;
+    const steepSpan = STEEP_SHARE * span;
     const wanted = group.map((c) => {
       const rise = Math.abs(c.yEnd - c.yStart);
-      const across = rise / Math.hypot(rise, span) * Math.min(c.width, MAX_SPREAD * STEEP_SHARE * span);
-      return Math.max(floor, across / (STEEP_SHARE * span));
+      const across = rise / Math.hypot(rise, span) * Math.min(c.width, MAX_SPREAD * steepSpan);
+      return Math.max(Math.min(floor, c.width / steepSpan), across / steepSpan);
     });
     const sum = (pick) => wanted.reduce((total, w, i) => total + (pick(group[i]) ? w : 0), 0);
     const reference = sum((c) => c.reference === true);
@@ -18399,8 +18927,8 @@
       curveGroup.sort(compareLanes);
       const first = curveGroup[0];
       const rightward = first.xEnd >= first.xStart;
-      const gapStart = (rightward ? Math.max : Math.min)(...curveGroup.map((c) => c.xStart));
-      const gapEnd = (rightward ? Math.min : Math.max)(...curveGroup.map((c) => c.xEnd));
+      const gapStart = (rightward ? maxOf : minOf)(curveGroup.map((c) => c.xStart));
+      const gapEnd = (rightward ? minOf : maxOf)(curveGroup.map((c) => c.xEnd));
       const spread2 = spreads(curveGroup, Math.abs(gapEnd - gapStart), gapWidth);
       let adjustValue = 0.5 - spread2.reduce((sum, s) => sum + s, 0) / 2;
       const along = (from, to) => from === to ? "" : ` H ${to}`;
@@ -18486,39 +19014,21 @@
     }
     return points;
   }
-  function nodeOutlinePath(node) {
-    let d = `M ${node.x - 9} ${node.y} Q ${node.x - 9} ${node.y - 9} ${node.x} ${node.y - 9}`;
-    let x = node.x;
-    let y = node.y - 9;
-    if (node.pixelWidth > 0) {
-      x += node.pixelWidth;
-      d += ` L ${x} ${y}`;
-    }
-    d += ` Q ${x + 9} ${y} ${x + 9} ${y + 9}`;
-    x += 9;
-    y += 9;
-    if (node.contentHeight > 0) {
-      y += node.contentHeight;
-      d += ` L ${x} ${y}`;
-    }
-    d += ` Q ${x} ${y + 9} ${x - 9} ${y + 9}`;
-    x -= 9;
-    y += 9;
-    if (node.pixelWidth > 0) {
-      x -= node.pixelWidth;
-      d += ` L ${x} ${y}`;
-    }
-    d += ` Q ${x - 9} ${y} ${x - 9} ${y - 9}`;
-    x -= 9;
-    y -= 9;
-    if (node.contentHeight > 0) {
-      y -= node.contentHeight;
-      d += ` L ${x} ${y}`;
-    }
-    return d;
+  function nodeOutlinePath({ x, y, pixelWidth, contentHeight, pad }) {
+    const right = x + pixelWidth;
+    const bottom = y + contentHeight;
+    const [outLeft, outRight] = [x - pad, right + pad];
+    const [outTop, outBottom] = [y - pad, bottom + pad];
+    return [
+      `M ${outLeft} ${y} Q ${outLeft} ${outTop} ${x} ${outTop}`,
+      `L ${right} ${outTop} Q ${outRight} ${outTop} ${outRight} ${y}`,
+      `L ${outRight} ${bottom} Q ${outRight} ${outBottom} ${right} ${outBottom}`,
+      `L ${x} ${outBottom} Q ${outLeft} ${outBottom} ${outLeft} ${bottom}`,
+      `L ${outLeft} ${y}`
+    ].join(" ");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -18568,7 +19078,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@6.3.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
