@@ -13,6 +13,11 @@
   `group_label`. `g$branches$group <- seq_len(nrow(g$branches))` before
   the layout gives each its own label again
 
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)’s
+  caption breaks into lines of 100 characters, where a long one ran off
+  the figure, and past six branches with no box of their own names the
+  five the most haplotypes carry and counts the rest
+
 - The bundle folds with
   [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 4.6.0, and
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s

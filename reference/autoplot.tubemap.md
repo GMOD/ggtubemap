@@ -77,7 +77,8 @@ autoplot(
   Label the branches of a folded graph with
   [`geom_tubemap_branches()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md);
   by default when the layout has any. A branch with no box or tube of
-  its own is named in the caption.
+  its own is named in the caption, which past six names the five the
+  most haplotypes carry and counts the rest.
 
 - direction:
 
