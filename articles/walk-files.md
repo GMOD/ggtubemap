@@ -222,6 +222,14 @@ haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
   draws the labels, and
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   adds that layer
+- Variants of one kind and like size whose breakpoints are within 50 bp
+  share one label on the map, with a line to each. The label gives their
+  range of sizes, how many there are and every haplotype with one of
+  them. In `del$branches` each still has its own row, and `group` and
+  `group_label` say which label it is under. To label each variant
+  instead, run `del$branches$group <- seq_len(nrow(del$branches))`
+  before
+  [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
 - With `cluster = TRUE`, every allele at one site that has non-reference
   sequence is drawn as one branch, whatever its length. The insertion
   here is 56 alleles from 8.9 to 9.5 kb, and its label gives that count

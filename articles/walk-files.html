@@ -269,6 +269,15 @@ columns are <code>kind</code>, <code>inserted_bp</code>,
 drawn on the map, and it gives the kind, the size and the haplotypes
 with the variant. <code><a href="../reference/tubemap_layers.html">geom_tubemap_branches()</a></code> draws the labels,
 and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> adds that layer</li>
+<li>Variants of one kind and like size whose breakpoints are within 50
+bp share one label on the map, with a line to each. The label gives
+their range of sizes, how many there are and every haplotype with one of
+them. In <code>del$branches</code> each still has its own row, and
+<code>group</code> and <code>group_label</code> say which label it is
+under. To label each variant instead, run
+<code>del$branches$group &lt;- seq_len(nrow(del$branches))</code> before
+<code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code>
+</li>
 <li>With <code>cluster = TRUE</code>, every allele at one site that has
 non-reference sequence is drawn as one branch, whatever its length. The
 insertion here is 56 alleles from 8.9 to 9.5 kb, and its label gives

@@ -176,10 +176,18 @@ either side of it</p></li>
 <li><p><code>cluster</code>, and for a cluster <code>cluster_members</code>, the alleles it joins,
 and <code>cluster_min_length</code> and <code>cluster_max_length</code></p></li>
 <li><p><code>label</code>, its kind, size and carriers in words, such as
-<code>"deletion 45.5 kb, 306 haplotypes"</code>, which <code><a href="tubemap_layers.html">geom_tubemap_branches()</a></code>
-prints, and <code>"deletion 45.5 kb, 263 of 406 haplotypes"</code> where fewer
+<code>"deletion 45.5 kb, 306 haplotypes"</code>, and <code>"deletion 45.5 kb, 263 of 406 haplotypes"</code> where fewer
 haplotypes than the fold took cross its site, so the carriers are
 counted among those that do</p></li>
+<li><p><code>group</code>, a number shared by branches of one <code>form</code> and <code>kind</code> with like
+sizes and breakpoints within 50 bp, as where one variant ends a few bases
+apart in different haplotypes, and <code>group_label</code>, the label of the group,
+such as <code>"deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"</code>, or
+of a branch alone in its group the same as <code>label</code>.
+<code><a href="tubemap_layers.html">geom_tubemap_branches()</a></code> prints one label for each group. Number the
+groups apart before the layout, as
+<code>g$branches$group &lt;- seq_len(nrow(g$branches))</code>, for a label on each
+branch</p></li>
 </ul><p>A folded track stands for every haplotype that takes its steps, and
 lists them in <code>haplotypes</code>; its <code>name</code> is their count. They share its
 route and orientation and nothing under the threshold, which <code>tubes</code>

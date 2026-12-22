@@ -175,9 +175,9 @@ graph, the shapes' <code>allele</code> lists the variants on each track's path, 
 the branch labels name them, or <code>"as GRCh38"</code> for none; <code>branches</code> is the graph's
 <code>branches</code> with where each is drawn
 (<code>xmin</code>, <code>xmax</code>, <code>x</code> and <code>y</code>, <code>NA</code> for one with no box or tube of its
-own) and where its label goes (<code>label_x</code>, <code>label_y</code>), and the <code>bounds</code>
-hold the labels; <code>tubes</code> is the graph's <code>tubes</code>; and <code>pieces</code> has a row
-for each straight piece of a tube in each <code>panel</code>, cut where it enters and leaves the
+own) and where its label goes (<code>label_x</code>, <code>label_y</code>), the same for every
+branch of a <code>group</code>, and the <code>bounds</code> hold the labels; <code>tubes</code> is the
+graph's <code>tubes</code>; and <code>pieces</code> has a row for each straight piece of a tube in each <code>panel</code>, cut where it enters and leaves the
 nodes its walk steps on: whether it <code>reads</code> a node or passes outside one,
 and its <code>direction</code>, 1 left to right and -1 right to left. <code>ruler</code> holds
 each node visit of the ruler track, the first track with an
