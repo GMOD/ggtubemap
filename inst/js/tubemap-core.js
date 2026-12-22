@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 7.1.1, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 8.0.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -16055,11 +16055,11 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength }
   ];
@@ -16096,7 +16096,7 @@
     return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -16111,7 +16111,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/minMax.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
   function minOf(values) {
     let min = Infinity;
     for (const value of values) {
@@ -16127,7 +16127,7 @@
     return max;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
   var ROUNDS = 4;
   var ROUNDING = 1e-9;
   var stepTo = (side) => side === "left" ? -1 : 1;
@@ -16397,7 +16397,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/strand.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
   function isReverse(nodeName3) {
     return nodeName3.startsWith("-");
   }
@@ -16437,7 +16437,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/lanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
   function basicPath(state, track) {
     const path = [];
     const pass = (order, isForward) => {
@@ -16632,7 +16632,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
   function compareRanks(a, b) {
     const differ = a.findIndex((value, i) => value !== b[i]);
     return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
@@ -16717,7 +16717,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
   var endsOf = ({ path }) => [path[0], path.at(-1)];
   function skipsAlongReference({ tracks, reads, nodes }) {
     const onReference = new Set(tracks.length === 1 ? tracks[0].path.map(({ node }) => node) : []);
@@ -16778,13 +16778,12 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/state.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/state.js
   function emptyTrackShapes() {
     return {
       rectangles: [],
       curves: [],
-      corners: [],
-      verticalRectangles: []
+      turns: []
     };
   }
   function emptyState(config) {
@@ -16797,7 +16796,7 @@
       nodesPerOrder: [],
       nodeOrders: [],
       columns: [],
-      turns: { slots: /* @__PURE__ */ new Map(), left: [], right: [] },
+      turns: { offsets: /* @__PURE__ */ new Map(), left: [], right: [] },
       maxOrder: -1,
       shapes: emptyTrackShapes(),
       trackForRuler: void 0,
@@ -16846,7 +16845,7 @@
     return 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
   function generateReadOnlyNodeAttributes(state) {
     state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
     const orderY = /* @__PURE__ */ new Map();
@@ -17120,7 +17119,7 @@
     return bottomY;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/bands.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
   function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
     const edges = /* @__PURE__ */ new Map();
     let total = 0;
@@ -17240,7 +17239,7 @@
     return `${Math.round(share * 100)}%`;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/spacing.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
   var NODE_PAD = 5;
   var LETTERED_NODE_PAD = 9;
   var COLUMN_GAP = 28;
@@ -17259,7 +17258,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/config.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/config.js
   var DEFAULT_CHAR_WIDTH = 8.401;
   var TUBE_WIDTH = 15;
   var LINEAR_BASES_PER_CHARACTER = 100;
@@ -17301,7 +17300,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name2) {
     const [sample, haplotype, contig] = name2?.split("#") ?? [];
@@ -17317,7 +17316,7 @@
     return fragment ?? name2.replace(RANGE_SUFFIX, "");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -17466,7 +17465,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/facets.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
   function readFilter(spec2, host2) {
     return {
       predicates: spec2.reads?.filter ?? [],
@@ -17576,14 +17575,14 @@
     return reads.length === 0 ? ofWalk : [...ofWalk, { facet, tracks: selectTracks(topology, facet), reads }];
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
   function pushAll(target, items) {
     for (const item of items) {
       target.push(item);
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/merge.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
   var TRACK_END = 0;
   function noNeighbors(nodeCount) {
     return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
@@ -17771,7 +17770,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -17815,7 +17814,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
   function generateNodeSuccessors(state) {
     const successorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
     const predecessorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
@@ -18082,11 +18081,19 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/turns.js
-  var SLOT_PX = 10;
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
+  var TURN_GAP = 3;
   var CLEAR = 2;
-  function turnReach(slots) {
-    return slots < 2 ? 0 : SLOT_PX * slots + TURN_ROOM;
+  var TURN_START = 5;
+  var TURN_RADIUS = 7;
+  var LONE_TURN = TUBE_WIDTH + TURN_GAP;
+  function turnReach(px) {
+    return px <= LONE_TURN ? 0 : px + TURN_ROOM;
+  }
+  function turnsRoom(left, right, columnGap) {
+    const reach = turnReach(left) + turnReach(right);
+    const facing = 2 * (TURN_START + TURN_RADIUS) + left + right - TURN_GAP - columnGap;
+    return left + right === 0 ? 0 : reach === 0 ? Math.max(TURN_ROOM, left > 0 && right > 0 ? facing : 0) : reach + TURN_ROOM;
   }
   function slotsOf(turns2) {
     const slots = [];
@@ -18142,23 +18149,35 @@
           (to.isForward ? left : right)[to.order].push({
             to,
             top: Math.min(from.y, to.y),
-            bottom: Math.max(from.y, to.y) + width
+            bottom: Math.max(from.y, to.y) + width,
+            width
           });
         }
       });
     }
-    const slots = /* @__PURE__ */ new Map();
+    const offsets = /* @__PURE__ */ new Map();
     const place2 = (turns2) => {
-      const placed = slotsOf(turns2);
-      placed.forEach((slot, segment) => {
-        slots.set(segment, slot);
+      const slots = slotsOf(turns2);
+      const widths = [];
+      for (const { to, width } of turns2) {
+        const slot = slots.get(to);
+        widths[slot] = Math.max(widths[slot] ?? 0, width);
+      }
+      let px = 0;
+      const starts = widths.map((width) => {
+        const start = px;
+        px += width + TURN_GAP;
+        return start;
       });
-      return placed.size === 0 ? 0 : maxOf(placed.values()) + 1;
+      slots.forEach((slot, segment) => {
+        offsets.set(segment, starts[slot]);
+      });
+      return px;
     };
-    return { slots, left: left.map(place2), right: right.map(place2) };
+    return { offsets, left: left.map(place2), right: right.map(place2) };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
   function generateNodeXCoords(state) {
     let currentX = 0;
     let nextX = 20;
@@ -18196,10 +18215,8 @@
         }
       });
     }
-    return rises.map((rise, i) => {
-      const slots = [turns2.left[i], turns2.right[i - 1] ?? 0];
-      return riseExtra(rise) + Math.min(widest[i] / 2, config.spacing.wideRoom) + slots.reduce((sum, count2) => sum + turnReach(count2), 0) + (maxOf(slots) > 0 ? TURN_ROOM : 0);
-    });
+    const { wideRoom, columnGap } = config.spacing;
+    return rises.map((rise, i) => riseExtra(rise) + Math.min(widest[i] / 2, wideRoom) + turnsRoom(turns2.left[i], turns2.right[i - 1] ?? 0, columnGap));
   }
   function getXCoordinateOfBaseWithinNode(node, base) {
     if (base > node.sequenceLength) {
@@ -18257,7 +18274,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/orientation.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
   function straightenTrack(state, index) {
     const nodesToInvert = /* @__PURE__ */ new Set();
     const visitedForward = /* @__PURE__ */ new Set();
@@ -18447,7 +18464,7 @@
     return steps;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
   function compareTrackByInitialOrdering(trackA, trackB) {
     const pathA = trackA.path;
     const pathB = trackB.path;
@@ -18480,15 +18497,12 @@
     };
     const { nodePad, endStub } = state.config.spacing;
     const outline = nodePad + 1;
-    const { rectangles, verticalRectangles, curves } = state.shapes;
-    for (const shapes of [rectangles, verticalRectangles, curves]) {
+    const { rectangles, turns: turns2, curves } = state.shapes;
+    for (const shapes of [rectangles, turns2, curves]) {
       for (const { xStart, xEnd } of shapes) {
         bounds.minX = Math.min(bounds.minX, xStart, xEnd);
         bounds.maxX = Math.max(bounds.maxX, xStart, xEnd);
       }
-    }
-    for (const { xEnd } of verticalRectangles) {
-      bounds.maxX = Math.max(bounds.maxX, xEnd + 1);
     }
     state.nodes.forEach((node) => {
       if (node.x !== void 0) {
@@ -18541,13 +18555,17 @@
       };
       const exitX = (seg) => seg.isForward ? orderEndX[seg.order] : orderStartX[seg.order];
       const clear = (order, right) => right ? turnReach(state.turns.right[order]) : -turnReach(state.turns.left[order]);
+      const bandX = ({ node }, right) => {
+        const { x, pixelWidth } = state.nodes[node];
+        return right ? x + pixelWidth : x;
+      };
       const beyond = (isForward, xs) => isForward ? maxOf(xs) : minOf(xs);
       const band = state.bandMeta.has(id);
       const last = path[path.length - 1];
-      const endX = band ? exitX({ ...last, isForward: !last.isForward }) : type === "read" ? readBaseX(state, last, track.finalNodeCoverLength ?? 0) : exitX(last) + (last.isForward ? endStub : -endStub);
+      const endX = band ? bandX(last, !last.isForward) : type === "read" ? readBaseX(state, last, track.finalNodeCoverLength ?? 0) : exitX(last) + (last.isForward ? endStub : -endStub);
       const first = path[0];
       let yStart = first.y;
-      let xStart = band ? exitX(first) : type === "read" ? readBaseX(state, first, track.firstNodeOffset ?? 0) : first.isForward ? orderStartX[first.order] - endStub : orderEndX[first.order] + endStub;
+      let xStart = band ? bandX(first, first.isForward) : type === "read" ? readBaseX(state, first, track.firstNodeOffset ?? 0) : first.isForward ? orderStartX[first.order] - endStub : orderEndX[first.order] + endStub;
       for (let i = 1; i < path.length; i += 1) {
         const prev = path[i - 1];
         const seg = path[i];
@@ -18586,7 +18604,7 @@
           });
           xStart = xNext;
         } else {
-          generateTurnaround(state, track, prev.isForward ? 1 : -1, { x: xEnd, edge: exitX(prev) }, yStart, yEnd, state.turns.slots.get(seg));
+          generateTurnaround(state, track, prev.isForward ? 1 : -1, { x: xEnd, edge: exitX(prev) }, yStart, yEnd, state.turns.offsets.get(seg));
           xStart = xEnd;
         }
         yStart = yEnd;
@@ -18596,54 +18614,48 @@
       }
     });
   }
-  var MIN_BEND_WIDTH = 7;
-  function generateTurnaround(state, { width: trackWidth, id: trackID, name: trackName2, type }, dir, { x, edge }, yStart, yEnd, slot) {
-    const apex = edge + dir * (SLOT_PX * slot + 5);
-    const radius = MIN_BEND_WIDTH;
-    const stem = Math.min(MIN_BEND_WIDTH, trackWidth);
-    const yTop = Math.min(yStart, yEnd);
-    const yBottom = Math.max(yStart, yEnd);
-    const stubNear = dir === 1 ? x : apex - 1;
-    const stubFar = dir === 1 ? apex : x;
-    const horizontal = (segTop) => {
-      state.shapes.verticalRectangles.push({
-        xStart: stubNear,
-        yStart: segTop,
-        xEnd: stubFar,
-        yEnd: segTop + trackWidth - 1,
-        id: trackID,
-        name: trackName2,
-        type
-      });
+  var ARC = 0.5523;
+  function generateTurnaround(state, { width, id, name: name2, type }, dir, { x, edge }, yStart, yEnd, offset) {
+    const apex = edge + dir * TURN_START;
+    const top = Math.min(yStart, yEnd);
+    const bottom = Math.max(yStart, yEnd);
+    const round = (radius, y0, y1) => {
+      const out = apex + dir * radius;
+      const height = Math.min(radius, Math.abs(y1 - y0) / 2);
+      const down = Math.sign(y1 - y0) * height;
+      const controlX = apex + dir * radius * ARC;
+      const turnEnd = (1 - ARC) * down;
+      return [
+        ` C ${controlX} ${y0} ${out} ${y0 + turnEnd} ${out} ${y0 + down}`,
+        ` V ${y1 - down}`,
+        ` C ${out} ${y1 - turnEnd} ${controlX} ${y1} ${apex} ${y1}`
+      ].join("");
     };
-    horizontal(yStart);
-    state.shapes.verticalRectangles.push({
-      xStart: dir === 1 ? apex + radius : apex - radius - stem,
-      yStart: yTop + trackWidth + radius - 1,
-      xEnd: dir === 1 ? apex + radius + stem - 1 : apex - radius - 1,
-      yEnd: yBottom - radius + 1,
-      id: trackID,
-      name: trackName2,
+    const inner = offset + TURN_RADIUS;
+    const from = dir === 1 ? x : x + 1;
+    state.shapes.turns.push({
+      path: [
+        `M ${from} ${top}`,
+        ` H ${apex}`,
+        round(inner + width, top, bottom + width),
+        ` H ${from}`,
+        ` V ${bottom}`,
+        ` H ${apex}`,
+        round(inner, bottom, top + width),
+        ` H ${from}`,
+        " Z"
+      ].join(""),
+      xStart: from,
+      yStart: top,
+      xEnd: apex + dir * (inner + width),
+      yEnd: bottom + width,
+      id,
+      name: name2,
       type
     });
-    horizontal(yEnd);
-    const inner = apex + dir * radius;
-    const outer = apex + dir * (radius + stem);
-    let d = `M ${apex} ${yBottom}`;
-    d += ` Q ${inner} ${yBottom} ${inner} ${yBottom - radius}`;
-    d += ` H ${outer}`;
-    d += ` Q ${outer} ${yBottom + trackWidth} ${apex} ${yBottom + trackWidth}`;
-    d += " Z ";
-    state.shapes.corners.push({ path: d, id: trackID, name: trackName2, type });
-    d = `M ${apex} ${yTop}`;
-    d += ` Q ${outer} ${yTop} ${outer} ${yTop + trackWidth + radius}`;
-    d += ` H ${inner}`;
-    d += ` Q ${inner} ${yTop + trackWidth} ${apex} ${yTop + trackWidth}`;
-    d += " Z ";
-    state.shapes.corners.push({ path: d, id: trackID, name: trackName2, type });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/spec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -18653,7 +18665,7 @@
     return kept;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var measurements = /* @__PURE__ */ new WeakMap();
   function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
     tubeMapSpecOf(spec2);
@@ -18878,7 +18890,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -19028,7 +19040,7 @@
     ].join(" ");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -19078,7 +19090,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@7.1.1/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
@@ -19138,7 +19150,7 @@
     }
   }
   function trackShapes(layout, steps, emit) {
-    const { rectangles, curves, corners, verticalRectangles } = layout.shapes;
+    const { rectangles, curves, turns: turns2 } = layout.shapes;
     for (const type of ["haplotype", "read"]) {
       for (const r of rectangles) {
         if (r.type === type) {
@@ -19148,28 +19160,9 @@
       for (const c of curvePaths(curves, type)) {
         emit(c.id, type, "curve", flattenPath(c.path, steps));
       }
-      const turns2 = /* @__PURE__ */ new Map();
-      const addTurn = (id, points) => {
-        const pieces = turns2.get(id);
-        if (pieces) {
-          pieces.push(points);
-        } else {
-          turns2.set(id, [points]);
-        }
-      };
-      for (const r of verticalRectangles) {
-        if (r.type === type) {
-          addTurn(r.id, rectPoints(r));
-        }
-      }
-      for (const c of corners) {
-        if (c.type === type) {
-          addTurn(c.id, flattenPath(c.path, steps));
-        }
-      }
-      for (const [id, pieces] of turns2) {
-        for (const points of pieces) {
-          emit(id, type, "turn", points);
+      for (const t of turns2) {
+        if (t.type === type) {
+          emit(t.id, type, "turn", flattenPath(t.path, steps));
         }
       }
     }

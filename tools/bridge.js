@@ -71,7 +71,7 @@ function pushVertices(table, points, dy) {
 }
 
 function trackShapes(layout, steps, emit) {
-  const { rectangles, curves, corners, verticalRectangles } = layout.shapes
+  const { rectangles, curves, turns } = layout.shapes
   for (const type of ['haplotype', 'read']) {
     for (const r of rectangles) {
       if (r.type === type) {
@@ -81,30 +81,9 @@ function trackShapes(layout, steps, emit) {
     for (const c of curvePaths(curves, type)) {
       emit(c.id, type, 'curve', flattenPath(c.path, steps))
     }
-    // a turnaround's pieces draw together, track by track, so one track's
-    // corners never sit under another's stems
-    const turns = new Map()
-    const addTurn = (id, points) => {
-      const pieces = turns.get(id)
-      if (pieces) {
-        pieces.push(points)
-      } else {
-        turns.set(id, [points])
-      }
-    }
-    for (const r of verticalRectangles) {
-      if (r.type === type) {
-        addTurn(r.id, rectPoints(r))
-      }
-    }
-    for (const c of corners) {
-      if (c.type === type) {
-        addTurn(c.id, flattenPath(c.path, steps))
-      }
-    }
-    for (const [id, pieces] of turns) {
-      for (const points of pieces) {
-        emit(id, type, 'turn', points)
+    for (const t of turns) {
+      if (t.type === type) {
+        emit(t.id, type, 'turn', flattenPath(t.path, steps))
       }
     }
   }

@@ -18,8 +18,8 @@ importers:
         specifier: ^5.0.0
         version: 5.0.0
       '@jbrowse/tubemap-core':
-        specifier: 7.1.1
-        version: 7.1.1
+        specifier: 8.0.0
+        version: 8.0.0
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -202,8 +202,8 @@ packages:
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
     engines: {node: '>=22'}
 
-  '@jbrowse/tubemap-core@7.1.1':
-    resolution: {integrity: sha512-S6jtSSB6TdbrUzGOfW6inJTaV2ME5lifhKeAG/cZ3sSwOxl6ensakniD00O+XszxXe6UfltXYza7Iv8oZ/obWA==}
+  '@jbrowse/tubemap-core@8.0.0':
+    resolution: {integrity: sha512-Y1c55gQZ8t0uXIvY5L+G2n1PZ39HsqygOqnjaARSbDcCHs0oJ0ROordKz4k9iefs3xMyRKKijqJgNY4+FvXFXw==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -320,7 +320,7 @@ snapshots:
 
   '@jbrowse/quick-lru@8.0.0': {}
 
-  '@jbrowse/tubemap-core@7.1.1': {}
+  '@jbrowse/tubemap-core@8.0.0': {}
 
   esbuild@0.28.2:
     optionalDependencies:

@@ -48,14 +48,13 @@ test_that("compressed widths and reads match core's golden brca1", {
   expect_nodes_match(tm, g)
 })
 
-test_that("an inversion draws one turn per golden corner and vertical rectangle", {
+test_that("an inversion draws one turn per golden turn", {
   g <- golden("example-2.default")
   tm <- tubemap_layout(jsonlite::fromJSON(test_path("golden", "example-2.input.json"),
                                           simplifyVector = FALSE))
   expect_nodes_match(tm, g)
   turns <- tm$shapes[tm$shapes$shape == "turn", ]
-  expect_equal(length(unique(turns$group)),
-               length(g$corners) + length(g$verticalRectangles))
+  expect_equal(length(unique(turns$group)), length(g$turns))
 })
 
 test_that("facets stack where core's golden puts them, each labelled", {
