@@ -334,8 +334,30 @@ test_that("a group's label names a gene once, by the most any of its branches do
 
 test_that("the caption names a group with no box once, and not one that has a box", {
   branches <- data.frame(group = c(1, 1, 2, 2, 3), x = c(NA, NA, NA, 5, NA),
+                         haplotypes = c(2, 3, 1, 1, 4),
                          label = letters[1:5], group_label = c("A", "A", "B", "B", "e"))
-  expect_equal(unplaced_branches(list(branches = branches)), c("A", "e"))
+  unplaced <- unplaced_branches(list(branches = branches))
+  expect_equal(unplaced$label, c("A", "e"))
+  expect_equal(unplaced$haplotypes, c(5, 4))
+})
+
+test_that("the caption names the five branches with no box the most haplotypes carry, in lines that fit", {
+  ends <- function(haplotypes) {
+    n <- length(haplotypes)
+    label <- sprintf("walk end at 103,611,%03d, %d haplotypes", seq_len(n), haplotypes)
+    list(branches = data.frame(group = seq_len(n), x = rep(NA_real_, n), haplotypes = haplotypes,
+                               label = label, group_label = label))
+  }
+  caption <- function(tm) tubemap_caption(tm, branches = TRUE, genes = FALSE)
+  unwrapped <- function(tm) gsub("\n", " ", caption(tm))
+  busy <- ends(c(9, 2, 8, 7, 3, 6, 5))
+  expect_equal(unwrapped(busy), paste0(
+    "No box of its own: ", paste(busy$branches$label[c(1, 3, 4, 6, 7)], collapse = "; "), "; 2 more"
+  ))
+  expect_true(all(nchar(strsplit(caption(busy), "\n")[[1]]) <= 100))
+  six <- ends(6:1 + 1)
+  expect_equal(unwrapped(six),
+               paste0("No box of its own: ", paste(six$branches$label, collapse = "; ")))
 })
 
 test_that("a folded graph draws no reads, and says so", {

@@ -578,11 +578,16 @@ geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.55, ...) {
 }
 
 # The branches with no box or tube of their own, such as a walk that starts
-# inside the window, which the caption names in place of a label, by group
+# inside the window, which the caption names in place of a label: a row for each
+# group, with its label and how many haplotypes its branches count
 unplaced_branches <- function(tubemap) {
   branches <- tubemap$branches
-  unplaced <- !duplicated(branches$group) & !branches$group %in% branches$group[!is.na(branches$x)]
-  drawn_labels(branches)[unplaced]
+  branches$label <- drawn_labels(branches)
+  branches <- branches[!branches$group %in% branches$group[!is.na(branches$x)], , drop = FALSE]
+  carried <- vapply(split(branches$haplotypes, branches$group), sum, 0)
+  groups <- branches[!duplicated(branches$group), c("group", "label"), drop = FALSE]
+  groups$haplotypes <- unname(carried[as.character(groups$group)])
+  groups
 }
 
 tubemap_limits <- function(tubemap, xlim, ylim, pad) {

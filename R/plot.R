@@ -24,7 +24,8 @@
 #'   when a track carries coordinates.
 #' @param branches Label the branches of a folded graph with
 #'   [geom_tubemap_branches()]; by default when the layout has any. A branch
-#'   with no box or tube of its own is named in the caption.
+#'   with no box or tube of its own is named in the caption, which past six
+#'   names the five the most haplotypes carry and counts the rest.
 #' @param direction Draw [geom_tubemap_direction()]'s arrowheads along the
 #'   tubes; by default on a folded graph, whose tubes are also drawn solid
 #'   inside the nodes they read and pale where they pass one, by
@@ -112,17 +113,30 @@ has_bands <- function(tubemap) {
   any(tubemap$shapes$part == "tubes" & !is.na(tubemap$shapes$share))
 }
 
-# What the map leaves out, a line each: the haplotypes with no track, the
-# branches of a folded graph with nothing of their own to label, and the genes
-# the lane had no room for
+# Characters to a line of the caption, whose text ggplot2 does not wrap: about
+# 5 inches of theme_tubemap()'s
+caption_width <- 100
+
+# What the map leaves out, each from a line of its own: the haplotypes with no
+# track, the branches of a folded graph with nothing of their own to label, and
+# the genes the lane had no room for
 tubemap_caption <- function(tubemap, branches, genes) {
   unplaced <- if (branches) unplaced_branches(tubemap)
   lines <- c(
     if (length(tubemap$left_out$haplotype)) left_out_caption(tubemap$left_out),
-    if (length(unplaced)) paste0("No box of its own: ", paste(unplaced, collapse = "; ")),
+    if (NROW(unplaced)) unplaced_branches_caption(unplaced),
     if (genes && length(tubemap$unplaced_genes)) unplaced_genes_caption(tubemap$unplaced_genes)
   )
-  if (length(lines)) paste(lines, collapse = "\n")
+  if (length(lines)) paste(strwrap(lines, caption_width), collapse = "\n")
+}
+
+# The five groups the most haplotypes carry, in reference order, and a count of
+# the rest
+unplaced_branches_caption <- function(groups) {
+  most <- if (nrow(groups) > 6) sort(order(-groups$haplotypes)[1:5]) else seq_len(nrow(groups))
+  more <- nrow(groups) - length(most)
+  paste0("No box of its own: ",
+         paste(c(groups$label[most], if (more) sprintf("%d more", more)), collapse = "; "))
 }
 
 unplaced_genes_caption <- function(genes) {

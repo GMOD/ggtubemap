@@ -46,7 +46,8 @@ when a track carries coordinates.}
 
 \item{branches}{Label the branches of a folded graph with
 \code{\link[=geom_tubemap_branches]{geom_tubemap_branches()}}; by default when the layout has any. A branch
-with no box or tube of its own is named in the caption.}
+with no box or tube of its own is named in the caption, which past six
+names the five the most haplotypes carry and counts the rest.}
 
 \item{direction}{Draw \code{\link[=geom_tubemap_direction]{geom_tubemap_direction()}}'s arrowheads along the
 tubes; by default on a folded graph, whose tubes are also drawn solid
