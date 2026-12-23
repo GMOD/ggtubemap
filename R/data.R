@@ -158,6 +158,13 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   and a `label` that says so in words. The `length_only_bp_` columns are
 #'   the bp of sequence not read that the fold merged away, in stretches too
 #'   short together to keep as a hollow box.
+#'
+#'   `walks` is where each haplotype's own bases lie on the folded nodes, which
+#'   [tubemap_layout()]'s `haplotype_genes` are placed by: the `length` bases
+#'   from `start`, 0-based, on the contig `walk` lie on `node` from the offset
+#'   `from` to `to`, counting down where the walk reads the node in `reverse`.
+#'   Bases merged into the reference have `from` equal to `to`, or the bases
+#'   they stand in place of.
 #' @export
 #' @examples
 #' \dontrun{

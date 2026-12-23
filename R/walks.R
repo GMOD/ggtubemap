@@ -44,7 +44,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
     abridged = abridged_frame(out$abridged)
   ), if (!is.null(out$fold)) {
     list(fold = out$fold, branches = branch_frame(out$branches),
-         tubes = tube_frame(out$tubes))
+         tubes = tube_frame(out$tubes), walks = walk_frame(out$walks))
   })
 }
 
@@ -173,6 +173,17 @@ tube_frame <- function(tubes) {
     ), stringsAsFactors = FALSE)
   }
   out
+}
+
+# Where each haplotype's own bases lie on the folded nodes, which its folded
+# track does not say; NULL for a graph not folded
+walk_frame <- function(json) {
+  if (!is.null(json)) {
+    out <- as_frame(jsonlite::fromJSON(json))
+    out$walk <- as.character(out$walk)
+    out$node <- as.character(out$node)
+    out
+  }
 }
 
 of_haplotype <- function(names, haplotype) {

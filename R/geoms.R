@@ -495,17 +495,18 @@ gene_exons <- function(tm) {
   exons
 }
 
-#' @describeIn tubemap_layers The genes [tubemap_layout()]'s `genes` placed,
-#'   in a lane under the map, as pantubemap draws them. Each pass of the
-#'   reference over a gene, a run of nodes it reads in one sweep across the
-#'   map, is a line with a box on each exon and its name above, numbered as
-#'   "coxIII (2/2)" where the reference reads the gene in several passes. The
+#' @describeIn tubemap_layers The genes [tubemap_layout()]'s `genes` and
+#'   `haplotype_genes` placed, in a lane under the map, as pantubemap draws
+#'   them. Each pass over a gene of the walk it is on, the reference's or a
+#'   haplotype's, a run of nodes read in one sweep across the map, is a line with a box on each exon and its name above, numbered as
+#'   "coxIII (2/2)" where the walk reads the gene in several passes. The
 #'   line is solid over the nodes, an intron included, and dotted across the
 #'   space between two of them and in a short stub where the gene goes on
 #'   past the pass. An arrowhead where the gene's 3' end is drawn points the
 #'   way it reads there; a pass without it carries the arrow by its name.
-#'   Draws nothing for a layout made without `genes`. `mapping` and `...`
-#'   style the names.
+#'   Draws nothing for a layout made without genes. `mapping` and `...`
+#'   style the names, whose data has the `haplotype` of each, `NA` for the
+#'   reference's.
 #' @param colour Colour of the gene lines and arrowheads, by default
 #'   `"#444444"`, and of the names where `mapping` maps no `colour`.
 #' @param exon_fill Fill of the exon boxes.

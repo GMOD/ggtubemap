@@ -73,6 +73,18 @@ as a hollow box by `geom_tubemap_nodes()`. `fold` passes each to graph-fold as
   range through the byte-range handles the walk reader uses. The fixtures
   `tests/testthat/testdata/genes.*` are one set of genes as GFF3, GTF and
   BED, the `.gz` files made with `bgzip` and `tabix`
+- `tools/foldedWalks.js` places each walk's bases on the folded nodes, for
+  `haplotype_genes`. graph-fold gives a walk's folded steps and the nodes each
+  folded node holds, but not which step of the walk went to which, so
+  `alignSteps()` aligns the two in order. The bp it puts on each visit equal
+  the visit's length with graph-fold's `insertedBp`, `skippedBp` and
+  `clippedBp`. If graph-fold comes to return the steps of each visit, read
+  those and delete the alignment
+- `haplotype_genes` is handled here and not in tubemap-core, which has no
+  genes and is given folded tracks without the walks they stand for.
+  `R/haplotype-genes.R` makes a ruler of each haplotype's walk, and
+  `place_genes()` draws a gene along its own ruler. The bridge's `places` is
+  where the layout put each node it was given, merged and turned
 - `tools/bridge.js` sizes a hollow box to its words and takes them, and the
   key's text and count, from `hollowMarkText`, `hollowKeyText` and
   `hollowCountText` of `@gmod/gfa-tabix/text`, as pantubemap does

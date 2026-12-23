@@ -12,6 +12,7 @@ tubemap_layout(
   reads = NULL,
   facet = NULL,
   genes = NULL,
+  haplotype_genes = NULL,
   curve_steps = 16
 )
 }
@@ -84,6 +85,20 @@ gene with none is taken to be on the ruler's. On a folded graph
 each branch's label also says what it does to the genes, as "deletes
 GSTM1".}
 
+\item{haplotype_genes}{Genes on the haplotypes' own contigs, for sequence
+the reference lacks, such as a further copy of a gene: a file or a data
+frame as \code{genes} takes, with a \code{contig} for every gene, and a file is read
+whole. A contig is named as in the walk, \code{"HG01978#2#CM089273.1"}, or
+alone, \code{"CM089273.1"}; one alone that several walks have is an error. Each
+gene is drawn in the lane along its haplotype's walk, on the reference's
+nodes and off them, and labelled with its haplotype, as
+"C4A · HG01978#2". A gene with more than half its bases on the
+reference's nodes is left to \code{genes}, and a message names it. On a folded
+graph the label of a branch says how much of each gene its nodes hold and
+in which haplotype, as "holds 87\% of C4A in HG01978#2". The label's count
+is of every haplotype with the branch, and the gene is given only for
+those with a gene in \code{haplotype_genes}.}
+
 \item{curve_steps}{Straight pieces per Bézier when curves are flattened.}
 }
 \value{
@@ -112,7 +127,9 @@ each node visit of the ruler track, the first track with an
 each; it is empty when no track has one. With \code{genes}, \code{genes} has a row
 for each pass of the reference over a gene, a run of nodes it reads in
 one sweep across the map: the gene's \code{name}, \code{start} and \code{end}, 1-based
-and closed, and \code{strand}; which \code{pass} it is of how many \code{passes}, in the
+and closed, and \code{strand}, and the \code{haplotype} of a gene from
+\code{haplotype_genes}, whose walk the passes are of and whose \code{contig} its
+positions are on, or \code{NA} for the reference's; which \code{pass} it is of how many \code{passes}, in the
 order the reference reads them; where it is drawn (\code{xmin}, \code{xmax}, \code{y}),
 its \code{label} and the \code{label_y} of its row; whether it holds the gene's 3'
 end (\code{three_prime}) and at what x (\code{three_prime_x}); the way the gene
@@ -125,7 +142,9 @@ of a pass's line, of \code{kind} \code{"node"}, \code{"gap"} between two nodes, 
 a row for each piece of an exon. The lane has 12 rows at most, and
 \code{unplaced_genes} names the genes it had no room for, which
 \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} counts under the map. A folded graph's \code{branches}
-gain \code{genes}, what each does to them; and the \code{bounds} hold the lane.
+gain \code{genes}, what each does to the reference's genes, and
+\code{haplotype_genes}, what each holds of the haplotypes', \code{NA} for none; and
+the \code{bounds} hold the lane.
 \code{left_out} is the graph's \code{left_out}, the haplotypes \code{\link[=read_gfa]{read_gfa()}}
 drew no track for, which \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} names under the map.
 \code{nodes} and \code{outlines} have \code{abridged}, \code{TRUE} for a stretch of a

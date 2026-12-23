@@ -31,7 +31,8 @@
 #'   inside the nodes they read and pale where they pass one, by
 #'   [geom_tubemap_passes()].
 #' @param genes Draw [geom_tubemap_genes()]'s gene lane under the map; by
-#'   default when the layout was made with `genes`. The caption counts the
+#'   default when the layout was made with `genes` or `haplotype_genes`. The
+#'   caption counts the
 #'   genes the lane had no room for and names up to five, even where it
 #'   could draw none.
 #' @param ... Not used; a misspelt argument is an error.

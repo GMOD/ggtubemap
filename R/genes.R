@@ -33,6 +33,11 @@ gene_frame <- function(columns) {
   )
 }
 
+read_whole_gene_file <- function(path) {
+  text <- paste(read_lines(path), collapse = "\n")
+  gene_frame(jsonlite::fromJSON(js_call("genesFromText", text), simplifyVector = FALSE))
+}
+
 # The genes of a GFF3, GTF or BED file, 0-based and half-open with each
 # gene's exons, as pantubemap's reader gives them. A bgzipped file with an
 # index is read over the ruler's stretch of its contig alone, and any other
@@ -40,8 +45,7 @@ gene_frame <- function(columns) {
 read_gene_file <- function(path, ruler) {
   index <- gene_index(path)
   if (is.null(index)) {
-    text <- paste(read_lines(path), collapse = "\n")
-    gene_frame(jsonlite::fromJSON(js_call("genesFromText", text), simplifyVector = FALSE))
+    read_whole_gene_file(path)
   } else {
     contig <- sub("^.*#", "", sub("(:[0-9]+-[0-9]+|\\[[0-9]+-[0-9]+\\])$", "", ruler$track[1]))
     out <- jsonlite::fromJSON(js_call(
@@ -61,17 +65,17 @@ read_gene_file <- function(path, ruler) {
   }
 }
 
-# `genes` as tubemap_layout() takes it, a file or a data frame, as one table
-# of the rows with a span. A gene with no name is named by its span, one with
+# `genes` or `haplotype_genes`, as `arg` says, as tubemap_layout() takes it, a
+# file for `read` or a data frame, as one table of the rows with a span. A gene with no name is named by its span, one with
 # no exons is one exon, and a strand that is neither + nor - is "."
-gene_table <- function(genes, ruler) {
+gene_table <- function(genes, read, arg = "genes", needs = c("name", "start", "end")) {
   if (is.character(genes) && length(genes) != 1) {
-    stop("`genes` takes one file, or a data frame", call. = FALSE)
+    stop(sprintf("`%s` takes one file, or a data frame", arg), call. = FALSE)
   }
-  table <- if (is.character(genes)) read_gene_file(genes, ruler) else as.data.frame(genes)
-  absent <- setdiff(c("name", "start", "end"), names(table))
+  table <- if (is.character(genes)) read(genes) else as.data.frame(genes)
+  absent <- setdiff(needs, names(table))
   if (length(absent)) {
-    stop(sprintf("`genes` has no %s column", paste(absent, collapse = ", ")),
+    stop(sprintf("`%s` has no %s column", arg, paste(absent, collapse = ", ")),
          call. = FALSE)
   }
   start <- suppressWarnings(as.numeric(table$start))
@@ -94,7 +98,8 @@ gene_table <- function(genes, ruler) {
       given <- as.matrix(given)
       named <- all(c("start", "end") %in% colnames(given))
       if (!named && NCOL(given) < 2) {
-        stop("each of `genes`' `exons` takes a `start` and an `end` column", call. = FALSE)
+        stop(sprintf("each of `%s`' `exons` takes a `start` and an `end` column", arg),
+             call. = FALSE)
       }
       columns <- if (named) c("start", "end") else 1:2
       cbind(start = as.numeric(given[, columns[1]]), end = as.numeric(given[, columns[2]]))
@@ -143,7 +148,7 @@ genes_on_ruler <- function(genes, ruler) {
     stop("`genes` are placed along the ruler track, and no track has an `index_of_first_base`.",
          call. = FALSE)
   }
-  table <- gene_table(genes, ruler)
+  table <- gene_table(genes, function(path) read_gene_file(path, ruler))
   contig <- table$contig %||% rep(NA_character_, nrow(table))
   on_contig <- is.na(contig) | bare_contig(contig) %in% bare_contig(ruler$track[1])
   if (nrow(table) > 0 && !any(on_contig)) {
@@ -156,7 +161,21 @@ genes_on_ruler <- function(genes, ruler) {
   shown <- on_contig & table$start < max(ruler$start + ruler$length) &
     table$end > min(ruler$start)
   table <- merge_by_name(table[shown, , drop = FALSE])
-  table[order(table$start), , drop = FALSE]
+  table <- table[order(table$start), , drop = FALSE]
+  table$ruler <- I(rep(list(ruler), nrow(table)))
+  table$haplotype <- rep(NA_character_, nrow(table))
+  table$label <- table$name
+  table
+}
+
+# The reference's genes and the haplotypes' as one table
+bind_genes <- function(...) {
+  tables <- Filter(NROW, list(...))
+  columns <- unique(unlist(lapply(tables, names)))
+  do.call(rbind, lapply(tables, function(t) {
+    t[setdiff(columns, names(t))] <- NA_character_
+    t[columns]
+  }))
 }
 
 # Where the ruler track draws the bases from `start` to `end`, a row for each
@@ -211,7 +230,7 @@ pass_of <- function(gene, pass, ruler, part, size) {
   }
   reads <- sign * way
   arrow <- if (!is.null(tip) || sign == 0) "" else if (reads > 0) " \u2192" else "\u2190 "
-  name <- paste0(gene$name, part)
+  name <- paste0(gene$label, part)
   stubs <- rbind(
     if (start > gene$start) c(first$from, first$from - way * stub),
     if (end < gene$end) c(last$to, last$to + way * stub)
@@ -300,8 +319,9 @@ branch_hits <- function(branch, genes) {
 
 # What branches of one kind do to the genes under them, as "cuts GSTM2, deletes
 # GSTM1", or NA where they touch none. A gene is named once, by the most any of
-# them does to it
-branch_genes <- function(branches, genes) {
+# them does to it. `whose` goes before the names, as "GRCh38's " where the label
+# also names a haplotype's
+branch_genes <- function(branches, genes, whose = "") {
   branch <- branches[1, ]
   hits <- do.call(pmin, c(lapply(seq_len(nrow(branches)), function(i) {
     branch_hits(branches[i, , drop = FALSE], genes)
@@ -323,67 +343,83 @@ branch_genes <- function(branches, genes) {
     phrase <- verbs[gene_hits[hits[touched]]]
     names <- split(genes$name[touched], factor(phrase, unique(phrase)))
     paste(vapply(names(names), function(p) {
-      n <- names[[p]]
-      listed <- if (length(n) > 4) {
-        sprintf("%s and %d more", paste(n[1:4], collapse = ", "), length(n) - 4)
-      } else {
-        paste(n, collapse = ", ")
-      }
-      paste(p, listed)
+      paste(p, paste0(whose, listed(names[[p]])))
     }, ""), collapse = " \u00b7 ")
   }
 }
 
+listed <- function(names) {
+  if (length(names) > 4) {
+    sprintf("%s and %d more", paste(names[1:4], collapse = ", "), length(names) - 4)
+  } else {
+    paste(names, collapse = ", ")
+  }
+}
+
 # Each branch's label and its group's, with what the branch or the group does
-# to the genes after it. A cluster stands for alleles at several places, so one
-# that spans reference names no genes: a gene between two of its alleles would
-# read as hit. Nor does a branch that neither inserts nor deletes, which has no
-# size to hit one with
-name_branch_genes <- function(branches, genes) {
+# to the reference's genes after it, and what it holds of the haplotypes' own.
+# A cluster stands for alleles at several places, so one that spans reference
+# names no genes there: a gene between two of its alleles would read as hit.
+# Nor does a branch that neither inserts nor deletes, which has no size to hit
+# one with
+name_branch_genes <- function(branches, genes, own = NULL, reference = "") {
   if (!is.null(branches) && nrow(branches) > 0) {
     dispersed <- branches$cluster & branches$ref_end >= branches$ref_start
     sized <- branches$inserted_bp > 0 | branches$deleted_bp > 0 | branches$kind == "inversion"
-    genes_of <- function(rows) {
-      rows <- rows[!dispersed[rows] & sized[rows]]
-      if (length(rows)) branch_genes(branches[rows, , drop = FALSE], genes) else NA_character_
+    texts <- function(rows) {
+      holds <- if (NROW(own)) branch_holds(unlist(branches$nodes[rows]), own) else NA_character_
+      hits <- rows[!dispersed[rows] & sized[rows]]
+      whose <- if (is.na(holds)) "" else paste0(reference, "'s ")
+      does <- if (length(hits) && NROW(genes)) {
+        branch_genes(branches[hits, , drop = FALSE], genes, whose)
+      } else {
+        NA_character_
+      }
+      c(does, holds)
     }
-    with_genes <- function(label, genes) ifelse(is.na(genes), label, paste0(label, ": ", genes))
-    of_group <- vapply(split(seq_len(nrow(branches)), branches$group), genes_of, "")
-    branches$genes <- vapply(seq_len(nrow(branches)), genes_of, "")
-    branches$label <- with_genes(branches$label, branches$genes)
-    branches$group_label <- with_genes(branches$group_label,
-                                       unname(of_group[as.character(branches$group)]))
+    with_genes <- function(label, texts) {
+      said <- texts[!is.na(texts)]
+      if (length(said)) paste0(label, ": ", paste(said, collapse = " \u00b7 ")) else label
+    }
+    of_group <- lapply(split(seq_len(nrow(branches)), branches$group), texts)
+    of_branch <- lapply(seq_len(nrow(branches)), texts)
+    branches$genes <- vapply(of_branch, `[`, "", 1)
+    branches$haplotype_genes <- vapply(of_branch, `[`, "", 2)
+    branches$label <- mapply(with_genes, branches$label, of_branch, USE.NAMES = FALSE)
+    branches$group_label <- mapply(with_genes, branches$group_label,
+                                   of_group[as.character(branches$group)], USE.NAMES = FALSE)
   }
   branches
 }
 
-# The gene lane: rows under the map. Each pass of the reference over a gene
-# is drawn under the nodes it passes and named, and a gene takes the first rows
-# where every pass and name clears every other gene's; passes of one gene that
-# would meet take rows of their own. A gene with no room in the first
+# The gene lane: rows under the map. Each pass over a gene of the walk it is on,
+# the reference's or a haplotype's, is drawn under the nodes it passes and
+# named, and a gene takes the first rows where every pass and name clears every
+# other gene's, the reference's genes first; passes of one gene that would meet
+# take rows of their own. A gene with no room in the first
 # `max_rows` rows is not drawn, and is named in `unplaced_genes`. The bounds
 # grow to hold the rows
 place_genes <- function(tubemap, genes, max_rows = 12, name_every = 800) {
   if (!is.null(genes) && nrow(genes) > 0) {
-    r <- tubemap$ruler
     b <- tubemap$bounds
     # a folded map's labels grow with its width; any other map is drawn to
     # be read at its own 14 pixel text
     size <- tubemap$branch_size %||% 14
     gap <- size * 10 / 14
     pieces <- lapply(seq_len(nrow(genes)), function(i) {
-      ruler_extent(r, genes$start[i], genes$end[i])
+      ruler_extent(genes$ruler[[i]], genes$start[i], genes$end[i])
     })
-    drawn <- vapply(pieces, nrow, 0L) > 0
+    drawn <- vapply(pieces, function(p) any(p$xmax > p$xmin), TRUE)
     genes <- genes[drawn, , drop = FALSE]
     pieces <- pieces[drawn]
     lanes <- lapply(seq_len(nrow(genes)), function(i) {
       gene <- genes[i, ]
-      passes <- gene_passes(pieces[[i]])
+      # a pass whose every base a fold merged away has no width to draw
+      passes <- Filter(function(p) any(p$xmax > p$xmin), gene_passes(pieces[[i]]))
       n <- length(passes)
       lapply(seq_len(n), function(k) {
         part <- if (n > 1) sprintf(" (%d/%d)", k, n) else ""
-        drawn_pass <- pass_of(gene, passes[[k]], r, part, size)
+        drawn_pass <- pass_of(gene, passes[[k]], gene$ruler[[1]], part, size)
         lines <- drawn_pass$lines
         half <- nchar(drawn_pass$label) * size * 0.55 / 2
         node <- lines[lines$kind == "node", ]
@@ -394,7 +430,7 @@ place_genes <- function(tubemap, genes, max_rows = 12, name_every = 800) {
       })
     })
     first_x <- vapply(lanes, function(l) min(vapply(l, function(p) p$span[1], 0)), 0)
-    order_in <- order(first_x)
+    order_in <- order(!is.na(genes$haplotype), first_x)
     taken <- list()
     rows <- vector("list", length(lanes))
     for (i in order_in) {
@@ -412,7 +448,8 @@ place_genes <- function(tubemap, genes, max_rows = 12, name_every = 800) {
     placed <- !vapply(rows, is.null, TRUE)
     pitch <- size * 2.8
     label_y <- function(row) b$maxY + size * 1.2 + (row - 1) * pitch
-    columns <- intersect(c("name", "contig", "start", "end", "strand"), names(genes))
+    columns <- intersect(c("name", "haplotype", "contig", "start", "end", "strand"),
+                         names(genes))
     passes <- do.call(rbind, lapply(which(placed), function(i) {
       do.call(rbind, lapply(seq_along(lanes[[i]]), function(k) {
         p <- lanes[[i]][[k]]
@@ -433,20 +470,23 @@ place_genes <- function(tubemap, genes, max_rows = 12, name_every = 800) {
         data.frame(id = k, name = passes$name[k], drawn_passes[[k]]$lines, y = passes$y[k])
       }))
       tubemap$gene_labels <- do.call(rbind, lapply(passes$id, function(k) {
-        data.frame(passes[k, c("id", "name", "strand", "pass", "passes", "label", "label_y")],
+        data.frame(passes[k, c("id", "name", "haplotype", "strand", "pass", "passes", "label",
+                               "label_y")],
                    label_x = drawn_passes[[k]]$names, row.names = NULL)
       }))
       tubemap$exons <- do.call(rbind, lapply(passes$id, function(k) {
         e <- genes$exons[[passes$gene[k]]]
-        visits <- r[drawn_passes[[k]]$pieces$visit, , drop = FALSE]
+        ruler <- genes$ruler[[passes$gene[k]]]
+        visits <- ruler[drawn_passes[[k]]$pieces$visit, , drop = FALSE]
         parts <- do.call(rbind, lapply(seq_len(nrow(e)), function(j) {
           ruler_extent(visits, max(e[j, "start"], passes$start[k]),
                        min(e[j, "end"], passes$end[k]))[c("xmin", "xmax")]
         }))
+        parts <- parts[parts$xmax > parts$xmin, , drop = FALSE]
         if (NROW(parts)) data.frame(id = k, name = passes$name[k], parts, y = passes$y[k])
       }))
     }
-    tubemap$unplaced_genes <- genes$name[!placed]
+    tubemap$unplaced_genes <- genes$label[!placed]
     tubemap$gene_size <- size
     tubemap$bounds$maxY <- b$maxY + length(taken) * pitch + size * 0.4
   }

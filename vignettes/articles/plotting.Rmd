@@ -259,9 +259,45 @@ autoplot(ctrb_map)
   `end` for each gene. Without it a gene is one exon, as in this figure
 - The row order does not matter, and rows outside the map are dropped
 
+### Genes on a haplotype's own sequence
+
+A gene file of the reference has no genes on sequence the reference lacks.
+HG01978#2 has three C4 genes and GRCh38 has two, and the HPRC graph has the
+third as a 32.7 kb insertion. Pass the haplotype's own genes as
+`haplotype_genes` to draw them there:
+
+```r
+own <- system.file("extdata", "HG01978_2.C4.bed", package = "ggtubemap")
+third <- read_gfa(genome, region = "chr6:31,972,047-32,055,647", fold = 1000,
+                  haplotypes = "HG01978#2")
+autoplot(tubemap_layout(third, genes = genes, haplotype_genes = own))
+```
+
+![HG01978#2 takes a 32.7 kb detour inside GRCh38's C4A. Under it a line named C4A · HG01978#2 starts below the shared node to its left and ends inside the detour](../man/figures/haplotype-genes.png)
+
+- **The line follows the haplotype's walk.** The insertion starts inside C4A,
+  so the first 2.7 kb of HG01978#2's C4A are on a node it shares with GRCh38
+  and the rest are in the insertion. The gene is one line across both, dotted
+  between the nodes
+- **The branch label gives the share of the gene in it**, here
+  `holds 87% of C4A in HG01978#2`, and `GRCh38's` before the C4A that the
+  insertion interrupts. A branch many haplotypes have is counted as before, and
+  a gene is given only for the haplotypes in `haplotype_genes`
+- **A gene mostly on the reference's nodes is left to `genes`.** A message names
+  each, here the two copies of C4B
+- `haplotype_genes` takes a GFF3, GTF or BED file, which is read whole, or a
+  data frame with a `contig`, `name`, `start` and `end` for each gene, and
+  optionally `strand` and `exons`
+- A contig is named as its walk, `HG01978#2#CM089273.1`, or alone,
+  `CM089273.1`. One such as `chr6` that several walks have needs the full name
+- The file here is a BED12 made by aligning the RefSeq mRNAs of C4A and C4B to the
+  haplotype's GenBank sequence with minimap2.
+  [Liftoff](https://github.com/agshumate/Liftoff) lifts a reference's genes
+  onto an assembly
+
 ### Genes in a custom plot
 
-`autoplot()` adds `geom_tubemap_genes()` for a layout made with `genes`. In a
+`autoplot()` adds `geom_tubemap_genes()` for a layout made with genes. In a
 plot built from layers, add it yourself. `colour` sets the lines, arrowheads
 and names, and `exon_fill` the exon boxes:
 
@@ -280,22 +316,22 @@ ggplot(ctrb_map) +
 The layout has the tables the layer draws from, in layout pixels:
 
 - `ctrb_map$genes` has a row for each gene with its `name`, `start`, `end`
-  and `strand`, the `xmin`, `xmax` and `y` of its line, and its `label`
+  and `strand`, the `xmin`, `xmax` and `y` of its line, and its `label`. Its
+  `haplotype` is `NA` for the reference's genes
 - `ctrb_map$exons` has the `xmin`, `xmax` and `y` of each exon box
 - `ctrb_map$branches$genes` has what each branch does to the genes, the text
   after the colon in its label
 
 ### Limits
 
-- Genes are placed on the reference, so the annotation of another assembly
-  cannot be drawn along that assembly's tube. JBrowse's
+- A haplotype's genes are drawn only where most of the gene is off the
+  reference, so its whole annotation cannot be drawn along its tube. JBrowse's
   [C. elegans pangenome tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes)
   lifts the reference's genes onto each of 39 strains with
   [Liftoff](https://github.com/agshumate/Liftoff) and draws them in the
   strains' synteny lanes, coloured by each lifted gene's identity to the
   reference gene: one under 95% is red. A lifted gene is the reference's
-  model placed on the strain, not an annotation of the strain. ggtubemap
-  draws the reference's genes only
+  model placed on the strain, not an annotation of the strain
 - Tubes and nodes are not coloured by gene. To colour tubes by what they do
   to a gene, map `fill` to a column of the layout's `shapes`, such as
   `allele`, as in [Colour by anything](#colour-by-anything)

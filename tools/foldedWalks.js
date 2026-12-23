@@ -1,0 +1,230 @@
+// Where each haplotype's own bases lie on the nodes a fold drew. graph-fold
+// says which folded nodes a walk steps and which of the graph's nodes each
+// folded node holds, but not which of the walk's steps went to which, so each
+// walk's steps are aligned to its folded track here, in order
+const nodeName = step => (step.startsWith('-') ? step.slice(1) : step)
+const isReversed = step => step.startsWith('-')
+
+// What a bp costs on a folded node that holds it as something else, sequence
+// merged into the reference or reference inside an insertion, against 1 on a
+// node that does not hold it
+const MERGED = 0.001
+
+// The folded node each node of the reference is in, its offset there and the
+// strand the reference reads it on
+function referencePlaces(reference, backbone, lengthOf, foldedLength) {
+  const places = new Map()
+  let at = 0
+  let start = 0
+  let bp = 0
+  for (const step of reference.sequence) {
+    while (at < backbone.length - 1 && bp >= start + foldedLength.get(backbone[at])) {
+      start += foldedLength.get(backbone[at])
+      at += 1
+    }
+    const name = nodeName(step)
+    places.set(name, { node: backbone[at], offset: bp - start, reversed: isReversed(step) })
+    bp += lengthOf.get(name)
+  }
+  return places
+}
+
+// Steps in a row that can only have gone to one visit together: on one node of
+// the reference and strand, or in the same branches, and any after them that
+// the fold merged away
+function groupSteps(steps, branchesHere) {
+  const groups = []
+  for (const step of steps) {
+    const { place, isBackward, length } = step
+    const branches = step.branches?.filter(name => branchesHere.has(name)).join(' ') ?? ''
+    const isMerged = place === undefined && branches === ''
+    const last = groups.at(-1)
+    const joins =
+      last !== undefined &&
+      last.branches === branches &&
+      (isMerged || (last.node === place?.node && last.isBackward === isBackward))
+    const group = joins
+      ? last
+      : {
+          steps: [],
+          node: place?.node,
+          isBackward,
+          branches,
+          holds: new Set(branches === '' ? [] : step.branches),
+          refBp: 0,
+          ownBp: 0,
+        }
+    if (!joins) {
+      groups.push(group)
+    }
+    group.steps.push(step)
+    group[place === undefined ? 'ownBp' : 'refBp'] += Math.max(length, 1)
+  }
+  return groups
+}
+
+const isOn = (node, isBackward, visit) => node === visit.node && isBackward === visit.reversed
+
+function costOf({ node, isBackward, holds, refBp, ownBp }, visit) {
+  return visit.isReference
+    ? ownBp * MERGED + (isOn(node, isBackward, visit) ? 0 : refBp)
+    : holds.has(visit.node)
+      ? refBp * MERGED
+      : refBp + ownBp
+}
+
+// The steps each visit holds: the least costly way through the visits that
+// never goes back
+function alignSteps(groups, visits) {
+  const m = visits.length
+  const cameFrom = new Int32Array(groups.length * m)
+  let best = new Float64Array(m)
+  let next = new Float64Array(m)
+  groups.forEach((group, i) => {
+    let least = 0
+    for (let j = 0; j < m; j++) {
+      if (best[j] < best[least]) {
+        least = j
+      }
+      next[j] = best[least] + costOf(group, visits[j])
+      cameFrom[i * m + j] = least
+    }
+    ;[best, next] = [next, best]
+  })
+  const held = visits.map(() => [])
+  let at = best.reduce((least, cost, j) => (cost < best[least] ? j : least), 0)
+  for (let i = groups.length - 1; i >= 0; i--) {
+    held[at].push(groups[i].steps)
+    at = cameFrom[i * m + at]
+  }
+  return held.map(parts => parts.reverse().flat())
+}
+
+// A branch's node is as long as the allele drawn, which stands in a cluster
+// for alleles of other lengths, so the walk's bases spread evenly over it
+function branchStretch(steps, { reversed, length }) {
+  const bp = steps.reduce((sum, step) => sum + step.length, 0)
+  return bp === 0 ? [] : [{ length: bp, from: reversed ? length : 0, to: reversed ? 0 : length }]
+}
+
+// The steps on a node of the reference as stretches of it. Those merged away
+// take the bases they stand in place of, or none, a point
+function referenceStretches(steps, { node, reversed, length }) {
+  const ahead = reversed ? -1 : 1
+  const out = []
+  let at
+  let merged = 0
+  // one that runs on from the last base for base is part of it
+  const add = stretch => {
+    const last = out.at(-1)
+    const isWhole = s => (s.to - s.from) * ahead === s.length
+    if (last?.to === stretch.from && isWhole(last) && isWhole(stretch)) {
+      last.length += stretch.length
+      last.to = stretch.to
+    } else if (stretch.length > 0) {
+      out.push(stretch)
+    }
+  }
+  const mergeUpTo = end => {
+    add({ length: merged, from: at ?? end, to: end })
+    merged = 0
+  }
+  for (const { place, isBackward, length: bp } of steps) {
+    const from = isOn(place?.node, isBackward, { node, reversed })
+      ? place.offset + (reversed ? bp : 0)
+      : undefined
+    // reference the walk reads again is a copy too short to draw
+    if (from === undefined || (at !== undefined && (from - at) * ahead < 0)) {
+      merged += bp
+    } else {
+      mergeUpTo(from)
+      at = from + ahead * bp
+      add({ length: bp, from, to: at })
+    }
+  }
+  mergeUpTo(at ?? (reversed ? length : 0))
+  return out
+}
+
+function walkStretches(walk, sequence, { stepOf, onBackbone, foldedLength }) {
+  const visits = sequence.map(step => {
+    const node = nodeName(step)
+    return {
+      node,
+      reversed: isReversed(step),
+      length: foldedLength.get(node),
+      isReference: onBackbone.has(node),
+    }
+  })
+  const branchesHere = new Set(visits.filter(v => !v.isReference).map(v => v.node))
+  const held = alignSteps(groupSteps(walk.sequence.map(stepOf), branchesHere), visits)
+  return visits.flatMap((visit, j) =>
+    (visit.isReference ? referenceStretches : branchStretch)(held[j], visit).map(stretch => ({
+      ...stretch,
+      node: visit.node,
+      reverse: visit.reversed,
+    })),
+  )
+}
+
+// What each step of the graph is, looked up once for all the walks that take
+// it: its bp, its place on the reference and the branches that hold its node
+function stepReader(lengthOf, places, members, onBackbone) {
+  const branchesOf = new Map()
+  for (const [branch, held] of Object.entries(members)) {
+    if (!onBackbone.has(branch)) {
+      for (const name of held) {
+        branchesOf.set(name, [...(branchesOf.get(name) ?? []), branch])
+      }
+    }
+  }
+  const known = new Map()
+  return step => {
+    let read = known.get(step)
+    if (read === undefined) {
+      const name = nodeName(step)
+      const place = places.get(name)
+      read = {
+        length: lengthOf.get(name),
+        place,
+        isBackward: place && isReversed(step) !== place.reversed,
+        branches: branchesOf.get(name),
+      }
+      known.set(step, read)
+    }
+    return read
+  }
+}
+
+// Every walk but the reference, the first, as columns: from `start` on its
+// contig, 0-based, `length` bases of `walk` lie on the folded `node` from the
+// offset `from` to `to`, which counts down where the walk reads the node in
+// `reverse`. A walk's stretches cover it, and one merged away has `from` equal
+// to `to`
+export function foldedWalks(nodes, walks, result) {
+  const lengthOf = new Map(nodes.name.map((name, i) => [name, nodes.sequence_length[i]]))
+  const foldedLength = new Map(result.nodes.map(n => [n.name, n.sequenceLength]))
+  const backbone = result.tracks[0].sequence
+  const onBackbone = new Set(backbone)
+  const places = referencePlaces(walks[0], backbone, lengthOf, foldedLength)
+  const fold = {
+    stepOf: stepReader(lengthOf, places, result.members, onBackbone),
+    onBackbone,
+    foldedLength,
+  }
+  const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] }
+  walks.forEach((walk, w) => {
+    if (w > 0) {
+      const { sequence } = result.tracks[result.walks[w].track]
+      let start = walk.indexOfFirstBase ?? 0
+      for (const stretch of walkStretches(walk, sequence, fold)) {
+        const row = { walk: walk.name, start, ...stretch }
+        for (const key in table) {
+          table[key].push(row[key])
+        }
+        start += stretch.length
+      }
+    }
+  })
+  return table
+}

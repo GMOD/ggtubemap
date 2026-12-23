@@ -142,6 +142,13 @@ bp inserted and skipped, in the \code{inserted_bp_} and \code{skipped_bp_} colum
 and a \code{label} that says so in words. The \code{length_only_bp_} columns are
 the bp of sequence not read that the fold merged away, in stretches too
 short together to keep as a hollow box.
+
+\code{walks} is where each haplotype's own bases lie on the folded nodes, which
+\code{\link[=tubemap_layout]{tubemap_layout()}}'s \code{haplotype_genes} are placed by: the \code{length} bases
+from \code{start}, 0-based, on the contig \code{walk} lie on \code{node} from the offset
+\code{from} to \code{to}, counting down where the walk reads the node in \code{reverse}.
+Bases merged into the reference have \code{from} equal to \code{to}, or the bases
+they stand in place of.
 }
 \description{
 Reads the segments and the paths (\code{P} lines) and walks (\code{W} lines) of a GFA

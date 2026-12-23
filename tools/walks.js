@@ -26,6 +26,7 @@ import {
   variationLabel,
 } from '@jbrowse/graph-fold'
 
+import { foldedWalks } from './foldedWalks.js'
 import { rangeFile } from './v8-host.mjs'
 
 function openFile(location) {
@@ -314,6 +315,8 @@ function foldedWindow(nodes, tracks, options) {
         fold,
         branches: branchesRead(result, walks),
         tubes: tubeTable(result.tracks, names),
+        // as text, which R reads into vectors at once
+        walks: JSON.stringify(foldedWalks(nodes, walks, result)),
       }
     : { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) }
 }

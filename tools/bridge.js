@@ -166,23 +166,47 @@ function hollowSized(nodes, hollowBp, width) {
       })
 }
 
+// Where each node given is drawn, merged into another or not: the x its first
+// base starts at and the one its last ends at, `from` above `to` where the
+// layout turned it around. `drawn` holds the lengths laid out, which are not
+// the nodes' own where one is length only
+function nodePlaces(arranged, drawn) {
+  const lengthOf = new Map(drawn.map(n => [n.name, n.sequenceLength ?? n.seq?.length ?? 0]))
+  const places = columns(['node', 'from', 'to'])
+  for (const node of arranged.nodes) {
+    if (node?.x !== undefined) {
+      const [left, right] = nodePixelCoordinatesInX(node)
+      const members = node.members.map(step => ({
+        node: step.replace(/^-/, ''),
+        turned: step.startsWith('-'),
+      }))
+      const total = members.reduce((sum, m) => sum + lengthOf.get(m.node), 0)
+      let before = 0
+      for (const { node: name, turned } of members) {
+        const at = bp => left + (total === 0 ? 0 : (bp / total) * (right - left))
+        const ends = [at(before), at(before + lengthOf.get(name))]
+        const [from, to] = turned ? ends.reverse() : ends
+        pushRow(places, { node: name, from, to })
+        before += lengthOf.get(name)
+      }
+    }
+  }
+  return places
+}
+
 function keyStatus(walks = []) {
   return walks.length > 0 && walks.every(walk => walk.status === 'failed') ? 'failed' : 'tooLarge'
 }
 
 globalThis.tubemapLayout = function (requestJson) {
-  const { nodes, tracks, reads, spec, steps, abridged } = JSON.parse(requestJson)
+  const { nodes, tracks, reads, spec, steps, abridged, places } = JSON.parse(requestJson)
   const hollowBp = new Map(
     nodes.flatMap(node =>
       node.lengthOnly === true ? [[node.name, node.sequenceLength ?? 0]] : [],
     ),
   )
-  const arranged = layoutTopology(
-    hollowSized(nodes, hollowBp, spec.nodes?.encoding?.width),
-    tracks,
-    reads,
-    spec,
-  )
+  const drawn = hollowSized(nodes, hollowBp, spec.nodes?.encoding?.width)
+  const arranged = layoutTopology(drawn, tracks, reads, spec)
   if (arranged === undefined) {
     return JSON.stringify(null)
   }
@@ -346,6 +370,7 @@ globalThis.tubemapLayout = function (requestJson) {
     mismatches,
     panels,
     ruler,
+    ...(places ? { places: nodePlaces(arranged, drawn) } : {}),
     length_only:
       hollowBp.size > 0
         ? {

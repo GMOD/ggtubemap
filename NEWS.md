@@ -1,5 +1,20 @@
 # ggtubemap (development version)
 
+- `tubemap_layout()` takes `haplotype_genes`, genes on the haplotypes' own
+  contigs, from a GFF3, GTF or BED file or a data frame, as ggbandage's
+  `bandage_layout()` does. Each is drawn in the gene lane along its haplotype's
+  walk, exons included, so a further copy of a gene in inserted sequence has
+  its name: the insertion of HG01978#2 at C4 has `C4A · HG01978#2` under it
+    - A gene that starts on the reference's nodes and ends in the insertion is
+      one line across both. One mostly on the reference's nodes is left to
+      `genes`, and a message names it
+    - The label of a folded map's branch says how much of the gene is in it:
+      `insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds
+      87% of C4A in HG01978#2`. The gene is given only for the haplotypes whose
+      genes were passed, whatever number has the branch
+    - `read_gfa()` with `fold` returns `walks`, where each haplotype's bases lie
+      on the folded nodes. A folded graph saved before has none, so read it
+      again to place `haplotype_genes` on it
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
   6.0.0, which changes the branches of some maps read with `fold`
     - With `cluster = TRUE`, `junction` branches that differ in length alone are

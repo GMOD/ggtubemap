@@ -187,6 +187,19 @@ compact <- function(x) {
 #'   gene with none is taken to be on the ruler's. On a folded graph
 #'   each branch's label also says what it does to the genes, as "deletes
 #'   GSTM1".
+#' @param haplotype_genes Genes on the haplotypes' own contigs, for sequence
+#'   the reference lacks, such as a further copy of a gene: a file or a data
+#'   frame as `genes` takes, with a `contig` for every gene, and a file is read
+#'   whole. A contig is named as in the walk, `"HG01978#2#CM089273.1"`, or
+#'   alone, `"CM089273.1"`; one alone that several walks have is an error. Each
+#'   gene is drawn in the lane along its haplotype's walk, on the reference's
+#'   nodes and off them, and labelled with its haplotype, as
+#'   "C4A · HG01978#2". A gene with more than half its bases on the
+#'   reference's nodes is left to `genes`, and a message names it. On a folded
+#'   graph the label of a branch says how much of each gene its nodes hold and
+#'   in which haplotype, as "holds 87% of C4A in HG01978#2". The label's count
+#'   is of every haplotype with the branch, and the gene is given only for
+#'   those with a gene in `haplotype_genes`.
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
 #' @return A `tubemap` object: a list of data frames (`shapes`, `tracks`,
 #'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
@@ -213,7 +226,9 @@ compact <- function(x) {
 #'   each; it is empty when no track has one. With `genes`, `genes` has a row
 #'   for each pass of the reference over a gene, a run of nodes it reads in
 #'   one sweep across the map: the gene's `name`, `start` and `end`, 1-based
-#'   and closed, and `strand`; which `pass` it is of how many `passes`, in the
+#'   and closed, and `strand`, and the `haplotype` of a gene from
+#'   `haplotype_genes`, whose walk the passes are of and whose `contig` its
+#'   positions are on, or `NA` for the reference's; which `pass` it is of how many `passes`, in the
 #'   order the reference reads them; where it is drawn (`xmin`, `xmax`, `y`),
 #'   its `label` and the `label_y` of its row; whether it holds the gene's 3'
 #'   end (`three_prime`) and at what x (`three_prime_x`); the way the gene
@@ -226,7 +241,9 @@ compact <- function(x) {
 #'   a row for each piece of an exon. The lane has 12 rows at most, and
 #'   `unplaced_genes` names the genes it had no room for, which
 #'   [autoplot.tubemap()] counts under the map. A folded graph's `branches`
-#'   gain `genes`, what each does to them; and the `bounds` hold the lane.
+#'   gain `genes`, what each does to the reference's genes, and
+#'   `haplotype_genes`, what each holds of the haplotypes', `NA` for none; and
+#'   the `bounds` hold the lane.
 #'   `left_out` is the graph's `left_out`, the haplotypes [read_gfa()]
 #'   drew no track for, which [autoplot.tubemap()] names under the map.
 #'   `nodes` and `outlines` have `abridged`, `TRUE` for a stretch of a
@@ -249,7 +266,7 @@ compact <- function(x) {
 tubemap_layout <- function(graph, transform = "merge",
                            nodes = list(encoding = list(width = list(scale = list(type = "identity")))),
                            tubes = NULL, reads = NULL, facet = NULL,
-                           genes = NULL, curve_steps = 16) {
+                           genes = NULL, haplotype_genes = NULL, curve_steps = 16) {
   folded <- isTRUE(graph$fold$folded)
   if (folded && missing(transform)) transform <- character()
   check_nodes(nodes)
@@ -268,6 +285,10 @@ tubemap_layout <- function(graph, transform = "merge",
       call. = FALSE
     )
     read_data <- NULL
+  }
+  if (folded && !is.null(haplotype_genes) && is.null(graph$walks)) {
+    stop("The folded graph has no `walks` to place `haplotype_genes` by: read it again with `read_gfa()`.",
+         call. = FALSE)
   }
   if (folded && missing(nodes)) {
     nodes <- list(encoding = list(width = folded_width(graph)))
@@ -291,7 +312,8 @@ tubemap_layout <- function(graph, transform = "merge",
     reads = all[length(tracks) + seq_along(read_data)],
     spec = as_object(spec),
     steps = curve_steps,
-    abridged = haplotypes_abridged(graph$abridged)
+    abridged = haplotypes_abridged(graph$abridged),
+    places = !is.null(haplotype_genes)
   )
   json <- jsonlite::toJSON(request, auto_unbox = TRUE, null = "null",
                            na = "null", digits = NA, json_verbatim = TRUE)
@@ -304,10 +326,15 @@ tubemap_layout <- function(graph, transform = "merge",
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }
   on_ruler <- if (!is.null(genes)) genes_on_ruler(genes, tubemap$ruler)
-  if (!is.null(on_ruler)) {
-    graph$branches <- name_branch_genes(graph$branches, on_ruler)
+  on_haplotypes <- if (!is.null(haplotype_genes)) {
+    genes_on_haplotypes(haplotype_genes, graph, tracks, as_frame(out$places))
   }
-  one_based(place_genes(if (folded) place_branches(tubemap, graph) else tubemap, on_ruler))
+  if (!is.null(on_ruler) || !is.null(on_haplotypes)) {
+    graph$branches <- name_branch_genes(graph$branches, on_ruler, on_haplotypes,
+                                        sub("#.*", "", graph$tracks[[1]]$name))
+  }
+  one_based(place_genes(if (folded) place_branches(tubemap, graph) else tubemap,
+                        bind_genes(on_ruler, on_haplotypes)))
 }
 
 # The layout counts the ruler from 0, as BED and `index_of_first_base` do; a

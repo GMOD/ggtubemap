@@ -55,7 +55,8 @@ inside the nodes they read and pale where they pass one, by
 \code{\link[=geom_tubemap_passes]{geom_tubemap_passes()}}.}
 
 \item{genes}{Draw \code{\link[=geom_tubemap_genes]{geom_tubemap_genes()}}'s gene lane under the map; by
-default when the layout was made with \code{genes}. The caption counts the
+default when the layout was made with \code{genes} or \code{haplotype_genes}. The
+caption counts the
 genes the lane had no room for and names up to five, even where it
 could draw none.}
 

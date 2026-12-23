@@ -167,6 +167,14 @@ save("c4.png", tubemap_layout(c4_cut), gallery, legend = 0.4, extra = c4_names)
 save("c4-genes.png", tubemap_layout(c4_cut, genes = genes), gallery, legend = 0.4,
      extra = c4_names)
 
+own <- system.file("extdata", "HG01978_2.C4.bed", package = "ggtubemap")
+third_cut <- read_gfa(genome, region = "chr6:31,972,047-32,055,647", fold = 1000,
+                      haplotypes = "HG01978#2")
+save("haplotype-genes.png", tubemap_layout(third_cut, genes = genes, haplotype_genes = own),
+     gallery, legend = 0.4,
+     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two copies of C4",
+                                                        "HG01978#2" = "HG01978#2: three copies")))
+
 if (requireNamespace("ggbandage", quietly = TRUE)) {
   library(patchwork)
   tm <- tubemap_layout(str, nodes = list(encoding = list(width = list(scale = list(type = "log")))))
