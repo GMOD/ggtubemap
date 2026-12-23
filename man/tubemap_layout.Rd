@@ -22,7 +22,8 @@ and \code{seq} (or \code{sequence_length}); \code{tracks} is a list, or a data f
 a list column, each with a \code{name} and a \code{sequence} of node names, \code{-name}
 for a reverse visit. The first track is the reference.}
 
-\item{transform}{The steps run on the graph before layout, in order:
+\item{transform}{The steps run on the graph before layout, each once and
+in this order:
 \code{"merge"} joins each chain of nodes with no branch between, and
 \code{"unstrand"} drops strand, so a read or band of either strand draws as
 forward and the two strands of an edge band together. A character vector
@@ -34,8 +35,9 @@ itself is \code{\link[=read_gfa]{read_gfa()}}'s \code{fold}.}
 \code{width} aesthetic, a node's length along the map. \code{list(scale = list(type = "identity"))}, the default here, draws a base per character, the only
 width at which bases print; \code{list(scale = list(type = "log"))}, the
 grammar's default where no width is stated, the log of its length;
-\code{list(scale = list(domain = c(0, 100), range = c(0, 1)))} 100 bases to
-the layout pixel; \code{list(value = 84)} every node 84 pixels. A folded graph
+\code{list(scale = list(type = "linear", domain = c(0, 100), range = c(0, 1)))}
+100 bases to the layout pixel; \code{list(value = 84)} every node 84 pixels. A
+width naming its \code{field}, \code{"length"}, is linear with no \code{type}. A folded graph
 is drawn by default at the linear scale that spans its reference across
 about 1,100 pixels, so a variant's size reads off the map. A linear scale
 with no \code{domain} or \code{range} draws 100 bases a character.}
@@ -45,17 +47,18 @@ place of the haplotypes beside the reference, each shaded by its \code{share}
 of them, on any graph but a folded one, whose tracks each stand for
 \code{count} haplotypes; \code{encoding = list(strokeWidth = )} sets a tube's width in layout
 pixels, as \code{list(value = 6)}, or by \code{count}, a track's \code{count},
-its count of identical haplotypes, which \code{field = "count"} names and a
-\code{scale} alone implies: \code{list(scale = list(type = "linear"))} draws n haplotypes n tubes wide, and the default \code{"log"}
-scale grows slowly, drawing a tube with none at its \code{invalid} width, 15.}
+its count of identical haplotypes: \code{list(field = "count")}, or
+\code{list(scale = list(type = "linear"))}, draws n haplotypes n tubes wide,
+and the default \code{"log"} scale, \code{list(scale = list(type = "log"))}, grows
+slowly, drawing a tube with none at its \code{invalid} width, 15.}
 
 \item{reads}{The reads part: \code{data}, reads in sequenceTubeMap's extracted
 form, by default the graph's; \code{show = FALSE} draws none; \code{stat = "band"}
 one band per edge; and \code{filter}, the predicates a read must meet, as
 \code{list(list(field = "mapping_quality", gte = 20))}: \code{gte}, \code{gt}, \code{lte} and
 \code{lt} bound \code{mapping_quality} or \code{score}, a read with none counting as 0,
-and \code{equal} or \code{oneOf} tests \code{read_group}, \code{sample_name} and \code{name}, \code{NA}
-for a read with none, and \code{is_reverse}. A graph \code{\link[=read_gfa]{read_gfa()}}
+and \code{equal}, \code{oneOf} or \code{noneOf} tests \code{read_group}, \code{sample_name} and
+\code{name}, \code{NA} for a read with none, and \code{is_reverse}. A graph \code{\link[=read_gfa]{read_gfa()}}
 folded draws no reads, with a warning: reads map to the graph's own
 nodes, which the fold merged.}
 

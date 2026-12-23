@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 8.0.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 9.0.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -849,9 +849,9 @@
       }
     }
     const middle = (drawn.start + drawn.end) / 2;
-    for (const { name: name2, leavePos, rejoinPos, steps } of departures) {
+    for (const { name: name2, leavePos, rejoinPos, steps: steps2 } of departures) {
       const at2 = Math.abs(leavePos - middle) <= Math.abs(rejoinPos - middle) ? leavePos : rejoinPos;
-      for (let k = 0; k < ((_b = steps === null || steps === void 0 ? void 0 : steps.ids.length) !== null && _b !== void 0 ? _b : 0); k++) {
+      for (let k = 0; k < ((_b = steps2 === null || steps2 === void 0 ? void 0 : steps2.ids.length) !== null && _b !== void 0 ? _b : 0); k++) {
         add(name2, at2);
       }
     }
@@ -859,13 +859,13 @@
   }
   var placedWithin = ({ outside: outside2, bins }, drawn, span) => {
     const binBp = (drawn.end - drawn.start) / BINS;
-    let steps = outside2;
+    let steps2 = outside2;
     for (let k = 0; k < BINS; k++) {
       const from = drawn.start + k * binBp;
       const share = Math.max(0, Math.min(from + binBp, span.end) - Math.max(from, span.start)) / binBp;
-      steps += bins[k] * share;
+      steps2 += bins[k] * share;
     }
-    return steps;
+    return steps2;
   };
   var emptyBins = () => ({ outside: 0, bins: new Float64Array(BINS) });
   var addInto = (into, from, times = 1) => {
@@ -1101,7 +1101,7 @@
       }
       const candidates = [...stage].map(([walk, held]) => ({ walk, held, steps: stepsOf(held) })).sort((a, b) => Number(a.walk.rank < 0) - Number(b.walk.rank < 0) || a.walk.rank - b.walk.rank || a.steps - b.steps || a.walk.order - b.walk.order);
       const reading = /* @__PURE__ */ new Set();
-      for (const { walk, held, steps } of candidates) {
+      for (const { walk, held, steps: steps2 } of candidates) {
         const certain = walk.rank >= 0;
         const eligible = this.mayRead(walk, certain) && held.every((piece) => piece.detail !== void 0);
         const limits = this.exactly ? UNLIMITED : certain ? this.certain : this.fill;
@@ -1116,7 +1116,7 @@
         ].filter((unit) => !this.units.has(unit));
         const more = {
           likely: held.reduce((sum, piece) => sum + piece.steps * (piece.tile ? shareOf(piece.tile, this.drawn) : 1), 0),
-          read: steps,
+          read: steps2,
           bytes: units.reduce((sum, unit) => sum + unit.length, 0)
         };
         const over = {
@@ -2410,13 +2410,13 @@
     return cols[3] === "abridged" && ((_a = keep === null || keep === void 0 ? void 0 : keep(cols[4])) !== null && _a !== void 0 ? _a : true);
   };
   function statedAbridgedSteps(lines, keep) {
-    let steps = 0;
+    let steps2 = 0;
     for (const line of lines) {
       const cols = line.split("	", 9);
       const stated2 = takes(cols, keep) ? Number(cols[8]) : 0;
-      steps += Number.isFinite(stated2) ? stated2 : 0;
+      steps2 += Number.isFinite(stated2) ? stated2 : 0;
     }
-    return steps;
+    return steps2;
   }
   function blocksSteps(lines, blocksLines, drawn, keep) {
     const kinds = /* @__PURE__ */ new Set(["ref", "abridged"]);
@@ -2429,7 +2429,7 @@
       return [`${cols[4]}	${cols[5]}	${cols[6]}`, cols];
     }));
     const inside = (blocks, k) => blockLow(blocks, k) >= drawn.start && blockLow(blocks, k) + blocks.lengths[k] <= drawn.end;
-    let steps = 0;
+    let steps2 = 0;
     let sound = true;
     try {
       const { path } = chunkRef(rows);
@@ -2441,8 +2441,8 @@
           const { from, to } = blockPositions(piece, blocks, path);
           for (let k = 0; k < from.length; k++) {
             if (inside(blocks, k)) {
-              steps += to[k] - from[k];
-              steps += k > 0 && blocks.off[k] > 0 && inside(blocks, k - 1) ? 1 : 0;
+              steps2 += to[k] - from[k];
+              steps2 += k > 0 && blocks.off[k] > 0 && inside(blocks, k - 1) ? 1 : 0;
             }
           }
         } else {
@@ -2455,7 +2455,7 @@
       }
       sound = false;
     }
-    return sound ? steps : void 0;
+    return sound ? steps2 : void 0;
   }
   var deltaIds = (field, previous) => field === "." ? [] : field.split(",").map((token) => {
     const delta = Number.parseInt(token, 10);
@@ -2610,11 +2610,11 @@
             }
           }
         }
-        const steps = decodeWalk(path, routes, cols, choices, (id) => {
+        const steps2 = decodeWalk(path, routes, cols, choices, (id) => {
           var _a2, _b2;
           return (_b2 = (_a2 = lengths.get(id)) !== null && _a2 !== void 0 ? _a2 : ref === null || ref === void 0 ? void 0 : ref.lengths.get(id)) !== null && _b2 !== void 0 ? _b2 : -1;
         });
-        const n = steps.ids.length;
+        const n = steps2.ids.length;
         out.rows.push({
           chunkStart: tileStart,
           name: name2,
@@ -2623,7 +2623,7 @@
           piece: +cols[7],
           n,
           interior,
-          steps,
+          steps: steps2,
           span: [+cols[1], +cols[2]]
         });
       }
@@ -7782,8 +7782,8 @@
     const own = [];
     let at2 = 0;
     for (const p of pieces) {
-      for (const steps of (_a = p.own) !== null && _a !== void 0 ? _a : []) {
-        own.push({ ...steps, from: at2 + steps.from, to: at2 + steps.to });
+      for (const steps2 of (_a = p.own) !== null && _a !== void 0 ? _a : []) {
+        own.push({ ...steps2, from: at2 + steps2.from, to: at2 + steps2.to });
       }
       if (at2 > 0) {
         pieceStarts2.push(at2);
@@ -8360,10 +8360,10 @@
           from: shifted[u.from],
           to: shifted[u.to]
         })),
-        own: (_b2 = run.own) === null || _b2 === void 0 ? void 0 : _b2.map((steps) => ({
-          ...steps,
-          from: shifted[steps.from],
-          to: shifted[steps.to]
+        own: (_b2 = run.own) === null || _b2 === void 0 ? void 0 : _b2.map((steps2) => ({
+          ...steps2,
+          from: shifted[steps2.from],
+          to: shifted[steps2.to]
         }))
       };
     };
@@ -8486,8 +8486,8 @@
         into.add(id);
       }
     }
-    for (const { steps } of chunk.rows) {
-      const { ids, refStarts } = steps;
+    for (const { steps: steps2 } of chunk.rows) {
+      const { ids, refStarts } = steps2;
       let last = -1;
       for (let i = 0; i < ids.length; i++) {
         const node = nodes.get(ids[i]);
@@ -8630,26 +8630,26 @@
       const walks = this.referenceFirst(fragments);
       const counted2 = /* @__PURE__ */ new Set();
       const stepsOf2 = (pieces) => {
-        let steps2 = pieces ? 0 : Number.NaN;
+        let steps3 = pieces ? 0 : Number.NaN;
         for (const piece of pieces !== null && pieces !== void 0 ? pieces : []) {
           if (!counted2.has(piece)) {
             counted2.add(piece);
-            steps2 += piece.steps;
+            steps3 += piece.steps;
           }
         }
-        return steps2;
+        return steps3;
       };
       const abridgedSteps = Float64Array.from(walks, (f) => stepsOf2(f.abridged));
       const offsets = new Int32Array(walks.length + 1);
       walks.forEach(({ ids }, p) => {
         offsets[p + 1] = offsets[p] + ids.length;
       });
-      const steps = new Int32Array(offsets[walks.length]);
-      const reversed = new Uint8Array(steps.length);
-      const refStarts = new Float64Array(steps.length).fill(Number.NaN);
+      const steps2 = new Int32Array(offsets[walks.length]);
+      const reversed = new Uint8Array(steps2.length);
+      const refStarts = new Float64Array(steps2.length).fill(Number.NaN);
       walks.forEach(({ ids, rev, refStarts: placed }, p) => {
         const at2 = offsets[p];
-        indexSteps(ids, steps, at2, lastId, lastIndex, indexOf);
+        indexSteps(ids, steps2, at2, lastId, lastIndex, indexOf);
         reversed.set(rev, at2);
         refStarts.set(statedPlaces(placed, ids.length), at2);
       });
@@ -8671,7 +8671,7 @@
           starts: Float64Array.from(walks, (f) => f.hapStart),
           ends: Float64Array.from(walks, (f) => f.hapEnd),
           offsets,
-          steps,
+          steps: steps2,
           reversed,
           refStarts,
           trimmedBefore: Float64Array.from(walks, (f) => f.trimmedBefore),
@@ -8754,12 +8754,12 @@
     segments.forEach((x, k) => {
       stepOffsets[k + 1] = stepOffsets[k] + x.ids.length;
     });
-    const steps = new Int32Array(stepOffsets[segments.length]);
-    const reversed = new Uint8Array(steps.length);
+    const steps2 = new Int32Array(stepOffsets[segments.length]);
+    const reversed = new Uint8Array(steps2.length);
     segments.forEach((x, k) => {
       const at2 = stepOffsets[k];
       x.ids.forEach((id, j) => {
-        steps[at2 + j] = nodeIndex(id);
+        steps2[at2 + j] = nodeIndex(id);
       });
       reversed.set(x.rev, at2);
     });
@@ -8780,7 +8780,7 @@
         before: Float64Array.from(segments, (x) => x.before),
         after: Float64Array.from(segments, (x) => x.after),
         stepOffsets,
-        steps,
+        steps: steps2,
         reversed
       }
     };
@@ -8794,13 +8794,13 @@
       var _b;
       offsets[k + 1] = offsets[k] + ((_b = (_a2 = d.steps) === null || _a2 === void 0 ? void 0 : _a2.ids.length) !== null && _b !== void 0 ? _b : 0);
     });
-    const steps = new Int32Array(offsets[n]);
-    const reversed = new Uint8Array(steps.length);
+    const steps2 = new Int32Array(offsets[n]);
+    const reversed = new Uint8Array(steps2.length);
     departures.forEach((d, k) => {
       if (d.steps) {
         const at2 = offsets[k];
         for (let j = 0; j < d.steps.ids.length; j++) {
-          steps[at2 + j] = nodeIndex(d.steps.ids[j]);
+          steps2[at2 + j] = nodeIndex(d.steps.ids[j]);
         }
         reversed.set(d.steps.rev, at2);
       }
@@ -8848,7 +8848,7 @@
       fromSteps,
       breakAt,
       offsets,
-      steps,
+      steps: steps2,
       reversed,
       abridgedSteps
     };
@@ -8879,9 +8879,9 @@
     const perChunk = /* @__PURE__ */ new Map();
     const walks = /* @__PURE__ */ new Set();
     for (const row of rows) {
-      const steps = readSteps(row);
-      total += steps;
-      perChunk.set(row.chunkStart, ((_a = perChunk.get(row.chunkStart)) !== null && _a !== void 0 ? _a : 0) + steps);
+      const steps2 = readSteps(row);
+      total += steps2;
+      perChunk.set(row.chunkStart, ((_a = perChunk.get(row.chunkStart)) !== null && _a !== void 0 ? _a : 0) + steps2);
       walks.add(row.name);
     }
     let read = 0;
@@ -8916,12 +8916,12 @@
   }
   function surelyKeptError(tiles, budget, window, context, filtered) {
     var _a;
-    let steps = 0;
+    let steps2 = 0;
     let likely = 0;
     let bp = 0;
     for (const tile of tiles) {
       if (tile.steps !== void 0) {
-        steps += tile.steps;
+        steps2 += tile.steps;
         likely += Math.max(tile.steps, (_a = tile.likely) !== null && _a !== void 0 ? _a : 0);
         bp += tile.end - tile.start;
       }
@@ -8930,7 +8930,7 @@
       start: Math.max(0, window.start - context),
       end: window.end + context
     };
-    return steps > budget ? zoomInError(budgetReach(tiles.map((tile) => {
+    return steps2 > budget ? zoomInError(budgetReach(tiles.map((tile) => {
       var _a2;
       return tile.steps === void 0 ? tile : { ...tile, steps: Math.max(tile.steps, (_a2 = tile.likely) !== null && _a2 !== void 0 ? _a2 : 0) };
     }), bp > 0 ? likely / bp : 0, budget, drawn) - context - window.start, budget, window, filtered) : void 0;
@@ -9135,15 +9135,15 @@
         const items = new PieceItems(path, piece);
         const [start, startCopy] = parseCopy(cols[9]);
         const n = +cols[8];
-        let steps = 0;
+        let steps2 = 0;
         traverse(path, routes, start, startCopy, parseChoices(cols[10]), n, {
           step(h, i) {
             items.along(i, i, path.handles[i] !== h);
-            steps++;
+            steps2++;
           },
           stretch(from, to, forward2) {
             items.along(forward2 ? from + 1 : from - 1, to, !forward2);
-            steps += Math.abs(to - from);
+            steps2 += Math.abs(to - from);
           },
           route(index, flip2) {
             var _a2;
@@ -9151,12 +9151,12 @@
             for (let k = 0; k < route.interior.length; k++) {
               items.off((_a2 = lengths.get(idOf(interiorAt(route, flip2, k)))) !== null && _a2 !== void 0 ? _a2 : 0, true);
             }
-            steps += route.interior.length;
+            steps2 += route.interior.length;
             return true;
           }
         });
-        if (steps !== n) {
-          throw new WalkRowError(`a walk row decodes to ${steps} steps, not ${n}`);
+        if (steps2 !== n) {
+          throw new WalkRowError(`a walk row decodes to ${steps2} steps, not ${n}`);
         }
         pieces.push({
           name: name2,
@@ -10381,7 +10381,7 @@
         }
         return inFullSteps.chosen > 0 ? new TooLargeInFull(error) : error;
       };
-      const decodeDetail = ({ unit, ref, piece, into, pieces, steps }, held) => {
+      const decodeDetail = ({ unit, ref, piece, into, pieces, steps: steps2 }, held) => {
         inFullSteps.decoding = true;
         const tileCut = decodeChunk(held, piece.chunkStart, (name2) => name2 === piece.name, opts.sequences, ref);
         const taken = tileCut.rows.filter((row) => pieces.has(keyOf(row)));
@@ -10398,7 +10398,7 @@
           into.push(row);
         }
         place2({ ...tileCut, rows: taken }, piece.chunkStart + tile);
-        inFullSteps.decoded += steps;
+        inFullSteps.decoded += steps2;
         inFullSteps.decoding = false;
       };
       const onDrawn = (span) => span.start < over.end && span.end > over.start;
@@ -10678,10 +10678,10 @@
         const rowSteps = counted2.map((tally) => tally === "edge" ? void 0 : tally === null || tally === void 0 ? void 0 : tally.kept);
         const kept2 = rowSteps.reduce((sum, n) => sum + (n !== null && n !== void 0 ? n : 0), 0);
         const all = () => tiles.map((_, k) => tallyOf(k));
-        const refusal2 = (steps, whole = []) => surelyKeptError(tiles.map((unit, k) => {
+        const refusal2 = (steps2, whole = []) => surelyKeptError(tiles.map((unit, k) => {
           var _a2;
           const { start, end, share } = drawnPart(unit, drawn);
-          const count2 = steps[k];
+          const count2 = steps2[k];
           return count2 === void 0 ? unit : counted2[k] === "edge" ? {
             start,
             end,
@@ -10704,12 +10704,12 @@
             });
           };
           const built = noEarlierRefusal(read, tallies, records, ownTiles) ? await builtOf() : void 0;
-          const steps = [...rowSteps];
+          const steps2 = [...rowSteps];
           abridging.forEach(({ k }, i) => {
             var _a2, _b2;
-            steps[k] = ((_a2 = steps[k]) !== null && _a2 !== void 0 ? _a2 : 0) + ((_b2 = built === null || built === void 0 ? void 0 : built[i]) !== null && _b2 !== void 0 ? _b2 : 0);
+            steps2[k] = ((_a2 = steps2[k]) !== null && _a2 !== void 0 ? _a2 : 0) + ((_b2 = built === null || built === void 0 ? void 0 : built[i]) !== null && _b2 !== void 0 ? _b2 : 0);
           });
-          return (built === null || built === void 0 ? void 0 : built.every((n) => n !== void 0)) === true ? refusal2(steps, tallies.map((tally) => tally === null || tally === void 0 ? void 0 : tally.kept)) : void 0;
+          return (built === null || built === void 0 ? void 0 : built.every((n) => n !== void 0)) === true ? refusal2(steps2, tallies.map((tally) => tally === null || tally === void 0 ? void 0 : tally.kept)) : void 0;
         };
         const statedSteps = tiles.reduce((sum, _, k) => sum + statedAbridgedSteps(read[k], keep), 0);
         const likelyInFull = () => tiles.reduce((sum, unit, k) => {
@@ -10824,21 +10824,21 @@
             inFull: sum.inFull + (read.has(walk.name) ? (_d2 = (_b2 = walk.ids) === null || _b2 === void 0 ? void 0 : _b2.length) !== null && _d2 !== void 0 ? _d2 : 0 : 0)
           };
         }, { all: 0, inFull: 0 });
-        const steps = stepsOf2([
+        const steps2 = stepsOf2([
           ...cut.fragments,
           ...cut.departures.map((d) => {
             var _a2;
             return { name: d.name, ids: (_a2 = d.steps) === null || _a2 === void 0 ? void 0 : _a2.ids };
           })
         ]);
-        const ratio = Math.max(steps.all / stepBudget, nodes / nodeLimit, cut.kept.size / tableLimit);
+        const ratio = Math.max(steps2.all / stepBudget, nodes / nodeLimit, cut.kept.size / tableLimit);
         throw tooLarge(tooMany, {
           over: ratio,
-          kept: steps.all,
+          kept: steps2.all,
           counted: { nodes, held: cut.kept.size },
           ...read.size > 0 ? { placed: placedSteps(cut.fragments, cut.departures, drawn) } : {},
           ...nodes > nodeLimit ? { nodes, nodeLimit } : cut.kept.size > tableLimit ? { nodes: cut.kept.size, nodeLimit: tableLimit } : {},
-          ...steps.all / stepBudget >= ratio ? { inFull: steps.inFull, limit: stepBudget } : {}
+          ...steps2.all / stepBudget >= ratio ? { inFull: steps2.inFull, limit: stepBudget } : {}
         });
       }
       addLinks(cut.links);
@@ -11830,20 +11830,20 @@
     throw new Error(`the runs of a walk did not settle in ${bound} passes`);
   }
   function chain(anchors, offsets, threshold, read = [false, false]) {
-    const steps = anchors.reduce((sum, { from, to }) => sum + to - from, 0);
+    const steps2 = anchors.reduce((sum, { from, to }) => sum + to - from, 0);
     return settle(runsOf(anchors), (runs) => {
       const changed = withoutRepeat(runs, offsets, threshold, read) ?? withoutShortRun(runs, offsets, threshold, read);
       return changed === void 0 ? void 0 : withEndRuns(runsOf(changed.flatMap((run) => run.anchors)), anchors, offsets, threshold, read);
-    }, 3 * steps + anchors.length + 3);
+    }, 3 * steps2 + anchors.length + 3);
   }
-  function twinAnchors({ steps, bp }, anchors, offsets) {
+  function twinAnchors({ steps: steps2, bp }, anchors, offsets) {
     return [...anchors].reverse().map((anchor) => {
       const { from, to, reversed, at: at2 } = anchor;
       const twin = {
         from,
         to,
         reversed: !reversed,
-        at: steps - at2 - (to - from),
+        at: steps2 - at2 - (to - from),
         bp: bp - anchor.bp - (offsets[to] - offsets[from])
       };
       return twin;
@@ -11918,9 +11918,9 @@
   }
 
   // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
-  function lengthOnlyGroups(steps, threshold, { keepShort }) {
+  function lengthOnlyGroups(steps2, threshold, { keepShort }) {
     const groups = [];
-    for (const step2 of steps) {
+    for (const step2 of steps2) {
       const last = groups.at(-1);
       if (last !== void 0 && step2.length < threshold && last[0].length < threshold) {
         last.push(step2);
@@ -11939,28 +11939,28 @@
   function lastLoaded(to, lengthOnly2) {
     return lengthOnly2.reduceRight((at2, step2) => step2.at === at2 ? at2 - 1 : at2, to - 1);
   }
-  function stepsBetween(steps, from, to) {
+  function stepsBetween(steps2, from, to) {
     let low = 0;
-    let high = steps.length;
+    let high = steps2.length;
     while (low < high) {
       const mid = low + high >>> 1;
-      if (steps[mid].at < from) {
+      if (steps2[mid].at < from) {
         low = mid + 1;
       } else {
         high = mid;
       }
     }
     let end = low;
-    while (end < steps.length && steps[end].at < to) {
+    while (end < steps2.length && steps2[end].at < to) {
       end += 1;
     }
-    return steps.slice(low, end);
+    return steps2.slice(low, end);
   }
-  function readsBackward(steps, backward) {
-    const reversed = steps.filter((step2) => step2.reversed).length;
-    const along = steps.map((step2) => stepText(step2.name, step2.reversed)).join("\0");
-    const against = steps.map((step2) => stepText(step2.name, !step2.reversed)).reverse().join("\0");
-    return 2 * reversed === steps.length ? against === along ? backward : against < along : 2 * reversed > steps.length;
+  function readsBackward(steps2, backward) {
+    const reversed = steps2.filter((step2) => step2.reversed).length;
+    const along = steps2.map((step2) => stepText(step2.name, step2.reversed)).join("\0");
+    const against = steps2.map((step2) => stepText(step2.name, !step2.reversed)).reverse().join("\0");
+    return 2 * reversed === steps2.length ? against === along ? backward : against < along : 2 * reversed > steps2.length;
   }
 
   // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
@@ -12573,8 +12573,8 @@
     ]));
     const unread = new Set(runs.slice(1).flatMap((run, r) => {
       const before = runs[r];
-      const steps = walk.lengthOnly(endStep(before.anchors.at(-1)), run.anchors[0].at);
-      return lengthOnlyGroups(steps, threshold, { keepShort: false }).length > 0 ? [exitOf(before), entryOf(run)] : [];
+      const steps2 = walk.lengthOnly(endStep(before.anchors.at(-1)), run.anchors[0].at);
+      return lengthOnlyGroups(steps2, threshold, { keepShort: false }).length > 0 ? [exitOf(before), entryOf(run)] : [];
     }));
     const jumped = runs.flatMap((run) => run.drawn.filter((detour) => detour.right > detour.left));
     for (const span of segmentSpans(passes.map((p) => p.total === 0 ? "unwalked" : void 0))) {
@@ -12775,22 +12775,22 @@
     };
   }
   function lengthOnlyVisits({ frame, nodes }, { walk, absorb }, groups, at2) {
-    return groups.map(({ steps, bp }) => {
-      const first = steps[0];
-      const flipped = readsBackward(steps, walk.backward);
-      const node = nodes.lengthOnlyNode(steps.length === 1 ? first.name : nodes.joinedName(flipped ? [...steps].reverse() : steps), bp, at2);
+    return groups.map(({ steps: steps2, bp }) => {
+      const first = steps2[0];
+      const flipped = readsBackward(steps2, walk.backward);
+      const node = nodes.lengthOnlyNode(steps2.length === 1 ? first.name : nodes.joinedName(flipped ? [...steps2].reverse() : steps2), bp, at2);
       if (at2 !== void 0) {
         nodes.replaces(node, frame.refPos(at2.left), frame.refPos(at2.right));
       }
       const visit = ownVisit(node, bp, flipped);
-      for (const step2 of steps) {
+      for (const step2 of steps2) {
         absorb(visit, step2.at, step2.at + 1, step2.length);
       }
       return {
         first: first.at,
-        last: steps.at(-1).at,
+        last: steps2.at(-1).at,
         visit,
-        steps: steps.map((step2) => step2.at)
+        steps: steps2.map((step2) => step2.at)
       };
     });
   }
@@ -13182,8 +13182,8 @@
       offReference(fold, scope);
     }
     const passedNodes = creditReads(fold, scope);
-    const steps = foldedSteps(visits);
-    const total = (pick) => steps.reduce((sum, step2) => sum + pick(step2), 0);
+    const steps2 = foldedSteps(visits);
+    const total = (pick) => steps2.reduce((sum, step2) => sum + pick(step2), 0);
     return {
       walk,
       sequence: visits.map((v) => stepText(v.node, v.reversed)),
@@ -13194,7 +13194,7 @@
       clippedBp: total((s) => s.clippedBp),
       outerBp: totals.outerBp,
       lengthOnlyBp: totals.lengthOnlyBp,
-      steps,
+      steps: steps2,
       ...passedNodes.length > 0 ? { passedNodes } : {}
     };
   }
@@ -13357,9 +13357,9 @@
     const joinedNames = /* @__PURE__ */ new Map();
     const joinedTaken = /* @__PURE__ */ new Set();
     const unusedJoinedName = unusedNamer((name2) => taken(name2) || backbone.has(name2) || joinedTaken.has(name2));
-    const joinedName = (steps) => {
-      const key = steps.map((step2) => step2.name).join("\0");
-      const name2 = joinedNames.get(key) ?? unusedJoinedName(`${steps[0].name}~${steps.at(-1).name}`);
+    const joinedName = (steps2) => {
+      const key = steps2.map((step2) => step2.name).join("\0");
+      const name2 = joinedNames.get(key) ?? unusedJoinedName(`${steps2[0].name}~${steps2.at(-1).name}`);
       joinedNames.set(key, name2);
       joinedTaken.add(name2);
       return name2;
@@ -13477,8 +13477,8 @@
       });
       return walked;
     });
-    const readSpans = walks.map(({ track, steps }) => {
-      const differs = new Map(steps.map((step2) => [step2.step, step2]));
+    const readSpans = walks.map(({ track, steps: steps2 }) => {
+      const differs = new Map(steps2.map((step2) => [step2.step, step2]));
       let first = Infinity;
       let last = -Infinity;
       folded[track]?.sequence.forEach((step2, k) => {
@@ -16055,11 +16055,11 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength }
   ];
@@ -16096,7 +16096,7 @@
     return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -16111,7 +16111,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
   function minOf(values) {
     let min = Infinity;
     for (const value of values) {
@@ -16127,7 +16127,7 @@
     return max;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
   var ROUNDS = 4;
   var ROUNDING = 1e-9;
   var stepTo = (side) => side === "left" ? -1 : 1;
@@ -16397,7 +16397,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
   function isReverse(nodeName3) {
     return nodeName3.startsWith("-");
   }
@@ -16437,7 +16437,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
   function basicPath(state, track) {
     const path = [];
     const pass = (order, isForward) => {
@@ -16632,7 +16632,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
   function compareRanks(a, b) {
     const differ = a.findIndex((value, i) => value !== b[i]);
     return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
@@ -16717,7 +16717,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
   var endsOf = ({ path }) => [path[0], path.at(-1)];
   function skipsAlongReference({ tracks, reads, nodes }) {
     const onReference = new Set(tracks.length === 1 ? tracks[0].path.map(({ node }) => node) : []);
@@ -16778,7 +16778,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/state.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/state.js
   function emptyTrackShapes() {
     return {
       rectangles: [],
@@ -16845,7 +16845,7 @@
     return 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
   function generateReadOnlyNodeAttributes(state) {
     state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
     const orderY = /* @__PURE__ */ new Map();
@@ -17119,7 +17119,7 @@
     return bottomY;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
   function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
     const edges = /* @__PURE__ */ new Map();
     let total = 0;
@@ -17239,7 +17239,7 @@
     return `${Math.round(share * 100)}%`;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
   var NODE_PAD = 5;
   var LETTERED_NODE_PAD = 9;
   var COLUMN_GAP = 28;
@@ -17258,49 +17258,46 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/config.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/config.js
   var DEFAULT_CHAR_WIDTH = 8.401;
   var TUBE_WIDTH = 15;
   var LINEAR_BASES_PER_CHARACTER = 100;
-  function scaledNodeSizing({ type, domain: domain2, range: range2 }, charWidth) {
-    return type === "linear" || type === void 0 && (domain2 !== void 0 || range2 !== void 0) ? {
+  var scaleTypeOf = ({ field, scale }) => scale?.type ?? (field === void 0 ? "log" : "linear");
+  function nodeSizing(width, charWidth) {
+    const type = scaleTypeOf(width);
+    const { domain: domain2, range: range2 } = width.scale ?? {};
+    return width.value !== void 0 ? { by: "value", px: width.value } : type === "linear" ? {
       by: "linear",
-      basesPerPixel: (domain2 ?? [0, LINEAR_BASES_PER_CHARACTER])[1] / (range2 ?? [0, DEFAULT_CHAR_WIDTH])[1]
+      basesPerPixel: (domain2?.[1] ?? LINEAR_BASES_PER_CHARACTER) / (range2?.[1] ?? DEFAULT_CHAR_WIDTH)
     } : type === "identity" ? { by: "character", charWidth } : { by: "log" };
   }
-  function nodeSizing(width, charWidth) {
-    return "value" in width ? { by: "value", px: width.value } : scaledNodeSizing(width.scale ?? {}, charWidth);
-  }
   function tubeSizing(width) {
-    if ("value" in width) {
-      return { by: "value", px: width.value };
-    }
-    const scale = width.scale;
-    if (scale?.type === "linear") {
-      const domain2 = scale.domain ?? [0, 1];
-      const range2 = scale.range ?? [0, TUBE_WIDTH];
-      return { by: "linear", pxPerHaplotype: range2[1] / domain2[1] };
-    }
-    return { by: "log", invalid: scale?.invalid ?? TUBE_WIDTH };
+    const { domain: domain2, range: range2, invalid } = width.scale ?? {};
+    return width.value !== void 0 ? { by: "value", px: width.value } : scaleTypeOf(width) === "linear" ? {
+      by: "linear",
+      pxPerHaplotype: (range2?.[1] ?? TUBE_WIDTH) / (domain2?.[1] ?? 1)
+    } : { by: "log", invalid: invalid ?? TUBE_WIDTH };
   }
   function configFrom(spec2, host2) {
-    const steps = spec2.transform ?? [];
-    const nodeWidth2 = nodeSizing(spec2.nodes?.encoding?.width ?? {}, host2.charWidth ?? DEFAULT_CHAR_WIDTH);
+    const steps2 = spec2.transform ?? [];
+    const node = spec2.nodes?.encoding?.width ?? {};
+    const tube = spec2.tubes?.encoding?.strokeWidth ?? {};
+    const nodeWidth2 = nodeSizing(node, host2.charWidth ?? DEFAULT_CHAR_WIDTH);
     return {
-      merge: steps.some((step2) => step2.type === "merge"),
-      unstrand: steps.some((step2) => step2.type === "unstrand"),
+      merge: steps2.some((step2) => step2.type === "merge"),
+      unstrand: steps2.some((step2) => step2.type === "unstrand"),
       showReads: spec2.reads?.show ?? true,
       stats: {
         tubes: spec2.tubes?.stat ?? "identity",
         reads: spec2.reads?.stat ?? "identity"
       },
       nodeWidth: nodeWidth2,
-      tubeWidth: tubeSizing(spec2.tubes?.encoding?.strokeWidth ?? { field: "count" }),
+      tubeWidth: tubeSizing(tube),
       spacing: spacingAround(nodeWidth2.by === "character" ? LETTERED_NODE_PAD : NODE_PAD)
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name2) {
     const [sample, haplotype, contig] = name2?.split("#") ?? [];
@@ -17316,7 +17313,7 @@
     return fragment ?? name2.replace(RANGE_SUFFIX, "");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -17371,34 +17368,42 @@
   var where = (holds2, then, otherwise) => (value, path, problems) => (isPlain(value) && holds2(value) ? then : otherwise)(value, path, problems);
   var both = (first, second) => (value, path, problems) => [first(value, path, problems), second(value, path, problems)].every(Boolean);
   var stating = (keys, wants, enough) => (value, path, problems) => !isPlain(value) || enough(keys.filter((key) => value[key] !== void 0).length) || refuse(problems, path, `takes ${wants}`);
-  var statesValue = (width) => width.value !== void 0;
   var byValue = shape({ value: pixels }, {
     named: "a width by value"
   });
-  var nodeScaleType = oneOf(NODE_WIDTH_SCALES);
-  var nodeLinearScale = (required) => shape({ type: nodeScaleType, domain, range }, { required });
-  var nodeScale = where((scale) => scale.type === "linear", nodeLinearScale([]), where((scale) => scale.type === void 0 && (scale.domain !== void 0 || scale.range !== void 0), nodeLinearScale(["domain", "range"]), shape({ type: nodeScaleType }, { named: "a log or identity scale" })));
-  var nodeWidth = where(statesValue, byValue, shape({
-    field: oneOf(["length"]),
-    scale: nodeScale
-  }));
-  var tubeScaleType = oneOf(TUBE_WIDTH_SCALES);
-  var tubeScale = where((scale) => scale.type === "linear", shape({ type: tubeScaleType, domain, range }, { named: "a linear scale" }), shape({ type: tubeScaleType, invalid: pixels }, { named: "a log scale" }));
-  var tubeWidth = where(statesValue, byValue, shape({
-    field: oneOf(["count"], {
-      frequency: "the field is count since 6.0, as the track field it reads is, which was freq"
-    }),
-    scale: tubeScale
-  }));
+  function widthChannel(field, types, rest) {
+    const type = oneOf(types);
+    const linear = shape({ type, domain, range }, { named: "a linear scale" });
+    const scaleWhere = (isLinear) => where(isLinear, linear, shape({ type, ...rest.keys }, rest));
+    const typed = scaleWhere((scale) => scale.type === "linear");
+    const whole = scaleWhere((scale) => (scale.type ?? "linear") === "linear");
+    return where((width) => width.value !== void 0, byValue, where((width) => width.field !== void 0, shape({ field, scale: whole }), shape({ field, scale: typed })));
+  }
+  var nodeWidth = widthChannel(oneOf(["length"]), NODE_WIDTH_SCALES, {
+    keys: {},
+    named: "a log or identity scale"
+  });
+  var tubeWidth = widthChannel(oneOf(["count"], {
+    frequency: "the field is count since 6.0, as the track field it reads is, which was freq"
+  }), TUBE_WIDTH_SCALES, { keys: { invalid: pixels }, named: "a log scale" });
   var step = shape({
     type: oneOf(STEP_TYPES, {
       fold: "a fold is graph-fold's, which a host runs on the graph before the layout"
     })
   }, { required: ["type"] });
+  var steps = both(list(step), (value, path, problems) => {
+    const places = (isList(value) ? value : []).map((entry2) => STEP_TYPES.findIndex((type) => isPlain(entry2) && type === entry2.type));
+    return places.map((place2, i) => i === 0 || place2 === -1 || place2 > places[i - 1] || refuse(problems, `${path}[${i}]`, `runs once, in the order ${STEP_TYPES.join(", ")}`)).every(Boolean);
+  });
   var predicateField = oneOf(READ_FILTER_FIELDS);
-  var MEMBERSHIPS = ["equal", "oneOf"];
+  var MEMBERSHIPS = ["equal", "oneOf", "noneOf"];
   var bounded = both(shape({ field: predicateField, gte: amount, gt: amount, lte: amount, lt: amount }, { named: "a predicate on a number" }), stating(BOUNDS, `one or more of ${BOUNDS.join(", ")}`, (stated2) => stated2 > 0));
-  var among = (member, named) => both(shape({ field: predicateField, equal: member, oneOf: list(member) }, { named }), stating(MEMBERSHIPS, "equal or oneOf, one of them", (stated2) => stated2 === 1));
+  var among = (member, named) => both(shape({
+    field: predicateField,
+    equal: member,
+    oneOf: list(member),
+    noneOf: list(member)
+  }, { named }), stating(MEMBERSHIPS, `one of ${MEMBERSHIPS.join(", ")}`, (stated2) => stated2 === 1));
   var untested = () => true;
   var fieldIn = (fields) => (predicate2) => fields.some((field) => field === predicate2.field);
   var predicate = where(fieldIn(READ_NUMBER_FIELDS), bounded, where(fieldIn(READ_TEXT_FIELDS), among(orNull(text), "a predicate on text"), where(fieldIn(READ_FLAG_FIELDS), among(bool, "a predicate on true or false"), shape({
@@ -17408,11 +17413,12 @@
     lte: untested,
     lt: untested,
     equal: untested,
-    oneOf: untested
+    oneOf: untested,
+    noneOf: untested
   }, { required: ["field"] }))));
   var spec = shape({
     $schema: text,
-    transform: list(step),
+    transform: steps,
     nodes: shape({
       encoding: shape({ width: nodeWidth })
     }),
@@ -17465,7 +17471,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
   function readFilter(spec2, host2) {
     return {
       predicates: spec2.reads?.filter ?? [],
@@ -17480,11 +17486,18 @@
   };
   var stated = (read, field) => field === "is_reverse" ? read.is_reverse ?? false : read[field] ?? null;
   var holds = (values, value) => values.some((member) => member === value);
+  var isOnNumber = (predicate2) => READ_NUMBER_FIELDS.some((field) => field === predicate2.field);
   function meets2(read, predicate2) {
-    return "equal" in predicate2 ? stated(read, predicate2.field) === predicate2.equal : "oneOf" in predicate2 ? holds(predicate2.oneOf, stated(read, predicate2.field)) : BOUNDS.every((bound) => {
-      const limit = predicate2[bound];
-      return limit === void 0 || WITHIN[bound](read[predicate2.field] ?? 0, limit);
-    });
+    if (isOnNumber(predicate2)) {
+      const value2 = read[predicate2.field] ?? 0;
+      return BOUNDS.every((bound) => {
+        const limit = predicate2[bound];
+        return limit === void 0 || WITHIN[bound](value2, limit);
+      });
+    }
+    const { field, equal, oneOf: oneOf2, noneOf } = predicate2;
+    const value = stated(read, field);
+    return oneOf2 ? holds(oneOf2, value) : noneOf ? !holds(noneOf, value) : value === equal;
   }
   function selectReads(topology, { predicates, focus }, panel2) {
     return topology.reads.filter((read) => predicates.every((predicate2) => meets2(read, predicate2)) && (focus === null || read.name !== void 0 && focus.has(read.name)) && (panel2 === void 0 || facetHoldsRead(panel2, read)));
@@ -17575,14 +17588,14 @@
     return reads.length === 0 ? ofWalk : [...ofWalk, { facet, tracks: selectTracks(topology, facet), reads }];
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
   function pushAll(target, items) {
     for (const item of items) {
       target.push(item);
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
   var TRACK_END = 0;
   function noNeighbors(nodeCount) {
     return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
@@ -17770,7 +17783,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -17814,7 +17827,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
   function generateNodeSuccessors(state) {
     const successorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
     const predecessorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
@@ -18081,7 +18094,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
   var TURN_GAP = 3;
   var CLEAR = 2;
   var TURN_START = 5;
@@ -18177,7 +18190,7 @@
     return { offsets, left: left.map(place2), right: right.map(place2) };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
   function generateNodeXCoords(state) {
     let currentX = 0;
     let nextX = 20;
@@ -18274,7 +18287,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
   function straightenTrack(state, index) {
     const nodesToInvert = /* @__PURE__ */ new Set();
     const visitedForward = /* @__PURE__ */ new Set();
@@ -18372,7 +18385,7 @@
   }
   function orientedHaplotypes(state, tracks, ref) {
     var _a;
-    const steps = referenceSteps2(state, ref);
+    const steps2 = referenceSteps2(state, ref);
     const referenceStrands = new Int8Array(state.nodes.length);
     for (const visit of ref.indexSequence) {
       referenceStrands[_a = Math.abs(visit)] || (referenceStrands[_a] = Math.sign(visit));
@@ -18392,7 +18405,7 @@
     };
     let left = tracks.filter((walk) => {
       const { agreement, bases } = strandAgreement(state, strandOf2, walk);
-      const progress = progressAlong(steps, walk.indexSequence) - progressAlong(steps, turned(walk).indexSequence);
+      const progress = progressAlong(steps2, walk.indexSequence) - progressAlong(steps2, turned(walk).indexSequence);
       const direction = Math.abs(agreement) === bases ? agreement : progress || agreement;
       if (walk !== ref && direction !== 0) {
         orient(walk, direction);
@@ -18440,8 +18453,8 @@
       };
     }, { agreement: 0, bases: 0 });
   }
-  function progressAlong(steps, visits) {
-    const shared = visits.map((visit) => steps[Math.abs(visit)]).filter((options) => options.length > 0);
+  function progressAlong(steps2, visits) {
+    const shared = visits.map((visit) => steps2[Math.abs(visit)]).filter((options) => options.length > 0);
     const once2 = shared.flatMap((options) => options.length === 1 ? options : []);
     return once2.length > 1 ? once2.at(-1) - once2[0] : chainedProgress(shared);
   }
@@ -18457,14 +18470,14 @@
     return i === -1 ? 0 : Math.abs(a[i]) - Math.abs(b[i]) || b[i] - a[i];
   }
   function referenceSteps2(state, ref) {
-    const steps = state.nodes.map(() => []);
+    const steps2 = state.nodes.map(() => []);
     ref.indexSequence.forEach((visit, step2) => {
-      steps[Math.abs(visit)].push(step2);
+      steps2[Math.abs(visit)].push(step2);
     });
-    return steps;
+    return steps2;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
   function compareTrackByInitialOrdering(trackA, trackB) {
     const pathA = trackA.path;
     const pathB = trackB.path;
@@ -18655,7 +18668,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -18665,7 +18678,7 @@
     return kept;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var measurements = /* @__PURE__ */ new WeakMap();
   function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
     tubeMapSpecOf(spec2);
@@ -18890,7 +18903,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -18966,7 +18979,7 @@
     });
     return [...groupedCurves.values()].sort((a, b) => compareTuples(curveEnds(a[0]), curveEnds(b[0]))).flat();
   }
-  function flattenPath(d, steps = 16) {
+  function flattenPath(d, steps2 = 16) {
     const tokens2 = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g) ?? [];
     const points = [];
     let x = 0;
@@ -18994,8 +19007,8 @@
           num(),
           num()
         ];
-        for (let s = 1; s <= steps; s += 1) {
-          const t = s / steps;
+        for (let s = 1; s <= steps2; s += 1) {
+          const t = s / steps2;
           const u = 1 - t;
           const a = u * u * u;
           const b = 3 * u * u * t;
@@ -19010,8 +19023,8 @@
         y = y3;
       } else if (command === "Q") {
         const [x1, y1, x2, y2] = [num(), num(), num(), num()];
-        for (let s = 1; s <= steps; s += 1) {
-          const t = s / steps;
+        for (let s = 1; s <= steps2; s += 1) {
+          const t = s / steps2;
           const u = 1 - t;
           points.push([
             u * u * x + 2 * u * t * x1 + t * t * x2,
@@ -19040,7 +19053,7 @@
     ].join(" ");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -19090,7 +19103,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@8.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
@@ -19149,7 +19162,7 @@
       table.y.push(dy(y));
     }
   }
-  function trackShapes(layout, steps, emit) {
+  function trackShapes(layout, steps2, emit) {
     const { rectangles, curves, turns: turns2 } = layout.shapes;
     for (const type of ["haplotype", "read"]) {
       for (const r of rectangles) {
@@ -19158,11 +19171,11 @@
         }
       }
       for (const c of curvePaths(curves, type)) {
-        emit(c.id, type, "curve", flattenPath(c.path, steps));
+        emit(c.id, type, "curve", flattenPath(c.path, steps2));
       }
       for (const t of turns2) {
         if (t.type === type) {
-          emit(t.id, type, "turn", flattenPath(t.path, steps));
+          emit(t.id, type, "turn", flattenPath(t.path, steps2));
         }
       }
     }
@@ -19172,18 +19185,18 @@
       return;
     }
     const track = layout.tracks.find((t) => t.name === layout.trackForRuler);
-    const steps = track.indexSequence;
+    const steps2 = track.indexSequence;
     let start = track.indexOfFirstBase ?? 0;
-    for (let i = 0; i < steps.length; i += 1) {
-      const step2 = track.isCompletelyReverse ? steps.length - 1 - i : i;
-      const node = layout.nodes[Math.abs(steps[step2])];
+    for (let i = 0; i < steps2.length; i += 1) {
+      const step2 = track.isCompletelyReverse ? steps2.length - 1 - i : i;
+      const node = layout.nodes[Math.abs(steps2[step2])];
       const [left, right] = nodePixelCoordinatesInX(node);
       emit({
         track: track.name,
         node: node.name,
         start,
         length: node.sequenceLength,
-        reverse: isForwardIndex(steps[step2]) === Boolean(track.isCompletelyReverse),
+        reverse: isForwardIndex(steps2[step2]) === Boolean(track.isCompletelyReverse),
         left,
         right
       });
@@ -19207,9 +19220,10 @@
     );
   }
   function lengthDrawnAsWide(px, width = {}) {
-    return "value" in width ? void 0 : width.scale?.type === "linear" ? Math.round(
-      (px + LAYOUT_CHAR_WIDTH) * (width.scale.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN) / (width.scale.range?.[1] ?? DEFAULT_LINEAR_RANGE)
-    ) : width.scale?.type === "identity" ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1 : 2 ** (px / LAYOUT_CHAR_WIDTH);
+    const type = width.scale?.type ?? (width.field === void 0 ? "log" : "linear");
+    return "value" in width ? void 0 : type === "linear" ? Math.round(
+      (px + LAYOUT_CHAR_WIDTH) * (width.scale?.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN) / (width.scale?.range?.[1] ?? DEFAULT_LINEAR_RANGE)
+    ) : type === "identity" ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1 : 2 ** (px / LAYOUT_CHAR_WIDTH);
   }
   function hollowSized(nodes, hollowBp, width) {
     return hollowBp.size === 0 ? nodes : nodes.map((node) => {
@@ -19221,7 +19235,7 @@
     return walks.length > 0 && walks.every((walk) => walk.status === "failed") ? "failed" : "tooLarge";
   }
   globalThis.tubemapLayout = function(requestJson) {
-    const { nodes, tracks, reads, spec: spec2, steps, abridged } = JSON.parse(requestJson);
+    const { nodes, tracks, reads, spec: spec2, steps: steps2, abridged } = JSON.parse(requestJson);
     const hollowBp = new Map(
       nodes.flatMap(
         (node) => node.lengthOnly === true ? [[node.name, node.sequenceLength ?? 0]] : []
@@ -19294,7 +19308,7 @@
       const panel2 = i + 1;
       const { layout, offsetY } = p;
       const dy = (y) => y + offsetY;
-      trackShapes(layout, steps, (id, type, shape2, points, reverse2) => {
+      trackShapes(layout, steps2, (id, type, shape2, points, reverse2) => {
         group += 1;
         pushRow(shapes, { panel: panel2, group, track_id: id, type, shape: shape2, n: points.length, reverse: reverse2 });
         pushVertices(shapeXY, points, dy);
@@ -19350,7 +19364,7 @@
           label: abridgedNode ? hollowLabel(hollow, n.pixelWidth + 10) : void 0
         });
         group += 1;
-        const points = flattenPath(nodeOutlinePath(n), steps);
+        const points = flattenPath(nodeOutlinePath(n), steps2);
         pushRow(outlines, { panel: panel2, group, name: n.name, n: points.length, abridged: abridgedNode });
         pushVertices(outlineXY, points, dy);
       });

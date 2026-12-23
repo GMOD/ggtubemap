@@ -300,9 +300,7 @@ test_that("a tube's width is a value, or its count on a log or linear scale", {
     t
   })
   expect_equal(
-    widths(tubes = list(encoding = list(strokeWidth = list(
-      field = "count", scale = list(invalid = 9)
-    )))),
+    widths(tubes = list(encoding = list(strokeWidth = list(scale = list(invalid = 9))))),
     c(9, 9)
   )
 })
@@ -317,7 +315,9 @@ test_that("a key or step the grammar lacks fails rather than being dropped", {
   expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(values = 84)))),
                "has no `values`")
   expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(domain = c(0, 100)))))),
-               "together")
+               'give it `type = "linear"`', fixed = TRUE)
+  expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(scale = list(range = c(0, 4)))))),
+               'give it `type = "linear"`', fixed = TRUE)
   expect_error(tubemap_layout(example, tubes = list(encoding = list(stroke_width = list(value = 6)))),
                "has no `stroke_width`")
   expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapq", gte = 20))),
@@ -328,6 +328,8 @@ test_that("a key or step the grammar lacks fails rather than being dropped", {
   expect_error(tubemap_layout(example, reads = example$reads[1:3]), "reads = list(data = )", fixed = TRUE)
   expect_error(tubemap_layout(example, transform = "fold"), "read_gfa(fold = )", fixed = TRUE)
   expect_error(tubemap_layout(example, transform = "ignore_strand"), "no step `ignore_strand`")
+  expect_error(tubemap_layout(example, transform = c("unstrand", "merge")), "in the order `merge`, `unstrand`")
+  expect_error(tubemap_layout(example, transform = c("merge", "merge")), "each step once")
   expect_error(tubemap_layout(example, facet = "haplotype_sample"))
 })
 
@@ -415,6 +417,20 @@ test_that("a linear node width with no ends is 100 bases a character", {
   expect_equal(bare$nodes, stated$nodes)
 })
 
+test_that("a width that names its field is linear with no scale type, in R as in the layout", {
+  example <- tubemap_example("example-6")
+  laid_out <- function(width) {
+    tubemap_layout(example, nodes = list(encoding = list(width = width)))$nodes
+  }
+  ends <- list(domain = c(0, 10), range = c(0, 8))
+  expect_equal(laid_out(list(field = "length")), laid_out(list(scale = list(type = "linear"))))
+  expect_equal(laid_out(list(field = "length", scale = ends)),
+               laid_out(list(scale = c(type = "linear", ends))))
+  expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(
+    field = "count", scale = list(invalid = 9)
+  )))), "has no `invalid`")
+})
+
 test_that("a read filter takes bounds, a strand and a read group", {
   graph <- tubemap_example("brca1")
   graph$reads <- Map(function(read, i) {
@@ -440,6 +456,7 @@ test_that("a read filter takes bounds, a strand and a read group", {
   expect_gt(nrow(group), 0)
   expect_true(all(group$read_group == "a"))
   expect_equal(nrow(reads_of(list(field = "read_group", oneOf = c("a", "b")))), nrow(all_reads))
+  expect_equal(nrow(reads_of(list(field = "read_group", noneOf = "a"))), nrow(all_reads) - nrow(group))
   expect_equal(nrow(reads_of(list(field = "score", gte = 0))), nrow(all_reads))
 })
 
@@ -449,8 +466,12 @@ test_that("a read filter the layout would refuse is refused in R", {
   expect_error(filtered(list(field = "mapping_quality")), "takes one or more of")
   expect_error(filtered(list(field = "mapping_quality", equal = 5)), "takes one or more of")
   expect_error(filtered(list(field = "mapping_quality", gte = "20")), "reads$filter gte", fixed = TRUE)
-  expect_error(filtered(list(field = "read_group", gte = 5)), "`equal` or `oneOf`")
-  expect_error(filtered(list(field = "read_group", equal = "a", oneOf = "b")), "`equal` or `oneOf`")
+  expect_error(filtered(list(field = "read_group", gte = 5)), "one of `equal`, `oneOf`, `noneOf`")
+  expect_error(filtered(list(field = "read_group", equal = "a", oneOf = "b")), "one of `equal`, `oneOf`, `noneOf`")
   expect_error(filtered(list(field = "is_reverse", equal = "yes")), "`TRUE` or `FALSE`")
   expect_error(filtered(list(field = "name", oneOf = 3)), "tests text")
+  for (key in c("oneOf", "noneOf")) {
+    unset <- stats::setNames(list("read_group", NULL), c("field", key))
+    expect_error(filtered(unset))
+  }
 })

@@ -137,15 +137,18 @@ function hollowPixelWidth(bp) {
   )
 }
 
+// A width stating its field is linear unless its scale says otherwise, and one
+// stating neither is the default, a log scale
 function lengthDrawnAsWide(px, width = {}) {
+  const type = width.scale?.type ?? (width.field === undefined ? 'log' : 'linear')
   return 'value' in width
     ? undefined
-    : width.scale?.type === 'linear'
+    : type === 'linear'
       ? Math.round(
-          ((px + LAYOUT_CHAR_WIDTH) * (width.scale.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN)) /
-            (width.scale.range?.[1] ?? DEFAULT_LINEAR_RANGE),
+          ((px + LAYOUT_CHAR_WIDTH) * (width.scale?.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN)) /
+            (width.scale?.range?.[1] ?? DEFAULT_LINEAR_RANGE),
         )
-      : width.scale?.type === 'identity'
+      : type === 'identity'
         ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1
         : 2 ** (px / LAYOUT_CHAR_WIDTH)
 }

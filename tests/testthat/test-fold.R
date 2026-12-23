@@ -180,7 +180,7 @@ test_that("a graph that cannot be folded is drawn as it is, with a warning that 
 })
 
 linear_width <- function(bp_per_px) {
-  list(encoding = list(width = list(scale = list(domain = c(0, bp_per_px), range = c(0, 1)))))
+  list(encoding = list(width = list(scale = list(type = "linear", domain = c(0, bp_per_px), range = c(0, 1)))))
 }
 
 test_that("a folded graph is laid out linear, to scale, with its nodes unmerged", {

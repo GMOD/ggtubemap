@@ -130,7 +130,8 @@ compact <- function(x) {
 #'   and `seq` (or `sequence_length`); `tracks` is a list, or a data frame with
 #'   a list column, each with a `name` and a `sequence` of node names, `-name`
 #'   for a reverse visit. The first track is the reference.
-#' @param transform The steps run on the graph before layout, in order:
+#' @param transform The steps run on the graph before layout, each once and
+#'   in this order:
 #'   `"merge"` joins each chain of nodes with no branch between, and
 #'   `"unstrand"` drops strand, so a read or band of either strand draws as
 #'   forward and the two strands of an edge band together. A character vector
@@ -142,8 +143,9 @@ compact <- function(x) {
 #'   = "identity"))`, the default here, draws a base per character, the only
 #'   width at which bases print; `list(scale = list(type = "log"))`, the
 #'   grammar's default where no width is stated, the log of its length;
-#'   `list(scale = list(domain = c(0, 100), range = c(0, 1)))` 100 bases to
-#'   the layout pixel; `list(value = 84)` every node 84 pixels. A folded graph
+#'   `list(scale = list(type = "linear", domain = c(0, 100), range = c(0, 1)))`
+#'   100 bases to the layout pixel; `list(value = 84)` every node 84 pixels. A
+#'   width naming its `field`, `"length"`, is linear with no `type`. A folded graph
 #'   is drawn by default at the linear scale that spans its reference across
 #'   about 1,100 pixels, so a variant's size reads off the map. A linear scale
 #'   with no `domain` or `range` draws 100 bases a character.
@@ -152,16 +154,17 @@ compact <- function(x) {
 #'   of them, on any graph but a folded one, whose tracks each stand for
 #'   `count` haplotypes; `encoding = list(strokeWidth = )` sets a tube's width in layout
 #'   pixels, as `list(value = 6)`, or by `count`, a track's `count`,
-#'   its count of identical haplotypes, which `field = "count"` names and a
-#'   `scale` alone implies: `list(scale = list(type = "linear"))` draws n haplotypes n tubes wide, and the default `"log"`
-#'   scale grows slowly, drawing a tube with none at its `invalid` width, 15.
+#'   its count of identical haplotypes: `list(field = "count")`, or
+#'   `list(scale = list(type = "linear"))`, draws n haplotypes n tubes wide,
+#'   and the default `"log"` scale, `list(scale = list(type = "log"))`, grows
+#'   slowly, drawing a tube with none at its `invalid` width, 15.
 #' @param reads The reads part: `data`, reads in sequenceTubeMap's extracted
 #'   form, by default the graph's; `show = FALSE` draws none; `stat = "band"`
 #'   one band per edge; and `filter`, the predicates a read must meet, as
 #'   `list(list(field = "mapping_quality", gte = 20))`: `gte`, `gt`, `lte` and
 #'   `lt` bound `mapping_quality` or `score`, a read with none counting as 0,
-#'   and `equal` or `oneOf` tests `read_group`, `sample_name` and `name`, `NA`
-#'   for a read with none, and `is_reverse`. A graph [read_gfa()]
+#'   and `equal`, `oneOf` or `noneOf` tests `read_group`, `sample_name` and
+#'   `name`, `NA` for a read with none, and `is_reverse`. A graph [read_gfa()]
 #'   folded draws no reads, with a warning: reads map to the graph's own
 #'   nodes, which the fold merged.
 #' @param facet One panel per value of a field, stacked: `"sample_name"` or
@@ -431,13 +434,27 @@ check_size <- function(x, path) {
   }
 }
 
-# A linear scale through zero states both ends, each as c(0, n)
-check_linear <- function(scale, path, together = TRUE) {
-  stated <- c("domain", "range") %in% names(scale)
-  if (together && any(stated) && !all(stated)) {
-    stop(sprintf("`%s` states `domain` and `range` together.", path), call. = FALSE)
+# A width stating its field is linear unless its scale says otherwise; one
+# stating neither field nor value is the default, a log scale, with the scale
+# it states laid over it
+check_scale_ends <- function(width, path) {
+  scale <- width[["scale"]]
+  ends <- intersect(c("domain", "range"), names(scale))
+  if (length(ends) && is.null(scale[["type"]]) && is.null(width[["field"]])) {
+    stop(sprintf("`%s$scale` states `%s`, which a linear scale takes: give it `type = \"linear\"`.",
+                 path, ends[1]),
+         call. = FALSE)
   }
-  for (end in c("domain", "range")[stated]) {
+}
+
+is_linear <- function(width) {
+  type <- width[["scale"]][["type"]]
+  if (is.null(type)) !is.null(width[["field"]]) else identical(type, "linear")
+}
+
+# A linear scale runs through zero, so each end is c(0, n)
+check_linear <- function(scale, path) {
+  for (end in intersect(c("domain", "range"), names(scale))) {
     pair <- scale[[end]]
     if (!(is.numeric(pair) && length(pair) == 2 && pair[1] == 0 && pair[2] > 0)) {
       stop(sprintf("`%s$%s` is c(0, n), n above 0.", path, end), call. = FALSE)
@@ -470,9 +487,8 @@ check_nodes <- function(nodes) {
     if (!is.null(scale)) {
       check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
       check_value(scale[["type"]], paste0(path, "$scale$type"), c("identity", "linear", "log"))
-      if (identical(scale[["type"]], "linear")) {
-        check_linear(scale, paste0(path, "$scale"), together = FALSE)
-      } else if (is.null(scale[["type"]]) && any(c("domain", "range") %in% names(scale))) {
+      check_scale_ends(width, path)
+      if (is_linear(width)) {
         check_linear(scale, paste0(path, "$scale"))
       } else {
         check_keys(scale, paste0(path, "$scale"), "type")
@@ -508,7 +524,8 @@ check_tubes <- function(tubes) {
   if (!is.null(scale)) {
     check_keys(scale, paste0(path, "$scale"), c("type", "invalid", "domain", "range"))
     check_value(scale[["type"]], paste0(path, "$scale$type"), c("log", "linear"))
-    if (identical(scale[["type"]], "linear")) {
+    check_scale_ends(width, path)
+    if (is_linear(width)) {
       check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
       check_linear(scale, paste0(path, "$scale"))
     } else {
@@ -536,7 +553,7 @@ check_reads <- function(reads) {
 }
 
 read_bounds <- c("gte", "gt", "lte", "lt")
-read_memberships <- c("equal", "oneOf")
+read_memberships <- c("equal", "oneOf", "noneOf")
 read_fields <- list(
   number = c("mapping_quality", "score"),
   text = c("read_group", "sample_name", "name"),
@@ -563,7 +580,8 @@ check_predicate <- function(predicate) {
     }
   } else {
     if (sum(read_memberships %in% stated) != 1 || any(read_bounds %in% stated)) {
-      stop(sprintf("A read filter on `%s` takes `equal` or `oneOf`, one of them.", field),
+      stop(sprintf("A read filter on `%s` takes one of %s.", field,
+                   paste0("`", read_memberships, "`", collapse = ", ")),
            call. = FALSE)
     }
     members <- unlist(predicate[read_memberships], use.names = FALSE)
@@ -601,18 +619,23 @@ transform_steps <- function(transform) {
                  paste0("`", unknown, "`", collapse = ", ")),
          call. = FALSE)
   }
+  if (!identical(types, intersect(c("merge", "unstrand"), types))) {
+    stop("`transform` runs each step once, in the order `merge`, `unstrand`.", call. = FALSE)
+  }
   steps
 }
 
 # The reads part without its data, which goes out beside the spec
-one_of_array <- function(predicate) {
-  if (!is.null(predicate[["oneOf"]])) predicate$oneOf <- I(as.list(predicate[["oneOf"]]))
+members_as_arrays <- function(predicate) {
+  for (key in c("oneOf", "noneOf")) {
+    if (!is.null(predicate[[key]])) predicate[[key]] <- I(as.list(predicate[[key]]))
+  }
   predicate
 }
 
 read_part <- function(reads) {
   part <- reads[setdiff(names(reads), "data")]
-  if (!is.null(part[["filter"]])) part$filter <- lapply(read_filter(part[["filter"]]), one_of_array)
+  if (!is.null(part[["filter"]])) part$filter <- lapply(read_filter(part[["filter"]]), members_as_arrays)
   if (length(part)) part
 }
 

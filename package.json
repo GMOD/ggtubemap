@@ -14,7 +14,7 @@
     "@gmod/gfa-tabix": "^14.4.1",
     "@gmod/tabix": "^3.13.2",
     "@jbrowse/graph-fold": "^5.0.0",
-    "@jbrowse/tubemap-core": "8.0.0",
+    "@jbrowse/tubemap-core": "9.0.0",
     "esbuild": "^0.28.2"
   }
 }
