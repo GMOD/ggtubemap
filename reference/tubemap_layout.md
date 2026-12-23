@@ -174,7 +174,7 @@ count of haplotypes, and is `NULL` where the map has none.
 ``` r
 tm <- tubemap_layout(tubemap_example("example-6"))
 tm
-#> <tubemap> 28 nodes, 9 haplotypes, 5 reads in 1 panel; 4053 x 243 layout px (a base per character)
+#> <tubemap> 28 nodes, 9 haplotypes, 5 reads in 1 panel; 4018 x 235 layout px (a base per character)
 
 # one band per edge, as thick as the reads taking it, at least 20 MAPQ
 tubemap_layout(
@@ -182,5 +182,5 @@ tubemap_layout(
   nodes = list(encoding = list(width = list(scale = list(type = "log")))),
   reads = list(stat = "band", filter = list(list(field = "mapping_quality", gte = 20)))
 )
-#> <tubemap> 3 nodes, 1 haplotypes, 0 reads, 3 bands in 1 panel; 260 x 162 layout px (log widths)
+#> <tubemap> 3 nodes, 1 haplotypes, 0 reads, 3 bands in 1 panel; 218 x 148 layout px (log widths)
 ```

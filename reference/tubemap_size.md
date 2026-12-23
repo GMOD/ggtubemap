@@ -63,6 +63,6 @@ A named vector of `width` and `height`, to pass to
 ``` r
 tm <- tubemap_layout(tubemap_example("brca1"), nodes = list(encoding = list(width = list(scale = list(type = "log")))))
 tubemap_size(tm)
-#>    width   height 
-#> 3.679067 4.554167 
+#>   width  height 
+#> 3.21627 4.54375 
 ```
