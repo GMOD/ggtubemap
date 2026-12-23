@@ -84,7 +84,8 @@ for a reverse visit. The first track is the reference.</p></dd>
 
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
-<dd><p>The steps run on the graph before layout, in order:
+<dd><p>The steps run on the graph before layout, each once and
+in this order:
 <code>"merge"</code> joins each chain of nodes with no branch between, and
 <code>"unstrand"</code> drops strand, so a read or band of either strand draws as
 forward and the two strands of an edge band together. A character vector
@@ -98,8 +99,9 @@ itself is <code><a href="read_gfa.html">read_gfa()</a></code>'s <code>fold</code
 <code>width</code> aesthetic, a node's length along the map. <code>list(scale = list(type = "identity"))</code>, the default here, draws a base per character, the only
 width at which bases print; <code>list(scale = list(type = "log"))</code>, the
 grammar's default where no width is stated, the log of its length;
-<code>list(scale = list(domain = c(0, 100), range = c(0, 1)))</code> 100 bases to
-the layout pixel; <code>list(value = 84)</code> every node 84 pixels. A folded graph
+<code>list(scale = list(type = "linear", domain = c(0, 100), range = c(0, 1)))</code>
+100 bases to the layout pixel; <code>list(value = 84)</code> every node 84 pixels. A
+width naming its <code>field</code>, <code>"length"</code>, is linear with no <code>type</code>. A folded graph
 is drawn by default at the linear scale that spans its reference across
 about 1,100 pixels, so a variant's size reads off the map. A linear scale
 with no <code>domain</code> or <code>range</code> draws 100 bases a character.</p></dd>
@@ -111,9 +113,10 @@ place of the haplotypes beside the reference, each shaded by its <code>share</co
 of them, on any graph but a folded one, whose tracks each stand for
 <code>count</code> haplotypes; <code>encoding = list(strokeWidth = )</code> sets a tube's width in layout
 pixels, as <code>list(value = 6)</code>, or by <code>count</code>, a track's <code>count</code>,
-its count of identical haplotypes, which <code>field = "count"</code> names and a
-<code>scale</code> alone implies: <code>list(scale = list(type = "linear"))</code> draws n haplotypes n tubes wide, and the default <code>"log"</code>
-scale grows slowly, drawing a tube with none at its <code>invalid</code> width, 15.</p></dd>
+its count of identical haplotypes: <code>list(field = "count")</code>, or
+<code>list(scale = list(type = "linear"))</code>, draws n haplotypes n tubes wide,
+and the default <code>"log"</code> scale, <code>list(scale = list(type = "log"))</code>, grows
+slowly, drawing a tube with none at its <code>invalid</code> width, 15.</p></dd>
 
 
 <dt id="arg-reads">reads<a class="anchor" aria-label="anchor" href="#arg-reads"></a></dt>
@@ -122,8 +125,8 @@ form, by default the graph's; <code>show = FALSE</code> draws none; <code>stat =
 one band per edge; and <code>filter</code>, the predicates a read must meet, as
 <code>list(list(field = "mapping_quality", gte = 20))</code>: <code>gte</code>, <code>gt</code>, <code>lte</code> and
 <code>lt</code> bound <code>mapping_quality</code> or <code>score</code>, a read with none counting as 0,
-and <code>equal</code> or <code>oneOf</code> tests <code>read_group</code>, <code>sample_name</code> and <code>name</code>, <code>NA</code>
-for a read with none, and <code>is_reverse</code>. A graph <code><a href="read_gfa.html">read_gfa()</a></code>
+and <code>equal</code>, <code>oneOf</code> or <code>noneOf</code> tests <code>read_group</code>, <code>sample_name</code> and
+<code>name</code>, <code>NA</code> for a read with none, and <code>is_reverse</code>. A graph <code><a href="read_gfa.html">read_gfa()</a></code>
 folded draws no reads, with a warning: reads map to the graph's own
 nodes, which the fold merged.</p></dd>
 

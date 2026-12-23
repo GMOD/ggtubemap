@@ -36,12 +36,13 @@ tubemap_layout(
 
 - transform:
 
-  The steps run on the graph before layout, in order: `"merge"` joins
-  each chain of nodes with no branch between, and `"unstrand"` drops
-  strand, so a read or band of either strand draws as forward and the
-  two strands of an edge band together. A character vector or a list of
-  steps, as `list(list(type = "merge"))`. A folded graph merges nothing
-  by default, since its branches name its nodes; the fold itself is
+  The steps run on the graph before layout, each once and in this order:
+  `"merge"` joins each chain of nodes with no branch between, and
+  `"unstrand"` drops strand, so a read or band of either strand draws as
+  forward and the two strands of an edge band together. A character
+  vector or a list of steps, as `list(list(type = "merge"))`. A folded
+  graph merges nothing by default, since its branches name its nodes;
+  the fold itself is
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)'s
   `fold`.
 
@@ -53,11 +54,13 @@ tubemap_layout(
   base per character, the only width at which bases print;
   `list(scale = list(type = "log"))`, the grammar's default where no
   width is stated, the log of its length;
-  `list(scale = list(domain = c(0, 100), range = c(0, 1)))` 100 bases to
-  the layout pixel; `list(value = 84)` every node 84 pixels. A folded
-  graph is drawn by default at the linear scale that spans its reference
-  across about 1,100 pixels, so a variant's size reads off the map. A
-  linear scale with no `domain` or `range` draws 100 bases a character.
+  `list(scale = list(type = "linear", domain = c(0, 100), range = c(0, 1)))`
+  100 bases to the layout pixel; `list(value = 84)` every node 84
+  pixels. A width naming its `field`, `"length"`, is linear with no
+  `type`. A folded graph is drawn by default at the linear scale that
+  spans its reference across about 1,100 pixels, so a variant's size
+  reads off the map. A linear scale with no `domain` or `range` draws
+  100 bases a character.
 
 - tubes:
 
@@ -66,11 +69,11 @@ tubemap_layout(
   them, on any graph but a folded one, whose tracks each stand for
   `count` haplotypes; `encoding = list(strokeWidth = )` sets a tube's
   width in layout pixels, as `list(value = 6)`, or by `count`, a track's
-  `count`, its count of identical haplotypes, which `field = "count"`
-  names and a `scale` alone implies:
-  `list(scale = list(type = "linear"))` draws n haplotypes n tubes wide,
-  and the default `"log"` scale grows slowly, drawing a tube with none
-  at its `invalid` width, 15.
+  `count`, its count of identical haplotypes: `list(field = "count")`,
+  or `list(scale = list(type = "linear"))`, draws n haplotypes n tubes
+  wide, and the default `"log"` scale,
+  `list(scale = list(type = "log"))`, grows slowly, drawing a tube with
+  none at its `invalid` width, 15.
 
 - reads:
 
@@ -79,8 +82,9 @@ tubemap_layout(
   band per edge; and `filter`, the predicates a read must meet, as
   `list(list(field = "mapping_quality", gte = 20))`: `gte`, `gt`, `lte`
   and `lt` bound `mapping_quality` or `score`, a read with none counting
-  as 0, and `equal` or `oneOf` tests `read_group`, `sample_name` and
-  `name`, `NA` for a read with none, and `is_reverse`. A graph
+  as 0, and `equal`, `oneOf` or `noneOf` tests `read_group`,
+  `sample_name` and `name`, `NA` for a read with none, and `is_reverse`.
+  A graph
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)
   folded draws no reads, with a warning: reads map to the graph's own
   nodes, which the fold merged.

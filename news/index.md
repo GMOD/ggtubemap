@@ -3,6 +3,23 @@
 ## ggtubemap (development version)
 
 - The bundle lays out with
+  [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core) 9.0.0,
+  whose rules for a width’s scale and for `transform`
+  [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  now holds a spec to. Figures drawn before are as they were
+
+  - A `domain` or `range` needs `type = "linear"` or the width’s `field`
+    beside it: `list(scale = list(domain = c(0, 100), range = c(0, 1)))`
+    is refused, naming the `type` to add. Either end can be stated alone
+  - A width that names its `field` is linear unless its scale has a
+    `type`, where `list(field = "count")` drew a log width
+  - `transform`’s steps run once each, `"merge"` before `"unstrand"`,
+    and any other order is refused, where the order given was read past
+
+- A read filter takes `noneOf`, to leave some read groups, samples or
+  names out
+
+- The bundle lays out with
   [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core) 8.0.0. A
   tube that turns around, as in an inversion, is as wide round the turn
   as along its rows, where it narrowed to 7 px, and turns that ring each
