@@ -165,3 +165,18 @@ test_that("the articles' other gene examples give the labels they quote: UCSC's 
                      end = c(75207161, 75224924), strand = c("-", "+"))
   expect_equal(tubemap_layout(inv, genes = ctrb)$branches$genes, "breaks CTRB2, CTRB1")
 })
+
+test_that("the third C4 of HG01978#2 is named as the Plotting article says", {
+  skip_unless_hosted()
+  g <- read_gfa("https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
+                region = "chr6:31,972,047-32,055,647", haplotypes = "HG01978#2", fold = 1000)
+  own <- system.file("extdata", "HG01978_2.C4.bed", package = "ggtubemap")
+  c4a <- data.frame(name = "C4A", start = 31982056, end = 32002681)
+  c4a$exons <- I(list(cbind(start = 31982056, end = 31982172)))
+  tm <- tubemap_layout(g, genes = c4a, haplotype_genes = own)
+  expect_equal(tm$branches$label, paste0(
+    "insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A \u00b7 ",
+    "holds 87% of C4A and 13% of C4B in HG01978#2"
+  ))
+  expect_equal(tm$genes$name, c("C4A", "C4A", "C4B", "C4B"))
+})

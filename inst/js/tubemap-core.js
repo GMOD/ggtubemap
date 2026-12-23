@@ -14204,13 +14204,17 @@
       const branches = step2.branches?.filter((name2) => branchesHere.has(name2)).join(" ") ?? "";
       const isMerged = place2 === void 0 && branches === "";
       const last = groups.at(-1);
-      const joins = last !== void 0 && last.branches === branches && (isMerged || last.node === place2?.node && last.isBackward === isBackward);
+      const isSame = last?.node === place2?.node && last?.isBackward === isBackward;
+      const at2 = place2 && (isBackward ? -place2.offset : place2.offset);
+      const goesBack = isSame && place2 !== void 0 && at2 <= last.at;
+      const joins = last?.branches === branches && (isMerged || isSame && !goesBack);
       const group = joins ? last : {
         steps: [],
         node: place2?.node,
         isBackward,
         branches,
         holds: new Set(branches === "" ? [] : step2.branches),
+        goesBack,
         refBp: 0,
         ownBp: 0
       };
@@ -14218,6 +14222,7 @@
         groups.push(group);
       }
       group.steps.push(step2);
+      group.at = at2 ?? group.at;
       group[place2 === void 0 ? "ownBp" : "refBp"] += Math.max(length, 1);
     }
     return groups;
@@ -14232,13 +14237,16 @@
     let best = new Float64Array(m);
     let next = new Float64Array(m);
     groups.forEach((group, i) => {
+      const toStay = group.goesBack ? group.refBp * MERGED : 0;
       let least2 = 0;
       for (let j = 0; j < m; j++) {
+        const stays = best[j] + toStay;
+        const moves = j === 0 ? Infinity : best[least2];
+        next[j] = Math.min(stays, moves) + costOf(group, visits[j]);
+        cameFrom[i * m + j] = stays < moves ? j : least2;
         if (best[j] < best[least2]) {
           least2 = j;
         }
-        next[j] = best[least2] + costOf(group, visits[j]);
-        cameFrom[i * m + j] = least2;
       }
       ;
       [best, next] = [next, best];
@@ -14250,6 +14258,27 @@
       at2 = cameFrom[i * m + at2];
     }
     return held.map((parts) => parts.reverse().flat());
+  }
+  function cutSteps(steps2, visits, counted2) {
+    const ends = visits.map((visit) => visit.length);
+    for (const { step: step2, insertedBp, skippedBp, clippedBp } of counted2) {
+      ends[step2] += insertedBp - skippedBp - clippedBp;
+    }
+    const held = visits.map(() => []);
+    let j = 0;
+    let left = ends[0];
+    for (const step2 of steps2) {
+      while (left === 0 && j < visits.length - 1) {
+        j += 1;
+        left = ends[j];
+      }
+      if (step2.length > left) {
+        return void 0;
+      }
+      held[j].push(step2);
+      left -= step2.length;
+    }
+    return held;
   }
   function branchStretch(steps2, { reversed, length }) {
     const bp = steps2.reduce((sum, step2) => sum + step2.length, 0);
@@ -14287,7 +14316,11 @@
     mergeUpTo(at2 ?? (reversed ? length : 0));
     return out;
   }
-  function walkStretches(walk, sequence, { stepOf, onBackbone, foldedLength }) {
+  function walkStretches(walk, { sequence, counted: counted2 }, fold) {
+    const { stepOf, onBackbone, foldedLength, lengthOnly: lengthOnly2 } = fold;
+    if (sequence.length === 0) {
+      return [];
+    }
     const visits = sequence.map((step2) => {
       const node = nodeName3(step2);
       return {
@@ -14297,8 +14330,10 @@
         isReference: onBackbone.has(node)
       };
     });
+    const steps2 = walk.sequence.map(stepOf);
+    const cut = visits.some((v) => lengthOnly2.has(v.node)) ? void 0 : cutSteps(steps2, visits, counted2);
     const branchesHere = new Set(visits.filter((v) => !v.isReference).map((v) => v.node));
-    const held = alignSteps(groupSteps(walk.sequence.map(stepOf), branchesHere), visits);
+    const held = cut ?? alignSteps(groupSteps(steps2, branchesHere), visits);
     return visits.flatMap(
       (visit, j) => (visit.isReference ? referenceStretches : branchStretch)(held[j], visit).map((stretch) => ({
         ...stretch,
@@ -14342,14 +14377,16 @@
     const fold = {
       stepOf: stepReader(lengthOf, places, result.members, onBackbone),
       onBackbone,
-      foldedLength
+      foldedLength,
+      lengthOnly: new Set(result.nodes.filter((n) => n.lengthOnly).map((n) => n.name))
     };
     const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] };
     walks.forEach((walk, w) => {
       if (w > 0) {
-        const { sequence } = result.tracks[result.walks[w].track];
+        const { track, steps: steps2 } = result.walks[w];
+        const folded = { sequence: result.tracks[track].sequence, counted: steps2 };
         let start = walk.indexOfFirstBase ?? 0;
-        for (const stretch of walkStretches(walk, sequence, fold)) {
+        for (const stretch of walkStretches(walk, folded, fold)) {
           const row = { walk: walk.name, start, ...stretch };
           for (const key in table) {
             table[key].push(row[key]);

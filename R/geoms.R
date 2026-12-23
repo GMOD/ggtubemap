@@ -465,7 +465,7 @@ placed_genes <- function(tm) {
 }
 
 gene_names <- function(tm) {
-  names <- rows_of(tm$gene_labels, c("label_x", "label_y", "label", "strand"))
+  names <- rows_of(tm$gene_labels, c("label_x", "label_y", "label", "strand", "haplotype"))
   names$.size <- rep(tm$gene_size %||% 0, nrow(names))
   names
 }

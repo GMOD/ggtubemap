@@ -44,8 +44,8 @@ autoplot(tm)
   inversion names the genes it hits, such as "cuts GSTM2 · deletes GSTM1"
 - `genes` is the path or URL of a GFF3, GTF or BED file, or a data frame. A
   bgzipped file with a tabix index beside it is read for the region alone
-- `haplotype_genes` takes genes on the haplotypes' own contigs and names those
-  on sequence the reference lacks, such as a third copy of C4
+- `haplotype_genes` takes genes on the haplotypes' own contigs, to name those on
+  sequence the reference lacks, such as a third copy of C4
 
 [Genes](https://gmod.org/ggtubemap/articles/plotting.html#genes) in the
 Plotting article has the formats, a data frame of genes and the layer for a

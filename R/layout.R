@@ -187,20 +187,22 @@ compact <- function(x) {
 #'   gene with none is taken to be on the ruler's. On a folded graph
 #'   each branch's label also says what it does to the genes, as "deletes
 #'   GSTM1".
+#' @param curve_steps Straight pieces per Bézier when curves are flattened.
 #' @param haplotype_genes Genes on the haplotypes' own contigs, for sequence
 #'   the reference lacks, such as a further copy of a gene: a file or a data
 #'   frame as `genes` takes, with a `contig` for every gene, and a file is read
 #'   whole. A contig is named as in the walk, `"HG01978#2#CM089273.1"`, or
-#'   alone, `"CM089273.1"`; one alone that several walks have is an error. Each
-#'   gene is drawn in the lane along its haplotype's walk, on the reference's
-#'   nodes and off them, and labelled with its haplotype, as
-#'   "C4A · HG01978#2". A gene with more than half its bases on the
-#'   reference's nodes is left to `genes`, and a message names it. On a folded
-#'   graph the label of a branch says how much of each gene its nodes hold and
-#'   in which haplotype, as "holds 87% of C4A in HG01978#2". The label's count
-#'   is of every haplotype with the branch, and the gene is given only for
-#'   those with a gene in `haplotype_genes`.
-#' @param curve_steps Straight pieces per Bézier when curves are flattened.
+#'   alone, `"CM089273.1"`; one alone that several walks have is an error.
+#'   Positions are on the contig, also where the walk is of part of it. Every
+#'   gene the map reaches is drawn in the lane along its haplotype's walk, on
+#'   the reference's nodes and off them, in rows for each haplotype under the
+#'   reference's, and labelled as "C4A · HG01978#2". A message names a gene
+#'   that lies in sequence `fold` merged away, which is not drawn. On a folded
+#'   graph the label of a branch says how much of each gene its inserted nodes
+#'   hold and in which haplotype, as "holds 87% of C4A and 13% of C4B in
+#'   HG01978#2", and names the reference's genes as "GRCh38's C4A". The label
+#'   counts every haplotype with the branch, and says what it holds for those
+#'   with genes in `haplotype_genes` alone.
 #' @return A `tubemap` object: a list of data frames (`shapes`, `tracks`,
 #'   `nodes`, `outlines`, `bases`, `mismatches`, `panels`, `ruler`), the
 #'   `bounds` and the `spec` laid out. A track's `part` is `"tubes"` or
@@ -223,13 +225,13 @@ compact <- function(x) {
 #'   and its `direction`, 1 left to right and -1 right to left. `ruler` holds
 #'   each node visit of the ruler track, the first track with an
 #'   `index_of_first_base`, in coordinate order, with the 1-based `start` of
-#'   each; it is empty when no track has one. With `genes`, `genes` has a row
-#'   for each pass of the reference over a gene, a run of nodes it reads in
+#'   each; it is empty when no track has one. With `genes` or
+#'   `haplotype_genes`, `genes` has a row for each pass over a gene of the walk
+#'   it is on, the reference's or a haplotype's, a run of nodes it reads in
 #'   one sweep across the map: the gene's `name`, `start` and `end`, 1-based
-#'   and closed, and `strand`, and the `haplotype` of a gene from
-#'   `haplotype_genes`, whose walk the passes are of and whose `contig` its
-#'   positions are on, or `NA` for the reference's; which `pass` it is of how many `passes`, in the
-#'   order the reference reads them; where it is drawn (`xmin`, `xmax`, `y`),
+#'   and closed, on its `contig`, and `strand`; its `haplotype`, `NA` for the
+#'   reference's genes, which the other gene tables have too; which `pass` it
+#'   is of how many `passes`, in the order the walk reads them; where it is drawn (`xmin`, `xmax`, `y`),
 #'   its `label` and the `label_y` of its row; whether it holds the gene's 3'
 #'   end (`three_prime`) and at what x (`three_prime_x`); the way the gene
 #'   reads in it (`direction`, 1 left to right and -1 right to left, `NA`
@@ -266,7 +268,7 @@ compact <- function(x) {
 tubemap_layout <- function(graph, transform = "merge",
                            nodes = list(encoding = list(width = list(scale = list(type = "identity")))),
                            tubes = NULL, reads = NULL, facet = NULL,
-                           genes = NULL, haplotype_genes = NULL, curve_steps = 16) {
+                           genes = NULL, curve_steps = 16, haplotype_genes = NULL) {
   folded <- isTRUE(graph$fold$folded)
   if (folded && missing(transform)) transform <- character()
   check_nodes(nodes)
@@ -330,8 +332,7 @@ tubemap_layout <- function(graph, transform = "merge",
     genes_on_haplotypes(haplotype_genes, graph, tracks, as_frame(out$places))
   }
   if (!is.null(on_ruler) || !is.null(on_haplotypes)) {
-    graph$branches <- name_branch_genes(graph$branches, on_ruler, on_haplotypes,
-                                        sub("#.*", "", graph$tracks[[1]]$name))
+    graph$branches <- name_branch_genes(graph$branches, on_ruler, on_haplotypes, graph)
   }
   one_based(place_genes(if (folded) place_branches(tubemap, graph) else tubemap,
                         bind_genes(on_ruler, on_haplotypes)))

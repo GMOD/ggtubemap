@@ -1,7 +1,8 @@
 // Where each haplotype's own bases lie on the nodes a fold drew. graph-fold
-// says which folded nodes a walk steps and which of the graph's nodes each
-// folded node holds, but not which of the walk's steps went to which, so each
-// walk's steps are aligned to its folded track here, in order
+// says which folded nodes a walk steps and how many of its bases went to each,
+// in order, so a walk is cut there. A stretch not read is the exception, a node
+// of its own drawn apart from the sequence round it, and a walk with one is
+// aligned to its folded track by the graph's nodes each folded node holds
 const nodeName = step => (step.startsWith('-') ? step.slice(1) : step)
 const isReversed = step => step.startsWith('-')
 
@@ -39,10 +40,10 @@ function groupSteps(steps, branchesHere) {
     const branches = step.branches?.filter(name => branchesHere.has(name)).join(' ') ?? ''
     const isMerged = place === undefined && branches === ''
     const last = groups.at(-1)
-    const joins =
-      last !== undefined &&
-      last.branches === branches &&
-      (isMerged || (last.node === place?.node && last.isBackward === isBackward))
+    const isSame = last?.node === place?.node && last?.isBackward === isBackward
+    const at = place && (isBackward ? -place.offset : place.offset)
+    const goesBack = isSame && place !== undefined && at <= last.at
+    const joins = last?.branches === branches && (isMerged || (isSame && !goesBack))
     const group = joins
       ? last
       : {
@@ -51,6 +52,7 @@ function groupSteps(steps, branchesHere) {
           isBackward,
           branches,
           holds: new Set(branches === '' ? [] : step.branches),
+          goesBack,
           refBp: 0,
           ownBp: 0,
         }
@@ -58,6 +60,7 @@ function groupSteps(steps, branchesHere) {
       groups.push(group)
     }
     group.steps.push(step)
+    group.at = at ?? group.at
     group[place === undefined ? 'ownBp' : 'refBp'] += Math.max(length, 1)
   }
   return groups
@@ -74,20 +77,24 @@ function costOf({ node, isBackward, holds, refBp, ownBp }, visit) {
 }
 
 // The steps each visit holds: the least costly way through the visits that
-// never goes back
+// never goes back. A group that reads its node again is on the next visit where
+// there is one, so it costs something to stay
 function alignSteps(groups, visits) {
   const m = visits.length
   const cameFrom = new Int32Array(groups.length * m)
   let best = new Float64Array(m)
   let next = new Float64Array(m)
   groups.forEach((group, i) => {
+    const toStay = group.goesBack ? group.refBp * MERGED : 0
     let least = 0
     for (let j = 0; j < m; j++) {
+      const stays = best[j] + toStay
+      const moves = j === 0 ? Infinity : best[least]
+      next[j] = Math.min(stays, moves) + costOf(group, visits[j])
+      cameFrom[i * m + j] = stays < moves ? j : least
       if (best[j] < best[least]) {
         least = j
       }
-      next[j] = best[least] + costOf(group, visits[j])
-      cameFrom[i * m + j] = least
     }
     ;[best, next] = [next, best]
   })
@@ -98,6 +105,30 @@ function alignSteps(groups, visits) {
     at = cameFrom[i * m + at]
   }
   return held.map(parts => parts.reverse().flat())
+}
+
+// The steps each visit holds, by the bp graph-fold counts on it, or undefined
+// where a visit would end inside a step
+function cutSteps(steps, visits, counted) {
+  const ends = visits.map(visit => visit.length)
+  for (const { step, insertedBp, skippedBp, clippedBp } of counted) {
+    ends[step] += insertedBp - skippedBp - clippedBp
+  }
+  const held = visits.map(() => [])
+  let j = 0
+  let left = ends[0]
+  for (const step of steps) {
+    while (left === 0 && j < visits.length - 1) {
+      j += 1
+      left = ends[j]
+    }
+    if (step.length > left) {
+      return undefined
+    }
+    held[j].push(step)
+    left -= step.length
+  }
+  return held
 }
 
 // A branch's node is as long as the allele drawn, which stands in a cluster
@@ -146,7 +177,11 @@ function referenceStretches(steps, { node, reversed, length }) {
   return out
 }
 
-function walkStretches(walk, sequence, { stepOf, onBackbone, foldedLength }) {
+function walkStretches(walk, { sequence, counted }, fold) {
+  const { stepOf, onBackbone, foldedLength, lengthOnly } = fold
+  if (sequence.length === 0) {
+    return []
+  }
   const visits = sequence.map(step => {
     const node = nodeName(step)
     return {
@@ -156,8 +191,12 @@ function walkStretches(walk, sequence, { stepOf, onBackbone, foldedLength }) {
       isReference: onBackbone.has(node),
     }
   })
+  const steps = walk.sequence.map(stepOf)
+  const cut = visits.some(v => lengthOnly.has(v.node))
+    ? undefined
+    : cutSteps(steps, visits, counted)
   const branchesHere = new Set(visits.filter(v => !v.isReference).map(v => v.node))
-  const held = alignSteps(groupSteps(walk.sequence.map(stepOf), branchesHere), visits)
+  const held = cut ?? alignSteps(groupSteps(steps, branchesHere), visits)
   return visits.flatMap((visit, j) =>
     (visit.isReference ? referenceStretches : branchStretch)(held[j], visit).map(stretch => ({
       ...stretch,
@@ -211,13 +250,15 @@ export function foldedWalks(nodes, walks, result) {
     stepOf: stepReader(lengthOf, places, result.members, onBackbone),
     onBackbone,
     foldedLength,
+    lengthOnly: new Set(result.nodes.filter(n => n.lengthOnly).map(n => n.name)),
   }
   const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] }
   walks.forEach((walk, w) => {
     if (w > 0) {
-      const { sequence } = result.tracks[result.walks[w].track]
+      const { track, steps } = result.walks[w]
+      const folded = { sequence: result.tracks[track].sequence, counted: steps }
       let start = walk.indexOfFirstBase ?? 0
-      for (const stretch of walkStretches(walk, sequence, fold)) {
+      for (const stretch of walkStretches(walk, folded, fold)) {
         const row = { walk: walk.name, start, ...stretch }
         for (const key in table) {
           table[key].push(row[key])

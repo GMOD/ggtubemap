@@ -12,8 +12,8 @@ tubemap_layout(
   reads = NULL,
   facet = NULL,
   genes = NULL,
-  haplotype_genes = NULL,
-  curve_steps = 16
+  curve_steps = 16,
+  haplotype_genes = NULL
 )
 }
 \arguments{
@@ -85,21 +85,23 @@ gene with none is taken to be on the ruler's. On a folded graph
 each branch's label also says what it does to the genes, as "deletes
 GSTM1".}
 
+\item{curve_steps}{Straight pieces per Bézier when curves are flattened.}
+
 \item{haplotype_genes}{Genes on the haplotypes' own contigs, for sequence
 the reference lacks, such as a further copy of a gene: a file or a data
 frame as \code{genes} takes, with a \code{contig} for every gene, and a file is read
 whole. A contig is named as in the walk, \code{"HG01978#2#CM089273.1"}, or
-alone, \code{"CM089273.1"}; one alone that several walks have is an error. Each
-gene is drawn in the lane along its haplotype's walk, on the reference's
-nodes and off them, and labelled with its haplotype, as
-"C4A · HG01978#2". A gene with more than half its bases on the
-reference's nodes is left to \code{genes}, and a message names it. On a folded
-graph the label of a branch says how much of each gene its nodes hold and
-in which haplotype, as "holds 87\% of C4A in HG01978#2". The label's count
-is of every haplotype with the branch, and the gene is given only for
-those with a gene in \code{haplotype_genes}.}
-
-\item{curve_steps}{Straight pieces per Bézier when curves are flattened.}
+alone, \code{"CM089273.1"}; one alone that several walks have is an error.
+Positions are on the contig, also where the walk is of part of it. Every
+gene the map reaches is drawn in the lane along its haplotype's walk, on
+the reference's nodes and off them, in rows for each haplotype under the
+reference's, and labelled as "C4A · HG01978#2". A message names a gene
+that lies in sequence \code{fold} merged away, which is not drawn. On a folded
+graph the label of a branch says how much of each gene its inserted nodes
+hold and in which haplotype, as "holds 87\% of C4A and 13\% of C4B in
+HG01978#2", and names the reference's genes as "GRCh38's C4A". The label
+counts every haplotype with the branch, and says what it holds for those
+with genes in \code{haplotype_genes} alone.}
 }
 \value{
 A \code{tubemap} object: a list of data frames (\code{shapes}, \code{tracks},
@@ -124,13 +126,13 @@ nodes its walk steps on: whether it \code{reads} a node or passes outside one,
 and its \code{direction}, 1 left to right and -1 right to left. \code{ruler} holds
 each node visit of the ruler track, the first track with an
 \code{index_of_first_base}, in coordinate order, with the 1-based \code{start} of
-each; it is empty when no track has one. With \code{genes}, \code{genes} has a row
-for each pass of the reference over a gene, a run of nodes it reads in
+each; it is empty when no track has one. With \code{genes} or
+\code{haplotype_genes}, \code{genes} has a row for each pass over a gene of the walk
+it is on, the reference's or a haplotype's, a run of nodes it reads in
 one sweep across the map: the gene's \code{name}, \code{start} and \code{end}, 1-based
-and closed, and \code{strand}, and the \code{haplotype} of a gene from
-\code{haplotype_genes}, whose walk the passes are of and whose \code{contig} its
-positions are on, or \code{NA} for the reference's; which \code{pass} it is of how many \code{passes}, in the
-order the reference reads them; where it is drawn (\code{xmin}, \code{xmax}, \code{y}),
+and closed, on its \code{contig}, and \code{strand}; its \code{haplotype}, \code{NA} for the
+reference's genes, which the other gene tables have too; which \code{pass} it
+is of how many \code{passes}, in the order the walk reads them; where it is drawn (\code{xmin}, \code{xmax}, \code{y}),
 its \code{label} and the \code{label_y} of its row; whether it holds the gene's 3'
 end (\code{three_prime}) and at what x (\code{three_prime_x}); the way the gene
 reads in it (\code{direction}, 1 left to right and -1 right to left, \code{NA}

@@ -6,12 +6,18 @@
   walk, exons included, so a further copy of a gene in inserted sequence has
   its name: the insertion of HG01978#2 at C4 has `C4A · HG01978#2` under it
     - A gene that starts on the reference's nodes and ends in the insertion is
-      one line across both. One mostly on the reference's nodes is left to
-      `genes`, and a message names it
+      one line across both
+    - Every gene given is drawn, in rows for each haplotype under the
+      reference's. ggbandage leaves one mostly on the reference's nodes to
+      `genes`, but the gene there can have another name: HG01978#2's first C4B
+      is on the nodes of GRCh38's C4A
     - The label of a folded map's branch says how much of the gene is in it:
       `insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds
-      87% of C4A in HG01978#2`. The gene is given only for the haplotypes whose
-      genes were passed, whatever number has the branch
+      87% of C4A and 13% of C4B in HG01978#2`. It says so only for haplotypes
+      that have the branch and whose genes were given
+    - The layout's `branches` gain `haplotype_genes`, that text, and `genes`,
+      `gene_labels`, `gene_lines` and `exons` gain `haplotype`, `NA` for the
+      reference's genes
     - `read_gfa()` with `fold` returns `walks`, where each haplotype's bases lie
       on the folded nodes. A folded graph saved before has none, so read it
       again to place `haplotype_genes` on it

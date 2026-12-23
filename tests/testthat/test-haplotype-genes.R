@@ -100,6 +100,7 @@ test_that("a haplotype's gene lands on the same bases however its walk is stored
     drawn <- lapply(list(on_h1, on_h2, on_h3), function(gene) {
       tubemap_layout(graph, haplotype_genes = gene)
     })
+    expect_equal(vapply(drawn, function(tm) nrow(tm$genes), 0L), c(1, 1, 1))
     expect_equal(drawn[[2]]$genes[span], drawn[[1]]$genes[span])
     expect_equal(drawn[[3]]$genes[span], drawn[[1]]$genes[span])
     sorted <- function(tm) tm$exons[order(tm$exons$xmin), c("xmin", "xmax")]
@@ -137,7 +138,7 @@ test_that("a branch names a gene for the haplotypes it was given on, and counts 
   whole <- data.frame(contig = "H1#1#c1", name = "W", start = 10310, end = 10400)
   expect_equal(label(whole), "insertion 400 bp, 3 haplotypes: holds W in H1#1")
   twice <- data.frame(contig = "H1#1#c1", name = "W", start = c(10310, 10500), end = c(10400, 10600))
-  expect_equal(label(twice), "insertion 400 bp, 3 haplotypes: holds W in H1#1 (2 copies)")
+  expect_equal(label(twice), "insertion 400 bp, 3 haplotypes: holds W (2 copies) in H1#1")
 })
 
 test_that("a label says which C4A the insertion is in where it holds another", {
@@ -157,18 +158,112 @@ test_that("a label says which C4A the insertion is in where it holds another", {
   expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(both)))
 })
 
-test_that("a gene mostly on the reference's nodes is left to `genes`, and a message names it", {
-  # 100 bp of the insertion, then 150 of d and e
-  late <- gene_on("H1#1#c1", 10603, "LATE")
+test_that("every gene of a haplotype is drawn, on rows of its own under the reference's", {
+  # H1 has a G on the reference's nodes and into the insertion, another from the
+  # insertion on into d and e, and a third on the reference's nodes alone
+  own <- rbind(on_h1, gene_on("H1#1#c1", 10603, "LATE"), gene_on("H1#1#c1", 10010, "EARLY"), on_h2)
+  reference <- data.frame(name = c("R1", "R2"), start = c(10, 450), end = c(60, 690))
   for (graph in list(folded(walks), unfolded(walks))) {
-    expect_message(tm <- tubemap_layout(graph, haplotype_genes = late),
-                   "left to `genes`: LATE \u00b7 H1#1", fixed = TRUE)
-    expect_null(tm$genes)
-    if (!is.null(tm$branches)) expect_equal(tm$branches$label, "insertion 400 bp, 3 haplotypes")
+    tm <- tubemap_layout(graph, genes = reference, haplotype_genes = own)
+    expect_equal(tm$genes$name, c("R1", "R2", "EARLY", "G", "LATE", "G"))
+    expect_equal(tm$genes$haplotype, c(NA, NA, "H1#1", "H1#1", "H1#1", "H2#1"))
+    y <- split(tm$genes$y, factor(tm$genes$haplotype, c(NA, "H1#1", "H2#1"), exclude = NULL))
+    expect_lt(max(y[[1]]), min(y[[2]]))
+    expect_lt(max(y[[2]]), min(y[[3]]))
+    expect_gt(tm$bounds$maxY, max(tm$genes$y))
   }
-  expect_message(tubemap_layout(folded(walks), haplotype_genes = rbind(
-    late, gene_on("H1#1#c1", 10010, "LATE")
-  )), "LATE \u00b7 H1#1 (2 copies)", fixed = TRUE)
+  expect_equal(tubemap_layout(folded(walks), haplotype_genes = own)$branches$haplotype_genes,
+               "holds 80% of G and 40% of LATE in H1#1; 80% of G in H2#1")
+})
+
+test_that("haplotypes with the same genes in a branch are named together, with the range of their shares", {
+  shorter <- on_h2
+  shorter$start <- 325
+  label <- tubemap_layout(folded(walks), haplotype_genes = rbind(on_h1, shorter))$branches$haplotype_genes
+  expect_equal(label, "holds 80-89% of G in H1#1, H2#1")
+  # a sliver is neither none of a gene nor a gene all but a base in it the whole
+  edge <- data.frame(contig = "H1#1#c1", name = c("SLIVER", "NEARLY"), start = c(9000, 10302),
+                     end = c(10304, 10703))
+  expect_equal(tubemap_layout(folded(walks), haplotype_genes = edge)$branches$haplotype_genes,
+               "holds 1% of SLIVER and 99% of NEARLY in H1#1")
+})
+
+test_that("a branch names no gene of a haplotype without it, nor one the reference's nodes hold", {
+  on_b <- data.frame(contig = c("H1#1#c1", "H4#1#c4"), name = "B", start = c(10150, 150),
+                     end = c(10250, 250))
+  for (steps in list(c("a", "-b", "d", "e"), c("a", "b", "b", "d", "e"), c("a", "d", "b", "e"))) {
+    changed <- walks
+    changed[["H4#1#c4"]]$steps <- steps
+    tm <- tubemap_layout(folded(changed), haplotype_genes = on_b)
+    expect_gt(nrow(tm$branches), 1)
+    expect_true(all(is.na(tm$branches$haplotype_genes)))
+  }
+})
+
+test_that("a folded walk that reads a node twice in a row has its bases on both visits", {
+  tandem <- walks[1:2]
+  tandem[[2]] <- list(start = 0, steps = c("a", "b", "b", "x", "d", "e"))
+  gene <- data.frame(contig = "H1#1#c1", name = "G", start = 350, end = 700)
+  gene$exons <- I(list(cbind(start = c(350, 600), end = c(450, 650))))
+  g <- folded(tandem)
+  on_b <- g$walks[g$walks$node == g$walks$node[g$walks$start == 300], ]
+  expect_equal(on_b$to - on_b$from, on_b$length)
+  exon_px <- function(graph) {
+    tm <- tubemap_layout(graph, haplotype_genes = gene)
+    nrow(tm$exons)
+  }
+  expect_equal(exon_px(g), 2)
+  expect_equal(exon_px(unfolded(tandem)), 2)
+})
+
+test_that("a gene in sequence the fold merged away is named in a message, and drawn by a smaller fold", {
+  inside <- data.frame(contig = "H1#1#c1", name = "W", start = 10310, end = 10400)
+  expect_message(tm <- tubemap_layout(folded(walks, fold = 500), haplotype_genes = inside),
+                 "`fold` merged away, so not drawn: W \u00b7 H1#1", fixed = TRUE)
+  expect_null(tm$genes)
+  expect_silent(tm <- tubemap_layout(folded(walks, fold = 50), haplotype_genes = inside))
+  expect_equal(tm$genes$name, "W")
+})
+
+test_that("a gene's transcripts are one gene, from a GFF3 file or a data frame, and a full lane names the rest", {
+  gff <- tempfile(fileext = ".gff3.gz")
+  con <- gzfile(gff, "w")
+  row <- function(type, start, end, attributes) {
+    paste("H1#1#c1", ".", type, start, end, ".", "+", ".", attributes, sep = "\t")
+  }
+  writeLines(c("##gff-version 3", row("gene", 10254, 10503, "ID=g;Name=G"),
+               row("mRNA", 10254, 10503, "ID=t;Parent=g"),
+               row("exon", 10254, 10273, "Parent=t"), row("exon", 10404, 10443, "Parent=t")), con)
+  close(con)
+  graph <- folded(walks)
+  one <- tubemap_layout(graph, haplotype_genes = on_h1)
+  expect_equal(nrow(one$genes), 1)
+  expect_equal(tubemap_layout(graph, haplotype_genes = gff)[c("genes", "exons")], one[c("genes", "exons")])
+  expect_equal(nrow(tubemap_layout(graph, haplotype_genes = rbind(on_h1, on_h1))$genes), 1)
+
+  many <- do.call(rbind, lapply(1:14, function(i) gene_on("H1#1#c1", 10253, paste0("G", i))))
+  crowded <- tubemap_layout(graph, haplotype_genes = many)
+  expect_equal(nrow(crowded$genes), 12)
+  expect_equal(crowded$unplaced_genes, paste0(c("G8", "G9"), " \u00b7 H1#1"))
+})
+
+test_that("two fragments of one contig are one walk", {
+  gapped <- unfolded(walks[1:2])
+  gapped$tracks[[2]]$sequence <- c("a", "b", "x")
+  gapped$tracks[[2]]$index_of_first_base <- 0
+  gapped$tracks[[3]] <- list(name = "H1#1#c1", sequence = c("d", "e"), index_of_first_base = 1000)
+  tm <- tubemap_layout(gapped, transform = character(), haplotype_genes = data.frame(
+    contig = "c1", name = c("ON1", "ON2"), start = c(110, 1010), end = c(190, 1050)
+  ))
+  expect_equal(tm$genes$xmin, c(place_in(tm, "b", 10), place_in(tm, "d", 10)))
+})
+
+test_that("names can be coloured by haplotype, in a lane with none too", {
+  layer <- geom_tubemap_genes(ggplot2::aes(colour = haplotype))
+  for (tm in list(tubemap_layout(folded(walks), haplotype_genes = on_h1),
+                  tubemap_layout(folded(walks)))) {
+    expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(tm, genes = FALSE) + layer))
+  }
 })
 
 test_that("a gene the map ends inside is not drawn as whole", {
@@ -201,10 +296,24 @@ test_that("a contig is named as its walk or alone, and one that several walks ha
 test_that("genes of no haplotype in the graph warn, and a table needs its columns", {
   graph <- folded(walks)
   expect_warning(tm <- tubemap_layout(graph, haplotype_genes = gene_on("chr9", 1)),
-                 "its contigs are chr9.*\"H1#1#c1\"")
+                 "contigs it has are chr9.*\"H1#1#c1\"")
   expect_null(tm$genes)
   expect_error(tubemap_layout(graph, haplotype_genes = data.frame(name = "G", start = 1, end = 2)),
                "`haplotype_genes` has no contig column")
+  expect_warning(tubemap_layout(graph, haplotype_genes = gene_on("REF#0#c", 1)),
+                 "REF#0#c, the reference: give those as `genes`")
+  bare <- unfolded(walks)
+  bare$tracks <- lapply(bare$tracks, function(t) t[c("name", "sequence")])
+  expect_error(tubemap_layout(bare, haplotype_genes = on_h1), "no haplotype has an `index_of_first_base`")
+  # a reference without coordinates makes no haplotype the reference
+  bare <- unfolded(walks)
+  bare$tracks[[1]]$index_of_first_base <- NULL
+  expect_equal(tubemap_layout(bare, haplotype_genes = on_h1)$genes$haplotype, "H1#1")
+  # a path of part of a contig, whose genes are placed on the contig
+  bare$tracks[[2]]$name <- "H1#1#c1:10000-10703"
+  part <- on_h1
+  part$contig <- "H1#1#c1:10000-10703"
+  expect_equal(tubemap_layout(bare, haplotype_genes = part)$genes$start, 10254)
   expect_silent(tm <- tubemap_layout(graph, haplotype_genes = gene_on("H1#1#c1", 90000)))
   expect_null(tm$genes)
 })
@@ -221,9 +330,8 @@ test_that("genes draw on a folded map of a panel per sample, and on one of bands
   expect_equal(split$genes$xmin, place_in(split, split$branches$from, 250))
   expect_equal(split$genes$xmax, place_in(split, split$branches$nodes[[1]], 200))
   expect_true(all(split$genes$y > max(split$outlines$y)))
-  tubes <- tubemap_layout(unfolded(walks), haplotype_genes = on_h1)
   bands <- tubemap_layout(unfolded(walks), tubes = list(stat = "band"), haplotype_genes = on_h1)
-  expect_equal(nrow(bands$genes), nrow(tubes$genes))
+  expect_equal(bands$genes$label, "G \u00b7 H1#1")
 })
 
 test_that("a gene a haplotype reads round a turn is drawn in passes", {
