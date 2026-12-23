@@ -1,5 +1,11 @@
 # ggtubemap (development version)
 
+- The bundle lays out with [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)
+  8.0.0. A tube that turns around, as in an inversion, is as wide round the
+  turn as along its rows, where it narrowed to 7 px, and turns that ring each
+  other run round one centre. Each turn is one polygon in the layout's
+  `shapes`, where it was five. Since 6.0.0, nodes and columns also lie closer,
+  and tubes are ordered to cross less, so figures come out a little smaller
 - A folded map draws one label for variants of one kind and like size whose
   breakpoints are within 50 bp, `deletion 4 kb to 4.1 kb (3 nearby alleles), 12
   haplotypes`, with a line to each, where it drew one for each variant. The
