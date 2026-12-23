@@ -40,6 +40,11 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="ggtubemap-development-version">ggtubemap (development version)<a class="anchor" aria-label="anchor" href="#ggtubemap-development-version"></a></h2>
 <ul><li>
+<p>The bundle folds with <a href="https://github.com/GMOD/graph-fold" class="external-link">@jbrowse/graph-fold</a> 6.0.0, which changes the branches of some maps read with <code>fold</code></p>
+<ul><li>With <code>cluster = TRUE</code>, <code>junction</code> branches that differ in length alone are one branch, as insertions at one site are: five of about 16.4 kb at chr1:25,260,000-25,345,000 are one</li>
+<li>A change the graph breaks into pieces, each under <code>fold</code>, with a few bp of reference between them is one branch, where it was merged into the reference. A short repeat gains branches: chr14:34,543,000-34,562,000 at <code>fold = 50</code>, clustered, goes from 46 to 74</li>
+</ul></li>
+<li>
 <p>The bundle lays out with <a href="https://github.com/GMOD/tubemap-core" class="external-link">@jbrowse/tubemap-core</a> 9.0.0, whose rules for a width’s scale and for <code>transform</code> <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> now holds a spec to. Figures drawn before are as they were</p>
 <ul><li>A <code>domain</code> or <code>range</code> needs <code>type = "linear"</code> or the width’s <code>field</code> beside it: <code>list(scale = list(domain = c(0, 100), range = c(0, 1)))</code> is refused, naming the <code>type</code> to add. Either end can be stated alone</li>
 <li>A width that names its <code>field</code> is linear unless its scale has a <code>type</code>, where <code>list(field = "count")</code> drew a log width</li>

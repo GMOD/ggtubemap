@@ -97,8 +97,10 @@ read_gfa(
 
   With `fold`, draw every allele of one site that carries sequence of
   its own as one branch, at any length, whose label gives the range of
-  lengths it stands for and how many alleles. Each walk still leaves and
-  rejoins the reference where it does.
+  lengths it stands for and how many alleles. Sequence a walk holds
+  between two stretches of reference it reads out of order, a
+  `junction`, joins the same way. Each walk still leaves and rejoins the
+  reference where it does.
 
 ## Value
 
