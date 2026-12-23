@@ -90,8 +90,10 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   folded: a warning says so and the graph comes back as it is.
 #' @param cluster With `fold`, draw every allele of one site that carries
 #'   sequence of its own as one branch, at any length, whose label gives the
-#'   range of lengths it stands for and how many alleles. Each walk still
-#'   leaves and rejoins the reference where it does.
+#'   range of lengths it stands for and how many alleles. Sequence a walk holds
+#'   between two stretches of reference it reads out of order, a `junction`,
+#'   joins the same way. Each walk still leaves and rejoins the reference where
+#'   it does.
 #' @return A list of `nodes` (a data frame of `name` and `seq`, or
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no

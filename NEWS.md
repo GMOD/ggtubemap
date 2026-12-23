@@ -1,5 +1,14 @@
 # ggtubemap (development version)
 
+- The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
+  6.0.0, which changes the branches of some maps read with `fold`
+    - With `cluster = TRUE`, `junction` branches that differ in length alone are
+      one branch, as insertions at one site are: five of about 16.4 kb at
+      chr1:25,260,000-25,345,000 are one
+    - A change the graph breaks into pieces, each under `fold`, with a few bp of
+      reference between them is one branch, where it was merged into the
+      reference. A short repeat gains branches: chr14:34,543,000-34,562,000 at
+      `fold = 50`, clustered, goes from 46 to 74
 - The bundle lays out with [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)
   9.0.0, whose rules for a width's scale and for `transform` `tubemap_layout()`
   now holds a spec to. Figures drawn before are as they were

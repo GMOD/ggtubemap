@@ -11646,13 +11646,13 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
     return typeof kind === "number" ? END_KINDS2[kind] : kind;
   }
-  function whyEndsUnreadable(ends, walks, nameOf) {
+  function whyEndsUnreadable(ends, walks, nameOf, unread) {
     const problems = ["before", "after"].flatMap((side) => {
       const table = ends?.[side];
       const columns2 = table === void 0 ? [] : [
@@ -11663,7 +11663,7 @@
         ["missingBp", table.missingBp.length]
       ];
       const short = columns2.find(([, length]) => length !== walks);
-      const rows = Array.from({ length: table === void 0 || short !== void 0 ? 0 : walks }, (_, row) => row);
+      const rows = Array.from({ length: table === void 0 || short !== void 0 ? 0 : walks }, (_, row) => row).filter((row) => row !== unread);
       const unknown = rows.find((row) => table !== void 0 && !END_KINDS2.some((kind) => kind === endKind(table, row)));
       const departs = (row) => {
         const kind = table === void 0 ? void 0 : endKind(table, row);
@@ -11682,12 +11682,18 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
   function lastRef({ from, to, reversed }) {
     return reversed ? from : to - 1;
+  }
+  function gapBetween(before, after) {
+    return {
+      left: Math.min(lastRef(before), firstRef(after)) + 1,
+      right: Math.max(lastRef(before), firstRef(after))
+    };
   }
   function endStep({ from, to, at: at2 }) {
     return at2 + to - from;
@@ -11896,7 +11902,86 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
+  var APART_BP = 50;
+  var none = { first: -1, last: -1, score: 0 };
+  function bestStretch(gaps, from, to, changed) {
+    let best = none;
+    let first = from;
+    let score = 0;
+    let peak = 0;
+    for (let k = from; k < to; k++) {
+      const gap = gaps[k];
+      const left = score - gap.matched;
+      if (gap.alone) {
+        first = k + 1;
+        score = 0;
+        peak = 0;
+      } else {
+        if (left <= 0 || left <= peak - APART_BP) {
+          first = k;
+          score = changed(gap);
+          peak = score;
+        } else {
+          score = left + changed(gap);
+          peak = Math.max(peak, score);
+        }
+        if (score > best.score) {
+          best = { first, last: k, score };
+        }
+      }
+    }
+    return best;
+  }
+  function brokenChanges(gaps, from, to, threshold) {
+    const joined = [];
+    const ranges = [{ from, to }];
+    for (let range2 = ranges.pop(); range2 !== void 0; range2 = ranges.pop()) {
+      const { from: from2, to: to2 } = range2;
+      const own = bestStretch(gaps, from2, to2, (gap) => gap.inserted);
+      const skipped = bestStretch(gaps, from2, to2, (gap) => gap.deleted);
+      const best = skipped.score > own.score ? skipped : own;
+      if (best.score >= threshold) {
+        joined.push(best);
+        ranges.push({ from: from2, to: best.first }, { from: best.last + 1, to: to2 });
+      }
+    }
+    return joined;
+  }
+  function apartFrom(gaps) {
+    const ranges = [];
+    let from = 0;
+    gaps.forEach(({ alone, matched }, k) => {
+      if (alone || matched >= APART_BP) {
+        ranges.push({ from, to: k });
+        from = alone ? k + 1 : k;
+      }
+    });
+    ranges.push({ from, to: gaps.length });
+    return ranges.filter((range2) => range2.to > range2.from);
+  }
+  function joinBrokenChanges(run, hasLengthOnly, { refBp, endBp }, threshold) {
+    const alongRef = run.reversed ? [...run.anchors].reverse() : run.anchors;
+    const gaps = alongRef.slice(1).map((right, k) => {
+      const left = alongRef[k];
+      const [before, after] = run.reversed ? [right, left] : [left, right];
+      const inserted = after.bp - endBp(before);
+      const gap = gapBetween(before, after);
+      const deleted = refBp(gap.left, gap.right);
+      return {
+        inserted,
+        deleted,
+        matched: refBp(left.from, left.to),
+        alone: inserted >= threshold || deleted >= threshold || hasLengthOnly(endStep(before), after.at)
+      };
+    });
+    const joined = apartFrom(gaps).flatMap(({ from, to }) => brokenChanges(gaps, from, to, threshold));
+    const inside = new Set(joined.flatMap(({ first, last }) => Array.from({ length: last - first }, (_, k) => first + 1 + k)));
+    const kept = alongRef.filter((_, a) => !inside.has(a));
+    return joined.length === 0 ? run : { ...run, anchors: run.reversed ? kept.reverse() : kept };
+  }
+
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -11917,7 +12002,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps2, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps2) {
@@ -11963,7 +12048,7 @@
     return 2 * reversed === steps2.length ? against === along ? backward : against < along : 2 * reversed > steps2.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -12055,8 +12140,7 @@
       if (pair > 0) {
         const before = run.anchors[pair - 1];
         const inserted = anchor.bp - endBp(before);
-        const left = Math.min(lastRef(before), firstRef(anchor)) + 1;
-        const right = Math.max(lastRef(before), firstRef(anchor));
+        const { left, right } = gapBetween(before, anchor);
         const deleted = refBp(left, right);
         const held = { from: endStep(before), to: anchor.at };
         const lengthOnly2 = walk.lengthOnly(held.from, held.to);
@@ -12106,7 +12190,8 @@
         wholeEnd(ends?.before, walk.row),
         wholeEnd(ends?.after, walk.row)
       ];
-      const { runs: chained, backward } = chainWalk(walk, offsets, threshold, whole);
+      const { runs: read, backward } = chainWalk(walk, offsets, threshold, whole);
+      const chained = read.map((run) => joinBrokenChanges(run, (from, to) => walk.lengthOnly(from, to).length > 0, frame, threshold));
       const kept = chained.map((run) => detoursOf(walk, run, frame, threshold));
       const moved = movedReference(chained, chained.map((run, k) => passedBy(run, kept[k])), refBp, threshold);
       const runs = chained.map((run, k) => ({
@@ -12122,7 +12207,8 @@
         ...walk,
         backward,
         runs,
-        mostlyReversed: mostlyReversedOf(runs, backward, refBp),
+        // of all the reference the walk reads, that inside a joined change too
+        mostlyReversed: mostlyReversedOf(read, backward, refBp),
         lead: endState(ends?.before, walk.row, {
           shortRun: !whole[0] && firstRun !== void 0 && runBp(firstRun, offsets) < threshold,
           open: firstRun === void 0 || firstAnchor === void 0 || walk.lengthOnly(0, firstAnchor.at).length > 0 ? void 0 : openEnd(frame, threshold, {
@@ -12159,7 +12245,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -12235,18 +12321,22 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
-  function alleleKey({ left, right, inserted, beyond }) {
-    return beyond === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${beyond}`;
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  function alleleKey({ left, right, inserted, beyond, join }) {
+    const past = beyond ?? join;
+    return past === void 0 ? `${left}:${right}:${inserted}` : `${left}:${right}:${inserted}:${past}`;
   }
   function near(leader, allele, threshold, byLength) {
-    return leader.left === allele.left && leader.right === allele.right && leader.beyond === allele.beyond && (Math.abs(leader.inserted - allele.inserted) < threshold || !byLength && leader.inserted > 0 && allele.inserted > 0);
+    return Math.abs(leader.inserted - allele.inserted) < threshold || !byLength && leader.inserted > 0 && allele.inserted > 0;
   }
   function clusterLeaders(tally, threshold, open = () => false) {
-    const leaders = [];
+    const leadersAt = /* @__PURE__ */ new Map();
     const leaderOf = /* @__PURE__ */ new Map();
     const mostCarriedFirst = [...tally.values()].sort((a, b) => b.haplotypes - a.haplotypes || a.allele.left - b.allele.left || a.allele.right - b.allele.right || a.allele.inserted - b.allele.inserted);
     for (const { allele } of mostCarriedFirst) {
+      const place2 = alleleKey({ ...allele, inserted: 0 });
+      const leaders = leadersAt.get(place2) ?? [];
+      leadersAt.set(place2, leaders);
       const leader = leaders.find((l) => near(l, allele, threshold, open(allele)));
       leaderOf.set(alleleKey(allele), leader ?? allele);
       if (leader === void 0) {
@@ -12256,13 +12346,14 @@
     return leaderOf;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
-  function lengthGroupsOf(tally, openLeaderOf) {
+  function lengthGroupsOf(tally, { refStart, refEnd }, openLeaderOf) {
     const groups = /* @__PURE__ */ new Map();
-    for (const [key, { allele }] of tally.alleles) {
+    const here = [...tally.alleles].filter(([, { allele }]) => allele.refStart === refStart && allele.refEnd === refEnd);
+    for (const [key, { allele }] of here) {
       const leader = openLeaderOf.get(key);
       const length = leader?.inserted ?? allele.insertedBp;
       const at2 = leader === void 0 ? key : alleleKey(leader);
@@ -12275,7 +12366,7 @@
     }
     return [...groups.values()].sort((a, b) => a.length - b.length);
   }
-  function clusterOf(tally, { haplotypesIn, openLeaderOf }) {
+  function clusterOf(tally, draft, { haplotypesIn, openLeaderOf }) {
     const alleles = [...tally?.alleles.values() ?? []].map(({ allele, walks: carried }) => ({
       ...allele,
       haplotypes: haplotypesIn(carried)
@@ -12286,7 +12377,7 @@
       minLength: sizes.reduce((a, b) => Math.min(a, b), Infinity),
       maxLength: sizes.reduce((a, b) => Math.max(a, b), -Infinity),
       haplotypes: haplotypesIn(tally.walks),
-      ...tally.open ? {} : { groups: lengthGroupsOf(tally, openLeaderOf) }
+      ...tally.open ? {} : { groups: lengthGroupsOf(tally, draft, openLeaderOf) }
     } : void 0;
     return info === void 0 ? void 0 : {
       cluster: info,
@@ -12331,7 +12422,7 @@
       draft: open ? { ...draft, open } : draft,
       walks
     }))).map(({ key, draft, walks }) => {
-      const clustered = clusterOf(tallies.get(key), listing);
+      const clustered = clusterOf(tallies.get(key), draft, listing);
       if (clustered !== void 0) {
         for (const name2 of draft.nodes) {
           nodes.setCluster(name2, clustered.cluster);
@@ -12364,7 +12455,7 @@
     return carried;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -12419,7 +12510,34 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/junctions.js
+  function joinPlace({ refNameAt }, before, run, backward) {
+    const from = lastRef(before.anchors.at(-1));
+    const to = firstRef(run.anchors[0]);
+    const flipped = before.reversed === run.reversed ? before.reversed : to === from ? backward : to < from;
+    const [a, b] = flipped ? [
+      stepText(refNameAt(to), !run.reversed),
+      stepText(refNameAt(from), !before.reversed)
+    ] : [
+      stepText(refNameAt(from), before.reversed),
+      stepText(refNameAt(to), run.reversed)
+    ];
+    return { label: `join:${a}:${b}`, flipped };
+  }
+  function junctionBetween(frame, walk, before, run, threshold) {
+    const last = before.anchors.at(-1);
+    const first = run.anchors[0];
+    const place2 = joinPlace(frame, before, run, walk.backward);
+    const from = endStep(last);
+    const to = first.at;
+    const bp = first.bp - frame.endBp(last);
+    const boundary = place2.flipped ? entryOf(run) : exitOf(before);
+    const inserted = bp - bpOf(walk.lengthOnly(from, to));
+    const allele = inserted >= threshold ? { left: boundary, right: boundary, inserted, join: place2.label } : void 0;
+    return { place: place2, from, to, bp, boundary, allele };
+  }
+
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -12510,8 +12628,9 @@
       }));
     }
   }
-  function reportOutsideRun({ frame, branches }, { walk }, { node, form, insertedBp, boundary }) {
-    branches.carry(`${form}:${node}`, walk, () => ({
+  function reportOutsideRun({ frame, branches, isOpen }, { walk }, { node, form, insertedBp, boundary, allele }) {
+    const key = `${form}:${node}`;
+    branches.carry(key, walk, () => ({
       kind: "other",
       form,
       insertedBp,
@@ -12520,6 +12639,14 @@
       refEnd: frame.refPos(boundary),
       nodes: [node]
     }));
+    if (allele !== void 0) {
+      branches.tallyAllele(key, walk, isOpen(allele), alleleKey(allele), {
+        refStart: frame.refPos(boundary),
+        refEnd: frame.refPos(boundary),
+        insertedBp: allele.inserted,
+        deletedBp: 0
+      });
+    }
   }
   function reportLengthOnly({ branches }, { walk }, visited, place2, draft) {
     const nodes = visited.map((visit) => visit.node);
@@ -12698,7 +12825,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -12829,7 +12956,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -12837,19 +12964,6 @@
       label: `${onRight ? "tail" : "lead"}:${refNameAt(ref)}`,
       flipped: run.reversed
     };
-  }
-  function joinPlace({ refNameAt }, before, run, backward) {
-    const from = lastRef(before.anchors.at(-1));
-    const to = firstRef(run.anchors[0]);
-    const flipped = before.reversed === run.reversed ? before.reversed : to === from ? backward : to < from;
-    const [a, b] = flipped ? [
-      stepText(refNameAt(to), !run.reversed),
-      stepText(refNameAt(from), !before.reversed)
-    ] : [
-      stepText(refNameAt(from), before.reversed),
-      stepText(refNameAt(to), run.reversed)
-    ];
-    return { label: `join:${a}:${b}`, flipped };
   }
   function unanchoredEnd({ frame }, { walk }, run, side) {
     const first = run.anchors[0];
@@ -12863,8 +12977,8 @@
       boundary: exitOf(run)
     };
   }
-  function foldUnanchored(fold, scope, { place: place2, from, to, bp, boundary, hideIn, form }) {
-    const { threshold, nodes } = fold;
+  function foldUnanchored(fold, scope, { place: place2, from, to, bp, boundary, allele, hideIn, form }) {
+    const { threshold, nodes, leaderOf } = fold;
     const { walk, visits, absorbAround, hide, hideLengthOnly } = scope;
     const lengthOnly2 = walk.lengthOnly(from, to);
     const loadedBp = bp - bpOf(lengthOnly2);
@@ -12874,8 +12988,9 @@
     const own = groups.map(({ visit }) => visit);
     const groupBp = bpOf(own);
     const skipped = groups.flatMap((group) => group.steps);
-    const node = loadedBp >= threshold || hideIn === void 0 && loadedBp > 0 ? nodes.branchNode(`${place2.label}:${loadedBp}`, loadedBp) : void 0;
-    const loaded = node === void 0 ? void 0 : ownVisit(node, loadedBp, place2.flipped);
+    const drawnBp = (allele === void 0 ? void 0 : leaderOf.get(alleleKey(allele)))?.inserted ?? loadedBp;
+    const node = loadedBp >= threshold || hideIn === void 0 && loadedBp > 0 ? nodes.branchNode(`${place2.label}:${drawnBp}`, drawnBp) : void 0;
+    const loaded = node === void 0 ? void 0 : ownVisit(node, drawnBp, place2.flipped);
     hideLengthOnly(bpOf(lengthOnly2) - groupBp);
     if (loaded !== void 0) {
       absorbAround(loaded, from, to, skipped, bp - groupBp);
@@ -12889,8 +13004,9 @@
       reportOutsideRun(fold, scope, {
         node,
         form,
-        insertedBp: loadedBp,
-        boundary
+        insertedBp: drawnBp,
+        boundary,
+        allele
       });
     }
     if (own.length > 0) {
@@ -12941,29 +13057,22 @@
     }
   }
   function foldJunction(fold, scope, before, run) {
-    const { frame } = fold;
     const { walk, visits } = scope;
-    const first = run.anchors[0];
-    const last = before.anchors.at(-1);
-    const place2 = joinPlace(frame, before, run, walk.backward);
     foldUnanchored(fold, scope, {
-      place: place2,
-      from: endStep(last),
-      to: first.at,
-      bp: first.bp - frame.endBp(last),
-      boundary: place2.flipped ? entryOf(run) : exitOf(before),
+      ...junctionBetween(fold.frame, walk, before, run, fold.threshold),
       hideIn: visits.at(-1),
       form: "junction"
     });
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
     const node = boxing ? nodes.insideInversion(name2, detour.inserted, detour) : nodes.branchNode(name2, detour.inserted, detour);
-    nodes.replaces(node, refPos(detour.left), refPos(detour.right));
+    const { left, right } = detour.original;
+    nodes.replaces(node, refPos(left), refPos(right));
     return ownVisit(node, detour.inserted, boxing ? walk.mostlyReversed : run.reversed);
   }
   function runElements(fold, scope, run, pieces, inverted) {
@@ -13008,8 +13117,7 @@
     };
   }
   function passedBetween(dropped, run, before, anchor) {
-    const left = Math.min(lastRef(before), firstRef(anchor)) + 1;
-    const right = Math.max(lastRef(before), firstRef(anchor));
+    const { left, right } = gapBetween(before, anchor);
     const leaves = endStep(before);
     const turnedAt = /* @__PURE__ */ new Map();
     for (const { from, to, reversed, at: at2 } of dropped) {
@@ -13037,18 +13145,21 @@
     } else {
       absorbAround(drawnAs, from, anchor.at, skipped, gapBp - groupBp);
     }
-    const left = Math.min(lastRef(before), firstRef(anchor)) + 1;
-    const right = Math.max(lastRef(before), firstRef(anchor));
+    const { left, right } = gapBetween(before, anchor);
     if (!jumps.has(pair) && right > left) {
       for (const s of backbone.segmentsIn(left, right)) {
-        const visit = bySegment.get(s) ?? home;
-        visit.largestSkipped = Math.max(visit.largestSkipped, refBp(left, right));
+        const visit = bySegment.get(s);
+        if (visit !== void 0) {
+          visit.largestSkipped = Math.max(visit.largestSkipped, refBp(left, right));
+        }
       }
       for (const [ref, turned2] of passedBetween(dropped, run, before, anchor)) {
-        const visit = bySegment.get(backbone.segmentOf[ref]) ?? home;
-        const bp = refBp(ref, ref + 1);
-        visit.passed += bp;
-        visit.turned += turned2 ? bp : 0;
+        const visit = bySegment.get(backbone.segmentOf[ref]);
+        if (visit !== void 0) {
+          const bp = refBp(ref, ref + 1);
+          visit.passed += bp;
+          visit.turned += turned2 ? bp : 0;
+        }
       }
     }
   }
@@ -13104,7 +13215,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   var onNode = (visit) => visit.walked + visit.passed > 0;
   function unionBp(ranges, refBp) {
     let bp = 0;
@@ -13199,7 +13310,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -13217,21 +13328,79 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/snap.js
+  function snapLeaders(walks, leaderOf, isOpen, haplotypesIn, { refPos }, { threshold, snap }) {
+    const snapOf = /* @__PURE__ */ new Map();
+    if (!(snap > 0)) {
+      return snapOf;
+    }
+    const carried = /* @__PURE__ */ new Map();
+    for (const { runs, index } of walks) {
+      for (const detour of runs.flatMap((run) => run.detours)) {
+        const allele = leaderOf.get(alleleKey(detour));
+        if (detour.isAllele && allele !== void 0 && !isOpen(allele)) {
+          const key = alleleKey(allele);
+          const seen = carried.get(key) ?? { allele, walks: /* @__PURE__ */ new Set() };
+          carried.set(key, { allele, walks: seen.walks.add(index) });
+        }
+      }
+    }
+    const near3 = (leader, allele) => {
+      const left = Math.abs(refPos(leader.left) - refPos(allele.left));
+      const right = Math.abs(refPos(leader.right) - refPos(allele.right));
+      return left <= snap && right <= snap && left + right < threshold && leader.inserted > 0 === allele.inserted > 0 && leader.right > leader.left === allele.right > allele.left;
+    };
+    const mostCarriedFirst = [...carried.values()].map(({ allele, walks: held }) => ({ allele, count: haplotypesIn(held) })).sort((a, b) => b.count - a.count || a.allele.left - b.allele.left || a.allele.right - b.allele.right || a.allele.inserted - b.allele.inserted);
+    const leadersIn = /* @__PURE__ */ new Map();
+    for (const { allele } of mostCarriedFirst) {
+      const stretch = Math.floor(refPos(allele.left) / snap);
+      const leader = [stretch - 1, stretch, stretch + 1].flatMap((at2) => leadersIn.get(at2) ?? []).find((l) => near3(l, allele));
+      if (leader === void 0) {
+        leadersIn.set(stretch, [...leadersIn.get(stretch) ?? [], allele]);
+      } else {
+        snapOf.set(alleleKey(allele), leader);
+      }
+    }
+    return snapOf;
+  }
+  function drawnAlleles(run, detours, others2, leaderOf, snapOf) {
+    const drawn = /* @__PURE__ */ new Map();
+    const covered = (a, b) => a !== b && others2.some(({ start, end }) => start < Math.max(a, b) && Math.min(a, b) < end);
+    const along = inRefOrder(run, detours);
+    let reached = run.start;
+    along.forEach((detour, k) => {
+      const own = detour.isAllele ? leaderOf.get(alleleKey(detour)) ?? detour : detour;
+      const near3 = detour.isAllele && detour.lengthOnly.length === 0 ? snapOf.get(alleleKey(own)) : void 0;
+      const next = along[k + 1]?.left ?? run.end;
+      const allele = near3 !== void 0 && near3.left > reached && near3.right < next && !covered(own.left, near3.left) && !covered(own.right, near3.right) ? near3 : own;
+      drawn.set(detour, allele);
+      reached = allele.right;
+    });
+    return drawn;
+  }
+
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
   function openSiteTest(openSites, siteOf) {
     const opened = new Set(openSites === "all" ? [] : openSites.map(siteKeyOf));
-    return (allele) => openSites === "all" || opened.has(siteKeyOf(siteOf(allele)));
+    return (allele) => openSites === "all" || allele.join === void 0 && opened.has(siteKeyOf(siteOf(allele)));
   }
-  function siteLeaders(walks, haplotypesIn, threshold, cluster, isOpen) {
+  function siteLeaders(walks, frame, haplotypesIn, threshold, cluster, isOpen) {
     const siteWalks = /* @__PURE__ */ new Map();
     const tallySite = (site, index) => {
       const seen = siteWalks.get(alleleKey(site)) ?? { site, walks: /* @__PURE__ */ new Set() };
       siteWalks.set(alleleKey(site), { site, walks: seen.walks.add(index) });
     };
-    for (const { runs, index, lead, tail: tail2 } of walks) {
+    for (const walk of walks) {
+      const { runs, index, lead, tail: tail2 } = walk;
+      runs.slice(1).forEach((run, r) => {
+        const { allele } = junctionBetween(frame, walk, runs[r], run, threshold);
+        if (allele !== void 0) {
+          tallySite(allele, index);
+        }
+      });
       for (const { detours } of runs) {
         for (const { left, right, inserted, isAllele } of detours) {
           if (isAllele) {
@@ -13254,34 +13423,52 @@
       openLeaderOf: cluster ? clusterLeaders(siteTally, threshold, () => true) : /* @__PURE__ */ new Map()
     };
   }
-  function drawnWalks(walks, leaderOf) {
-    const drawnDetours = (detours) => detours.map((detour) => ({
-      ...detour,
-      ...detour.isAllele ? leaderOf.get(alleleKey(detour)) : {},
-      original: detour
-    }));
+  function drawnWalks(walks, leaderOf, snapOf) {
     return walks.map((walk) => ({
       ...walk,
-      runs: walk.runs.map(({ detours, ...run }) => ({ ...run, drawn: drawnDetours(detours) }))
+      runs: walk.runs.map(({ detours, ...run }, r) => {
+        const others2 = walk.runs.filter((_, k) => k !== r);
+        const alleles = drawnAlleles(run, detours, others2, leaderOf, snapOf);
+        return {
+          ...run,
+          drawn: detours.map((detour) => {
+            const { left, right, inserted } = alleles.get(detour);
+            return {
+              ...detour,
+              left,
+              right,
+              inserted,
+              original: detour
+            };
+          })
+        };
+      })
     }));
   }
   function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn, haplotypeOf) {
     const sites = /* @__PURE__ */ new Map();
     const drawn = /* @__PURE__ */ new Map();
+    const draw = (key, walk) => {
+      drawn.set(key, (drawn.get(key) ?? /* @__PURE__ */ new Set()).add(haplotypeOf(walk)));
+    };
     for (const { runs, index } of walks) {
-      for (const { anchors, detours } of runs) {
+      for (const { anchors, drawn: detours } of runs) {
+        for (const { isAllele, left, right } of detours) {
+          if (isAllele) {
+            draw(siteKeyOf(siteOf({ left, right, inserted: 0 })), index);
+          }
+        }
         const drawnPairs = new Set(detours.flatMap((detour) => detour.moved === true ? [] : [detour.pair]));
         const movedPairs = new Set(detours.flatMap((detour) => detour.moved === true ? [detour.pair] : []));
         anchors.forEach((anchor, pair) => {
           const before = anchors[pair - 1];
           if (before !== void 0) {
-            const left = Math.min(lastRef(before), firstRef(anchor)) + 1;
-            const right = Math.max(lastRef(before), firstRef(anchor));
+            const { left, right } = gapBetween(before, anchor);
             if (!movedPairs.has(pair) && (anchor.bp > endBp(before) || refBp(left, right) > 0)) {
               const site = siteOf({ left, right, inserted: 0 });
               const key = siteKeyOf(site);
               if (drawnPairs.has(pair)) {
-                drawn.set(key, (drawn.get(key) ?? /* @__PURE__ */ new Set()).add(haplotypeOf(index)));
+                draw(key, index);
               } else {
                 const seen = sites.get(key) ?? { site, walks: /* @__PURE__ */ new Set() };
                 sites.set(key, { site, walks: seen.walks.add(index) });
@@ -13304,7 +13491,7 @@
     return { mergedSites: inOrder(false), partlyMergedSites: inOrder(true) };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -13414,7 +13601,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -13432,9 +13619,8 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/crossing.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/crossing.js
   var REFERENCE_TRACK = 0;
-  var bare = (step2) => step2.startsWith("-") ? step2.slice(1) : step2;
   var SITED = /* @__PURE__ */ new Set([
     "detour",
     "length-only",
@@ -13456,14 +13642,14 @@
     }
     const byName = new Map(nodes.map((node) => [node.name, node]));
     const reference = folded[0]?.sequence ?? [];
-    const backbone = new Map(reference.map((step2, i) => [bare(step2), i]));
+    const backbone = new Map(reference.map((step2, i) => [nodeName2(step2), i]));
     const lastJunction = reference.length - 2;
     const place2 = (step2) => {
-      const node = byName.get(bare(step2));
-      const index = backbone.get(node?.invertedOf ?? bare(step2));
+      const node = byName.get(nodeName2(step2));
+      const index = backbone.get(node?.invertedOf ?? nodeName2(step2));
       return index === void 0 ? void 0 : {
         index,
-        reversed: step2.startsWith("-") !== (node?.invertedOf !== void 0)
+        reversed: isReversedStep(step2) !== (node?.invertedOf !== void 0)
       };
     };
     const walkedJunctions = folded.map(({ sequence }) => {
@@ -13483,7 +13669,7 @@
       let last = -Infinity;
       folded[track]?.sequence.forEach((step2, k) => {
         const at2 = place2(step2);
-        const length = byName.get(bare(step2))?.sequenceLength ?? 0;
+        const length = byName.get(nodeName2(step2))?.sequenceLength ?? 0;
         const differ = differs.get(k);
         const readBp = length - (differ?.skippedBp ?? 0) - (differ?.clippedBp ?? 0);
         if (at2 !== void 0 && readBp > 0) {
@@ -13539,7 +13725,7 @@
     return fold.folded ? besideReferenceCounter(fold, tracks)([...fold.walks.keys()]) : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -13604,7 +13790,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -13638,7 +13824,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -13733,14 +13919,18 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
-  function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [] }) {
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [], snap }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
     const isOpen = openSiteTest(openSites, frame.siteOf);
     const walks = prepareWalks(input, frame, threshold, ends);
-    const { leaderOf, openLeaderOf } = siteLeaders(walks, haplotypesIn, threshold, cluster, isOpen);
-    const drawn = drawnWalks(walks, leaderOf);
+    const { leaderOf, openLeaderOf } = siteLeaders(walks, frame, haplotypesIn, threshold, cluster, isOpen);
+    const snapOf = snapLeaders(walks, leaderOf, isOpen, haplotypesIn, frame, {
+      threshold,
+      snap
+    });
+    const drawn = drawnWalks(walks, leaderOf, snapOf);
     const backbone = buildBackbone(drawn, frame, threshold, taken);
     const fold = {
       frame,
@@ -13791,18 +13981,19 @@
     const result = {
       folded: true,
       threshold,
+      ...cluster && snap > 0 ? { snap } : {},
       haplotypes: haplotypesOf2(tracks),
       nodes: fold.nodes.nodeList(),
       tracks: [referenceTrack, ...haplotypeTracks],
       members: fold.nodes.memberLists(),
       branches,
-      ...foldedSites(walks, frame, haplotypesIn, (walk) => haplotypeKey(tracks, walk)),
+      ...foldedSites(drawn, frame, haplotypesIn, (walk) => haplotypeKey(tracks, walk)),
       walks: tracks.map((_, index) => walkOfInput.get(index) ?? refWalk)
     };
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -13821,7 +14012,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -13905,20 +14096,21 @@
     return { window, missing: missing[0] };
   }
   function foldGraph(nodes, tracks, options = {}) {
-    const { threshold = 50, cluster = false, reference = 0, referenceRevisits, inversions = "walk", ends, openSites } = options;
+    const { threshold = 50, cluster = false, reference = 0, referenceRevisits, inversions = "walk", ends, openSites, snap = 0 } = options;
     refuseFreq(tracks);
     const { window, missing } = stepsWindow(nodes, tracks, reference);
-    const reason = window.refNames.length === 0 ? `there is no reference walk at track ${reference}` : missing ?? whyEndsUnreadable(ends, tracks.length, (row) => trackName(tracks[row], row)) ?? whyRefused(threshold, referenceRevisits, window.refNames.length - new Set(window.refNames).size);
+    const reason = window.refNames.length === 0 ? `there is no reference walk at track ${reference}` : missing ?? whyEndsUnreadable(ends, tracks.length, (row) => trackName(tracks[row], row), reference) ?? whyRefused(threshold, referenceRevisits, window.refNames.length - new Set(window.refNames).size);
     return reason === void 0 ? foldWindow(window, {
       threshold,
       cluster,
       boxed: inversions === "box",
       ends,
-      openSites
+      openSites,
+      snap
     }) : unfolded(nodes, tracks, threshold, reason);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@5.0.0/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.0.0/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
   var defaultWithin = 50;
   var least = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
   var most = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
