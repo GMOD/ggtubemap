@@ -21,6 +21,12 @@
     - `read_gfa()` with `fold` returns `walks`, where each haplotype's bases lie
       on the folded nodes. A folded graph saved before has none, so read it
       again to place `haplotype_genes` on it
+- `read_gfa()` takes `min_haplotypes` with `fold`, to draw only the tracks of
+  that many haplotypes or more beside the reference's, for a window with more
+  rare tracks than a figure can tell apart. It is off by default. The caption
+  says how many haplotypes and changes are left out, and that a variant's label
+  counts every haplotype that has it, drawn or not. `fold$hidden` in the result
+  has the counts and the names
 - A map with genes has a legend of the marks in the gene lane: "exon",
   "3' end", "spacer (0 bp)" for the line between two nodes, which is now pale
   and not dotted, and "rest not shown" for a dotted end, or "rest elsewhere"

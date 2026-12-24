@@ -94,6 +94,13 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   between two stretches of reference it reads out of order, a `junction`,
 #'   joins where its lengths are less than `fold` apart or within a tenth of the
 #'   longer. Each walk still leaves and rejoins the reference where it does.
+#' @param min_haplotypes With `fold`, draw only the tracks of this many
+#'   haplotypes or more, beside the reference's, and the variants those carry;
+#'   `NULL`, the default, draws every one. It is for a window with more rare
+#'   tracks than a figure can tell apart: `3` leaves out those of one haplotype
+#'   or two. [autoplot.tubemap()]'s caption says how many haplotypes and
+#'   variants are left out, and a variant's label still counts every haplotype
+#'   that has it.
 #' @return A list of `nodes` (a data frame of `name` and `seq`, or
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no
@@ -109,7 +116,10 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   With `fold`, also `fold`, a list of whether the graph was `folded`, the
 #'   `reason` when it was not, the `threshold`, `cluster` and the `haplotypes`
 #'   counted, and `branches`, a data frame of the variants kept, in reference
-#'   order:
+#'   order. Where `min_haplotypes` leaves a track out, `hidden` in `fold` is a
+#'   list of how many `tracks`, `haplotypes` and `branches` are not drawn, the
+#'   names of those `walks` and a `label` that says so. The columns of
+#'   `branches` are:
 #'   - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
 #'     `other` with both `inserted_bp` and `deleted_bp` is a replacement
 #'   - `form`, what it is: `detour`, `departure`, `walk-end`, `repeat`,
@@ -179,12 +189,13 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #' }
 read_gfa <- function(path, reference = NULL, region = NULL, haplotypes = NULL,
                      unabridged = "auto", context = NULL, fold = NULL,
-                     cluster = FALSE) {
-  check_fold(fold, cluster, region, reference)
+                     cluster = FALSE, min_haplotypes = NULL) {
+  check_fold(fold, cluster, min_haplotypes, region, reference)
   check_unabridged(unabridged, region)
   if (!is.null(region)) {
     return(order_tracks(
-      cut_walks(path, region, haplotypes, unabridged, context, fold, cluster),
+      cut_walks(path, region, haplotypes, unabridged, context, fold, cluster,
+                min_haplotypes),
       reference
     ))
   }
@@ -234,7 +245,7 @@ read_gfa <- function(path, reference = NULL, region = NULL, haplotypes = NULL,
   order_tracks(list(nodes = nodes, tracks = tracks), reference)
 }
 
-check_fold <- function(fold, cluster, region, reference) {
+check_fold <- function(fold, cluster, min_haplotypes, region, reference) {
   if (!is.null(fold)) {
     if (!is.numeric(fold) || length(fold) != 1 || is.na(fold) || fold < 1) {
       stop("`fold` is the size in bp at which a variant is kept, such as 1000.",
@@ -253,6 +264,17 @@ check_fold <- function(fold, cluster, region, reference) {
   }
   if (cluster && is.null(fold)) {
     stop("`cluster` joins the branches `fold` keeps; give `fold` too.", call. = FALSE)
+  }
+  if (!is.null(min_haplotypes)) {
+    if (!is.numeric(min_haplotypes) || length(min_haplotypes) != 1 || is.na(min_haplotypes) ||
+        min_haplotypes < 1) {
+      stop("`min_haplotypes` is the fewest haplotypes a track drawn has, such as 3.",
+           call. = FALSE)
+    }
+    if (is.null(fold)) {
+      stop("`min_haplotypes` picks among the tracks `fold` makes; give `fold` too.",
+           call. = FALSE)
+    }
   }
 }
 

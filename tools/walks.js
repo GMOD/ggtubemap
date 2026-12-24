@@ -23,6 +23,7 @@ import {
   crossingHaplotypes,
   foldGraph,
   haplotypesBesideReference,
+  mostCommonTracks,
   variationLabel,
 } from '@jbrowse/graph-fold'
 
@@ -112,6 +113,7 @@ globalThis.cutWalks = async function ({
   context,
   fold,
   cluster,
+  minHaplotypes,
 }) {
   const reader = new WalkFile({
     walksFilehandle: openFile(file),
@@ -163,6 +165,7 @@ globalThis.cutWalks = async function ({
       : foldedCut(cut, {
           threshold: fold,
           cluster,
+          minHaplotypes,
           referenceRevisits: tables.revisited,
         }),
   )
@@ -171,8 +174,10 @@ globalThis.cutWalks = async function ({
 // A cut as cutWalks returns it, with graph-fold's options beside its fields,
 // folded: for a caller that has the cut already
 globalThis.foldCut = function (requestJson) {
-  const { threshold, cluster, referenceRevisits, ...cut } = JSON.parse(requestJson)
-  return JSON.stringify(foldedCut(cut, { threshold, cluster, referenceRevisits }))
+  const { threshold, cluster, minHaplotypes, referenceRevisits, ...cut } = JSON.parse(requestJson)
+  return JSON.stringify(
+    foldedCut(cut, { threshold, cluster, minHaplotypes, referenceRevisits }),
+  )
 }
 
 function foldedCut({ nodes, tracks, absent, abridged }, options) {
@@ -198,8 +203,9 @@ function legendNames(tracks) {
 // `labels` and `crossing` are graph-fold's, one per branch of the result and
 // in its order; `crossing` is the haplotypes with a walk across the site where
 // fewer than the fold took cross it, and NA, null, where all do or none is known.
-// `groups` are its branchGroups, which number the branches that share a label
-function branchTable(branches, labels, crossing, groups) {
+// `groups` are its branchGroups, which number the branches that share a label,
+// and `rowOf` the place of each track drawn among them, by its id
+function branchTable(branches, labels, crossing, groups, rowOf = new Map()) {
   const grouped = new Map(groups.flatMap((g, i) => g.branches.map(b => [b, i])))
   return {
     kind: branches.map(b => b.kind),
@@ -215,7 +221,7 @@ function branchTable(branches, labels, crossing, groups) {
     from: branches.map(b => b.from ?? null),
     to: branches.map(b => b.to ?? null),
     nodes: branches.map(b => b.nodes),
-    tracks: branches.map(b => b.tracks.map(id => id + 1)),
+    tracks: branches.map(b => b.tracks.flatMap(id => (rowOf.has(id) ? [rowOf.get(id) + 1] : []))),
     cluster_members: branches.map(b => b.cluster?.members ?? null),
     cluster_min_length: branches.map(b => b.cluster?.minLength ?? null),
     cluster_max_length: branches.map(b => b.cluster?.maxLength ?? null),
@@ -231,7 +237,7 @@ function tubeTable(tracks, names) {
   const spread = (amount, stat) => tracks.map(t => t.variation[amount][stat])
   return {
     name: names,
-    track: tracks.map(t => t.id + 1),
+    track: tracks.map((_, i) => i + 1),
     haplotypes: tracks.map(t => t.haplotypes),
     folded_away_bp_min: spread('foldedAwayBp', 'min'),
     folded_away_bp_median: spread('foldedAwayBp', 'median'),
@@ -249,14 +255,37 @@ function tubeTable(tracks, names) {
   }
 }
 
+// The tracks of a fold that `minHaplotypes` or more take, with the reference's,
+// in the fold's order, the nodes and branches they have, and what that leaves
+// out, or null where it leaves out nothing. mostCommonTracks takes a number of
+// tracks, the most carried first, so those of a count or more are its first few
+function drawnPart(result, walks, minHaplotypes = 1) {
+  const most = result.tracks.slice(1).filter(t => t.haplotypes >= minHaplotypes).length
+  const { nodes, tracks, branches, hidden, label } = mostCommonTracks(result, walks, most)
+  const ids = new Set(tracks.map(t => t.id))
+  return hidden.tracks === 0
+    ? { ...result, hidden: null }
+    : {
+        nodes,
+        tracks: result.tracks.filter(t => ids.has(t.id)),
+        branches,
+        hidden: {
+          ...hidden,
+          walks: walks.flatMap(({ name }, i) => (ids.has(result.walks[i].track) ? [] : [name])),
+          label,
+        },
+      }
+}
+
 // A length-only box says its own length, so a branch made of them has no
-// label over it
-function branchesRead(result, walks) {
+// label over it. The labels count every haplotype of the fold, drawn or not
+function branchesRead(result, walks, part) {
   const crossing = crossingHaplotypes(result, walks)
   const labels = branchLabels(result, walks, crossing)
   // crossingHaplotypes leaves the reference out, as a VCF's AN does
   const beside = haplotypesBesideReference(result, walks) ?? 0
-  const drawn = branch => branch.form !== 'length-only'
+  const here = new Set(part.branches)
+  const drawn = branch => here.has(branch) && branch.form !== 'length-only'
   const kept = result.branches.map((branch, i) => i).filter(i => drawn(result.branches[i]))
   return branchTable(
     kept.map(i => result.branches[i]),
@@ -264,14 +293,14 @@ function branchesRead(result, walks) {
     kept.map(i =>
       crossing[i] !== undefined && crossing[i] < beside ? crossing[i] : null,
     ),
-    // the branches of a group are all of one form
-    branchGroups(result, walks).filter(({ branches }) => drawn(branches[0])),
+    branchGroups(result, walks).filter(({ branches }) => branches.some(drawn)),
+    new Map(part.tracks.map((t, i) => [t.id, i])),
   )
 }
 
 // The window with its small variation merged into the reference by
 // @jbrowse/graph-fold, or as it came with the reason it cannot be folded
-function foldedWindow(nodes, tracks, options) {
+function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
   const walks = tracks.map(t => ({
     name: t.name,
     sequence: t.sequence,
@@ -294,31 +323,34 @@ function foldedWindow(nodes, tracks, options) {
     cluster: options.cluster === true,
     haplotypes: result.haplotypes,
   }
-  const names = result.folded ? legendNames(result.tracks) : []
-  return result.folded
-    ? {
-        nodes: {
-          name: result.nodes.map(n => n.name),
-          seq: result.nodes.map(() => null),
-          sequence_length: result.nodes.map(n => n.sequenceLength),
-          abridged: result.nodes.map(n => n.lengthOnly === true),
-        },
-        tracks: result.tracks.map((t, i) => ({
-          name: names[i],
-          sequence: t.sequence,
-          ...(t.indexOfFirstBase === undefined
-            ? {}
-            : { index_of_first_base: t.indexOfFirstBase }),
-          count: t.haplotypes,
-          haplotypes: t.names,
-        })),
-        fold,
-        branches: branchesRead(result, walks),
-        tubes: tubeTable(result.tracks, names),
-        // as text, which R reads into vectors at once
-        walks: JSON.stringify(foldedWalks(nodes, walks, result)),
-      }
-    : { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) }
+  if (!result.folded) {
+    return { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) }
+  }
+  const part = drawnPart(result, walks, minHaplotypes)
+  const names = legendNames(part.tracks)
+  const isHidden = new Set(part.hidden?.walks)
+  return {
+    nodes: {
+      name: part.nodes.map(n => n.name),
+      seq: part.nodes.map(() => null),
+      sequence_length: part.nodes.map(n => n.sequenceLength),
+      abridged: part.nodes.map(n => n.lengthOnly === true),
+    },
+    tracks: part.tracks.map((t, i) => ({
+      name: names[i],
+      sequence: t.sequence,
+      ...(t.indexOfFirstBase === undefined
+        ? {}
+        : { index_of_first_base: t.indexOfFirstBase }),
+      count: t.haplotypes,
+      haplotypes: t.names,
+    })),
+    fold: { ...fold, hidden: part.hidden },
+    branches: branchesRead(result, walks, part),
+    tubes: tubeTable(part.tracks, names),
+    // as text, which R reads into vectors at once
+    walks: JSON.stringify(foldedWalks(nodes, walks, result, name => !isHidden.has(name))),
+  }
 }
 
 // where each walk the cut drew no track for leaves the reference and rejoins

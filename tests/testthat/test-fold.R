@@ -94,6 +94,81 @@ test_that("a branch counts its carriers among the haplotypes with a walk across 
   }
 })
 
+# The cut with DEL's walk on a second haplotype too, folded
+doubled <- function() {
+  call <- js_call
+  function(fun, args, ...) {
+    if (fun == "cutWalks") {
+      cut <- jsonlite::fromJSON(
+        call(fun, args[setdiff(names(args), c("fold", "cluster", "minHaplotypes"))], ...),
+        simplifyVector = FALSE
+      )
+      del <- Filter(function(t) startsWith(t$name, "DEL"), cut$tracks)[[1]]
+      del$name <- "DEL#2#chr1"
+      cut$tracks <- c(cut$tracks, list(del))
+      cut$threshold <- args$fold
+      cut$cluster <- args$cluster
+      cut$minHaplotypes <- args$minHaplotypes
+      call("foldCut", jsonlite::toJSON(cut, auto_unbox = TRUE, null = "null"))
+    } else {
+      call(fun, args, ...)
+    }
+  }
+}
+
+test_that("min_haplotypes draws the tracks of that many haplotypes or more, and the caption says what it leaves out", {
+  local_mocked_bindings(js_call = doubled())
+  read <- function(...) read_gfa(stepless, region = "chr1:1-7000", fold = 500, ...)
+  every <- read()
+  expect_equal(every$tubes$haplotypes, c(1, 2, 1, 1))
+  expect_null(every$fold$hidden)
+  expect_equal(read(min_haplotypes = 1), every)
+
+  g <- read(min_haplotypes = 2)
+  expect_equal(g$tubes$haplotypes, c(1, 2))
+  expect_equal(g$tubes$track, 1:2)
+  expect_equal(g$tubes$name, vapply(g$tracks, `[[`, "", "name"))
+  expect_equal(g$tracks[[2]]$haplotypes, c("DEL#1#chr1", "DEL#2#chr1"))
+  # the tracks are renumbered, and the branch is the one those drawn carry
+  expect_equal(g$branches$label, "deletion 4 kb, 2 haplotypes")
+  expect_equal(unclass(g$branches$tracks), list(2L))
+  steps <- sub("^-", "", unlist(lapply(g$tracks, `[[`, "sequence")))
+  expect_setequal(g$nodes$name, steps)
+  expect_setequal(g$walks$walk, c("DEL#1#chr1", "DEL#2#chr1"))
+  hidden <- g$fold$hidden
+  expect_equal(hidden[c("tracks", "haplotypes", "branches")],
+               list(tracks = 2L, haplotypes = 2L, branches = 2L))
+  expect_setequal(hidden$walks, c("INS#1#chr1", "SNP#1#chr1"))
+
+  caption <- gsub("\n", " ", autoplot(tubemap_layout(g))$labels$caption)
+  expect_match(caption, "Drawn: the reference and the 1 most common of 3 other walks: 2 of 4 haplotypes; 2 of 3 changes not shown.", fixed = TRUE)
+  expect_match(caption, "A variant's label counts every haplotype that has it, drawn or not.", fixed = TRUE)
+  expect_no_match(autoplot(tubemap_layout(every))$labels$caption %||% "", "Drawn:")
+
+  gene <- function(contig) data.frame(contig = contig, start = 0, end = 900, name = "G")
+  expect_warning(tubemap_layout(g, haplotype_genes = gene("INS#1#chr1")),
+                 "INS#1#chr1, which `min_haplotypes` leaves out")
+  expect_equal(unique(tubemap_layout(g, haplotype_genes = gene("DEL#2#chr1"))$genes$haplotype), "DEL#2")
+  expect_no_error(ggplot2::ggplot_build(autoplot(tubemap_layout(g, facet = "sample"))))
+})
+
+test_that("a map with no track of min_haplotypes draws the reference alone and says so", {
+  g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500, min_haplotypes = 9)
+  expect_length(g$tracks, 1)
+  expect_equal(nrow(g$branches), 0)
+  p <- autoplot(tubemap_layout(g))
+  expect_match(gsub("\n", " ", p$labels$caption), "Drawn: the reference alone: 0 of 3 haplotypes")
+  expect_no_error(ggplot2::ggplot_build(p))
+})
+
+test_that("min_haplotypes is a count, and goes with fold", {
+  expect_error(read_gfa(stepless, region = "chr1:1-7000", min_haplotypes = 3), "give `fold` too")
+  for (bad in list("3", 0, c(2, 3), NA)) {
+    expect_error(read_gfa(stepless, region = "chr1:1-7000", fold = 500, min_haplotypes = bad),
+                 "fewest haplotypes")
+  }
+})
+
 test_that("the folded nodes are the reference between breakpoints, and every step is on one", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 500)
   expect_equal(g$tracks[[1]]$name, "REF#0#chr1")

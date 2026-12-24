@@ -235,12 +235,12 @@ function stepReader(lengthOf, places, members, onBackbone) {
   }
 }
 
-// Every walk but the reference, the first, as columns: from `start` on its
+// Every walk `isDrawn` takes but the reference, the first, as columns: from `start` on its
 // contig, 0-based, `length` bases of `walk` lie on the folded `node` from the
 // offset `from` to `to`, which counts down where the walk reads the node in
 // `reverse`. A walk's stretches cover it, and one merged away has `from` equal
 // to `to`
-export function foldedWalks(nodes, walks, result) {
+export function foldedWalks(nodes, walks, result, isDrawn) {
   const lengthOf = new Map(nodes.name.map((name, i) => [name, nodes.sequence_length[i]]))
   const foldedLength = new Map(result.nodes.map(n => [n.name, n.sequenceLength]))
   const backbone = result.tracks[0].sequence
@@ -254,7 +254,7 @@ export function foldedWalks(nodes, walks, result) {
   }
   const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] }
   walks.forEach((walk, w) => {
-    if (w > 0) {
+    if (w > 0 && isDrawn(walk.name)) {
       const { track, steps } = result.walks[w]
       const folded = { sequence: result.tracks[track].sequence, counted: steps }
       let start = walk.indexOfFirstBase ?? 0

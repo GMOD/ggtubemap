@@ -12,7 +12,8 @@ read_gfa(
   unabridged = "auto",
   context = NULL,
   fold = NULL,
-  cluster = FALSE
+  cluster = FALSE,
+  min_haplotypes = NULL
 )
 }
 \arguments{
@@ -74,6 +75,14 @@ range of lengths it stands for and how many alleles. Sequence a walk holds
 between two stretches of reference it reads out of order, a \code{junction},
 joins where its lengths are less than \code{fold} apart or within a tenth of the
 longer. Each walk still leaves and rejoins the reference where it does.}
+
+\item{min_haplotypes}{With \code{fold}, draw only the tracks of this many
+haplotypes or more, beside the reference's, and the variants those carry;
+\code{NULL}, the default, draws every one. It is for a window with more rare
+tracks than a figure can tell apart: \code{3} leaves out those of one haplotype
+or two. \code{\link[=autoplot.tubemap]{autoplot.tubemap()}}'s caption says how many haplotypes and
+variants are left out, and a variant's label still counts every haplotype
+that has it.}
 }
 \value{
 A list of \code{nodes} (a data frame of \code{name} and \code{seq}, or
@@ -91,7 +100,10 @@ There \code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch 
 With \code{fold}, also \code{fold}, a list of whether the graph was \code{folded}, the
 \code{reason} when it was not, the \code{threshold}, \code{cluster} and the \code{haplotypes}
 counted, and \code{branches}, a data frame of the variants kept, in reference
-order:
+order. Where \code{min_haplotypes} leaves a track out, \code{hidden} in \code{fold} is a
+list of how many \code{tracks}, \code{haplotypes} and \code{branches} are not drawn, the
+names of those \code{walks} and a \code{label} that says so. The columns of
+\code{branches} are:
 \itemize{
 \item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}; an
 \code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement

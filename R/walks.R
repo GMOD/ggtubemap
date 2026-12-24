@@ -1,7 +1,7 @@
 # A region of a walk file, cut in V8 by @gmod/gfa-tabix, which reads the
 # file's directory by its name with .idx after it
 cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = NULL,
-                      fold = NULL, cluster = FALSE) {
+                      fold = NULL, cluster = FALSE, min_haplotypes = NULL) {
   check_walk_file(path)
   json <- js_call(
     "cutWalks",
@@ -10,6 +10,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
       if (!is.null(context)) list(context = context),
       if (length(haplotypes)) list(haplotypes = as.list(haplotypes)),
       if (!is.null(fold)) list(fold = fold, cluster = cluster),
+      if (!is.null(min_haplotypes)) list(minHaplotypes = min_haplotypes),
       parse_region(region)
     ),
     await = TRUE
@@ -20,6 +21,9 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   warn_absent(absent, region)
   warn_unfolded(out$fold, region)
   if (fills(unabridged) && !is.null(out$abridged$message)) message(out$abridged$message)
+  if (!is.null(out$fold$hidden)) {
+    out$fold$hidden$walks <- unlist(out$fold$hidden$walks)
+  }
   nodes <- out$nodes
   c(list(
     nodes = data.frame(

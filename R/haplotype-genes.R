@@ -42,12 +42,16 @@ walks_named <- function(contigs, walks, reference) {
   vapply(found, function(f) if (length(f)) f else NA_character_, "")[match(contigs, known)]
 }
 
-warn_no_haplotype <- function(contigs, walks, reference) {
+warn_no_haplotype <- function(contigs, walks, reference, hidden = NULL) {
+  not_drawn <- without_range(contigs) %in% c(without_range(hidden), contig_alone(without_range(hidden)))
   on_reference <- without_range(contigs) %in% c(reference, contig_alone(reference))
   warning(
     if (any(on_reference)) {
       sprintf("`haplotype_genes` has genes on %s, the reference: give those as `genes`.",
               contigs[on_reference][1])
+    } else if (any(not_drawn)) {
+      sprintf("`haplotype_genes` has genes on %s, which `min_haplotypes` leaves out: a smaller one draws it.",
+              contigs[not_drawn][1])
     } else {
       sprintf(
         "No gene in `haplotype_genes` is on a haplotype in the graph. The contigs it has are %s: name each as its walk does, such as \"%s\".",
@@ -142,7 +146,7 @@ genes_on_haplotypes <- function(genes, graph, tracks, places) {
   }
   walk <- walks_named(contigs, walks, reference_name(tracks))
   if (nrow(rows) > 0 && all(is.na(walk))) {
-    warn_no_haplotype(contigs, walks, reference_name(tracks))
+    warn_no_haplotype(contigs, walks, reference_name(tracks), graph$fold$hidden$walks)
   }
   rows$contig <- walk
   table <- gene_table(rows[!is.na(walk), , drop = FALSE], "haplotype_genes")

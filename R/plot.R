@@ -134,17 +134,25 @@ has_bands <- function(tubemap) {
 # 5 inches of theme_tubemap()'s
 caption_width <- 100
 
-# What the map leaves out, each from a line of its own: the haplotypes with no
-# track, the branches of a folded graph with nothing of their own to label, and
+# What the map leaves out, each from a line of its own: the tracks of few
+# haplotypes, the haplotypes with no track, the branches of a folded graph with nothing of their own to label, and
 # the genes the lane had no room for
 tubemap_caption <- function(tubemap, branches, genes) {
   unplaced <- if (branches) unplaced_branches(tubemap)
   lines <- c(
+    if (!is.null(tubemap$hidden)) hidden_caption(tubemap$hidden),
     if (length(tubemap$left_out$haplotype)) left_out_caption(tubemap$left_out),
     if (NROW(unplaced)) unplaced_branches_caption(unplaced),
     if (genes && length(tubemap$unplaced_genes)) unplaced_genes_caption(tubemap$unplaced_genes)
   )
   if (length(lines)) paste(strwrap(lines, caption_width), collapse = "\n")
+}
+
+# In graph-fold's words, and why a label can count more haplotypes than the
+# tube under it
+hidden_caption <- function(hidden) {
+  sprintf("Drawn: %s. A variant's label counts every haplotype that has it, drawn or not.",
+          hidden$label)
 }
 
 # The five groups the most haplotypes carry, in reference order, and a count of

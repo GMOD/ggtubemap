@@ -14270,6 +14270,41 @@
     });
   }
 
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/most-common.js
+  var defaultMost = 16;
+  function mostCommonTracks(fold, tracks, most2 = defaultMost) {
+    if (!Number.isInteger(most2) || most2 < 0) {
+      throw new Error(`most must be a whole number, 0 or more, and is ${most2}`);
+    }
+    if (tracks.length !== fold.walks.length) {
+      throw new Error(`mostCommonTracks takes a track per walk of the result, ${fold.walks.length}, and was given ${tracks.length}`);
+    }
+    const others2 = fold.tracks.slice(1);
+    const common = [...others2].sort((a, b) => b.haplotypes - a.haplotypes || a.id - b.id).slice(0, most2);
+    const shown2 = [...fold.tracks.slice(0, 1), ...common];
+    const ids = new Set(shown2.map((t) => t.id));
+    const stepped = new Set(shown2.flatMap((t) => t.sequence.map(nodeName2)));
+    const branches = fold.branches.filter((b) => b.tracks.some((id) => ids.has(id)));
+    const listed2 = new Set(branches.flatMap((b) => b.nodes));
+    const besideReference = besideReferenceCounter(fold, tracks);
+    const haplotypes = besideReference([...fold.walks.keys()]);
+    const hiddenWalks = fold.walks.flatMap(({ track }, i) => track === REFERENCE_TRACK || ids.has(track) ? [] : [i]);
+    const hidden = {
+      tracks: others2.length - common.length,
+      haplotypes: besideReference(hiddenWalks) - besideReference([]),
+      branches: fold.branches.length - branches.length
+    };
+    const count2 = (n) => n.toLocaleString("en-US");
+    const drawn = common.length === 0 ? "the reference alone" : hidden.tracks === 0 ? `the reference and ${common.length === 1 ? "the 1 other walk" : `all ${count2(common.length)} other walks`}` : `the reference and the ${count2(common.length)} most common of ${count2(others2.length)} other walks`;
+    return {
+      nodes: fold.nodes.filter((node) => stepped.has(node.name) || listed2.has(node.name)),
+      tracks: shown2,
+      branches,
+      hidden,
+      label: hidden.tracks === 0 ? `${drawn}: ${plural2(haplotypes, "haplotype")}` : `${drawn}: ${count2(haplotypes - hidden.haplotypes)} of ${plural2(haplotypes, "haplotype")}; ${count2(hidden.branches)} of ${plural2(fold.branches.length, "change")} not shown`
+    };
+  }
+
   // tools/foldedWalks.js
   var nodeName3 = (step2) => step2.startsWith("-") ? step2.slice(1) : step2;
   var isReversed = (step2) => step2.startsWith("-");
@@ -14461,7 +14496,7 @@
       return read;
     };
   }
-  function foldedWalks(nodes, walks, result) {
+  function foldedWalks(nodes, walks, result, isDrawn) {
     const lengthOf = new Map(nodes.name.map((name2, i) => [name2, nodes.sequence_length[i]]));
     const foldedLength = new Map(result.nodes.map((n) => [n.name, n.sequenceLength]));
     const backbone = result.tracks[0].sequence;
@@ -14475,7 +14510,7 @@
     };
     const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] };
     walks.forEach((walk, w) => {
-      if (w > 0) {
+      if (w > 0 && isDrawn(walk.name)) {
         const { track, steps: steps2 } = result.walks[w];
         const folded = { sequence: result.tracks[track].sequence, counted: steps2 };
         let start = walk.indexOfFirstBase ?? 0;
@@ -14548,7 +14583,8 @@
     limits,
     context,
     fold,
-    cluster
+    cluster,
+    minHaplotypes
   }) {
     const reader = new WalkFile({
       walksFilehandle: openFile(file),
@@ -14596,13 +14632,16 @@
       fold === void 0 ? cut : foldedCut(cut, {
         threshold: fold,
         cluster,
+        minHaplotypes,
         referenceRevisits: tables.revisited
       })
     );
   };
   globalThis.foldCut = function(requestJson) {
-    const { threshold, cluster, referenceRevisits, ...cut } = JSON.parse(requestJson);
-    return JSON.stringify(foldedCut(cut, { threshold, cluster, referenceRevisits }));
+    const { threshold, cluster, minHaplotypes, referenceRevisits, ...cut } = JSON.parse(requestJson);
+    return JSON.stringify(
+      foldedCut(cut, { threshold, cluster, minHaplotypes, referenceRevisits })
+    );
   };
   function foldedCut({ nodes, tracks, absent, abridged }, options) {
     return {
@@ -14619,7 +14658,7 @@
     }
     return tracks.map((t) => count2.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label);
   }
-  function branchTable(branches, labels, crossing, groups) {
+  function branchTable(branches, labels, crossing, groups, rowOf = /* @__PURE__ */ new Map()) {
     const grouped2 = new Map(groups.flatMap((g, i) => g.branches.map((b) => [b, i])));
     return {
       kind: branches.map((b) => b.kind),
@@ -14635,7 +14674,7 @@
       from: branches.map((b) => b.from ?? null),
       to: branches.map((b) => b.to ?? null),
       nodes: branches.map((b) => b.nodes),
-      tracks: branches.map((b) => b.tracks.map((id) => id + 1)),
+      tracks: branches.map((b) => b.tracks.flatMap((id) => rowOf.has(id) ? [rowOf.get(id) + 1] : [])),
       cluster_members: branches.map((b) => b.cluster?.members ?? null),
       cluster_min_length: branches.map((b) => b.cluster?.minLength ?? null),
       cluster_max_length: branches.map((b) => b.cluster?.maxLength ?? null),
@@ -14649,7 +14688,7 @@
     const spread2 = (amount2, stat) => tracks.map((t) => t.variation[amount2][stat]);
     return {
       name: names,
-      track: tracks.map((t) => t.id + 1),
+      track: tracks.map((_, i) => i + 1),
       haplotypes: tracks.map((t) => t.haplotypes),
       folded_away_bp_min: spread2("foldedAwayBp", "min"),
       folded_away_bp_median: spread2("foldedAwayBp", "median"),
@@ -14666,11 +14705,27 @@
       label: tracks.map((t) => variationLabel(t))
     };
   }
-  function branchesRead(result, walks) {
+  function drawnPart2(result, walks, minHaplotypes = 1) {
+    const most2 = result.tracks.slice(1).filter((t) => t.haplotypes >= minHaplotypes).length;
+    const { nodes, tracks, branches, hidden, label } = mostCommonTracks(result, walks, most2);
+    const ids = new Set(tracks.map((t) => t.id));
+    return hidden.tracks === 0 ? { ...result, hidden: null } : {
+      nodes,
+      tracks: result.tracks.filter((t) => ids.has(t.id)),
+      branches,
+      hidden: {
+        ...hidden,
+        walks: walks.flatMap(({ name: name2 }, i) => ids.has(result.walks[i].track) ? [] : [name2]),
+        label
+      }
+    };
+  }
+  function branchesRead(result, walks, part) {
     const crossing = crossingHaplotypes(result, walks);
     const labels = branchLabels(result, walks, crossing);
     const beside2 = haplotypesBesideReference(result, walks) ?? 0;
-    const drawn = (branch) => branch.form !== "length-only";
+    const here = new Set(part.branches);
+    const drawn = (branch) => here.has(branch) && branch.form !== "length-only";
     const kept = result.branches.map((branch, i) => i).filter((i) => drawn(result.branches[i]));
     return branchTable(
       kept.map((i) => result.branches[i]),
@@ -14678,11 +14733,11 @@
       kept.map(
         (i) => crossing[i] !== void 0 && crossing[i] < beside2 ? crossing[i] : null
       ),
-      // the branches of a group are all of one form
-      branchGroups(result, walks).filter(({ branches }) => drawn(branches[0]))
+      branchGroups(result, walks).filter(({ branches }) => branches.some(drawn)),
+      new Map(part.tracks.map((t, i) => [t.id, i]))
     );
   }
-  function foldedWindow(nodes, tracks, options) {
+  function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
     const walks = tracks.map((t) => ({
       name: t.name,
       sequence: t.sequence,
@@ -14705,27 +14760,32 @@
       cluster: options.cluster === true,
       haplotypes: result.haplotypes
     };
-    const names = result.folded ? legendNames(result.tracks) : [];
-    return result.folded ? {
+    if (!result.folded) {
+      return { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) };
+    }
+    const part = drawnPart2(result, walks, minHaplotypes);
+    const names = legendNames(part.tracks);
+    const isHidden = new Set(part.hidden?.walks);
+    return {
       nodes: {
-        name: result.nodes.map((n) => n.name),
-        seq: result.nodes.map(() => null),
-        sequence_length: result.nodes.map((n) => n.sequenceLength),
-        abridged: result.nodes.map((n) => n.lengthOnly === true)
+        name: part.nodes.map((n) => n.name),
+        seq: part.nodes.map(() => null),
+        sequence_length: part.nodes.map((n) => n.sequenceLength),
+        abridged: part.nodes.map((n) => n.lengthOnly === true)
       },
-      tracks: result.tracks.map((t, i) => ({
+      tracks: part.tracks.map((t, i) => ({
         name: names[i],
         sequence: t.sequence,
         ...t.indexOfFirstBase === void 0 ? {} : { index_of_first_base: t.indexOfFirstBase },
         count: t.haplotypes,
         haplotypes: t.names
       })),
-      fold,
-      branches: branchesRead(result, walks),
-      tubes: tubeTable(result.tracks, names),
+      fold: { ...fold, hidden: part.hidden },
+      branches: branchesRead(result, walks, part),
+      tubes: tubeTable(part.tracks, names),
       // as text, which R reads into vectors at once
-      walks: JSON.stringify(foldedWalks(nodes, walks, result))
-    } : { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) };
+      walks: JSON.stringify(foldedWalks(nodes, walks, result, (name2) => !isHidden.has(name2)))
+    };
   }
   function absentDepartures(fragments, departures) {
     const drawn = new Set(fragments.map((f) => f.name));
