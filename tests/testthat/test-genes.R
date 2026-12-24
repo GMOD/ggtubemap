@@ -103,6 +103,10 @@ test_that("the gene legend draws under the haplotypes', in the layer's colours",
   keys <- drawn_with(colour = "red", exon_fill = "blue")
   expect_equal(keys[[1]]$children[[1]]$gp$col, ggplot2::alpha("red", 1))
   expect_equal(keys[[1]]$children[[2]]$gp$fill, "blue")
+  expect_s3_class(keys[[2]]$children[[2]], "polygon")
+  expect_equal(keys[[3]]$children[[2]]$gp$col, ggplot2::alpha("red", PALE))
+  expect_equal(keys[[3]]$children[[2]]$gp$lty, "solid")
+  for (k in 4:5) expect_equal(keys[[k]]$children[[2]]$gp$lty, STUB_DOTS)
   legends <- ggplot2::ggplot_build(ggplot2::autoplot(tm))$plot$guides$aesthetics
   expect_equal(legends, c("fill", "tube_mark", "gene_mark"))
   # the layer twice has one legend and says nothing of a second scale

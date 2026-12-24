@@ -452,8 +452,11 @@ test_that("the pass through an inversion runs against the reference, and the pas
   p <- autoplot(tm)
   expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(p)))
   expect_length(autoplot(tm, direction = FALSE)$layers, length(p$layers) - 1)
-  expect_equal(ggplot2::get_guide_data(p, "tube_mark")$.label, "pale: haplotype skips this sequence")
+  expect_equal(ggplot2::get_guide_data(p, "tube_mark")$.label, "pale: connector only (0 bp)")
   expect_null(ggplot2::get_guide_data(p + ggplot2::guides(tube_mark = "none"), "tube_mark"))
+  # rows of the caller's own draw too, with the key
+  own <- ggplot2::ggplot(tm) + geom_tubemap_passes(data = tm$pieces[!tm$pieces$reads, ])
+  expect_equal(nrow(ggplot2::layer_data(own, 1)), sum(!tm$pieces$reads))
 })
 
 test_that("only a folded graph has tube pieces", {

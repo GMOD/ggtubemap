@@ -163,8 +163,9 @@ Genes add two things to a map:
   so a dotted stub says it goes on and an arrow beside its name gives the
   strand. The legend names the marks the map has: the pale line is a
   "spacer (0 bp)" and a stub "rest not shown". `+ guides(gene_mark = "none")` removes
-  that row, and `+ guides(tube_mark = "none")` the one for the pale tubes of
-  haplotypes that skip a node
+  that row, and `+ guides(tube_mark = "none")` the one for pale tubes,
+  "connector only (0 bp)": a tube is pale where it passes a node without
+  reading it, as over a deletion or on its way round an inversion
 - **A line for each pass.** Where the reference turns back, as round a
   circular genome or through a repeat it reads twice, each stretch it reads
   in one sweep across the map is a line of its own, named "coxIII (1/2)",

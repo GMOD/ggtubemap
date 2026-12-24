@@ -175,7 +175,7 @@ it passes outside the nodes its walk steps on, so a tube is solid where
 it reads a node and pale where it only passes one: a deletion's is pale
 over the reference it leaves out, and an inversion's on the two passes
 round the block. A legend, the scale of the aesthetic \code{tube_mark}, says
-"pale: haplotype skips this sequence" where the map has such a pass, and
+"pale: connector only (0 bp)" where the map has such a pass, and
 \code{+ guides(tube_mark = "none")} removes it. Draw the nodes over it with \code{fill = NA}, as
 \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} does for a folded graph.
 

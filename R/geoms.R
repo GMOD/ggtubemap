@@ -472,7 +472,7 @@ gene_names <- function(tm) {
 
 # A gene's line where it has no bases is as pale as a tube that skips a node,
 # and only a gene that goes on past what is drawn is dotted
-PALE <- 0.35
+PALE <- 0.57
 STUB_DOTS <- "11"
 
 gene_lines <- function(tm) {
@@ -481,7 +481,8 @@ gene_lines <- function(tm) {
   lines$.linetype <- ifelse(stub, STUB_DOTS, "solid")
   lines$.alpha <- ifelse(lines$kind %in% "gap", PALE, 1)
   # drawn from its outer end, so that end has a dot however short the stub prints
-  outward <- stub & lines$xmin %in% placed_genes(tm)$xmax
+  genes <- placed_genes(tm)
+  outward <- stub & lines$xmin >= genes$xmax[match(lines$id, genes$id)]
   lines[outward, c("xmin", "xmax")] <- lines[outward, c("xmax", "xmin")]
   lines
 }
@@ -546,7 +547,7 @@ geom_tubemap_genes <- function(mapping = NULL, data = NULL, colour = NULL,
                     fixed(list(min_size = 0, vjust = 0.5, family = "sans", fontface = 3,
                                colour = ink),
                           mapping, ...)),
-      tubemap_layer(GeomTubemapGeneKey, table_from(data, gene_marks), aes(gene_mark = mark),
+      tubemap_layer(GeomTubemapGeneKey, key_from(data, gene_marks), aes(gene_mark = mark),
                     list(ink = ink, exon_fill = exon_fill), show.legend = NA)
     ),
     class = "tubemap_genes"
@@ -566,6 +567,12 @@ GENE_LINEWIDTH <- 0.3
 # several passes can be on the map, so its stub does not say "not shown"
 GENE_MARKS <- c(exon = "exon", three_prime = "3' end", gap = "spacer (0 bp)",
                 stub = "rest not shown", stub_pass = "rest elsewhere")
+
+# The rows of a legend's layer: the marks `pick` finds in the map, or `marks`
+# where the caller gave the rows to draw and not a layout
+key_from <- function(data, pick, marks = character()) {
+  if (is.null(data) || inherits(data, "tubemap")) table_from(data, pick) else data.frame(mark = marks)
+}
 
 # The marks a map has
 gene_marks <- function(tm) {
@@ -650,7 +657,7 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
 #'   it reads a node and pale where it only passes one: a deletion's is pale
 #'   over the reference it leaves out, and an inversion's on the two passes
 #'   round the block. A legend, the scale of the aesthetic `tube_mark`, says
-#'   "pale: haplotype skips this sequence" where the map has such a pass, and
+#'   "pale: connector only (0 bp)" where the map has such a pass, and
 #'   `+ guides(tube_mark = "none")` removes it. Draw the nodes over it with `fill = NA`, as
 #'   [autoplot.tubemap()] does for a folded graph.
 #' @param veil How much of a passing tube's colour the veil takes away, from
@@ -667,7 +674,7 @@ geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.55, ...) {
       tubemap_layer(GeomRect, table_from(data, passes),
                     with_defaults(mapping, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax)),
                     fixed(list(fill = "white", alpha = veil), mapping, ...)),
-      tubemap_layer(GeomTubemapTubeKey, table_from(data, marks), aes(tube_mark = mark),
+      tubemap_layer(GeomTubemapTubeKey, key_from(data, marks, "pass"), aes(tube_mark = mark),
                     list(veil = veil), show.legend = NA)
     ),
     class = "tubemap_passes"
@@ -679,11 +686,13 @@ ggplot_add.tubemap_passes <- function(object, plot, ...) {
   plot + c(unclass(object)) + (if (!plot$scales$has_scale("tube_mark")) tube_mark_scale())
 }
 
+# True of a deletion and of the passes round an inversion, whose haplotype reads
+# the block on another pass
 tube_mark_scale <- function() {
   scale_discrete_manual(
     "tube_mark", values = c(pass = "pass"), name = NULL,
     limits = function(marks) intersect("pass", marks),
-    labels = function(marks) rep("pale: haplotype skips this sequence", length(marks)),
+    labels = function(marks) rep("pale: connector only (0 bp)", length(marks)),
     guide = guide_legend(order = 3)
   )
 }

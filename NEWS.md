@@ -30,7 +30,7 @@
   under the other, the haplotypes first, so in a figure of the same height a
   map with genes can be smaller
 - A folded map with a tube that passes a node without reading it has a legend
-  for the pale tube, "pale: haplotype skips this sequence", which
+  for the pale tube, "pale: connector only (0 bp)", which
   `+ guides(tube_mark = "none")` removes
 - The caption lists branches with nothing of their own to label after "Not
   labelled on the map", in place of "No box of its own"
