@@ -372,13 +372,65 @@ dropped</li>
 </ul>
 </div>
 <div class="section level3">
+<h3 id="genes-on-a-haplotypes-own-sequence">Genes on a haplotype’s own sequence<a class="anchor" aria-label="anchor" href="#genes-on-a-haplotypes-own-sequence"></a>
+</h3>
+<p>A gene file of the reference has no genes on sequence the reference
+lacks. HG01978#2 has three C4 genes and GRCh38 has two, and the HPRC
+graph has the third as a 32.7 kb insertion. Pass the haplotype’s own
+genes as <code>haplotype_genes</code> to draw them there:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">own</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"HG01978_2.C4.bed"</span>, package <span class="op">=</span> <span class="st">"ggtubemap"</span><span class="op">)</span></span>
+<span><span class="va">third</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr6:31,972,047-32,055,647"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>                  haplotypes <span class="op">=</span> <span class="st">"HG01978#2"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">third</span>, genes <span class="op">=</span> <span class="va">genes</span>, haplotype_genes <span class="op">=</span> <span class="va">own</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/haplotype-genes.png" alt="HG01978#2 takes a 32.7 kb detour inside GRCh38’s C4A. Under GRCh38’s genes a row has C4A, C4B and C4B of HG01978#2: its C4A starts on the shared node to the left and ends inside the detour"><div class="figcaption">HG01978#2 takes a 32.7 kb detour inside GRCh38’s
+C4A. Under GRCh38’s genes a row has C4A, C4B and C4B of HG01978#2: its
+C4A starts on the shared node to the left and ends inside the
+detour</div>
+</div>
+<ul>
+<li>
+<strong>A line follows the haplotype’s walk.</strong> The insertion
+starts inside C4A, so the first 2.7 kb of HG01978#2’s C4A are on a node
+it shares with GRCh38 and the rest are in the insertion. The gene is one
+line across both, dotted between the nodes</li>
+<li>
+<strong>Every gene in the file is drawn</strong>, in rows under the
+reference’s. HG01978#2’s first C4B starts in the insertion and ends on
+the nodes of GRCh38’s C4A. The three lines show that HG01978#2 has one
+C4A and two C4B</li>
+<li>
+<strong>The branch label gives the share of each gene in the
+insertion</strong>, here
+<code>holds 87% of C4A and 13% of C4B in HG01978#2</code>, and says
+<code>GRCh38's C4A</code> of the gene the insertion is in. A branch that
+many haplotypes have is counted as before, and the genes are given for
+the haplotypes in <code>haplotype_genes</code> alone</li>
+<li>
+<code>haplotype_genes</code> takes a GFF3, GTF or BED file, which is
+read whole, or a data frame with a <code>contig</code>,
+<code>name</code>, <code>start</code> and <code>end</code> for each
+gene, and optionally <code>strand</code> and <code>exons</code>
+</li>
+<li>A contig is named as its walk, <code>HG01978#2#CM089273.1</code>, or
+alone, <code>CM089273.1</code>. One such as <code>chr6</code> that
+several walks have needs the full name</li>
+<li>A gene in sequence that <code>fold</code> merged away is not drawn,
+and a message names it</li>
+<li>The file here is a BED12 made by aligning the RefSeq mRNAs of C4A
+and C4B to the haplotype’s GenBank sequence with minimap2. <a href="https://github.com/agshumate/Liftoff" class="external-link">Liftoff</a> lifts a
+reference’s genes onto an assembly</li>
+</ul>
+</div>
+<div class="section level3">
 <h3 id="genes-in-a-custom-plot">Genes in a custom plot<a class="anchor" aria-label="anchor" href="#genes-in-a-custom-plot"></a>
 </h3>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> adds <code><a href="../reference/tubemap_layers.html">geom_tubemap_genes()</a></code> for a
-layout made with <code>genes</code>. In a plot built from layers, add it
-yourself. <code>colour</code> sets the lines, arrowheads and names, and
+layout made with genes. In a plot built from layers, add it yourself.
+<code>colour</code> sets the lines, arrowheads and names, and
 <code>exon_fill</code> the exon boxes:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">ctrb_map</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_tubes</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_nodes</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -396,8 +448,8 @@ gene lane in blue</div>
 <code>ctrb_map$genes</code> has a row for each gene with its
 <code>name</code>, <code>start</code>, <code>end</code> and
 <code>strand</code>, the <code>xmin</code>, <code>xmax</code> and
-<code>y</code> of its line, and its <code>label</code>
-</li>
+<code>y</code> of its line, and its <code>label</code>. Its
+<code>haplotype</code> is <code>NA</code> for the reference’s genes</li>
 <li>
 <code>ctrb_map$exons</code> has the <code>xmin</code>,
 <code>xmax</code> and <code>y</code> of each exon box</li>
@@ -410,14 +462,15 @@ the genes, the text after the colon in its label</li>
 <h3 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h3>
 <ul>
-<li>Genes are placed on the reference, so the annotation of another
-assembly cannot be drawn along that assembly’s tube. JBrowse’s <a href="https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes" class="external-link">C.
+<li>A haplotype’s genes are drawn in the lane under the map and not
+along its tube, and the lane has 12 rows for all of them. For many
+strains, JBrowse’s <a href="https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes" class="external-link">C.
 elegans pangenome tutorial</a> lifts the reference’s genes onto each of
 39 strains with <a href="https://github.com/agshumate/Liftoff" class="external-link">Liftoff</a> and draws them
 in the strains’ synteny lanes, coloured by each lifted gene’s identity
 to the reference gene: one under 95% is red. A lifted gene is the
-reference’s model placed on the strain, not an annotation of the strain.
-ggtubemap draws the reference’s genes only</li>
+reference’s model placed on the strain, not an annotation of the
+strain</li>
 <li>Tubes and nodes are not coloured by gene. To colour tubes by what
 they do to a gene, map <code>fill</code> to a column of the layout’s
 <code>shapes</code>, such as <code>allele</code>, as in <a href="#colour-by-anything">Colour by anything</a>
@@ -440,7 +493,7 @@ as in the genotypes example above.</p>
 of three HPRC samples, HG00438, HG00735 and HG02886. Keep GRCh38 and
 those three haplotypes, draw a panel per sample, and colour each read by
 the haplotype it <a href="#reads">follows</a>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chrm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"hprc-chrM"</span><span class="op">)</span></span>
 <span><span class="va">haplotype_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">chrm</span><span class="op">$</span><span class="va">tracks</span>, <span class="va">`[[`</span>, <span class="st">""</span>, <span class="st">"name"</span><span class="op">)</span></span>
 <span><span class="va">chrm</span><span class="op">$</span><span class="va">tracks</span> <span class="op">&lt;-</span> <span class="va">chrm</span><span class="op">$</span><span class="va">tracks</span><span class="op">[</span><span class="va">haplotype_names</span> <span class="op">==</span> <span class="st">"GRCh38#0#chrM"</span> <span class="op">|</span></span>
@@ -465,7 +518,7 @@ share.</p>
 <p><a href="https://github.com/GMOD/ggbandage" class="external-link">ggbandage</a> reads the
 same walk file for its Bandage-style layouts, and patchwork stacks a
 ggbandage plot over a tube map:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span>
 <span><span class="va">cut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".gfa"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
@@ -488,7 +541,7 @@ force-directed layout of the same cut, HG00133#2 lifted</div>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> builds its plot from these layers on
 <code>ggplot(tm)</code>, and each layer draws from the plot’s layout, or
 from a layout given as <code>data</code>:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_tubes</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_layers.html">geom_tubemap_reads</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -518,7 +571,7 @@ sequence when zoomed out.</p>
 which the map prints at a chosen number of pixels per inch. At the
 default of 96 pixels per inch, the printed map matches sequenceTubeMap
 at 100%:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_size.html">tubemap_size</a></span><span class="op">(</span><span class="va">tm</span>, legend <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="st">"tubemap.pdf"</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">tm</span><span class="op">)</span>, width <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"width"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>       height <span class="op">=</span> <span class="va">size</span><span class="op">[[</span><span class="st">"height"</span><span class="op">]</span><span class="op">]</span>, device <span class="op">=</span> <span class="va">cairo_pdf</span><span class="op">)</span></span></code></pre></div>
@@ -532,7 +585,7 @@ nesting as the spec. The spec’s
 is
 <code>list(encoding = list(width = list(scale = list(type = "log"))))</code>.
 The layout reads every key in this example:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/tubemap_example.html">tubemap_example</a></span><span class="op">(</span><span class="st">"brca1"</span><span class="op">)</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"merge"</span>, <span class="st">"unstrand"</span><span class="op">)</span>,</span>

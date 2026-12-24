@@ -94,8 +94,8 @@ autoplot(
   Draw
   [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)'s
   gene lane under the map; by default when the layout was made with
-  `genes`. The caption counts the genes the lane had no room for and
-  names up to five, even where it could draw none.
+  `genes` or `haplotype_genes`. The caption counts the genes the lane
+  had no room for and names up to five, even where it could draw none.
 
 - ...:
 

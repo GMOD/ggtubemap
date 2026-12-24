@@ -206,17 +206,18 @@ breakpoints are within 50 bp share a label, such as "deletion 4 kb to 4.1 kb
 (3 nearby alleles), 12 haplotypes", with a line to each; the <code>group</code>
 column of the layout's <code>branches</code> numbers them. Draws nothing for a graph
 that was not folded.</p></li>
-<li><p><code>geom_tubemap_genes()</code>: The genes <code><a href="tubemap_layout.html">tubemap_layout()</a></code>'s <code>genes</code> placed,
-in a lane under the map, as pantubemap draws them. Each pass of the
-reference over a gene, a run of nodes it reads in one sweep across the
-map, is a line with a box on each exon and its name above, numbered as
-"coxIII (2/2)" where the reference reads the gene in several passes. The
+<li><p><code>geom_tubemap_genes()</code>: The genes <code><a href="tubemap_layout.html">tubemap_layout()</a></code>'s <code>genes</code> and
+<code>haplotype_genes</code> placed, in a lane under the map, as pantubemap draws
+them. Each pass over a gene of the walk it is on, the reference's or a
+haplotype's, a run of nodes read in one sweep across the map, is a line with a box on each exon and its name above, numbered as
+"coxIII (2/2)" where the walk reads the gene in several passes. The
 line is solid over the nodes, an intron included, and dotted across the
 space between two of them and in a short stub where the gene goes on
 past the pass. An arrowhead where the gene's 3' end is drawn points the
 way it reads there; a pass without it carries the arrow by its name.
-Draws nothing for a layout made without <code>genes</code>. <code>mapping</code> and <code>...</code>
-style the names.</p></li>
+Draws nothing for a layout made without genes. <code>mapping</code> and <code>...</code>
+style the names, whose data has the <code>haplotype</code> of each, <code>NA</code> for the
+reference's.</p></li>
 <li><p><code>geom_tubemap_direction()</code>: Arrowheads along the tubes of a folded graph,
 pointing the way each walk runs, so the pass through an inversion reads
 against the reference.</p></li>

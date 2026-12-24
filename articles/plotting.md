@@ -322,12 +322,62 @@ breaks CTRB2, CTRB1
   figure
 - The row order does not matter, and rows outside the map are dropped
 
+### Genes on a haplotype’s own sequence
+
+A gene file of the reference has no genes on sequence the reference
+lacks. HG01978#2 has three C4 genes and GRCh38 has two, and the HPRC
+graph has the third as a 32.7 kb insertion. Pass the haplotype’s own
+genes as `haplotype_genes` to draw them there:
+
+``` r
+
+own <- system.file("extdata", "HG01978_2.C4.bed", package = "ggtubemap")
+third <- read_gfa(genome, region = "chr6:31,972,047-32,055,647", fold = 1000,
+                  haplotypes = "HG01978#2")
+autoplot(tubemap_layout(third, genes = genes, haplotype_genes = own))
+```
+
+![HG01978#2 takes a 32.7 kb detour inside GRCh38’s C4A. Under GRCh38’s
+genes a row has C4A, C4B and C4B of HG01978#2: its C4A starts on the
+shared node to the left and ends inside the
+detour](../reference/figures/haplotype-genes.png)
+
+HG01978#2 takes a 32.7 kb detour inside GRCh38’s C4A. Under GRCh38’s
+genes a row has C4A, C4B and C4B of HG01978#2: its C4A starts on the
+shared node to the left and ends inside the detour
+
+- **A line follows the haplotype’s walk.** The insertion starts inside
+  C4A, so the first 2.7 kb of HG01978#2’s C4A are on a node it shares
+  with GRCh38 and the rest are in the insertion. The gene is one line
+  across both, dotted between the nodes
+- **Every gene in the file is drawn**, in rows under the reference’s.
+  HG01978#2’s first C4B starts in the insertion and ends on the nodes of
+  GRCh38’s C4A. The three lines show that HG01978#2 has one C4A and two
+  C4B
+- **The branch label gives the share of each gene in the insertion**,
+  here `holds 87% of C4A and 13% of C4B in HG01978#2`, and says
+  `GRCh38's C4A` of the gene the insertion is in. A branch that many
+  haplotypes have is counted as before, and the genes are given for the
+  haplotypes in `haplotype_genes` alone
+- `haplotype_genes` takes a GFF3, GTF or BED file, which is read whole,
+  or a data frame with a `contig`, `name`, `start` and `end` for each
+  gene, and optionally `strand` and `exons`
+- A contig is named as its walk, `HG01978#2#CM089273.1`, or alone,
+  `CM089273.1`. One such as `chr6` that several walks have needs the
+  full name
+- A gene in sequence that `fold` merged away is not drawn, and a message
+  names it
+- The file here is a BED12 made by aligning the RefSeq mRNAs of C4A and
+  C4B to the haplotype’s GenBank sequence with minimap2.
+  [Liftoff](https://github.com/agshumate/Liftoff) lifts a reference’s
+  genes onto an assembly
+
 ### Genes in a custom plot
 
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 adds
 [`geom_tubemap_genes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
-for a layout made with `genes`. In a plot built from layers, add it
+for a layout made with genes. In a plot built from layers, add it
 yourself. `colour` sets the lines, arrowheads and names, and `exon_fill`
 the exon boxes:
 
@@ -351,23 +401,22 @@ The layout has the tables the layer draws from, in layout pixels:
 
 - `ctrb_map$genes` has a row for each gene with its `name`, `start`,
   `end` and `strand`, the `xmin`, `xmax` and `y` of its line, and its
-  `label`
+  `label`. Its `haplotype` is `NA` for the reference’s genes
 - `ctrb_map$exons` has the `xmin`, `xmax` and `y` of each exon box
 - `ctrb_map$branches$genes` has what each branch does to the genes, the
   text after the colon in its label
 
 ### Limits
 
-- Genes are placed on the reference, so the annotation of another
-  assembly cannot be drawn along that assembly’s tube. JBrowse’s [C.
-  elegans pangenome
+- A haplotype’s genes are drawn in the lane under the map and not along
+  its tube, and the lane has 12 rows for all of them. For many strains,
+  JBrowse’s [C. elegans pangenome
   tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes)
   lifts the reference’s genes onto each of 39 strains with
   [Liftoff](https://github.com/agshumate/Liftoff) and draws them in the
   strains’ synteny lanes, coloured by each lifted gene’s identity to the
   reference gene: one under 95% is red. A lifted gene is the reference’s
-  model placed on the strain, not an annotation of the strain. ggtubemap
-  draws the reference’s genes only
+  model placed on the strain, not an annotation of the strain
 - Tubes and nodes are not coloured by gene. To colour tubes by what they
   do to a gene, map `fill` to a column of the layout’s `shapes`, such as
   `allele`, as in [Colour by anything](#colour-by-anything)

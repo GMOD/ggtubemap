@@ -2,13 +2,41 @@
 
 ## ggtubemap (development version)
 
+- [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  takes `haplotype_genes`, genes on the haplotypes’ own contigs, from a
+  GFF3, GTF or BED file or a data frame, as ggbandage’s
+  `bandage_layout()` does. Each is drawn in the gene lane along its
+  haplotype’s walk, exons included, so a further copy of a gene in
+  inserted sequence has its name: the insertion of HG01978#2 at C4 has
+  `C4A · HG01978#2` under it
+
+  - A gene that starts on the reference’s nodes and ends in the
+    insertion is one line across both
+  - Every gene given is drawn, in rows for each haplotype under the
+    reference’s. ggbandage leaves one mostly on the reference’s nodes to
+    `genes`, but the gene there can have another name: HG01978#2’s first
+    C4B is on the nodes of GRCh38’s C4A
+  - The label of a folded map’s branch says how much of the gene is in
+    it:
+    `insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds 87% of C4A and 13% of C4B in HG01978#2`.
+    It says so only for haplotypes that have the branch and whose genes
+    were given
+  - The layout’s `branches` gain `haplotype_genes`, that text, and
+    `genes`, `gene_labels`, `gene_lines` and `exons` gain `haplotype`,
+    `NA` for the reference’s genes
+  - [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)
+    with `fold` returns `walks`, where each haplotype’s bases lie on the
+    folded nodes. A folded graph saved before has none, so read it again
+    to place `haplotype_genes` on it
+
 - The bundle folds with
-  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 6.0.0, which
+  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 6.2.0, which
   changes the branches of some maps read with `fold`
 
-  - With `cluster = TRUE`, `junction` branches that differ in length
-    alone are one branch, as insertions at one site are: five of about
-    16.4 kb at chr1:25,260,000-25,345,000 are one
+  - With `cluster = TRUE`, `junction` branches at one place whose
+    lengths are less than `fold` apart or within a tenth of the longer
+    are one branch: five of about 16.4 kb at chr1:25,260,000-25,345,000
+    are one
   - A change the graph breaks into pieces, each under `fold`, with a few
     bp of reference between them is one branch, where it was merged into
     the reference. A short repeat gains branches:

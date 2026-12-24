@@ -67,7 +67,8 @@ below is one part of it, spelled as in <code>@jbrowse/tubemap-core</code>'s
 <span>  reads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  facet <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  genes <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  curve_steps <span class="op">=</span> <span class="fl">16</span></span>
+<span>  curve_steps <span class="op">=</span> <span class="fl">16</span>,</span>
+<span>  haplotype_genes <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -160,6 +161,24 @@ GSTM1".</p></dd>
 <dt id="arg-curve-steps">curve_steps<a class="anchor" aria-label="anchor" href="#arg-curve-steps"></a></dt>
 <dd><p>Straight pieces per Bézier when curves are flattened.</p></dd>
 
+
+<dt id="arg-haplotype-genes">haplotype_genes<a class="anchor" aria-label="anchor" href="#arg-haplotype-genes"></a></dt>
+<dd><p>Genes on the haplotypes' own contigs, for sequence
+the reference lacks, such as a further copy of a gene: a file or a data
+frame as <code>genes</code> takes, with a <code>contig</code> for every gene, and a file is read
+whole. A contig is named as in the walk, <code>"HG01978#2#CM089273.1"</code>, or
+alone, <code>"CM089273.1"</code>; one alone that several walks have is an error.
+Positions are on the contig, also where the walk is of part of it. Every
+gene the map reaches is drawn in the lane along its haplotype's walk, on
+the reference's nodes and off them, in rows for each haplotype under the
+reference's, and labelled as "C4A · HG01978#2". A message names a gene
+that lies in sequence <code>fold</code> merged away, which is not drawn. On a folded
+graph the label of a branch says how much of each gene its inserted nodes
+hold and in which haplotype, as "holds 87% of C4A and 13% of C4B in
+HG01978#2", and names the reference's genes as "GRCh38's C4A". The label
+counts every haplotype with the branch, and says what it holds for those
+with genes in <code>haplotype_genes</code> alone.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -185,11 +204,13 @@ nodes its walk steps on: whether it <code>reads</code> a node or passes outside 
 and its <code>direction</code>, 1 left to right and -1 right to left. <code>ruler</code> holds
 each node visit of the ruler track, the first track with an
 <code>index_of_first_base</code>, in coordinate order, with the 1-based <code>start</code> of
-each; it is empty when no track has one. With <code>genes</code>, <code>genes</code> has a row
-for each pass of the reference over a gene, a run of nodes it reads in
+each; it is empty when no track has one. With <code>genes</code> or
+<code>haplotype_genes</code>, <code>genes</code> has a row for each pass over a gene of the walk
+it is on, the reference's or a haplotype's, a run of nodes it reads in
 one sweep across the map: the gene's <code>name</code>, <code>start</code> and <code>end</code>, 1-based
-and closed, and <code>strand</code>; which <code>pass</code> it is of how many <code>passes</code>, in the
-order the reference reads them; where it is drawn (<code>xmin</code>, <code>xmax</code>, <code>y</code>),
+and closed, on its <code>contig</code>, and <code>strand</code>; its <code>haplotype</code>, <code>NA</code> for the
+reference's genes, which the other gene tables have too; which <code>pass</code> it
+is of how many <code>passes</code>, in the order the walk reads them; where it is drawn (<code>xmin</code>, <code>xmax</code>, <code>y</code>),
 its <code>label</code> and the <code>label_y</code> of its row; whether it holds the gene's 3'
 end (<code>three_prime</code>) and at what x (<code>three_prime_x</code>); the way the gene
 reads in it (<code>direction</code>, 1 left to right and -1 right to left, <code>NA</code>
@@ -201,7 +222,9 @@ of a pass's line, of <code>kind</code> <code>"node"</code>, <code>"gap"</code> b
 a row for each piece of an exon. The lane has 12 rows at most, and
 <code>unplaced_genes</code> names the genes it had no room for, which
 <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> counts under the map. A folded graph's <code>branches</code>
-gain <code>genes</code>, what each does to them; and the <code>bounds</code> hold the lane.
+gain <code>genes</code>, what each does to the reference's genes, and
+<code>haplotype_genes</code>, what each holds of the haplotypes', <code>NA</code> for none; and
+the <code>bounds</code> hold the lane.
 <code>left_out</code> is the graph's <code>left_out</code>, the haplotypes <code><a href="read_gfa.html">read_gfa()</a></code>
 drew no track for, which <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code> names under the map.
 <code>nodes</code> and <code>outlines</code> have <code>abridged</code>, <code>TRUE</code> for a stretch of a

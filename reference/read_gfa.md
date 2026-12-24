@@ -99,7 +99,8 @@ read_gfa(
   its own as one branch, at any length, whose label gives the range of
   lengths it stands for and how many alleles. Sequence a walk holds
   between two stretches of reference it reads out of order, a
-  `junction`, joins the same way. Each walk still leaves and rejoins the
+  `junction`, joins where its lengths are less than `fold` apart or
+  within a tenth of the longer. Each walk still leaves and rejoins the
   reference where it does.
 
 ## Value
@@ -182,6 +183,15 @@ bp inserted and skipped, in the `inserted_bp_` and `skipped_bp_`
 columns, and a `label` that says so in words. The `length_only_bp_`
 columns are the bp of sequence not read that the fold merged away, in
 stretches too short together to keep as a hollow box.
+
+`walks` is where each haplotype's own bases lie on the folded nodes,
+which
+[`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)'s
+`haplotype_genes` are placed by: the `length` bases from `start`,
+0-based, on the contig `walk` lie on `node` from the offset `from` to
+`to`, counting down where the walk reads the node in `reverse`. Bases
+merged into the reference have `from` equal to `to`, or the bases they
+stand in place of.
 
 ## Details
 

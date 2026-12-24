@@ -133,8 +133,8 @@ folded: a warning says so and the graph comes back as it is.</p></dd>
 sequence of its own as one branch, at any length, whose label gives the
 range of lengths it stands for and how many alleles. Sequence a walk holds
 between two stretches of reference it reads out of order, a <code>junction</code>,
-joins the same way. Each walk still leaves and rejoins the reference where
-it does.</p></dd>
+joins where its lengths are less than <code>fold</code> apart or within a tenth of the
+longer. Each walk still leaves and rejoins the reference where it does.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -200,6 +200,12 @@ bp inserted and skipped, in the <code>inserted_bp_</code> and <code>skipped_bp_<
 and a <code>label</code> that says so in words. The <code>length_only_bp_</code> columns are
 the bp of sequence not read that the fold merged away, in stretches too
 short together to keep as a hollow box.</p>
+<p><code>walks</code> is where each haplotype's own bases lie on the folded nodes, which
+<code><a href="tubemap_layout.html">tubemap_layout()</a></code>'s <code>haplotype_genes</code> are placed by: the <code>length</code> bases
+from <code>start</code>, 0-based, on the contig <code>walk</code> lie on <code>node</code> from the offset
+<code>from</code> to <code>to</code>, counting down where the walk reads the node in <code>reverse</code>.
+Bases merged into the reference have <code>from</code> equal to <code>to</code>, or the bases
+they stand in place of.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

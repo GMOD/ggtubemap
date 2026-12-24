@@ -18,7 +18,8 @@ tubemap_layout(
   reads = NULL,
   facet = NULL,
   genes = NULL,
-  curve_steps = 16
+  curve_steps = 16,
+  haplotype_genes = NULL
 )
 ```
 
@@ -119,6 +120,25 @@ tubemap_layout(
 
   Straight pieces per Bézier when curves are flattened.
 
+- haplotype_genes:
+
+  Genes on the haplotypes' own contigs, for sequence the reference
+  lacks, such as a further copy of a gene: a file or a data frame as
+  `genes` takes, with a `contig` for every gene, and a file is read
+  whole. A contig is named as in the walk, `"HG01978#2#CM089273.1"`, or
+  alone, `"CM089273.1"`; one alone that several walks have is an error.
+  Positions are on the contig, also where the walk is of part of it.
+  Every gene the map reaches is drawn in the lane along its haplotype's
+  walk, on the reference's nodes and off them, in rows for each
+  haplotype under the reference's, and labelled as "C4A · HG01978#2". A
+  message names a gene that lies in sequence `fold` merged away, which
+  is not drawn. On a folded graph the label of a branch says how much of
+  each gene its inserted nodes hold and in which haplotype, as "holds
+  87% of C4A and 13% of C4B in HG01978#2", and names the reference's
+  genes as "GRCh38's C4A". The label counts every haplotype with the
+  branch, and says what it holds for those with genes in
+  `haplotype_genes` alone.
+
 ## Value
 
 A `tubemap` object: a list of data frames (`shapes`, `tracks`, `nodes`,
@@ -143,25 +163,29 @@ nodes its walk steps on: whether it `reads` a node or passes outside
 one, and its `direction`, 1 left to right and -1 right to left. `ruler`
 holds each node visit of the ruler track, the first track with an
 `index_of_first_base`, in coordinate order, with the 1-based `start` of
-each; it is empty when no track has one. With `genes`, `genes` has a row
-for each pass of the reference over a gene, a run of nodes it reads in
-one sweep across the map: the gene's `name`, `start` and `end`, 1-based
-and closed, and `strand`; which `pass` it is of how many `passes`, in
-the order the reference reads them; where it is drawn (`xmin`, `xmax`,
-`y`), its `label` and the `label_y` of its row; whether it holds the
-gene's 3' end (`three_prime`) and at what x (`three_prime_x`); the way
-the gene reads in it (`direction`, 1 left to right and -1 right to left,
-`NA` with no strand); and an `id` the other gene tables carry.
-`gene_labels` has a row for each name drawn, at `label_x`, once every
-800 layout pixels along a long pass; `gene_lines` a row for each
-straight stretch of a pass's line, of `kind` `"node"`, `"gap"` between
-two nodes, or `"stub"` where the gene goes on past the pass; and `exons`
-a row for each piece of an exon. The lane has 12 rows at most, and
-`unplaced_genes` names the genes it had no room for, which
+each; it is empty when no track has one. With `genes` or
+`haplotype_genes`, `genes` has a row for each pass over a gene of the
+walk it is on, the reference's or a haplotype's, a run of nodes it reads
+in one sweep across the map: the gene's `name`, `start` and `end`,
+1-based and closed, on its `contig`, and `strand`; its `haplotype`, `NA`
+for the reference's genes, which the other gene tables have too; which
+`pass` it is of how many `passes`, in the order the walk reads them;
+where it is drawn (`xmin`, `xmax`, `y`), its `label` and the `label_y`
+of its row; whether it holds the gene's 3' end (`three_prime`) and at
+what x (`three_prime_x`); the way the gene reads in it (`direction`, 1
+left to right and -1 right to left, `NA` with no strand); and an `id`
+the other gene tables carry. `gene_labels` has a row for each name
+drawn, at `label_x`, once every 800 layout pixels along a long pass;
+`gene_lines` a row for each straight stretch of a pass's line, of `kind`
+`"node"`, `"gap"` between two nodes, or `"stub"` where the gene goes on
+past the pass; and `exons` a row for each piece of an exon. The lane has
+12 rows at most, and `unplaced_genes` names the genes it had no room
+for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
 counts under the map. A folded graph's `branches` gain `genes`, what
-each does to them; and the `bounds` hold the lane. `left_out` is the
-graph's `left_out`, the haplotypes
+each does to the reference's genes, and `haplotype_genes`, what each
+holds of the haplotypes', `NA` for none; and the `bounds` hold the lane.
+`left_out` is the graph's `left_out`, the haplotypes
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
 track for, which
 [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
