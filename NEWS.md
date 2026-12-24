@@ -1,5 +1,7 @@
 # ggtubemap (development version)
 
+- A `NULL` among a read filter's `oneOf` or `noneOf` is a read with none, as `NA`
+  is, where it was dropped
 - `genes` and `haplotype_genes` read factor `start` and `end` columns by their
   labels, and a graph's factor `seq` column no longer stops `haplotype_genes`
 - `tubemap_layout()` lays out a graph with an `abridged` node and no `abridged`

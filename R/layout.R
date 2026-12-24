@@ -617,7 +617,10 @@ check_predicate <- function(predicate) {
                    paste0("`", read_memberships, "`", collapse = ", ")),
            call. = FALSE)
     }
-    members <- unlist(predicate[read_memberships], use.names = FALSE)
+    # unlist() drops a NULL, which is none as NA is
+    members <- unlist(lapply(predicate[intersect(read_memberships, stated)], function(m) {
+      if (is.list(m)) lapply(m, function(v) v %||% NA) else m
+    }), use.names = FALSE)
     flag <- field %in% read_fields$flag
     fits <- if (flag) {
       is.logical(members) && !anyNA(members)
@@ -661,7 +664,10 @@ transform_steps <- function(transform) {
 # The reads part without its data, which goes out beside the spec
 members_as_arrays <- function(predicate) {
   for (key in c("oneOf", "noneOf")) {
-    if (!is.null(predicate[[key]])) predicate[[key]] <- I(as.list(predicate[[key]]))
+    if (!is.null(predicate[[key]])) {
+      # a NULL among them is none, as NA is, and compact() would drop it
+      predicate[[key]] <- I(lapply(as.list(predicate[[key]]), function(m) m %||% NA))
+    }
   }
   predicate
 }

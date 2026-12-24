@@ -25,3 +25,15 @@ test_that("genes read factor columns by their labels", {
   own <- data.frame(contig = "c", name = "x", start = 1, end = 4)
   expect_equal(tubemap_layout(g, haplotype_genes = own)$genes$name, "x")
 })
+
+test_that("a NULL among a read filter's members is none, as NA is", {
+  graph <- tubemap_example("example-6")
+  reads <- function(members) {
+    tm <- tubemap_layout(graph, reads = list(filter = list(field = "read_group", noneOf = members)))
+    sum(tm$tracks$part == "reads")
+  }
+  expect_equal(reads(list("x", NULL)), reads(list("x", NA)))
+  expect_equal(reads(list(NULL)), reads(NA))
+  flags <- list(field = "is_reverse", oneOf = list(TRUE, NULL))
+  expect_error(tubemap_layout(graph, reads = list(filter = flags)), "tests `TRUE` or `FALSE`")
+})
