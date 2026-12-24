@@ -2,6 +2,33 @@
 
 ## ggtubemap (development version)
 
+- A tube layer given a fixed `fill` strokes its seams in that fill, and
+  one given a fixed translucent `alpha`, a gradient or `fill = NA`
+  strokes none
+
+- Printing a layout with a linear width says its bases a pixel, where it
+  said “log widths”, or printed nothing where the scale gave only a
+  `domain`
+
+- `facet = list()` is an error, where it split the reads by sample
+
+- A `NULL` among a read filter’s `oneOf` or `noneOf` is a read with
+  none, as `NA` is, where it was dropped
+
+- `genes` and `haplotype_genes` read factor `start` and `end` columns by
+  their labels, and a graph’s factor `seq` column no longer stops
+  `haplotype_genes`
+
+- [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+  lays out a graph with an `abridged` node and no `abridged` table, such
+  as one built by hand, where it stopped with a JavaScript error
+
+- The layout is tubemap-core 9.1.0’s. A stretch not read keeps its box,
+  label and length under the default `transform = "merge"`, where it
+  could be merged with the nodes around it, and the ruler counts its
+  true length at any width. Its box is no longer rounded to whole bases,
+  so it can move a few pixels
+
 - [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
   takes `haplotype_genes`, genes on the haplotypes’ own contigs, from a
   GFF3, GTF or BED file or a data frame, as ggbandage’s

@@ -39,7 +39,14 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="ggtubemap-development-version">ggtubemap (development version)<a class="anchor" aria-label="anchor" href="#ggtubemap-development-version"></a></h2>
-<ul><li>
+<ul><li><p>A tube layer given a fixed <code>fill</code> strokes its seams in that fill, and one given a fixed translucent <code>alpha</code>, a gradient or <code>fill = NA</code> strokes none</p></li>
+<li><p>Printing a layout with a linear width says its bases a pixel, where it said “log widths”, or printed nothing where the scale gave only a <code>domain</code></p></li>
+<li><p><code>facet = list()</code> is an error, where it split the reads by sample</p></li>
+<li><p>A <code>NULL</code> among a read filter’s <code>oneOf</code> or <code>noneOf</code> is a read with none, as <code>NA</code> is, where it was dropped</p></li>
+<li><p><code>genes</code> and <code>haplotype_genes</code> read factor <code>start</code> and <code>end</code> columns by their labels, and a graph’s factor <code>seq</code> column no longer stops <code>haplotype_genes</code></p></li>
+<li><p><code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> lays out a graph with an <code>abridged</code> node and no <code>abridged</code> table, such as one built by hand, where it stopped with a JavaScript error</p></li>
+<li><p>The layout is tubemap-core 9.1.0’s. A stretch not read keeps its box, label and length under the default <code>transform = "merge"</code>, where it could be merged with the nodes around it, and the ruler counts its true length at any width. Its box is no longer rounded to whole bases, so it can move a few pixels</p></li>
+<li>
 <p><code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> takes <code>haplotype_genes</code>, genes on the haplotypes’ own contigs, from a GFF3, GTF or BED file or a data frame, as ggbandage’s <code>bandage_layout()</code> does. Each is drawn in the gene lane along its haplotype’s walk, exons included, so a further copy of a gene in inserted sequence has its name: the insertion of HG01978#2 at C4 has <code>C4A · HG01978#2</code> under it</p>
 <ul><li>A gene that starts on the reference’s nodes and ends in the insertion is one line across both</li>
 <li>Every gene given is drawn, in rows for each haplotype under the reference’s. ggbandage leaves one mostly on the reference’s nodes to <code>genes</code>, but the gene there can have another name: HG01978#2’s first C4B is on the nodes of GRCh38’s C4A</li>
