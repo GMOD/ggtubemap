@@ -24,6 +24,7 @@ autoplot(
   branches = NROW(object$branches) > 0,
   direction = !is.null(object$pieces),
   genes = NROW(object$genes) > 0 || length(object$unplaced_genes) > 0,
+  veil = 0.75,
   ...
 )
 ```
@@ -96,6 +97,13 @@ autoplot(
   gene lane under the map; by default when the layout was made with
   `genes` or `haplotype_genes`. The caption counts the genes the lane
   had no room for and names up to five, even where it could draw none.
+
+- veil:
+
+  How much of its colour a tube of a folded graph loses where it passes
+  a node without reading it, from 0 to 1, as in
+  [`geom_tubemap_passes()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md).
+  pantubemap draws such a stretch solid, as `0` does here.
 
 - ...:
 

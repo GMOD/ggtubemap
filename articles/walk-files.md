@@ -127,12 +127,13 @@ autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160636000, 160647758)))
 
 ![The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes
 with pale grey boxes that say their length, such as 105 kb · length
-only, and a key that reads length only: sequence not read, 4 of 4
-haplotypes](../reference/figures/length-only.png)
+only, and a key that reads length only: sequence not read in 4 of 4
+haplotypes besides GRCh38](../reference/figures/length-only.png)
 
 The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with
 pale grey boxes that say their length, such as 105 kb · length only, and
-a key that reads length only: sequence not read, 4 of 4 haplotypes
+a key that reads length only: sequence not read in 4 of 4 haplotypes
+besides GRCh38
 
 - A hollow box is pale grey with a solid grey edge, and says its length
   where it is wide enough, such as “105 kb · length only”. It is as wide
@@ -148,7 +149,7 @@ a key that reads length only: sequence not read, 4 of 4 haplotypes
 - `unabridged = list(only = "HG00133#1")` reads the haplotypes it names
   for certain and no others. Here it reads HG00133#1’s 105 kb and leaves
   the hollow boxes of the other three, and the key says 3 of 4
-  haplotypes
+  haplotypes besides GRCh38
 - A message lists the haplotypes `"auto"` or a vector of names left
   length only, and the graph’s `abridged` holds them, each with a
   `status`. `FALSE` and `list(only = )` ask for length only, so they
@@ -252,9 +253,16 @@ reference. Their tube runs under the block to its far end, turns, comes
 back through the block, turns again and goes on. The tube is pale on the
 two passes under the block and solid on the pass back through it.
 [`geom_tubemap_direction()`](https://gmod.org/ggtubemap/reference/tubemap_layers.md)
-draws an arrowhead along each tube in the direction its walk runs, and
+draws arrowheads where a tube reads a node, in the direction its walk
+runs, and
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 adds this layer to a folded graph.
+
+pantubemap draws the pale stretches solid. ggtubemap fades them because
+a printed figure has no hover to say which part of a tube holds
+sequence. Pass `veil = 0` to
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+for solid tubes.
 
 ``` r
 

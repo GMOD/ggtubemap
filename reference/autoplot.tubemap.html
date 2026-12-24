@@ -67,6 +67,7 @@ so scales, themes and further layers add on as usual.</p>
 <span>  branches <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">NROW</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">branches</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
 <span>  direction <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">pieces</span><span class="op">)</span>,</span>
 <span>  genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">NROW</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">genes</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">unplaced_genes</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>,</span>
+<span>  veil <span class="op">=</span> <span class="fl">0.75</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -130,6 +131,13 @@ default when the layout was made with <code>genes</code> or <code>haplotype_gene
 caption counts the
 genes the lane had no room for and names up to five, even where it
 could draw none.</p></dd>
+
+
+<dt id="arg-veil">veil<a class="anchor" aria-label="anchor" href="#arg-veil"></a></dt>
+<dd><p>How much of its colour a tube of a folded graph loses where it
+passes a node without reading it, from 0 to 1, as in
+<code><a href="tubemap_layers.html">geom_tubemap_passes()</a></code>. pantubemap draws such a stretch solid, as <code>0</code>
+does here.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

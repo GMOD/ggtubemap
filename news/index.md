@@ -41,8 +41,21 @@
   of the same height a map with genes can be smaller
 
 - A folded map with a tube that passes a node without reading it has a
-  legend for the pale tube, “pale: connector only (0 bp)”, which
+  legend for the pale tube, “pale: no sequence here”, which
   `+ guides(tube_mark = "none")` removes
+
+- A tube that passes a node without reading it is fainter and has no
+  arrowheads, so it no longer looks like a path beside a variant, except
+  where its haplotype turns back on the map. A tube too low to show them
+  at the width in view has no arrowheads. A tube that crosses it is
+  whole. `autoplot(veil = 0.55)` gives the earlier shade. pantubemap
+  draws the same stretches solid, so a folded map looks different there;
+  `veil = 0` is the closest to it. A map read without `fold` is
+  unchanged. The box round a variant no longer thickens on a wide map
+  until it covers its neighbours
+
+- The key of the “length only” boxes counts them “in 4 of 4 haplotypes
+  besides GRCh38”, in place of “4 of 4 haplotypes”
 
 - The caption lists branches with nothing of their own to label after
   “Not labelled on the map”, in place of “No box of its own”

@@ -174,10 +174,10 @@ of them, to show the mark, and the picture is its last 12 kb:</p>
 <span><span class="va">kiv2_map</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">kiv2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">kiv2_map</span>, xlim <span class="op">=</span> <span class="fu"><a href="../reference/tubemap_x.html">tubemap_x</a></span><span class="op">(</span><span class="va">kiv2_map</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">160636000</span>, <span class="fl">160647758</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/length-only.png" alt="The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with pale grey boxes that say their length, such as 105 kb · length only, and a key that reads length only: sequence not read, 4 of 4 haplotypes"><div class="figcaption">The last 12 kb of the KIV-2 window folded at 1
+<img src="../reference/figures/length-only.png" alt="The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with pale grey boxes that say their length, such as 105 kb · length only, and a key that reads length only: sequence not read in 4 of 4 haplotypes besides GRCh38"><div class="figcaption">The last 12 kb of the KIV-2 window folded at 1
 kb: four haplotypes with pale grey boxes that say their length, such as
 105 kb · length only, and a key that reads length only: sequence not
-read, 4 of 4 haplotypes</div>
+read in 4 of 4 haplotypes besides GRCh38</div>
 </div>
 <ul>
 <li>A hollow box is pale grey with a solid grey edge, and says its
@@ -199,7 +199,7 @@ and <code>FALSE</code> reads none</li>
 <code>unabridged = list(only = "HG00133#1")</code> reads the
 haplotypes it names for certain and no others. Here it reads HG00133#1’s
 105 kb and leaves the hollow boxes of the other three, and the key says
-3 of 4 haplotypes</li>
+3 of 4 haplotypes besides GRCh38</li>
 <li>A message lists the haplotypes <code>"auto"</code> or a vector of
 names left length only, and the graph’s <code>abridged</code> holds
 them, each with a <code>status</code>. <code>FALSE</code> and
@@ -300,9 +300,13 @@ reverse. In these 16.6 kb of chr16, 439 haplotypes pass the block
 against the reference. Their tube runs under the block to its far end,
 turns, comes back through the block, turns again and goes on. The tube
 is pale on the two passes under the block and solid on the pass back
-through it. <code><a href="../reference/tubemap_layers.html">geom_tubemap_direction()</a></code> draws an arrowhead
-along each tube in the direction its walk runs, and
+through it. <code><a href="../reference/tubemap_layers.html">geom_tubemap_direction()</a></code> draws arrowheads where
+a tube reads a node, in the direction its walk runs, and
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> adds this layer to a folded graph.</p>
+<p>pantubemap draws the pale stretches solid. ggtubemap fades them
+because a printed figure has no hover to say which part of a tube holds
+sequence. Pass <code>veil = 0</code> to <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> for
+solid tubes.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr16:75,204,000-75,225,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">inv</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>

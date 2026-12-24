@@ -44,9 +44,15 @@ geom_tubemap_genes(
   ...
 )
 
-geom_tubemap_direction(mapping = NULL, data = NULL, spacing = 60, ...)
+geom_tubemap_direction(
+  mapping = NULL,
+  data = NULL,
+  spacing = 60,
+  xlim = NULL,
+  ...
+)
 
-geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.55, ...)
+geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.75, ...)
 ```
 
 ## Arguments
@@ -100,6 +106,15 @@ geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.55, ...)
 - spacing:
 
   Layout pixels between arrowheads.
+
+- xlim:
+
+  The limits given to
+  [`coord_tubemap()`](https://gmod.org/ggtubemap/reference/coord_tubemap.md),
+  on a map zoomed in on part of the layout, whose tubes print larger and
+  so can show arrowheads the whole map has no room for.
+  [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
+  passes its own.
 
 - veil:
 
@@ -194,16 +209,20 @@ haplotype drawn in colour over the rest in grey.
   `NA` for the reference's.
 
 - `geom_tubemap_direction()`: Arrowheads along the tubes of a folded
-  graph, pointing the way each walk runs, so the pass through an
-  inversion reads against the reference.
+  graph, pointing the way each walk runs where it reads a node, so the
+  pass through an inversion reads against the reference. A stretch that
+  only passes a node has them where the walk turns back on the map, to
+  follow its route, and none otherwise, since the walk has no sequence
+  there. A tube so low that its arrowheads would print as specks has
+  none.
 
 - `geom_tubemap_passes()`: A veil over each tube of a folded graph where
   it passes outside the nodes its walk steps on, so a tube is solid
   where it reads a node and pale where it only passes one: a deletion's
   is pale over the reference it leaves out, and an inversion's on the
   two passes round the block. A legend, the scale of the aesthetic
-  `tube_mark`, says "pale: connector only (0 bp)" where the map has such
-  a pass, and `+ guides(tube_mark = "none")` removes it. Draw the nodes
+  `tube_mark`, says "pale: no sequence here" where the map has such a
+  pass, and `+ guides(tube_mark = "none")` removes it. Draw the nodes
   over it with `fill = NA`, as
   [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
   does for a folded graph.
