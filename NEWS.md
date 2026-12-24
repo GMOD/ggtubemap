@@ -1,5 +1,6 @@
 # ggtubemap (development version)
 
+- `facet = list()` is an error, where it split the reads by sample
 - A `NULL` among a read filter's `oneOf` or `noneOf` is a read with none, as `NA`
   is, where it was dropped
 - `genes` and `haplotype_genes` read factor `start` and `end` columns by their

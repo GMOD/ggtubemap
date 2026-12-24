@@ -37,3 +37,7 @@ test_that("a NULL among a read filter's members is none, as NA is", {
   flags <- list(field = "is_reverse", oneOf = list(TRUE, NULL))
   expect_error(tubemap_layout(graph, reads = list(filter = flags)), "tests `TRUE` or `FALSE`")
 })
+
+test_that("a facet with no field is an error", {
+  expect_error(tubemap_layout(two_nodes(), facet = list()), "`facet` is a field")
+})

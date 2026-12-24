@@ -684,6 +684,10 @@ facet_part <- function(facet) {
   }
   part <- if (is.list(facet)) facet else list(field = facet)
   check_keys(part, "facet", "field")
+  # match.arg() takes NULL as its first choice
+  if (is.null(part[["field"]])) {
+    stop("`facet` is a field, or `list(field = )`.", call. = FALSE)
+  }
   part$field <- match.arg(part[["field"]], c("sample_name", "read_group", "sample"))
   part
 }
