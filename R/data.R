@@ -92,8 +92,8 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   sequence of its own as one branch, at any length, whose label gives the
 #'   range of lengths it stands for and how many alleles. Sequence a walk holds
 #'   between two stretches of reference it reads out of order, a `junction`,
-#'   joins the same way. Each walk still leaves and rejoins the reference where
-#'   it does.
+#'   joins where its lengths are less than `fold` apart or within a tenth of the
+#'   longer. Each walk still leaves and rejoins the reference where it does.
 #' @return A list of `nodes` (a data frame of `name` and `seq`, or
 #'   `sequence_length` where a segment's sequence is `*`) and `tracks`, and
 #'   from a walk file `left_out`, a data frame of each `haplotype` that got no

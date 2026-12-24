@@ -22,10 +22,10 @@
       on the folded nodes. A folded graph saved before has none, so read it
       again to place `haplotype_genes` on it
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
-  6.0.0, which changes the branches of some maps read with `fold`
-    - With `cluster = TRUE`, `junction` branches that differ in length alone are
-      one branch, as insertions at one site are: five of about 16.4 kb at
-      chr1:25,260,000-25,345,000 are one
+  6.2.0, which changes the branches of some maps read with `fold`
+    - With `cluster = TRUE`, `junction` branches at one place whose lengths are
+      less than `fold` apart or within a tenth of the longer are one branch: five
+      of about 16.4 kb at chr1:25,260,000-25,345,000 are one
     - A change the graph breaks into pieces, each under `fold`, with a few bp of
       reference between them is one branch, where it was merged into the
       reference. A short repeat gains branches: chr14:34,543,000-34,562,000 at

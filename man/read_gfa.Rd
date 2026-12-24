@@ -72,8 +72,8 @@ folded: a warning says so and the graph comes back as it is.}
 sequence of its own as one branch, at any length, whose label gives the
 range of lengths it stands for and how many alleles. Sequence a walk holds
 between two stretches of reference it reads out of order, a \code{junction},
-joins the same way. Each walk still leaves and rejoins the reference where
-it does.}
+joins where its lengths are less than \code{fold} apart or within a tenth of the
+longer. Each walk still leaves and rejoins the reference where it does.}
 }
 \value{
 A list of \code{nodes} (a data frame of \code{name} and \code{seq}, or
