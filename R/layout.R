@@ -716,8 +716,11 @@ width_words <- function(spec) {
   scale <- width[["scale"]]
   if (!is.null(width[["value"]])) {
     sprintf("every node %g px", width[["value"]])
-  } else if (!is.null(scale[["domain"]])) {
-    sprintf("%g bp a px", scale[["domain"]][2] / scale[["range"]][2])
+  } else if (is_linear(width)) {
+    # the bridge's defaults: 100 bases to a character
+    domain <- scale[["domain"]] %||% c(0, 100)
+    range <- scale[["range"]] %||% c(0, 8.401)
+    sprintf("%g bp a px", domain[2] / range[2])
   } else if (identical(scale[["type"]], "identity")) {
     "a base per character"
   } else {

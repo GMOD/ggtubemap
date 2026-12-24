@@ -1,5 +1,7 @@
 # ggtubemap (development version)
 
+- Printing a layout with a linear width says its bases a pixel, where it said
+  "log widths", or printed nothing where the scale gave only a `domain`
 - `facet = list()` is an error, where it split the reads by sample
 - A `NULL` among a read filter's `oneOf` or `noneOf` is a read with none, as `NA`
   is, where it was dropped

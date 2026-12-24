@@ -41,3 +41,14 @@ test_that("a NULL among a read filter's members is none, as NA is", {
 test_that("a facet with no field is an error", {
   expect_error(tubemap_layout(two_nodes(), facet = list()), "`facet` is a field")
 })
+
+test_that("a linear width states its bases a pixel, whichever ends it gives", {
+  words <- function(...) {
+    scale <- list(type = "linear", ...)
+    tm <- tubemap_layout(two_nodes(), nodes = list(encoding = list(width = list(scale = scale))))
+    capture.output(print(tm))
+  }
+  expect_match(words(), "(11.9033 bp a px)", fixed = TRUE)
+  expect_match(words(domain = c(0, 200)), "(23.8067 bp a px)", fixed = TRUE)
+  expect_match(words(range = c(0, 5)), "(20 bp a px)", fixed = TRUE)
+})
