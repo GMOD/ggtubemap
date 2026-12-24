@@ -32,6 +32,8 @@
 - A folded map with a tube that passes a node without reading it has a legend
   for the pale tube, "pale: connector only (0 bp)", which
   `+ guides(tube_mark = "none")` removes
+- The key of the "length only" boxes counts them "in 4 of 4 haplotypes besides
+  the reference", in place of "4 of 4 haplotypes"
 - The caption lists branches with nothing of their own to label after "Not
   labelled on the map", in place of "No box of its own"
 - Arrowheads at genes' 3' ends keep to their own panel under a facet by

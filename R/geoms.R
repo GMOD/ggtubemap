@@ -296,7 +296,9 @@ HOLLOW_MARK <- list(fill = "#f0f0f0", colour = "#8a8a8a", alpha = 0.85)
 length_only_scale <- function(length_only) {
   scale_linetype_manual(
     name = NULL, values = c(abridged = "solid"),
-    labels = c(abridged = paste(c(length_only$key, length_only$count), collapse = "\n")),
+    labels = c(abridged = paste(c(length_only$key, if (!is.null(length_only$count)) {
+      paste("in", length_only$count, "besides the reference")
+    }), collapse = "\n")),
     guide = guide_legend(order = 2, override.aes = list(linewidth = 0.5))
   )
 }

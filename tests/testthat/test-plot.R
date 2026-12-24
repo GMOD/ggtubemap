@@ -257,7 +257,7 @@ test_that("the nodes layer keys a stretch not read, alone as in autoplot, never 
   p <- autoplot(abridged)
   scale <- p$scales$get_scales("linetype")
   expect_equal(scale$palette.cache %||% scale$palette(1), c(abridged = "solid"))
-  expect_match(ggplot_build(p)$plot$scales$get_scales("linetype")$get_labels(), "^length only: sequence not read\n\\d+ of \\d+ haplotypes$")
+  expect_match(ggplot_build(p)$plot$scales$get_scales("linetype")$get_labels(), "^length only: sequence not read\nin \\d+ of \\d+ haplotypes besides the reference$")
   expect_null(autoplot(tubemap_layout(tubemap_example("example-6")))$scales$get_scales("linetype"))
   linetypes_in <- function(p) unique(unlist(lapply(ggplot_build(p)$data, function(d) d$linetype)))
   for (plot in list(p, ggplot(abridged) + geom_tubemap_nodes(), ggplot() + geom_tubemap_nodes(data = abridged),

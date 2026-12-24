@@ -423,7 +423,7 @@ test_that("a stretch not read is one hollow box, solid-rimmed and pale grey, tha
   p <- ggplot2::autoplot(tm)
   built <- ggplot2::ggplot_build(p)
   scale <- built$plot$scales$get_scales("linetype")
-  expect_equal(scale$get_labels(), "length only: sequence not read\n4 of 8 haplotypes",
+  expect_equal(scale$get_labels(), "length only: sequence not read\nin 4 of 8 haplotypes besides the reference",
                ignore_attr = TRUE)
   expect_equal(scale$get_limits(), "abridged")
   marks <- Filter(function(d) "abridged" %in% d$linetype || "solid" %in% d$linetype, built$data)
@@ -448,7 +448,7 @@ test_that("a folded map keeps the hollow boxes, each on its own haplotype's trac
   expect_equal(tm$nodes$label[tm$nodes$name == "S#1#c:12-70022"], "70 kb \u00b7 length only")
   built <- ggplot2::ggplot_build(ggplot2::autoplot(tm))
   expect_equal(built$plot$scales$get_scales("linetype")$get_labels(),
-               "length only: sequence not read\n4 of 8 haplotypes", ignore_attr = TRUE)
+               "length only: sequence not read\nin 4 of 8 haplotypes besides the reference", ignore_attr = TRUE)
   fills <- unlist(lapply(built$data, function(d) unique(d$fill)))
   expect_true("#f0f0f0" %in% fills)
 })
