@@ -505,9 +505,9 @@ gene_exons <- function(tm) {
 #'   past the pass. An arrowhead where the gene's 3' end is drawn points the
 #'   way it reads there; a pass without it carries the arrow by its name.
 #'   Draws nothing for a layout made without genes. A legend, the scale of the
-#'   aesthetic `gene_mark`, says what the marks in the lane are, an exon, the
-#'   3' end, the space between nodes and a gene that goes on, those the map
-#'   has; `+ guides(gene_mark = "none")` removes it. `mapping` and `...`
+#'   aesthetic `gene_mark`, says what the marks in the lane are, those the map
+#'   has: "exon", "3' end", "gap in drawing" for the space between two nodes,
+#'   which holds none of the gene, and "rest not shown" for a stub; `+ guides(gene_mark = "none")` removes it. `mapping` and `...`
 #'   style the names, whose data has the `haplotype` of each, `NA` for the
 #'   reference's.
 #' @param colour Colour of the gene lines and arrowheads, by default
@@ -551,8 +551,8 @@ GENE_LINEWIDTH <- 0.3
 # The marks of the gene lane and what the legend calls each, in its order, short
 # enough that the four fit a column 3.5 inches wide. No base of the gene is on
 # the dotted line, where an intron's is solid
-GENE_MARKS <- c(exon = "exon", three_prime = "3' end", gap = "between nodes",
-                stub = "continues")
+GENE_MARKS <- c(exon = "exon", three_prime = "3' end", gap = "gap in drawing",
+                stub = "rest not shown")
 
 # The marks a map has
 gene_marks <- function(tm) {

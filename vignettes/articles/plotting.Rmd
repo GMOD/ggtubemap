@@ -160,8 +160,10 @@ Genes add two things to a map:
   reads as a solid line between boxes. The arrowhead at the 3' end points
   the way the gene reads there. GSTM5 runs past the right edge of this map,
   so a dotted stub says it goes on and an arrow beside its name gives the
-  strand. The legend's second row names the marks the map has, and
-  `+ guides(gene_mark = "none")` removes it
+  strand. The legend's second row names the marks the map has:
+  the line between two nodes is a "gap in drawing", which holds none of the
+  gene, and a stub is "rest not shown". `+ guides(gene_mark = "none")` removes
+  that row
 - **A line for each pass.** Where the reference turns back, as round a
   circular genome or through a repeat it reads twice, each stretch it reads
   in one sweep across the map is a line of its own, named "coxIII (1/2)",

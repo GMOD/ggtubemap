@@ -21,8 +21,9 @@
     - `read_gfa()` with `fold` returns `walks`, where each haplotype's bases lie
       on the folded nodes. A folded graph saved before has none, so read it
       again to place `haplotype_genes` on it
-- A map with genes has a legend of the marks in the gene lane: an exon, the 3'
-  end, a dotted line between nodes and a dotted end where the gene continues.
+- A map with genes has a legend of the marks in the gene lane: "exon",
+  "3' end", "gap in drawing" for the dotted line between two nodes, which holds
+  none of the gene, and "rest not shown" for a dotted end.
   It lists those the map has, in `geom_tubemap_genes()`'s own colours, and
   `+ guides(gene_mark = "none")` removes it. `theme_tubemap()` puts one legend
   under the other, the haplotypes first, so in a figure of the same height a

@@ -79,9 +79,9 @@ test_that("the legend names the marks the gene lane has, and guides() removes it
   own <- function(...) ggplot2::autoplot(folded(genes = data.frame(name = "G", ...)))
   whole <- own(start = 6200, end = 6400, strand = "+")
   expect_equal(named(whole), c("exon", "3' end"))
-  expect_equal(named(own(start = 6200, end = 9000)), c("exon", "continues"))
+  expect_equal(named(own(start = 6200, end = 9000)), c("exon", "rest not shown"))
   expect_equal(named(ggplot2::autoplot(folded(genes = genes))),
-               c("exon", "3' end", "between nodes", "continues"))
+               c("exon", "3' end", "gap in drawing", "rest not shown"))
   expect_null(named(whole + ggplot2::guides(gene_mark = "none")))
   expect_null(named(ggplot2::autoplot(folded())))
 })
