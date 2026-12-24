@@ -628,11 +628,18 @@ GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
   }
 )
 
+# The lowest tube that has arrowheads, which are 0.6 of its height: 8 layout
+# pixels, or on a wide map as many as print them about 2 pt high at 7 inches
+smallest_headed <- function(tm) {
+  max(8, diff(unlist(tm$bounds[c("minX", "maxX")])) / 150)
+}
+
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
 #'   pointing the way each walk runs where it reads a node, so the pass through
 #'   an inversion reads against the reference. A stretch that only passes a node
 #'   has them where the walk turns back on the map, to follow its route, and
-#'   none otherwise, since the walk has no sequence there.
+#'   none otherwise, since the walk has no sequence there. A tube so low that
+#'   its arrowheads would print as specks has none.
 #' @param spacing Layout pixels between arrowheads.
 #' @export
 geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ...) {
@@ -643,7 +650,8 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
     # shows, so its passes between have arrowheads too, dark on the pale tube
     turns <- unique(d[d$direction < 0, c("panel", "track_id")])
     turned <- paste(d$panel, d$track_id) %in% paste(turns$panel, turns$track_id)
-    d <- d[(d$reads %in% TRUE | turned) & d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
+    d <- d[(d$reads %in% TRUE | turned) & d$ymax - d$ymin >= smallest_headed(tm) &
+             d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
     rows_of(do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
       n <- max(1, floor((d$xmax[i] - d$xmin[i]) / spacing))
       centre <- d$xmin[i] + (seq_len(n) - 0.5) * (d$xmax[i] - d$xmin[i]) / n

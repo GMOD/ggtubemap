@@ -37,7 +37,8 @@
 #'   could draw none.
 #' @param veil How much of its colour a tube of a folded graph loses where it
 #'   passes a node without reading it, from 0 to 1, as in
-#'   [geom_tubemap_passes()].
+#'   [geom_tubemap_passes()]. pantubemap draws such a stretch solid, as `0`
+#'   does here.
 #' @param ... Not used; a misspelt argument is an error.
 #' @return A ggplot. When `tubes` maps no `fill` and `reads` maps none or
 #'   one whose values are haplotypes, as `follows`, it carries
@@ -89,7 +90,7 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     # a folded map's curves go over the veil, which would cut one that crosses
     # a tube it makes pale
     (if (folded) geom_tubemap_tubes(tubes, data = tube_shapes(TRUE)) else geom_tubemap_tubes(tubes)) +
-    (if (folded) geom_tubemap_passes(veil = veil)) +
+    (if (folded && veil > 0) geom_tubemap_passes(veil = veil)) +
     (if (folded) geom_tubemap_tubes(tubes, data = tube_shapes(FALSE))) +
     (if (has_bands(object)) geom_tubemap_bands(bands)) +
     geom_tubemap_reads(reads) +

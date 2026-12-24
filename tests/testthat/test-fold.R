@@ -473,6 +473,14 @@ test_that("the pass through an inversion runs against the reference, and the pas
   expect_equal(sum(vapply(drawn, nrow, 0L)), sum(tm$shapes$part == "tubes"))
   expect_equal(unique(drawn[[1]]$shape), "rectangle")
   expect_equal(autoplot(tm, veil = 0.55)$layers[[2]]$aes_params$alpha, 0.55)
+  # solid tubes have no pale one to explain
+  expect_null(ggplot2::get_guide_data(autoplot(tm, veil = 0), "tube_mark"))
+  # on a map ten times as wide the same tubes print too low for arrowheads
+  wide <- tm
+  wide$bounds$maxX <- wide$bounds$minX + 10 * diff(unlist(tm$bounds[c("minX", "maxX")]))
+  low <- max(tm$pieces$ymax - tm$pieces$ymin) < smallest_headed(wide)
+  expect_true(low)
+  expect_equal(nrow(ggplot2::layer_data(ggplot2::ggplot(wide) + geom_tubemap_direction(), 1)), 0)
   # rows of the caller's own draw too, with the key
   own <- ggplot2::ggplot(tm) + geom_tubemap_passes(data = tm$pieces[!tm$pieces$reads, ])
   expect_equal(nrow(ggplot2::layer_data(own, 1)), sum(!tm$pieces$reads))

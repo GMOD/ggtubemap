@@ -63,7 +63,8 @@ could draw none.}
 
 \item{veil}{How much of its colour a tube of a folded graph loses where it
 passes a node without reading it, from 0 to 1, as in
-\code{\link[=geom_tubemap_passes]{geom_tubemap_passes()}}.}
+\code{\link[=geom_tubemap_passes]{geom_tubemap_passes()}}. pantubemap draws such a stretch solid, as \code{0}
+does here.}
 
 \item{...}{Not used; a misspelt argument is an error.}
 }
