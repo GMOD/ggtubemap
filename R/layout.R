@@ -314,9 +314,10 @@ tubemap_layout <- function(graph, transform = "merge",
     reads = all[length(tracks) + seq_along(read_data)],
     spec = as_object(spec),
     steps = curve_steps,
-    abridged = haplotypes_abridged(graph$abridged),
     places = !is.null(haplotype_genes)
   )
+  # assigned, so that none is left out: the bridge would read a null as a count
+  request$abridged <- haplotypes_abridged(graph$abridged)
   json <- jsonlite::toJSON(request, auto_unbox = TRUE, null = "null",
                            na = "null", digits = NA, json_verbatim = TRUE)
   out <- jsonlite::fromJSON(js_call("tubemapLayout", as.character(json)))

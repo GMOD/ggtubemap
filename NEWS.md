@@ -1,5 +1,7 @@
 # ggtubemap (development version)
 
+- `tubemap_layout()` lays out a graph with an `abridged` node and no `abridged`
+  table, such as one built by hand, where it stopped with a JavaScript error
 - `tubemap_layout()` takes `haplotype_genes`, genes on the haplotypes' own
   contigs, from a GFF3, GTF or BED file or a data frame, as ggbandage's
   `bandage_layout()` does. Each is drawn in the gene lane along its haplotype's
