@@ -82,6 +82,12 @@ test_that("a branch counts its carriers among the haplotypes with a walk across 
   expect_equal(b$label, c("deletion 4 kb, 1 of 2 haplotypes",
                           "2 kb in place of 4 kb, 1 of 2 haplotypes",
                           "walk end at 2,001, 1 haplotype"))
+  # an allele is named without the count, in the words graph-fold gives now or next
+  alleles <- track_alleles(g)
+  expect_false(any(grepl("haplotype", alleles)))
+  expect_true("deletion 4 kb" %in% alleles)
+  g$branches$label <- sub("of 2 haplotypes", "of 2 spanning haplotypes", b$label)
+  expect_equal(track_alleles(g), alleles)
 })
 
 test_that("the folded nodes are the reference between breakpoints, and every step is on one", {

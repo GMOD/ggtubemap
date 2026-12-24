@@ -416,7 +416,7 @@ split_haplotypes <- function(graph) {
 
 track_alleles <- function(graph) {
   reference <- sub("#.*", "", graph$tracks[[1]]$name)
-  names <- sub(", [0-9,]+( of [0-9,]+)? haplotypes?$", "", graph$branches$label)
+  names <- sub(", [0-9,]+( of [0-9,]+( spanning)?)? haplotypes?$", "", graph$branches$label)
   vapply(seq_along(graph$tracks), function(i) {
     taken <- vapply(graph$branches$tracks, function(t) i %in% t, logical(1))
     if (i == 1) reference
