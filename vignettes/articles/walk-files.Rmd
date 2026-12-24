@@ -188,7 +188,9 @@ autoplot(tubemap_layout(del))
   sequence is drawn as one branch, whatever its length. The insertion here is 56
   alleles from 8.9 to 9.5 kb, and its label gives that count and range. Without
   `cluster`, each allele is a separate box
-- The caption names the branches that are not drawn as a separate box or tube,
+- The caption gives the size under which variants were folded, since the same
+  region at another `fold` shows other variants
+- It also names the branches that are not drawn as a separate box or tube,
   such as a walk that starts inside the window. Past six, it names the five
   that the most haplotypes have and counts the rest; `del$branches` lists all
 - A tube is solid over a node its haplotypes include, and pale over a node they

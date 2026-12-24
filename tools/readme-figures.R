@@ -3,11 +3,12 @@ devtools::load_all(quiet = TRUE)
 library(ggplot2)
 
 # autoplot(tubemap, ...) plus `extra`, the map `width` inches wide, with room
-# for the ruler and `legend`
+# for the ruler and `legend`, and for the caption of a folded one
 save <- function(name, tubemap, width, ..., xlim = NULL, ylim = NULL, legend = 0.35,
                  extra = NULL) {
   map <- tubemap_size(tubemap, px_per_in = 1, xlim = xlim, ruler = FALSE)
   px_per_in <- map[["width"]] / width
+  if (!is.null(tubemap$fold)) legend <- legend + 0.15
   size <- tubemap_size(tubemap, px_per_in, legend = legend, xlim = xlim, ylim = ylim)
   ggsave(file.path("man/figures", name),
          autoplot(tubemap, ..., xlim = xlim, ylim = ylim) + extra,

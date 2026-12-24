@@ -336,8 +336,22 @@ test_that("a branch with no box or tube of its own is named in the caption", {
   expect_true(is.na(tm$branches$x))
   expect_equal(nrow(geom_tubemap_branches(data = tm)[[4]]$data), 0)
   expect_equal(autoplot(tm)$labels$caption,
-               paste("Not labelled on the map:", g$branches$label))
-  expect_null(autoplot(tm, branches = FALSE)$labels$caption)
+               paste0("Variants under 50 bp are folded into the reference.\n",
+                      "Not labelled on the map: ", g$branches$label))
+  expect_equal(autoplot(tm, branches = FALSE)$labels$caption,
+               "Variants under 50 bp are folded into the reference.")
+})
+
+test_that("the caption gives the size a folded map was folded at", {
+  said <- function(fold) {
+    autoplot(tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = fold)))$labels$caption
+  }
+  expect_equal(said(500), "Variants under 500 bp are folded into the reference.")
+  expect_equal(said(1000), "Variants under 1 kb are folded into the reference.")
+  expect_equal(said(1500), "Variants under 1.5 kb are folded into the reference.")
+  expect_equal(fold_caption(1234), "Variants under 1.234 kb are folded into the reference.")
+  expect_equal(fold_caption(1e6), "Variants under 1,000 kb are folded into the reference.")
+  expect_null(autoplot(tubemap_layout(read_gfa(stepless, region = "chr1:1-7000")))$labels$caption)
 })
 
 # Three deletions of one stretch whose ends are 20 bp apart, on four

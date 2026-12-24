@@ -46,8 +46,9 @@
 #'   read is coloured as the tube it follows; any other `fill` mapping brings
 #'   its own scale. Where a haplotype has sequence not read it carries the
 #'   `linetype` scale whose key reads "length only: sequence not read" over
-#'   the count of such haplotypes, which another `linetype` scale replaces. A haplotype [read_gfa()] drew no track for is named in the
-#'   caption, which `+ labs(caption = NULL)` removes.
+#'   the count of such haplotypes, which another `linetype` scale replaces. The caption says at what size a folded map's variants
+#'   were folded, and names a haplotype [read_gfa()] drew no track for;
+#'   `+ labs(caption = NULL)` removes it.
 #' @exportS3Method ggplot2::autoplot
 #' @examples
 #' tm <- tubemap_layout(tubemap_example("example-6"))
@@ -134,18 +135,27 @@ has_bands <- function(tubemap) {
 # 5 inches of theme_tubemap()'s
 caption_width <- 100
 
-# What the map leaves out, each from a line of its own: the tracks of few
+# What the map leaves out, each from a line of its own: the variants smaller
+# than the fold, the tracks of few
 # haplotypes, the haplotypes with no track, the branches of a folded graph with nothing of their own to label, and
 # the genes the lane had no room for
 tubemap_caption <- function(tubemap, branches, genes) {
   unplaced <- if (branches) unplaced_branches(tubemap)
   lines <- c(
-    if (!is.null(tubemap$hidden)) hidden_caption(tubemap$hidden),
+    if (!is.null(tubemap$fold)) fold_caption(tubemap$fold$threshold),
+    if (!is.null(tubemap$fold$hidden)) hidden_caption(tubemap$fold$hidden),
     if (length(tubemap$left_out$haplotype)) left_out_caption(tubemap$left_out),
     if (NROW(unplaced)) unplaced_branches_caption(unplaced),
     if (genes && length(tubemap$unplaced_genes)) unplaced_genes_caption(tubemap$unplaced_genes)
   )
   if (length(lines)) paste(strwrap(lines, caption_width), collapse = "\n")
+}
+
+# The size a figure's variants were folded at, without which a reader cannot
+# tell a haplotype with no small variant from one whose are not shown
+fold_caption <- function(threshold) {
+  size <- if (threshold < 1000) paste(bp(threshold), "bp") else paste(bp(threshold / 1000), "kb")
+  sprintf("Variants under %s are folded into the reference.", size)
 }
 
 # In graph-fold's words, and why a label can count more haplotypes than the
