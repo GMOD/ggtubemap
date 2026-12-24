@@ -52,3 +52,16 @@ test_that("a linear width states its bases a pixel, whichever ends it gives", {
   expect_match(words(domain = c(0, 200)), "(23.8067 bp a px)", fixed = TRUE)
   expect_match(words(range = c(0, 5)), "(20 bp a px)", fixed = TRUE)
 })
+
+test_that("the seam follows a tube layer's fixed fill and alpha", {
+  tm <- tubemap_layout(two_nodes())
+  drawn <- function(...) ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_tubes(...))
+  red <- drawn(fill = "red")
+  expect_equal(unique(red$colour), "red")
+  expect_true(all(is.na(drawn(alpha = 0.3)$colour)))
+  mapped <- drawn(alpha = 1)
+  expect_equal(mapped$colour, mapped$fill)
+  expect_true(all(is.na(drawn(fill = NA)$colour)))
+  expect_no_warning(gradient <- drawn(fill = grid::linearGradient(c("red", "blue"))))
+  expect_true(all(is.na(gradient$colour)))
+})

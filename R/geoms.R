@@ -129,13 +129,19 @@ GeomTubemapTube <- ggproto("GeomTubemapTube", GeomPolygon,
 )
 
 tube_layer <- function(mapping, data, pick, seam, params) {
-  if (seam && is.null(mapping$colour)) {
+  # a gradient or pattern, a list, is no colour to stroke in
+  if (seam && is.null(mapping$colour) && !is.list(params[["fill"]])) {
     # a hairline in each tube's own fill closes the gap antialiasing leaves
     # between tubes that share an edge; a translucent tube takes none, or its
     # edge would darken where stroke and fill overlap
-    mapping$colour <- aes(colour = after_scale(
-      ifelse(is.na(alpha) | alpha >= 1, fill, NA)
-    ))$colour
+    # after_scale() runs before the fixed aesthetics are set, so it reads
+    # those from `params`
+    fill_set <- params[["fill"]]
+    alpha_set <- params[["alpha"]]
+    mapping$colour <- aes(colour = after_scale({
+      shown <- rep_len(alpha_set %||% alpha, length(fill))
+      ifelse(is.na(shown) | shown >= 1, fill_set %||% fill, NA)
+    }))$colour
     params$linewidth <- params$linewidth %||% 0.1
   }
   tubemap_layer(GeomTubemapTube, table_from(data, pick), mapping, params, show.legend = NA)

@@ -1,5 +1,7 @@
 # ggtubemap (development version)
 
+- A tube layer given a fixed `fill` strokes its seams in that fill, and one given
+  a fixed translucent `alpha`, a gradient or `fill = NA` strokes none
 - Printing a layout with a linear width says its bases a pixel, where it said
   "log widths", or printed nothing where the scale gave only a `domain`
 - `facet = list()` is an error, where it split the reads by sample
