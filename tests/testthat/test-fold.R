@@ -79,15 +79,19 @@ test_that("a branch counts its carriers among the haplotypes with a walk across 
   expect_equal(b$form, c("detour", "detour", "walk-end"))
   # the reference is not counted among them, as in a VCF's AN
   expect_equal(b$crossing, c(2, 2, NA))
-  expect_equal(b$label, c("deletion 4 kb, 1 of 2 haplotypes",
-                          "2 kb in place of 4 kb, 1 of 2 haplotypes",
-                          "walk end at 2,001, 1 haplotype"))
+  # graph-fold 6.2.1 says "1 of 2 spanning haplotypes"
+  expect_equal(sub("spanning ", "", b$label),
+               c("deletion 4 kb, 1 of 2 haplotypes",
+                 "2 kb in place of 4 kb, 1 of 2 haplotypes",
+                 "walk end at 2,001, 1 haplotype"))
   # an allele is named without the count, in the words graph-fold gives now or next
   alleles <- track_alleles(g)
   expect_false(any(grepl("haplotype", alleles)))
   expect_true("deletion 4 kb" %in% alleles)
-  g$branches$label <- sub("of 2 haplotypes", "of 2 spanning haplotypes", b$label)
-  expect_equal(track_alleles(g), alleles)
+  for (words in c("of 2 haplotypes", "of 2 spanning haplotypes")) {
+    g$branches$label <- sub("of 2 (spanning )?haplotypes", words, b$label)
+    expect_equal(track_alleles(g), alleles)
+  }
 })
 
 test_that("the folded nodes are the reference between breakpoints, and every step is on one", {
@@ -481,6 +485,16 @@ test_that("the pass through an inversion runs against the reference, and the pas
   low <- max(tm$pieces$ymax - tm$pieces$ymin) < smallest_headed(wide)
   expect_true(low)
   expect_equal(nrow(ggplot2::layer_data(ggplot2::ggplot(wide) + geom_tubemap_direction(), 1)), 0)
+  # but zoomed in to the width of the first map they have the same arrowheads
+  heads_of <- function(p) {
+    layer <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomPolygon") &&
+                            identical(l$aes_params$alpha, 0.9), NA))
+    ggplot2::layer_data(p, layer)
+  }
+  expect_equal(nrow(heads_of(autoplot(wide))), 0)
+  view <- unlist(tm$bounds[c("minX", "maxX")], use.names = FALSE)
+  expect_gt(nrow(heads_of(p)), 0)
+  expect_equal(heads_of(autoplot(wide, xlim = view))[c("x", "y")], heads_of(p)[c("x", "y")])
   # rows of the caller's own draw too, with the key
   own <- ggplot2::ggplot(tm) + geom_tubemap_passes(data = tm$pieces[!tm$pieces$reads, ])
   expect_equal(nrow(ggplot2::layer_data(own, 1)), sum(!tm$pieces$reads))

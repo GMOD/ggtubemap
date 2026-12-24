@@ -629,9 +629,10 @@ GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
 )
 
 # The lowest tube that has arrowheads, which are 0.6 of its height: 8 layout
-# pixels, or on a wide map as many as print them about 2 pt high at 7 inches
-smallest_headed <- function(tm) {
-  max(8, diff(unlist(tm$bounds[c("minX", "maxX")])) / 150)
+# pixels, or on a wide map as many as print them about 2 pt high at 7 inches.
+# `xlim` is the part of the map in view, NULL for all of it
+smallest_headed <- function(tm, xlim = NULL) {
+  max(8, abs(diff(tubemap_limits(tm, xlim, NULL, 0)$x)) / 150)
 }
 
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
@@ -641,8 +642,12 @@ smallest_headed <- function(tm) {
 #'   none otherwise, since the walk has no sequence there. A tube so low that
 #'   its arrowheads would print as specks has none.
 #' @param spacing Layout pixels between arrowheads.
+#' @param xlim The limits given to [coord_tubemap()], on a map zoomed in on
+#'   part of the layout, whose tubes print larger and so can show arrowheads
+#'   the whole map has no room for. [autoplot.tubemap()] passes its own.
 #' @export
-geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ...) {
+geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60,
+                                   xlim = NULL, ...) {
   heads <- function(tm) {
     d <- rows_of(tm$pieces, c("panel", "track_id", "xmin", "xmax", "ymin", "ymax",
                               "direction", "reads"))
@@ -650,7 +655,7 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
     # shows, so its passes between have arrowheads too, dark on the pale tube
     turns <- unique(d[d$direction < 0, c("panel", "track_id")])
     turned <- paste(d$panel, d$track_id) %in% paste(turns$panel, turns$track_id)
-    d <- d[(d$reads %in% TRUE | turned) & d$ymax - d$ymin >= smallest_headed(tm) &
+    d <- d[(d$reads %in% TRUE | turned) & d$ymax - d$ymin >= smallest_headed(tm, xlim) &
              d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
     rows_of(do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
       n <- max(1, floor((d$xmax[i] - d$xmin[i]) / spacing))

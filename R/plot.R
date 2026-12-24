@@ -94,7 +94,7 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     (if (folded) geom_tubemap_tubes(tubes, data = tube_shapes(FALSE))) +
     (if (has_bands(object)) geom_tubemap_bands(bands)) +
     geom_tubemap_reads(reads) +
-    (if (direction) geom_tubemap_direction()) +
+    (if (direction) geom_tubemap_direction(xlim = xlim)) +
     (if (folded) geom_tubemap_nodes(fill = NA) else geom_tubemap_nodes()) +
     (if (sequence) geom_tubemap_sequence()) +
     (if (mismatches) geom_tubemap_mismatches()) +

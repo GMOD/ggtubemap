@@ -34,8 +34,8 @@
   `+ guides(tube_mark = "none")` removes
 - A tube that passes a node without reading it is fainter and has no
   arrowheads, so it no longer looks like a path beside a variant, except
-  where its haplotype turns back on the map. A tube too low to show them has
-  no arrowheads. A tube that crosses it is whole.
+  where its haplotype turns back on the map. A tube too low to show them at
+  the width in view has no arrowheads. A tube that crosses it is whole.
   `autoplot(veil = 0.55)` gives the earlier shade. pantubemap draws the same
   stretches solid, so a folded map looks different there; `veil = 0` is the
   closest to it. A map read without `fold` is unchanged. The box round a variant no

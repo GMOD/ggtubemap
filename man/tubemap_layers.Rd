@@ -46,7 +46,13 @@ geom_tubemap_genes(
   ...
 )
 
-geom_tubemap_direction(mapping = NULL, data = NULL, spacing = 60, ...)
+geom_tubemap_direction(
+  mapping = NULL,
+  data = NULL,
+  spacing = 60,
+  xlim = NULL,
+  ...
+)
 
 geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.75, ...)
 }
@@ -76,6 +82,10 @@ sequenceTubeMap hides by default.}
 \item{exon_fill}{Fill of the exon boxes.}
 
 \item{spacing}{Layout pixels between arrowheads.}
+
+\item{xlim}{The limits given to \code{\link[=coord_tubemap]{coord_tubemap()}}, on a map zoomed in on
+part of the layout, whose tubes print larger and so can show arrowheads
+the whole map has no room for. \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} passes its own.}
 
 \item{veil}{How much of a passing tube's colour the veil takes away, from
 0 to 1.}
