@@ -504,7 +504,10 @@ gene_exons <- function(tm) {
 #'   space between two of them and in a short stub where the gene goes on
 #'   past the pass. An arrowhead where the gene's 3' end is drawn points the
 #'   way it reads there; a pass without it carries the arrow by its name.
-#'   Draws nothing for a layout made without genes. `mapping` and `...`
+#'   Draws nothing for a layout made without genes. A legend, the scale of the
+#'   aesthetic `gene_mark`, says what the marks in the lane are, an exon, the
+#'   3' end, the space between nodes and a gene that goes on, those the map
+#'   has; `+ guides(gene_mark = "none")` removes it. `mapping` and `...`
 #'   style the names, whose data has the `haplotype` of each, `NA` for the
 #'   reference's.
 #' @param colour Colour of the gene lines and arrowheads, by default
@@ -514,23 +517,88 @@ gene_exons <- function(tm) {
 geom_tubemap_genes <- function(mapping = NULL, data = NULL, colour = NULL,
                                exon_fill = "#c9941a", ...) {
   ink <- colour %||% "#444444"
-  list(
-    tubemap_layer(GeomSegment, table_from(data, gene_lines),
-                  aes(x = xmin, xend = xmax, y = y, yend = y, linetype = I(.linetype)),
-                  list(colour = ink, linewidth = 0.3)),
-    tubemap_layer(GeomRect, table_from(data, gene_exons),
-                  aes(xmin = xmin, xmax = xmax, ymin = y - .half, ymax = y + .half),
-                  list(fill = exon_fill)),
-    tubemap_layer(GeomPolygon, table_from(data, gene_heads), aes(x = x, y = y, group = group),
-                  list(fill = ink)),
-    tubemap_layer(GeomTubemapText, table_from(data, gene_names),
-                  with_defaults(mapping, aes(x = label_x, y = label_y, label = label,
-                                             size = I(.size))),
-                  fixed(list(min_size = 0, vjust = 0.5, family = "sans", fontface = 3,
-                             colour = ink),
-                        mapping, ...))
+  structure(
+    list(
+      tubemap_layer(GeomSegment, table_from(data, gene_lines),
+                    aes(x = xmin, xend = xmax, y = y, yend = y, linetype = I(.linetype)),
+                    list(colour = ink, linewidth = GENE_LINEWIDTH)),
+      tubemap_layer(GeomRect, table_from(data, gene_exons),
+                    aes(xmin = xmin, xmax = xmax, ymin = y - .half, ymax = y + .half),
+                    list(fill = exon_fill)),
+      tubemap_layer(GeomPolygon, table_from(data, gene_heads), aes(x = x, y = y, group = group),
+                    list(fill = ink)),
+      tubemap_layer(GeomTubemapText, table_from(data, gene_names),
+                    with_defaults(mapping, aes(x = label_x, y = label_y, label = label,
+                                               size = I(.size))),
+                    fixed(list(min_size = 0, vjust = 0.5, family = "sans", fontface = 3,
+                               colour = ink),
+                          mapping, ...)),
+      tubemap_layer(GeomTubemapGeneKey, table_from(data, gene_marks), aes(gene_mark = mark),
+                    list(ink = ink, exon_fill = exon_fill), show.legend = NA)
+    ),
+    class = "tubemap_genes"
   )
 }
+
+#' @exportS3Method ggplot2::ggplot_add
+ggplot_add.tubemap_genes <- function(object, plot, ...) {
+  plot + c(unclass(object)) +
+    (if (!plot$scales$has_scale("gene_mark")) gene_mark_scale())
+}
+
+GENE_LINEWIDTH <- 0.3
+
+# The marks of the gene lane and what the legend calls each, in its order, short
+# enough that the four fit a column 3.5 inches wide. No base of the gene is on
+# the dotted line, where an intron's is solid
+GENE_MARKS <- c(exon = "exon", three_prime = "3' end", gap = "between nodes",
+                stub = "continues")
+
+# The marks a map has
+gene_marks <- function(tm) {
+  has <- c(
+    exon = NROW(tm$exons) > 0,
+    three_prime = any(tm$genes$three_prime %in% TRUE),
+    gap = any(tm$gene_lines$kind %in% "gap"),
+    stub = any(tm$gene_lines$kind %in% "stub")
+  )
+  data.frame(mark = names(GENE_MARKS)[has[names(GENE_MARKS)]])
+}
+
+gene_mark_scale <- function() {
+  discrete_scale(
+    "gene_mark", palette = function(n) names(GENE_MARKS)[seq_len(n)], name = NULL,
+    limits = function(marks) intersect(names(GENE_MARKS), marks),
+    labels = function(marks) unname(GENE_MARKS[marks]), guide = guide_legend(order = 99)
+  )
+}
+
+# Draws the legend's marks and nothing on the map
+GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
+  required_aes = "gene_mark",
+  draw_panel = function(data, panel_params, coord, ink = "#444444", exon_fill = "#c9941a") {
+    zeroGrob()
+  },
+  draw_key = function(data, params, size) {
+    line <- function(from, to, lty = "solid") {
+      grid::segmentsGrob(from, 0.5, to, 0.5,
+                         gp = gpar(col = params$ink, lwd = GENE_LINEWIDTH * .pt, lty = lty,
+                                   lineend = "butt"))
+    }
+    marks <- switch(
+      data$gene_mark,
+      exon = gList(line(0, 1), grid::rectGrob(0.5, 0.5, 0.25, 0.8,
+                                              gp = gpar(fill = params$exon_fill, col = NA))),
+      three_prime = gList(line(0, 0.65), polygonGrob(c(0.65, 1, 0.65), c(0.1, 0.5, 0.9),
+                                                     gp = gpar(fill = params$ink, col = NA))),
+      gap = gList(line(0, 0.2), line(0.2, 0.8, "23"), line(0.8, 1)),
+      stub = gList(line(0, 0.4), line(0.4, 1, "23"))
+    )
+    key <- gTree(children = marks)
+    attr(key, "width") <- 0.6
+    key
+  }
+)
 
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
 #'   pointing the way each walk runs, so the pass through an inversion reads

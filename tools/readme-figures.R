@@ -122,7 +122,7 @@ gstm1_names <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has 
                                                           "HG002#1" = "HG002#1: has GSTM1",
                                                           CHM13 = "CHM13: lacks GSTM1"))
 save("genes-without.png", tubemap_layout(gstm1_cut), gallery, legend = 0.4, extra = gstm1_names)
-save("genes.png", tubemap_layout(gstm1_cut, genes = genes), gallery, legend = 0.4,
+save("genes.png", tubemap_layout(gstm1_cut, genes = genes), gallery, legend = 0.55,
      extra = gstm1_names)
 
 inversion_cut <- read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
@@ -140,10 +140,10 @@ ctrb <- data.frame(
   strand = c("-", "+")
 )
 ctrb_map <- tubemap_layout(inversion_cut, genes = ctrb)
-save("genes-data-frame.png", ctrb_map, gallery, legend = 0.4, extra = inversion_names)
+save("genes-data-frame.png", ctrb_map, gallery, legend = 0.55, extra = inversion_names)
 ctrb_size <- tubemap_size(
   ctrb_map, tubemap_size(ctrb_map, px_per_in = 1, ruler = FALSE)[["width"]] / gallery,
-  legend = 0.4
+  legend = 0.55
 )
 ggsave("man/figures/genes-custom.png",
        ggplot(ctrb_map) +
@@ -164,14 +164,14 @@ c4_names <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two cop
                                                        "HG00146#2" = "HG00146#2: one copy",
                                                        "HG00133#1" = "HG00133#1: C4B without the HERV"))
 save("c4.png", tubemap_layout(c4_cut), gallery, legend = 0.4, extra = c4_names)
-save("c4-genes.png", tubemap_layout(c4_cut, genes = genes), gallery, legend = 0.4,
+save("c4-genes.png", tubemap_layout(c4_cut, genes = genes), gallery, legend = 0.55,
      extra = c4_names)
 
 own <- system.file("extdata", "HG01978_2.C4.bed", package = "ggtubemap")
 third_cut <- read_gfa(genome, region = "chr6:31,972,047-32,055,647", fold = 1000,
                       haplotypes = "HG01978#2")
 save("haplotype-genes.png", tubemap_layout(third_cut, genes = genes, haplotype_genes = own),
-     gallery, legend = 0.4,
+     gallery, legend = 0.55,
      extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: two copies of C4",
                                                         "HG01978#2" = "HG01978#2: three copies")))
 

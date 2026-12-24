@@ -71,7 +71,39 @@ test_that("genes draw as a layer, and autoplot adds it for a layout made with th
   expect_true(all(vapply(geom_tubemap_genes(data = folded()), function(l) nrow(l$data), 0) == 0))
   expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(tm)))
   with <- length(ggplot2::autoplot(tm)$layers)
-  expect_equal(length(ggplot2::autoplot(tm, genes = FALSE)$layers), with - 4)
+  expect_equal(length(ggplot2::autoplot(tm, genes = FALSE)$layers), with - 5)
+})
+
+test_that("the legend names the marks the gene lane has, and guides() removes it", {
+  named <- function(plot) ggplot2::get_guide_data(plot, "gene_mark")$.label
+  own <- function(...) ggplot2::autoplot(folded(genes = data.frame(name = "G", ...)))
+  whole <- own(start = 6200, end = 6400, strand = "+")
+  expect_equal(named(whole), c("exon", "3' end"))
+  expect_equal(named(own(start = 6200, end = 9000)), c("exon", "continues"))
+  expect_equal(named(ggplot2::autoplot(folded(genes = genes))),
+               c("exon", "3' end", "between nodes", "continues"))
+  expect_null(named(whole + ggplot2::guides(gene_mark = "none")))
+  expect_null(named(ggplot2::autoplot(folded())))
+})
+
+test_that("the gene legend draws under the haplotypes', in the layer's colours", {
+  tm <- folded(genes = genes)
+  drawn_with <- function(...) {
+    layers <- geom_tubemap_genes(...)
+    key <- layers[[5]]
+    lapply(names(GENE_MARKS), function(mark) {
+      key$geom$draw_key(data.frame(gene_mark = mark), key$geom_params, 1)
+    })
+  }
+  keys <- drawn_with(colour = "red", exon_fill = "blue")
+  expect_equal(keys[[1]]$children[[1]]$gp$col, "red")
+  expect_equal(keys[[1]]$children[[2]]$gp$fill, "blue")
+  legends <- ggplot2::ggplot_build(ggplot2::autoplot(tm))$plot$guides$aesthetics
+  expect_equal(legends, c("fill", "gene_mark"))
+  # the layer twice has one legend and says nothing of a second scale
+  expect_no_message(twice <- ggplot2::autoplot(tm) + geom_tubemap_genes(colour = "red"))
+  file <- tempfile(fileext = ".png")
+  expect_no_error(ggplot2::ggsave(file, twice, width = 6, height = 3))
 })
 
 test_that("genes need a ruler track, and a name, start and end", {

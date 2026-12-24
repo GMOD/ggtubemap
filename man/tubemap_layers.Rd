@@ -158,7 +158,10 @@ line is solid over the nodes, an intron included, and dotted across the
 space between two of them and in a short stub where the gene goes on
 past the pass. An arrowhead where the gene's 3' end is drawn points the
 way it reads there; a pass without it carries the arrow by its name.
-Draws nothing for a layout made without genes. \code{mapping} and \code{...}
+Draws nothing for a layout made without genes. A legend, the scale of the
+aesthetic \code{gene_mark}, says what the marks in the lane are, an exon, the
+3' end, the space between nodes and a gene that goes on, those the map
+has; \code{+ guides(gene_mark = "none")} removes it. \code{mapping} and \code{...}
 style the names, whose data has the \code{haplotype} of each, \code{NA} for the
 reference's.
 

@@ -11,6 +11,7 @@ scale_fill_tubemap(
   name = "haplotype",
   labels = function(x) ifelse(is.na(x), "no one haplotype", x),
   drop = FALSE,
+  guide = guide_legend(order = 1),
   ...
 )
 }
@@ -34,6 +35,8 @@ order, as in \code{\link[ggplot2:discrete_scale]{ggplot2::discrete_scale()}}; or
 
 \item{drop}{Drop levels with no data; by default every level keeps its key
 and its colour.}
+
+\item{guide}{The legend, by default above any other the map has.}
 
 \item{...}{Passed to \code{\link[ggplot2:discrete_scale]{ggplot2::discrete_scale()}}.}
 }

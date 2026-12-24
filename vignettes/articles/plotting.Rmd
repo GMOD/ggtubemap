@@ -160,7 +160,8 @@ Genes add two things to a map:
   reads as a solid line between boxes. The arrowhead at the 3' end points
   the way the gene reads there. GSTM5 runs past the right edge of this map,
   so a dotted stub says it goes on and an arrow beside its name gives the
-  strand
+  strand. The legend's second row names the marks the map has, and
+  `+ guides(gene_mark = "none")` removes it
 - **A line for each pass.** Where the reference turns back, as round a
   circular genome or through a repeat it reads twice, each stretch it reads
   in one sweep across the map is a line of its own, named "coxIII (1/2)",
@@ -314,7 +315,7 @@ ggplot(ctrb_map) +
   theme_tubemap()
 ```
 
-![The chr16 map drawn from three layers, with the gene lane in blue](../man/figures/genes-custom.png)
+![The chr16 map drawn from three layers, with the gene lane and its legend in blue](../man/figures/genes-custom.png)
 
 The layout has the tables the layer draws from, in layout pixels:
 

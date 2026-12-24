@@ -10,6 +10,7 @@ theme_tubemap(base_size = 9)
 \item{base_size}{Base font size, in points.}
 }
 \description{
-\code{\link[ggplot2:theme_void]{ggplot2::theme_void()}} with the legend below, in a size that reads at
-figure scale, and a top x axis styled for \code{\link[=scale_x_tubemap]{scale_x_tubemap()}}'s ruler.
+\code{\link[ggplot2:theme_void]{ggplot2::theme_void()}} with the legends below, one under the other, in a
+size that reads at figure scale, and a top x axis styled for
+\code{\link[=scale_x_tubemap]{scale_x_tubemap()}}'s ruler.
 }

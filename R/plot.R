@@ -94,7 +94,7 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     (if (branches) geom_tubemap_branches()) +
     (if (genes) geom_tubemap_genes()) +
     (if (default_fill) {
-      scale_fill_tubemap(guide = if (levels > 12) "none" else "legend")
+      if (levels > 12) scale_fill_tubemap(guide = "none") else scale_fill_tubemap()
     }) +
     (if (ruler) scale_x_tubemap(object)) +
     labs(caption = tubemap_caption(object, branches, genes)) +
@@ -186,6 +186,7 @@ plot.tubemap <- function(x, ...) {
 #'   order, as in [ggplot2::discrete_scale()]; or `NULL` for none.
 #' @param drop Drop levels with no data; by default every level keeps its key
 #'   and its colour.
+#' @param guide The legend, by default above any other the map has.
 #' @param ... Passed to [ggplot2::discrete_scale()].
 #' @export
 #' @examples
@@ -197,11 +198,11 @@ scale_fill_tubemap <- function(reference = "grey15",
                                palette = tubemap_hues,
                                na.value = "grey80", name = "haplotype",
                                labels = function(x) ifelse(is.na(x), "no one haplotype", x),
-                               drop = FALSE, ...) {
+                               drop = FALSE, guide = guide_legend(order = 1), ...) {
   discrete_scale(
     "fill",
     palette = function(n) c(reference, if (n > 1) palette(n - 1)),
-    name = name, drop = drop, na.value = na.value,
+    name = name, drop = drop, na.value = na.value, guide = guide,
     labels = if (is.null(names(labels))) labels else function(x) relabel(x, labels), ...
   )
 }
@@ -235,8 +236,9 @@ relabel <- function(x, labels) {
 
 #' A blank theme for tube maps
 #'
-#' [ggplot2::theme_void()] with the legend below, in a size that reads at
-#' figure scale, and a top x axis styled for [scale_x_tubemap()]'s ruler.
+#' [ggplot2::theme_void()] with the legends below, one under the other, in a
+#' size that reads at figure scale, and a top x axis styled for
+#' [scale_x_tubemap()]'s ruler.
 #'
 #' @param base_size Base font size, in points.
 #' @export
@@ -244,6 +246,8 @@ theme_tubemap <- function(base_size = 9) {
   theme_void(base_size = base_size) +
     theme(
       legend.position = "bottom",
+      legend.box = "vertical",
+      legend.spacing.y = unit(2, "pt"),
       legend.key.size = unit(base_size, "pt"),
       plot.background = element_rect(fill = "white", colour = NA),
       plot.margin = margin(4, 4, 4, 4),
