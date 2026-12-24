@@ -106,7 +106,7 @@ kiv2_map <- tubemap_layout(kiv2)
 autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160636000, 160647758)))
 ```
 
-![The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with pale grey boxes that say their length, such as 105 kb · length only, and a key that reads length only: sequence not read in 4 of 4 haplotypes besides the reference](../man/figures/length-only.png)
+![The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with pale grey boxes that say their length, such as 105 kb · length only, and a key that reads length only: sequence not read in 4 of 4 haplotypes besides GRCh38](../man/figures/length-only.png)
 
 - A hollow box is pale grey with a solid grey edge, and says its length where
   it is wide enough, such as "105 kb · length only". It is as wide as those
@@ -122,7 +122,7 @@ autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160636000, 160647758)))
 - `unabridged = list(only = "HG00133#1")` reads the haplotypes it names for
   certain and no others. Here it reads HG00133#1's 105 kb and leaves the
   hollow boxes of the other three, and the key says 3 of 4 haplotypes besides
-  the reference
+  GRCh38
 - A message lists the haplotypes `"auto"` or a vector of names left length
   only, and the graph's `abridged` holds them, each with a `status`. `FALSE`
   and `list(only = )` ask for length only, so they print no message

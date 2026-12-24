@@ -35,6 +35,9 @@
 #'   caption counts the
 #'   genes the lane had no room for and names up to five, even where it
 #'   could draw none.
+#' @param veil How much of its colour a tube of a folded graph loses where it
+#'   passes a node without reading it, from 0 to 1, as in
+#'   [geom_tubemap_passes()].
 #' @param ... Not used; a misspelt argument is an error.
 #' @return A ggplot. When `tubes` maps no `fill` and `reads` maps none or
 #'   one whose values are haplotypes, as `follows`, it carries
@@ -66,7 +69,8 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
                              branches = NROW(object$branches) > 0,
                              direction = !is.null(object$pieces),
                              genes = NROW(object$genes) > 0 ||
-                               length(object$unplaced_genes) > 0, ...) {
+                               length(object$unplaced_genes) > 0,
+                             veil = 0.75, ...) {
   if (...length()) {
     stop(sprintf("`autoplot()` on a tube map takes no %s.",
                  paste0("`", names(list(...)), "`", collapse = ", ")),
@@ -82,10 +86,13 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     tubes <- with_defaults(aes(fill = I(.haplotype_fill)), tubes)
   }
   ggplot(object) +
-    geom_tubemap_tubes(tubes) +
+    # a folded map's curves go over the veil, which would cut one that crosses
+    # a tube it makes pale
+    (if (folded) geom_tubemap_tubes(tubes, data = tube_shapes(TRUE)) else geom_tubemap_tubes(tubes)) +
+    (if (folded) geom_tubemap_passes(veil = veil)) +
+    (if (folded) geom_tubemap_tubes(tubes, data = tube_shapes(FALSE))) +
     (if (has_bands(object)) geom_tubemap_bands(bands)) +
     geom_tubemap_reads(reads) +
-    (if (folded) geom_tubemap_passes()) +
     (if (direction) geom_tubemap_direction()) +
     (if (folded) geom_tubemap_nodes(fill = NA) else geom_tubemap_nodes()) +
     (if (sequence) geom_tubemap_sequence()) +
@@ -101,6 +108,14 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     coord_tubemap(object, xlim = xlim, ylim = ylim) +
     theme_tubemap() +
     (if (ruler) theme(plot.margin = margin(4, ruler_side, 4, ruler_side)))
+}
+
+# The straight pieces of a folded map's tubes, or its curves
+tube_shapes <- function(straight) {
+  function(shapes) {
+    shapes[shapes$part == "tubes" & is.na(shapes$share) &
+             (shapes$shape == "rectangle") == straight, , drop = FALSE]
+  }
 }
 
 # Whether a reads fill is a haplotype, as `follows` is, and so shares the

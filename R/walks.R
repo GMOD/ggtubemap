@@ -41,7 +41,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
                                    "no walk near here in the file")),
       stringsAsFactors = FALSE
     ),
-    abridged = abridged_frame(out$abridged)
+    abridged = abridged_frame(out$abridged, out$tracks[[1]]$name)
   ), if (!is.null(out$fold)) {
     list(fold = out$fold, branches = branch_frame(out$branches),
          tubes = tube_frame(out$tubes), walks = walk_frame(out$walks))
@@ -110,7 +110,9 @@ unabridged_option <- function(unabridged) {
 
 # Each stretch of sequence the cut did not read, with how many haplotypes the
 # cut holds beside it
-abridged_frame <- function(abridged) {
+# `reference` is the file's own, which the count of haplotypes leaves out
+# whichever track a map draws first
+abridged_frame <- function(abridged, reference) {
   structure(
     data.frame(
       walk = as.character(unlist(abridged$walk)),
@@ -119,7 +121,8 @@ abridged_frame <- function(abridged) {
       status = as.character(unlist(abridged$status)),
       stringsAsFactors = FALSE
     ),
-    haplotypes = abridged$haplotypes
+    haplotypes = abridged$haplotypes,
+    reference = sub("#.*", "", reference)
   )
 }
 

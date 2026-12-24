@@ -458,16 +458,21 @@ test_that("the pass through an inversion runs against the reference, and the pas
   p <- autoplot(tm)
   expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(p)))
   expect_length(autoplot(tm, direction = FALSE)$layers, length(p$layers) - 1)
-  expect_equal(ggplot2::get_guide_data(p, "tube_mark")$.label, "pale: connector only (0 bp)")
+  expect_equal(ggplot2::get_guide_data(p, "tube_mark")$.label, "pale: no sequence here")
   expect_null(ggplot2::get_guide_data(p + ggplot2::guides(tube_mark = "none"), "tube_mark"))
-  # arrowheads mark only what is read, so none lies on the passes round the block
+  # this haplotype turns back, so its pale passes have arrowheads, dark ones
   heads <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_direction(), 1)
-  on_pass <- vapply(seq_len(nrow(under)), function(i) {
-    any(heads$x > under$xmin[i] & heads$x < under$xmax[i] &
-          abs(heads$y) > under$ymin[i] & abs(heads$y) < under$ymax[i])
-  }, NA)
-  expect_gt(nrow(heads), 0)
-  expect_false(any(on_pass))
+  expect_setequal(unique(heads$fill), c("white", "#6b6b6b"))
+  expect_equal(length(unique(heads$group[heads$fill != "white"])) >= 2, TRUE)
+  # one that never turns back has none where it reads nothing
+  plain <- tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = 500))
+  expect_true(any(!plain$pieces$reads))
+  expect_setequal(ggplot2::layer_data(ggplot2::ggplot(plain) + geom_tubemap_direction(), 1)$fill, "white")
+  # the curves go over the veil, and every tube is still drawn
+  drawn <- lapply(p$layers[c(1, 4)], function(l) l$data(ggplot2::fortify(tm)))
+  expect_equal(sum(vapply(drawn, nrow, 0L)), sum(tm$shapes$part == "tubes"))
+  expect_equal(unique(drawn[[1]]$shape), "rectangle")
+  expect_equal(autoplot(tm, veil = 0.55)$layers[[2]]$aes_params$alpha, 0.55)
   # rows of the caller's own draw too, with the key
   own <- ggplot2::ggplot(tm) + geom_tubemap_passes(data = tm$pieces[!tm$pieces$reads, ])
   expect_equal(nrow(ggplot2::layer_data(own, 1)), sum(!tm$pieces$reads))

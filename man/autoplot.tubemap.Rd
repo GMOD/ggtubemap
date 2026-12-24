@@ -17,6 +17,7 @@
   branches = NROW(object$branches) > 0,
   direction = !is.null(object$pieces),
   genes = NROW(object$genes) > 0 || length(object$unplaced_genes) > 0,
+  veil = 0.75,
   ...
 )
 }
@@ -59,6 +60,10 @@ default when the layout was made with \code{genes} or \code{haplotype_genes}. Th
 caption counts the
 genes the lane had no room for and names up to five, even where it
 could draw none.}
+
+\item{veil}{How much of its colour a tube of a folded graph loses where it
+passes a node without reading it, from 0 to 1, as in
+\code{\link[=geom_tubemap_passes]{geom_tubemap_passes()}}.}
 
 \item{...}{Not used; a misspelt argument is an error.}
 }

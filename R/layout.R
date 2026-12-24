@@ -324,6 +324,9 @@ tubemap_layout <- function(graph, transform = "merge",
     stop("No visible track is left to lay out.", call. = FALSE)
   }
   tubemap <- with_reads(new_tubemap(out, spec, graph$left_out), tracks, request$reads)
+  if (!is.null(tubemap$length_only)) {
+    tubemap$length_only$beside <- attr(graph$abridged, "reference")
+  }
   if (folded) {
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }

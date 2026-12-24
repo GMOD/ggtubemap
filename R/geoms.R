@@ -297,7 +297,8 @@ length_only_scale <- function(length_only) {
   scale_linetype_manual(
     name = NULL, values = c(abridged = "solid"),
     labels = c(abridged = paste(c(length_only$key, if (!is.null(length_only$count)) {
-      paste("in", length_only$count, "besides the reference")
+      paste(c("in", length_only$count, if (!is.null(length_only$beside)) c("besides", length_only$beside)),
+            collapse = " ")
     }), collapse = "\n")),
     guide = guide_legend(order = 2, override.aes = list(linewidth = 0.5))
   )
@@ -441,7 +442,7 @@ geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
   list(
     tubemap_layer(GeomTubemapOutline, table_from(data, branch_boxes),
                   aes(x = x, y = y, group = group, colour = I(.branch_colour),
-                      linewidth = I(.size / 3.2)),
+                      linewidth = I(pmin(.size / 5, 4))),
                   list(fill = NA)),
     tubemap_layer(GeomSegment, table_from(data, branch_leaders),
                   aes(x = x, xend = xend, y = y, yend = yend, colour = I(.branch_colour)),
@@ -630,13 +631,19 @@ GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
 #'   pointing the way each walk runs where it reads a node, so the pass through
 #'   an inversion reads against the reference. A stretch that only passes a node
-#'   has none, since the walk has no sequence there.
+#'   has them where the walk turns back on the map, to follow its route, and
+#'   none otherwise, since the walk has no sequence there.
 #' @param spacing Layout pixels between arrowheads.
 #' @export
 geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ...) {
   heads <- function(tm) {
-    d <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "direction", "reads"))
-    d <- d[d$reads %in% TRUE & d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
+    d <- rows_of(tm$pieces, c("panel", "track_id", "xmin", "xmax", "ymin", "ymax",
+                              "direction", "reads"))
+    # a haplotype that turns back reads the map in an order its route alone
+    # shows, so its passes between have arrowheads too, dark on the pale tube
+    turns <- unique(d[d$direction < 0, c("panel", "track_id")])
+    turned <- paste(d$panel, d$track_id) %in% paste(turns$panel, turns$track_id)
+    d <- d[(d$reads %in% TRUE | turned) & d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
     rows_of(do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
       n <- max(1, floor((d$xmax[i] - d$xmin[i]) / spacing))
       centre <- d$xmin[i] + (seq_len(n) - 0.5) * (d$xmax[i] - d$xmin[i]) / n
@@ -646,13 +653,18 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
         group = rep(paste(i, seq_len(n)), each = 3),
         x = as.vector(rbind(centre - half * d$direction[i], centre + half * d$direction[i],
                             centre - half * d$direction[i])),
-        y = rep(middle + c(-half, 0, half), n)
+        y = rep(middle + c(-half, 0, half), n),
+        .fill = if (d$reads[i] %in% TRUE) "white" else "#6b6b6b"
       )
-    })), c("group", "x", "y"))
+    })), c("group", "x", "y", ".fill"))
   }
   tubemap_layer(GeomPolygon, table_from(data, heads),
-                with_defaults(mapping, aes(x = x, y = y, group = group)),
-                fixed(list(fill = "white", alpha = 0.9), mapping, ...))
+                with_defaults(mapping, if (is.null(list(...)$fill)) {
+                  aes(x = x, y = y, group = group, fill = I(.fill))
+                } else {
+                  aes(x = x, y = y, group = group)
+                }),
+                fixed(list(alpha = 0.9), mapping, ...))
 }
 
 #' @describeIn tubemap_layers A veil over each tube of a folded graph where
@@ -660,13 +672,13 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
 #'   it reads a node and pale where it only passes one: a deletion's is pale
 #'   over the reference it leaves out, and an inversion's on the two passes
 #'   round the block. A legend, the scale of the aesthetic `tube_mark`, says
-#'   "pale: connector only (0 bp)" where the map has such a pass, and
+#'   "pale: no sequence here" where the map has such a pass, and
 #'   `+ guides(tube_mark = "none")` removes it. Draw the nodes over it with `fill = NA`, as
 #'   [autoplot.tubemap()] does for a folded graph.
 #' @param veil How much of a passing tube's colour the veil takes away, from
 #'   0 to 1.
 #' @export
-geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.8, ...) {
+geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.75, ...) {
   passes <- function(tm) {
     pieces <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "reads"))
     pieces[!pieces$reads %in% TRUE, , drop = FALSE]
@@ -695,7 +707,7 @@ tube_mark_scale <- function() {
   scale_discrete_manual(
     "tube_mark", values = c(pass = "pass"), name = NULL,
     limits = function(marks) intersect("pass", marks),
-    labels = function(marks) rep("pale: connector only (0 bp)", length(marks)),
+    labels = function(marks) rep("pale: no sequence here", length(marks)),
     guide = guide_legend(order = 3)
   )
 }
@@ -703,7 +715,7 @@ tube_mark_scale <- function() {
 # Draws the legend's tube, solid then pale, and nothing on the map
 GeomTubemapTubeKey <- ggproto("GeomTubemapTubeKey", Geom,
   required_aes = "tube_mark",
-  draw_panel = function(data, panel_params, coord, veil = 0.8) zeroGrob(),
+  draw_panel = function(data, panel_params, coord, veil = 0.75) zeroGrob(),
   draw_key = function(data, params, size) {
     ink <- "grey35"
     key <- gTree(children = gList(

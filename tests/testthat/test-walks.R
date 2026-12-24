@@ -229,6 +229,9 @@ test_that("a hollow stretch a walk has only between two of its fragments is neit
   )
   tm <- tubemap_layout(g)
   expect_equal(tm$length_only$count, "4 of 8 haplotypes")
+  # the file's own reference is the one not counted, whichever track is on top
+  other <- read_gfa(own_ends, region = "c:1-30", context = 0, unabridged = FALSE, reference = "S#1#c")
+  expect_equal(tubemap_layout(other)$length_only$beside, "R")
   expect_setequal(sub("#c:.*$", "", tm$nodes$name[tm$nodes$abridged]), g$abridged$haplotype)
 })
 
@@ -286,7 +289,8 @@ test_that("a haplotype left length only to make room for those read in full is s
   expect_message(named <- cut_own_ends(unabridged = "S#1"), "3 of 8 haplotypes are drawn as length only over c:1-30", fixed = TRUE)
   expect_equal(unique(named$abridged$status), "crowded")
   expect_equal(tubemap_layout(named)$length_only,
-               list(key = "length only: sequence not read", count = "3 of 8 haplotypes"))
+               list(key = "length only: sequence not read", count = "3 of 8 haplotypes",
+                    beside = "R"))
   expect_no_message(only <- cut_own_ends(unabridged = list(only = "Y#1")))
   expect_equal(unique(only$abridged$status), "crowded")
   expect_error(
@@ -423,7 +427,7 @@ test_that("a stretch not read is one hollow box, solid-rimmed and pale grey, tha
   p <- ggplot2::autoplot(tm)
   built <- ggplot2::ggplot_build(p)
   scale <- built$plot$scales$get_scales("linetype")
-  expect_equal(scale$get_labels(), "length only: sequence not read\nin 4 of 8 haplotypes besides the reference",
+  expect_equal(scale$get_labels(), "length only: sequence not read\nin 4 of 8 haplotypes besides R",
                ignore_attr = TRUE)
   expect_equal(scale$get_limits(), "abridged")
   marks <- Filter(function(d) "abridged" %in% d$linetype || "solid" %in% d$linetype, built$data)
@@ -448,7 +452,7 @@ test_that("a folded map keeps the hollow boxes, each on its own haplotype's trac
   expect_equal(tm$nodes$label[tm$nodes$name == "S#1#c:12-70022"], "70 kb \u00b7 length only")
   built <- ggplot2::ggplot_build(ggplot2::autoplot(tm))
   expect_equal(built$plot$scales$get_scales("linetype")$get_labels(),
-               "length only: sequence not read\nin 4 of 8 haplotypes besides the reference", ignore_attr = TRUE)
+               "length only: sequence not read\nin 4 of 8 haplotypes besides R", ignore_attr = TRUE)
   fills <- unlist(lapply(built$data, function(d) unique(d$fill)))
   expect_true("#f0f0f0" %in% fills)
 })

@@ -48,7 +48,7 @@ geom_tubemap_genes(
 
 geom_tubemap_direction(mapping = NULL, data = NULL, spacing = 60, ...)
 
-geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.8, ...)
+geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.75, ...)
 }
 \arguments{
 \item{mapping}{Aesthetics for the layer, added to its defaults.}
@@ -169,14 +169,15 @@ reference's.
 \item \code{geom_tubemap_direction()}: Arrowheads along the tubes of a folded graph,
 pointing the way each walk runs where it reads a node, so the pass through
 an inversion reads against the reference. A stretch that only passes a node
-has none, since the walk has no sequence there.
+has them where the walk turns back on the map, to follow its route, and
+none otherwise, since the walk has no sequence there.
 
 \item \code{geom_tubemap_passes()}: A veil over each tube of a folded graph where
 it passes outside the nodes its walk steps on, so a tube is solid where
 it reads a node and pale where it only passes one: a deletion's is pale
 over the reference it leaves out, and an inversion's on the two passes
 round the block. A legend, the scale of the aesthetic \code{tube_mark}, says
-"pale: connector only (0 bp)" where the map has such a pass, and
+"pale: no sequence here" where the map has such a pass, and
 \code{+ guides(tube_mark = "none")} removes it. Draw the nodes over it with \code{fill = NA}, as
 \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} does for a folded graph.
 
