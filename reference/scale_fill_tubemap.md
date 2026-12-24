@@ -19,6 +19,7 @@ scale_fill_tubemap(
   name = "haplotype",
   labels = function(x) ifelse(is.na(x), "no one haplotype", x),
   drop = FALSE,
+  guide = guide_legend(order = 1),
   ...
 )
 ```
@@ -58,6 +59,13 @@ scale_fill_tubemap(
 
   Drop levels with no data; by default every level keeps its key and its
   colour.
+
+- guide:
+
+  The legend, by default above any other the map has. A fill scale from
+  elsewhere, such as
+  [`ggplot2::scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html),
+  goes above them with `guide = guide_legend(order = 1)`.
 
 - ...:
 

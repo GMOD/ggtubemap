@@ -180,13 +180,18 @@ haplotype drawn in colour over the rest in grey.
   reference's or a haplotype's, a run of nodes read in one sweep across
   the map, is a line with a box on each exon and its name above,
   numbered as "coxIII (2/2)" where the walk reads the gene in several
-  passes. The line is solid over the nodes, an intron included, and
-  dotted across the space between two of them and in a short stub where
-  the gene goes on past the pass. An arrowhead where the gene's 3' end
-  is drawn points the way it reads there; a pass without it carries the
-  arrow by its name. Draws nothing for a layout made without genes.
-  `mapping` and `...` style the names, whose data has the `haplotype` of
-  each, `NA` for the reference's.
+  passes. The line is solid over the nodes, an intron included, pale
+  across the space between two of them, which holds none of the gene,
+  and dotted in a short stub where the gene goes on past the pass. An
+  arrowhead where the gene's 3' end is drawn points the way it reads
+  there; a pass without it carries the arrow by its name. Draws nothing
+  for a layout made without genes. A legend, the scale of the aesthetic
+  `gene_mark`, says what the marks in the lane are, those the map has:
+  "exon", "3' end", "spacer (0 bp)" for the pale line and "rest not
+  shown" for a stub, or "rest elsewhere" where the map draws a gene in
+  several passes. `+ guides(gene_mark = "none")` removes it. `mapping`
+  and `...` style the names, whose data has the `haplotype` of each,
+  `NA` for the reference's.
 
 - `geom_tubemap_direction()`: Arrowheads along the tubes of a folded
   graph, pointing the way each walk runs, so the pass through an
@@ -196,8 +201,10 @@ haplotype drawn in colour over the rest in grey.
   it passes outside the nodes its walk steps on, so a tube is solid
   where it reads a node and pale where it only passes one: a deletion's
   is pale over the reference it leaves out, and an inversion's on the
-  two passes round the block. Draw the nodes over it with `fill = NA`,
-  as
+  two passes round the block. A legend, the scale of the aesthetic
+  `tube_mark`, says "pale: connector only (0 bp)" where the map has such
+  a pass, and `+ guides(tube_mark = "none")` removes it. Draw the nodes
+  over it with `fill = NA`, as
   [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)
   does for a folded graph.
 

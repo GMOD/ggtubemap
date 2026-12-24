@@ -107,7 +107,8 @@ haplotype of HG002 has it, and neither haplotype of HG00290 has it:</p>
 <span>                                   <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">allele</span>, <span class="st">"deletion"</span><span class="op">)</span>, <span class="st">"the deletion"</span>, <span class="st">"no deletion"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">genotypes</span>, tubes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">carries</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"the deletion"</span> <span class="op">=</span> <span class="st">"#dc2626"</span>,</span>
-<span>                               <span class="st">"no deletion"</span> <span class="op">=</span> <span class="st">"#60a5fa"</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<span>                               <span class="st">"no deletion"</span> <span class="op">=</span> <span class="st">"#60a5fa"</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                    guide <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>order <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="../reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of HG00290’s"><div class="figcaption">Three samples at the chr1 deletion, a panel
 each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s
@@ -233,11 +234,17 @@ GSTM5: the deletion’s label now reads cuts GSTM2 · deletes GSTM1</div>
 <li>
 <strong>A lane under the map.</strong> Each gene is a line along the
 reference with a gold box on each exon and its name above, as pantubemap
-draws it. The line is dotted where it crosses the space between two
-nodes, so only an intron reads as a solid line between boxes. The
-arrowhead at the 3’ end points the way the gene reads there. GSTM5 runs
-past the right edge of this map, so a dotted stub says it goes on and an
-arrow beside its name gives the strand</li>
+draws it. The line is pale where it crosses the space between two nodes,
+which holds none of the gene, so only an intron reads as a solid line
+between boxes. The arrowhead at the 3’ end points the way the gene reads
+there. GSTM5 runs past the right edge of this map, so a dotted stub says
+it goes on and an arrow beside its name gives the strand. The legend
+names the marks the map has: the pale line is a “spacer (0 bp)” and a
+stub “rest not shown”. <code>+ guides(gene_mark = "none")</code> removes
+that row, and <code>+ guides(tube_mark = "none")</code> the one for pale
+tubes, “connector only (0 bp)”: a tube is pale where it passes a node
+without reading it, as over a deletion or on its way round an
+inversion</li>
 <li>
 <strong>A line for each pass.</strong> Where the reference turns
 back, as round a circular genome or through a repeat it reads twice,
@@ -394,7 +401,7 @@ detour</div>
 <strong>A line follows the haplotype’s walk.</strong> The insertion
 starts inside C4A, so the first 2.7 kb of HG01978#2’s C4A are on a node
 it shares with GRCh38 and the rest are in the insertion. The gene is one
-line across both, dotted between the nodes</li>
+line across both, pale between the nodes</li>
 <li>
 <strong>Every gene in the file is drawn</strong>, in rows under the
 reference’s. HG01978#2’s first C4B starts in the insertion and ends on
@@ -439,8 +446,8 @@ layout made with genes. In a plot built from layers, add it yourself.
 <span>  <span class="fu"><a href="../reference/coord_tubemap.html">coord_tubemap</a></span><span class="op">(</span><span class="va">ctrb_map</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/theme_tubemap.html">theme_tubemap</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/genes-custom.png" alt="The chr16 map drawn from three layers, with the gene lane in blue"><div class="figcaption">The chr16 map drawn from three layers, with the
-gene lane in blue</div>
+<img src="../reference/figures/genes-custom.png" alt="The chr16 map drawn from three layers, with the gene lane and its legend in blue"><div class="figcaption">The chr16 map drawn from three layers, with the
+gene lane and its legend in blue</div>
 </div>
 <p>The layout has the tables the layer draws from, in layout pixels:</p>
 <ul>
