@@ -475,3 +475,41 @@ test_that("a read filter the layout would refuse is refused in R", {
     expect_error(filtered(unset))
   }
 })
+
+# ref a-r-b and alt a-p-H-q-b, with H 45,000 bp known by its length alone
+with_hollow_stretch <- function() {
+  list(
+    abridged = structure(
+      data.frame(walk = "alt", haplotype = "alt", bp = 45000, status = "loadable"),
+      haplotypes = 1
+    ),
+    nodes = data.frame(
+      name = c("a", "r", "b", "p", "H", "q"),
+      sequence_length = c(10, 8, 12, 5, 45000, 7),
+      abridged = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE)
+    ),
+    tracks = list(
+      list(name = "ref", sequence = c("a", "r", "b"), index_of_first_base = 0),
+      list(name = "alt", sequence = c("a", "p", "H", "q", "b"), index_of_first_base = 0)
+    )
+  )
+}
+
+test_that("a length-only node keeps its length and label under merge", {
+  for (width in list(list(scale = list(type = "identity")), list(value = 84))) {
+    nodes <- tubemap_layout(with_hollow_stretch(), nodes = list(encoding = list(width = width)))$nodes
+    hollow <- nodes[nodes$abridged, ]
+    expect_equal(hollow$name, "H")
+    expect_equal(hollow$sequence_length, 45000)
+    expect_match(hollow$label, "45")
+    expect_setequal(nodes$name, c("a", "r", "b", "p", "H", "q"))
+  }
+})
+
+test_that("the ruler counts a length-only node's own length under a width that is not log", {
+  graph <- with_hollow_stretch()
+  graph$tracks <- rev(graph$tracks)
+  tm <- tubemap_layout(graph)
+  expect_equal(tm$ruler$start, c(1, 11, 16, 45016, 45023))
+  expect_equal(tm$ruler$length, c(10, 5, 45000, 7, 12))
+})

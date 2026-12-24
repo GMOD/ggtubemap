@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 9.0.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 9.1.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -16634,13 +16634,14 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
-  var sizesOfNode = ({ name: name2, sequenceLength }) => [
-    { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength }
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  var sizesOfNode = ({ name: name2, sequenceLength, boxWidth }) => [
+    { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength },
+    { owner: `Node ${name2}`, field: "boxWidth", value: boxWidth }
   ];
   function sizesOfTrack(track) {
     const owner = `Track ${track.name ?? track.id}`;
@@ -16665,6 +16666,7 @@
   }
   var BAND_ID_BASE = 1e9;
   var isUnsized = ({ value, required = false }) => value === void 0 ? required : !(isNumber(value) && value >= 0);
+  var isFlag = (value) => value === void 0 || typeof value === "boolean";
   function unreadInput(nodes, tracks) {
     const unmigrated = tracks.find((track) => "freq" in track);
     const unsized = [
@@ -16672,10 +16674,11 @@
       ...tracks.flatMap(sizesOfTrack)
     ].find(isUnsized);
     const banded = tracks.find((track) => track.id >= BAND_ID_BASE);
-    return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : void 0;
+    const [unsaid] = nodes.flatMap((node) => isFlag(node.merge) ? [] : [node]);
+    return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : unsaid ? `Node ${unsaid.name} states merge ${shown(unsaid.merge)}, where it takes true or false` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -16690,7 +16693,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
   function minOf(values) {
     let min = Infinity;
     for (const value of values) {
@@ -16706,7 +16709,7 @@
     return max;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
   var ROUNDS = 4;
   var ROUNDING = 1e-9;
   var stepTo = (side) => side === "left" ? -1 : 1;
@@ -16976,7 +16979,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
   function isReverse(nodeName4) {
     return nodeName4.startsWith("-");
   }
@@ -17016,7 +17019,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
   function basicPath(state, track) {
     const path = [];
     const pass = (order, isForward) => {
@@ -17211,7 +17214,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
   function compareRanks(a, b) {
     const differ = a.findIndex((value, i) => value !== b[i]);
     return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
@@ -17296,7 +17299,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
   var endsOf = ({ path }) => [path[0], path.at(-1)];
   function skipsAlongReference({ tracks, reads, nodes }) {
     const onReference = new Set(tracks.length === 1 ? tracks[0].path.map(({ node }) => node) : []);
@@ -17357,7 +17360,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/state.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/state.js
   function emptyTrackShapes() {
     return {
       rectangles: [],
@@ -17424,7 +17427,7 @@
     return 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
   function generateReadOnlyNodeAttributes(state) {
     state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
     const orderY = /* @__PURE__ */ new Map();
@@ -17698,7 +17701,7 @@
     return bottomY;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
   function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
     const edges = /* @__PURE__ */ new Map();
     let total = 0;
@@ -17818,7 +17821,7 @@
     return `${Math.round(share * 100)}%`;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
   var NODE_PAD = 5;
   var LETTERED_NODE_PAD = 9;
   var COLUMN_GAP = 28;
@@ -17837,7 +17840,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/config.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/config.js
   var DEFAULT_CHAR_WIDTH = 8.401;
   var TUBE_WIDTH = 15;
   var LINEAR_BASES_PER_CHARACTER = 100;
@@ -17876,7 +17879,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name2) {
     const [sample, haplotype, contig] = name2?.split("#") ?? [];
@@ -17892,7 +17895,7 @@
     return fragment ?? name2.replace(RANGE_SUFFIX, "");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -18050,7 +18053,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
   function readFilter(spec2, host2) {
     return {
       predicates: spec2.reads?.filter ?? [],
@@ -18167,14 +18170,14 @@
     return reads.length === 0 ? ofWalk : [...ofWalk, { facet, tracks: selectTracks(topology, facet), reads }];
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
   function pushAll(target, items) {
     for (const item of items) {
       target.push(item);
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
   var TRACK_END = 0;
   function noNeighbors(nodeCount) {
     return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
@@ -18188,12 +18191,21 @@
       neighbors.count[index] = 2;
     }
   }
+  function standsAlone(neighbors, index) {
+    neighbors.count[index] = 2;
+  }
   function soleNeighbor(neighbors, index) {
     return neighbors.count[index] === 1 ? Math.abs(neighbors.first[index]) : 0;
   }
   function mergeNodes(state) {
     const pred = noNeighbors(state.nodes.length);
     const succ = noNeighbors(state.nodes.length);
+    state.nodes.forEach(({ boxWidth, merge }, i) => {
+      if (boxWidth !== void 0 || merge === false) {
+        standsAlone(pred, i);
+        standsAlone(succ, i);
+      }
+    });
     const signedIndexOf = /* @__PURE__ */ new Map();
     const visit = (nodeName4) => {
       let signed = signedIndexOf.get(nodeName4);
@@ -18362,7 +18374,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -18406,7 +18418,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
   function generateNodeSuccessors(state) {
     const successorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
     const predecessorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
@@ -18673,7 +18685,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
   var TURN_GAP = 3;
   var CLEAR = 2;
   var TURN_START = 5;
@@ -18769,7 +18781,7 @@
     return { offsets, left: left.map(place2), right: right.map(place2) };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
   function generateNodeXCoords(state) {
     let currentX = 0;
     let nextX = 20;
@@ -18864,9 +18876,14 @@
         break;
       }
     }
+    for (const node of state.nodes.filter(isOutOfScale)) {
+      node.width = node.boxWidth / DEFAULT_CHAR_WIDTH;
+      node.pixelWidth = Math.round(node.boxWidth);
+    }
   }
+  var isOutOfScale = (node) => node.boxWidth !== void 0;
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
   function straightenTrack(state, index) {
     const nodesToInvert = /* @__PURE__ */ new Set();
     const visitedForward = /* @__PURE__ */ new Set();
@@ -19056,7 +19073,7 @@
     return steps2;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
   function compareTrackByInitialOrdering(trackA, trackB) {
     const pathA = trackA.path;
     const pathB = trackB.path;
@@ -19247,7 +19264,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -19257,7 +19274,7 @@
     return kept;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var measurements = /* @__PURE__ */ new WeakMap();
   function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
     tubeMapSpecOf(spec2);
@@ -19287,6 +19304,16 @@
     generateTrackIndexSequences(state, state.reads);
     return state.nodes.length;
   }
+  var ownTracks = (tracks) => structuredClone(tracks).map((track) => ({
+    ...track,
+    sequence: [...track.sequence],
+    ...track.sequenceNew && {
+      sequenceNew: track.sequenceNew.map((entry2) => ({
+        ...entry2,
+        mismatches: entry2.mismatches.map((mismatch) => ({ ...mismatch }))
+      }))
+    }
+  }));
   function arrangeTopology(inputNodes, inputTracks, inputReads, spec2, host2) {
     const unread = unreadInput(inputNodes, [...inputTracks, ...inputReads]);
     if (unread !== void 0) {
@@ -19303,8 +19330,8 @@
         members: [node.name]
       });
     });
-    state.tracks = structuredClone(inputTracks.filter((track) => track.hidden !== true && track.sequence.length > 0));
-    state.reads = state.config.showReads ? structuredClone(inputReads.filter((read) => read.is_secondary !== true)) : [];
+    state.tracks = ownTracks(inputTracks.filter((track) => track.hidden !== true && track.sequence.length > 0));
+    state.reads = state.config.showReads ? ownTracks(inputReads.filter((read) => read.is_secondary !== true)) : [];
     if (state.tracks.length === 0) {
       return void 0;
     }
@@ -19482,7 +19509,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -19632,7 +19659,7 @@
     ].join(" ");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -19682,7 +19709,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
@@ -19783,8 +19810,6 @@
     }
   }
   var LAYOUT_CHAR_WIDTH = 8.401;
-  var DEFAULT_LINEAR_DOMAIN = 100;
-  var DEFAULT_LINEAR_RANGE = LAYOUT_CHAR_WIDTH;
   var HOLLOW_FONT_SIZE = 12;
   var HOLLOW_LABELLED_FROM_BP = 1e3;
   function hollowLabel(bp, roomPx) {
@@ -19798,20 +19823,13 @@
       bp >= HOLLOW_LABELLED_FROM_BP ? hollowMarkText(bp).length : 0
     );
   }
-  function lengthDrawnAsWide(px, width = {}) {
-    const type = width.scale?.type ?? (width.field === void 0 ? "log" : "linear");
-    return "value" in width ? void 0 : type === "linear" ? Math.round(
-      (px + LAYOUT_CHAR_WIDTH) * (width.scale?.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN) / (width.scale?.range?.[1] ?? DEFAULT_LINEAR_RANGE)
-    ) : type === "identity" ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1 : 2 ** (px / LAYOUT_CHAR_WIDTH);
+  function hollowBoxed(nodes, hollow, width = {}) {
+    return nodes.map(
+      (node) => !hollow.has(node.name) ? node : "value" in width ? { ...node, merge: false } : { ...node, boxWidth: hollowPixelWidth(node.sequenceLength ?? 0) }
+    );
   }
-  function hollowSized(nodes, hollowBp, width) {
-    return hollowBp.size === 0 ? nodes : nodes.map((node) => {
-      const bp = hollowBp.get(node.name);
-      return bp === void 0 ? node : { ...node, sequenceLength: lengthDrawnAsWide(hollowPixelWidth(bp), width) ?? bp };
-    });
-  }
-  function nodePlaces(arranged, drawn) {
-    const lengthOf = new Map(drawn.map((n) => [n.name, n.sequenceLength ?? n.seq?.length ?? 0]));
+  function nodePlaces(arranged, nodes) {
+    const lengthOf = new Map(nodes.map((n) => [n.name, n.sequenceLength ?? n.seq?.length ?? 0]));
     const places = columns(["node", "from", "to"]);
     for (const node of arranged.nodes) {
       if (node?.x !== void 0) {
@@ -19838,13 +19856,11 @@
   }
   globalThis.tubemapLayout = function(requestJson) {
     const { nodes, tracks, reads, spec: spec2, steps: steps2, abridged, places } = JSON.parse(requestJson);
-    const hollowBp = new Map(
-      nodes.flatMap(
-        (node) => node.lengthOnly === true ? [[node.name, node.sequenceLength ?? 0]] : []
-      )
+    const hollow = new Set(
+      nodes.filter((node) => node.lengthOnly === true).map((node) => node.name)
     );
-    const drawn = hollowSized(nodes, hollowBp, spec2.nodes?.encoding?.width);
-    const arranged = layoutTopology(drawn, tracks, reads, spec2);
+    const boxed = hollowBoxed(nodes, hollow, spec2.nodes?.encoding?.width);
+    const arranged = layoutTopology(boxed, tracks, reads, spec2);
     if (arranged === void 0) {
       return JSON.stringify(null);
     }
@@ -19944,8 +19960,7 @@
           return;
         }
         const [left, right] = nodePixelCoordinatesInX(n);
-        const hollow = hollowBp.get(n.name);
-        const abridgedNode = hollow !== void 0;
+        const abridgedNode = hollow.has(n.name);
         pushRow(nodeTable, {
           panel: panel2,
           name: n.name,
@@ -19956,10 +19971,10 @@
           left,
           right,
           seq: n.seq,
-          sequence_length: hollow ?? n.sequenceLength,
+          sequence_length: n.sequenceLength,
           order: n.order,
           abridged: abridgedNode,
-          label: abridgedNode ? hollowLabel(hollow, n.pixelWidth + 10) : void 0
+          label: abridgedNode ? hollowLabel(n.sequenceLength, n.pixelWidth + 10) : void 0
         });
         group += 1;
         const points = flattenPath(nodeOutlinePath(n), steps2);
@@ -19998,8 +20013,8 @@
       mismatches,
       panels,
       ruler,
-      ...places ? { places: nodePlaces(arranged, drawn) } : {},
-      length_only: hollowBp.size > 0 ? {
+      ...places ? { places: nodePlaces(arranged, nodes) } : {},
+      length_only: hollow.size > 0 ? {
         key: hollowKeyText("print", keyStatus(abridged?.walks)),
         count: abridged === void 0 ? null : hollowCountText(abridged)
       } : null

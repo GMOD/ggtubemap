@@ -421,7 +421,7 @@ test_that("a stretch not read is one hollow box, solid-rimmed and pale grey, tha
   expect_setequal(hollow$name, c("S#1#c:12-70022", "X#1#c:12-42", "Y#1#c:6-46", "Z#1#c:24-34"))
   expect_setequal(unique(tm$outlines$name[tm$outlines$abridged]), hollow$name)
   expect_equal(hollow$label[match(c("S#1#c:12-70022", "X#1#c:12-42", "Z#1#c:24-34"), hollow$name)],
-               c("70 kb \u00b7 length only", "30 bp", NA))
+               c("70 kb \u00b7 length only", "30 bp", "10 bp"))
   expect_equal(hollow$sequence_length[hollow$name == "S#1#c:12-70022"], 70010)
   expect_lt(max(hollow$pixel_width), 200)
   p <- ggplot2::autoplot(tm)

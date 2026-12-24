@@ -11,6 +11,10 @@
   labels, and a graph's factor `seq` column no longer stops `haplotype_genes`
 - `tubemap_layout()` lays out a graph with an `abridged` node and no `abridged`
   table, such as one built by hand, where it stopped with a JavaScript error
+- The layout is tubemap-core 9.1.0's. A stretch not read keeps its box, label
+  and length under the default `transform = "merge"`, where it could be merged
+  with the nodes around it, and the ruler counts its true length at any width.
+  Its box is no longer rounded to whole bases, so it can move a few pixels
 - `tubemap_layout()` takes `haplotype_genes`, genes on the haplotypes' own
   contigs, from a GFF3, GTF or BED file or a data frame, as ggbandage's
   `bandage_layout()` does. Each is drawn in the gene lane along its haplotype's

@@ -116,8 +116,6 @@ function rulerVisits(layout, emit) {
 }
 
 const LAYOUT_CHAR_WIDTH = 8.401
-const DEFAULT_LINEAR_DOMAIN = 100
-const DEFAULT_LINEAR_RANGE = LAYOUT_CHAR_WIDTH
 const HOLLOW_FONT_SIZE = 12
 const HOLLOW_LABELLED_FROM_BP = 1000
 
@@ -137,41 +135,24 @@ function hollowPixelWidth(bp) {
   )
 }
 
-// A width stating its field is linear unless its scale says otherwise, and one
-// stating neither is the default, a log scale
-function lengthDrawnAsWide(px, width = {}) {
-  const type = width.scale?.type ?? (width.field === undefined ? 'log' : 'linear')
-  return 'value' in width
-    ? undefined
-    : type === 'linear'
-      ? Math.round(
-          ((px + LAYOUT_CHAR_WIDTH) * (width.scale?.domain?.[1] ?? DEFAULT_LINEAR_DOMAIN)) /
-            (width.scale?.range?.[1] ?? DEFAULT_LINEAR_RANGE),
-        )
-      : type === 'identity'
-        ? Math.round(px / LAYOUT_CHAR_WIDTH) + 1
-        : 2 ** (px / LAYOUT_CHAR_WIDTH)
-}
-
 // A length-only node is drawn wide enough to say its length, not to scale,
-// as pantubemap draws it
-function hollowSized(nodes, hollowBp, width) {
-  return hollowBp.size === 0
-    ? nodes
-    : nodes.map(node => {
-        const bp = hollowBp.get(node.name)
-        return bp === undefined
-          ? node
-          : { ...node, sequenceLength: lengthDrawnAsWide(hollowPixelWidth(bp), width) ?? bp }
-      })
+// as pantubemap draws it. Its length stays its own, so the ruler counts it. A
+// width by `value` draws it as wide as any other, and it merges with no other
+function hollowBoxed(nodes, hollow, width = {}) {
+  return nodes.map(node =>
+    !hollow.has(node.name)
+      ? node
+      : 'value' in width
+        ? { ...node, merge: false }
+        : { ...node, boxWidth: hollowPixelWidth(node.sequenceLength ?? 0) },
+  )
 }
 
 // Where each node given is drawn, merged into another or not: the x its first
 // base starts at and the one its last ends at, `from` above `to` where the
-// layout turned it around. `drawn` holds the lengths laid out, which are not
-// the nodes' own where one is length only
-function nodePlaces(arranged, drawn) {
-  const lengthOf = new Map(drawn.map(n => [n.name, n.sequenceLength ?? n.seq?.length ?? 0]))
+// layout turned it around
+function nodePlaces(arranged, nodes) {
+  const lengthOf = new Map(nodes.map(n => [n.name, n.sequenceLength ?? n.seq?.length ?? 0]))
   const places = columns(['node', 'from', 'to'])
   for (const node of arranged.nodes) {
     if (node?.x !== undefined) {
@@ -200,13 +181,11 @@ function keyStatus(walks = []) {
 
 globalThis.tubemapLayout = function (requestJson) {
   const { nodes, tracks, reads, spec, steps, abridged, places } = JSON.parse(requestJson)
-  const hollowBp = new Map(
-    nodes.flatMap(node =>
-      node.lengthOnly === true ? [[node.name, node.sequenceLength ?? 0]] : [],
-    ),
+  const hollow = new Set(
+    nodes.filter(node => node.lengthOnly === true).map(node => node.name),
   )
-  const drawn = hollowSized(nodes, hollowBp, spec.nodes?.encoding?.width)
-  const arranged = layoutTopology(drawn, tracks, reads, spec)
+  const boxed = hollowBoxed(nodes, hollow, spec.nodes?.encoding?.width)
+  const arranged = layoutTopology(boxed, tracks, reads, spec)
   if (arranged === undefined) {
     return JSON.stringify(null)
   }
@@ -315,8 +294,7 @@ globalThis.tubemapLayout = function (requestJson) {
         return
       }
       const [left, right] = nodePixelCoordinatesInX(n)
-      const hollow = hollowBp.get(n.name)
-      const abridgedNode = hollow !== undefined
+      const abridgedNode = hollow.has(n.name)
       pushRow(nodeTable, {
         panel,
         name: n.name,
@@ -327,10 +305,12 @@ globalThis.tubemapLayout = function (requestJson) {
         left,
         right,
         seq: n.seq,
-        sequence_length: hollow ?? n.sequenceLength,
+        sequence_length: n.sequenceLength,
         order: n.order,
         abridged: abridgedNode,
-        label: abridgedNode ? hollowLabel(hollow, n.pixelWidth + 10) : undefined,
+        label: abridgedNode
+          ? hollowLabel(n.sequenceLength, n.pixelWidth + 10)
+          : undefined,
       })
       group += 1
       const points = flattenPath(nodeOutlinePath(n), steps)
@@ -370,9 +350,9 @@ globalThis.tubemapLayout = function (requestJson) {
     mismatches,
     panels,
     ruler,
-    ...(places ? { places: nodePlaces(arranged, drawn) } : {}),
+    ...(places ? { places: nodePlaces(arranged, nodes) } : {}),
     length_only:
-      hollowBp.size > 0
+      hollow.size > 0
         ? {
             key: hollowKeyText('print', keyStatus(abridged?.walks)),
             count: abridged === undefined ? null : hollowCountText(abridged),
