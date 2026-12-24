@@ -68,7 +68,7 @@ node_lengths <- function(nodes) {
                            vapply(nodes, `[[`, "", "name")))
   }
   length <- nodes$sequence_length %||% nodes$sequenceLength %||% rep(NA_real_, nrow(nodes))
-  spelled <- nchar(nodes$seq %||% rep("", nrow(nodes)))
+  spelled <- nchar(as.character(nodes$seq %||% rep("", nrow(nodes))))
   stats::setNames(ifelse(is.na(length), spelled, length), as.character(nodes$name))
 }
 

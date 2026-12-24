@@ -1,5 +1,7 @@
 # ggtubemap (development version)
 
+- `genes` and `haplotype_genes` read factor `start` and `end` columns by their
+  labels, and a graph's factor `seq` column no longer stops `haplotype_genes`
 - `tubemap_layout()` lays out a graph with an `abridged` node and no `abridged`
   table, such as one built by hand, where it stopped with a JavaScript error
 - `tubemap_layout()` takes `haplotype_genes`, genes on the haplotypes' own

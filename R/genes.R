@@ -84,8 +84,9 @@ gene_rows <- function(genes, read, arg = "genes", needs = c("name", "start", "en
 # span, one with no exons is one exon, and a strand that is neither + nor - is
 # "."
 gene_table <- function(table, arg = "genes") {
-  start <- suppressWarnings(as.numeric(table$start))
-  end <- suppressWarnings(as.numeric(table$end))
+  # through as.character(), or a factor gives its level numbers
+  start <- suppressWarnings(as.numeric(as.character(table$start)))
+  end <- suppressWarnings(as.numeric(as.character(table$end)))
   spans <- which(!is.na(start) & !is.na(end) & end > start)
   contig <- if (!is.null(table$contig)) as.character(table$contig)[spans]
   name <- as.character(table$name)[spans]
