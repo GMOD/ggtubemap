@@ -220,7 +220,7 @@ gene_passes <- function(pieces) {
   split(pieces, cumsum(c(TRUE, !carries)))
 }
 
-# One pass drawn: its pieces, the dotted gaps between them and the dotted
+# One pass drawn: its pieces, the pale gaps between them and the dotted
 # stubs where the gene goes on past it, its arrowhead where it holds the
 # gene's 3' end, and its label, with `part` and, where it holds no 3' end,
 # the way the gene reads on screen

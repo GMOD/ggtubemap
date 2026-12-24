@@ -251,7 +251,7 @@ test_that("a branch with no box or tube of its own is named in the caption", {
   expect_true(is.na(tm$branches$x))
   expect_equal(nrow(geom_tubemap_branches(data = tm)[[4]]$data), 0)
   expect_equal(autoplot(tm)$labels$caption,
-               paste("No box of its own:", g$branches$label))
+               paste("Not labelled on the map:", g$branches$label))
   expect_null(autoplot(tm, branches = FALSE)$labels$caption)
 })
 
@@ -352,12 +352,12 @@ test_that("the caption names the five branches with no box the most haplotypes c
   unwrapped <- function(tm) gsub("\n", " ", caption(tm))
   busy <- ends(c(9, 2, 8, 7, 3, 6, 5))
   expect_equal(unwrapped(busy), paste0(
-    "No box of its own: ", paste(busy$branches$label[c(1, 3, 4, 6, 7)], collapse = "; "), "; 2 more"
+    "Not labelled on the map: ", paste(busy$branches$label[c(1, 3, 4, 6, 7)], collapse = "; "), "; 2 more"
   ))
   expect_true(all(nchar(strsplit(caption(busy), "\n")[[1]]) <= 100))
   six <- ends(6:1 + 1)
   expect_equal(unwrapped(six),
-               paste0("No box of its own: ", paste(six$branches$label, collapse = "; ")))
+               paste0("Not labelled on the map: ", paste(six$branches$label, collapse = "; ")))
 })
 
 test_that("a folded graph draws no reads, and says so", {
@@ -448,17 +448,20 @@ test_that("the pass through an inversion runs against the reference, and the pas
   expect_true(all(under$xmax > min(box$x) & under$xmin < max(box$x)))
   expect_true(all(under$ymin > max(box$y) | under$ymax < min(box$y)))
   expect_equal(sum(loop$reads), 3)
-  expect_equal(nrow(geom_tubemap_passes(data = tm)$data), sum(!d$reads))
+  expect_equal(nrow(geom_tubemap_passes(data = tm)[[1]]$data), sum(!d$reads))
   p <- autoplot(tm)
   expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(p)))
   expect_length(autoplot(tm, direction = FALSE)$layers, length(p$layers) - 1)
+  expect_equal(ggplot2::get_guide_data(p, "tube_mark")$.label, "pale: haplotype skips this sequence")
+  expect_null(ggplot2::get_guide_data(p + ggplot2::guides(tube_mark = "none"), "tube_mark"))
 })
 
 test_that("only a folded graph has tube pieces", {
   tm <- tubemap_layout(tubemap_example("example-6"))
   expect_null(tm$pieces)
   expect_equal(nrow(geom_tubemap_direction(data = tm)$data), 0)
-  expect_equal(nrow(geom_tubemap_passes(data = tm)$data), 0)
+  expect_equal(nrow(geom_tubemap_passes(data = tm)[[1]]$data), 0)
+  expect_null(ggplot2::get_guide_data(autoplot(tm), "tube_mark"))
 })
 
 test_that("a folded graph's shapes name the variants each track takes", {

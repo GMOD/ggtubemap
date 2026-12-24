@@ -22,12 +22,20 @@
       on the folded nodes. A folded graph saved before has none, so read it
       again to place `haplotype_genes` on it
 - A map with genes has a legend of the marks in the gene lane: "exon",
-  "3' end", "gap in drawing" for the dotted line between two nodes, which holds
-  none of the gene, and "rest not shown" for a dotted end.
+  "3' end", "spacer (0 bp)" for the line between two nodes, which is now pale
+  and not dotted, and "rest not shown" for a dotted end, or "rest elsewhere"
+  where the map draws a gene in several passes.
   It lists those the map has, in `geom_tubemap_genes()`'s own colours, and
   `+ guides(gene_mark = "none")` removes it. `theme_tubemap()` puts one legend
   under the other, the haplotypes first, so in a figure of the same height a
   map with genes can be smaller
+- A folded map with a tube that passes a node without reading it has a legend
+  for the pale tube, "pale: haplotype skips this sequence", which
+  `+ guides(tube_mark = "none")` removes
+- The caption lists branches with nothing of their own to label after "Not
+  labelled on the map", in place of "No box of its own"
+- Arrowheads at genes' 3' ends keep to their own panel under a facet by
+  `haplotype`
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
   6.2.0, which changes the branches of some maps read with `fold`
     - With `cluster = TRUE`, `junction` branches at one place whose lengths are

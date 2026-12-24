@@ -154,14 +154,15 @@ that was not folded.
 them. Each pass over a gene of the walk it is on, the reference's or a
 haplotype's, a run of nodes read in one sweep across the map, is a line with a box on each exon and its name above, numbered as
 "coxIII (2/2)" where the walk reads the gene in several passes. The
-line is solid over the nodes, an intron included, and dotted across the
-space between two of them and in a short stub where the gene goes on
-past the pass. An arrowhead where the gene's 3' end is drawn points the
+line is solid over the nodes, an intron included, pale across the space
+between two of them, which holds none of the gene, and dotted in a short
+stub where the gene goes on past the pass. An arrowhead where the gene's 3' end is drawn points the
 way it reads there; a pass without it carries the arrow by its name.
 Draws nothing for a layout made without genes. A legend, the scale of the
 aesthetic \code{gene_mark}, says what the marks in the lane are, those the map
-has: "exon", "3' end", "gap in drawing" for the space between two nodes,
-which holds none of the gene, and "rest not shown" for a stub; \code{+ guides(gene_mark = "none")} removes it. \code{mapping} and \code{...}
+has: "exon", "3' end", "spacer (0 bp)" for the pale line and "rest not
+shown" for a stub, or "rest elsewhere" where the map draws a gene in
+several passes. \code{+ guides(gene_mark = "none")} removes it. \code{mapping} and \code{...}
 style the names, whose data has the \code{haplotype} of each, \code{NA} for the
 reference's.
 
@@ -173,7 +174,9 @@ against the reference.
 it passes outside the nodes its walk steps on, so a tube is solid where
 it reads a node and pale where it only passes one: a deletion's is pale
 over the reference it leaves out, and an inversion's on the two passes
-round the block. Draw the nodes over it with \code{fill = NA}, as
+round the block. A legend, the scale of the aesthetic \code{tube_mark}, says
+"pale: haplotype skips this sequence" where the map has such a pass, and
+\code{+ guides(tube_mark = "none")} removes it. Draw the nodes over it with \code{fill = NA}, as
 \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} does for a folded graph.
 
 }}

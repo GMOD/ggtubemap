@@ -75,13 +75,18 @@ test_that("genes draw as a layer, and autoplot adds it for a layout made with th
 })
 
 test_that("the legend names the marks the gene lane has, and guides() removes it", {
-  named <- function(plot) ggplot2::get_guide_data(plot, "gene_mark")$.label
+  # each label beside its own mark, whichever of the others the map lacks
+  named <- function(plot) {
+    key <- ggplot2::get_guide_data(plot, "gene_mark")
+    if (!is.null(key)) expect_equal(key$.label, unname(GENE_MARKS[key$gene_mark]))
+    key$.label
+  }
   own <- function(...) ggplot2::autoplot(folded(genes = data.frame(name = "G", ...)))
   whole <- own(start = 6200, end = 6400, strand = "+")
   expect_equal(named(whole), c("exon", "3' end"))
   expect_equal(named(own(start = 6200, end = 9000)), c("exon", "rest not shown"))
   expect_equal(named(ggplot2::autoplot(folded(genes = genes))),
-               c("exon", "3' end", "gap in drawing", "rest not shown"))
+               c("exon", "3' end", "spacer (0 bp)", "rest not shown"))
   expect_null(named(whole + ggplot2::guides(gene_mark = "none")))
   expect_null(named(ggplot2::autoplot(folded())))
 })
@@ -96,10 +101,10 @@ test_that("the gene legend draws under the haplotypes', in the layer's colours",
     })
   }
   keys <- drawn_with(colour = "red", exon_fill = "blue")
-  expect_equal(keys[[1]]$children[[1]]$gp$col, "red")
+  expect_equal(keys[[1]]$children[[1]]$gp$col, ggplot2::alpha("red", 1))
   expect_equal(keys[[1]]$children[[2]]$gp$fill, "blue")
   legends <- ggplot2::ggplot_build(ggplot2::autoplot(tm))$plot$guides$aesthetics
-  expect_equal(legends, c("fill", "gene_mark"))
+  expect_equal(legends, c("fill", "tube_mark", "gene_mark"))
   # the layer twice has one legend and says nothing of a second scale
   expect_no_message(twice <- ggplot2::autoplot(tm) + geom_tubemap_genes(colour = "red"))
   file <- tempfile(fileext = ".png")
@@ -375,7 +380,12 @@ test_that("a pass is joined across the space between nodes, with a stub where th
   expect_equal(second$xmin[second$kind == "gap"], r$right[4:5])
   expect_equal(second$xmin[second$kind == "stub"], r$left[4] - stub)
   built <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_genes(), 1)
-  expect_equal(built$linetype == "23", lines$kind != "node")
+  expect_equal(built$linetype == STUB_DOTS, lines$kind == "stub")
+  expect_equal(built$alpha == PALE, lines$kind == "gap")
+  # the rest of this gene is on the map, in its other pass
+  expect_equal(gene_marks(tm)$mark, c("exon", "three_prime", "gap", "stub_pass"))
+  # facets put each arrowhead with its own gene
+  expect_equal(gene_heads(tm)$haplotype, rep(NA_character_, 3))
 })
 
 test_that("a gene the reference reads back right to left points left at its 3' end", {

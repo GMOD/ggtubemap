@@ -297,7 +297,7 @@ length_only_scale <- function(length_only) {
   scale_linetype_manual(
     name = NULL, values = c(abridged = "solid"),
     labels = c(abridged = paste(c(length_only$key, length_only$count), collapse = "\n")),
-    guide = guide_legend(override.aes = list(linewidth = 0.5))
+    guide = guide_legend(order = 2, override.aes = list(linewidth = 0.5))
   )
 }
 
@@ -470,9 +470,19 @@ gene_names <- function(tm) {
   names
 }
 
+# A gene's line where it has no bases is as pale as a tube that skips a node,
+# and only a gene that goes on past what is drawn is dotted
+PALE <- 0.35
+STUB_DOTS <- "11"
+
 gene_lines <- function(tm) {
   lines <- rows_of(tm$gene_lines, c("xmin", "xmax", "y", "kind"))
-  lines$.linetype <- ifelse(lines$kind %in% "node", "solid", "23")
+  stub <- lines$kind %in% "stub"
+  lines$.linetype <- ifelse(stub, STUB_DOTS, "solid")
+  lines$.alpha <- ifelse(lines$kind %in% "gap", PALE, 1)
+  # drawn from its outer end, so that end has a dot however short the stub prints
+  outward <- stub & lines$xmin %in% placed_genes(tm)$xmax
+  lines[outward, c("xmin", "xmax")] <- lines[outward, c("xmax", "xmin")]
   lines
 }
 
@@ -484,6 +494,7 @@ gene_heads <- function(tm) {
   way <- headed$direction
   data.frame(
     group = rep(seq_len(nrow(headed)), each = 3),
+    haplotype = rep(headed$haplotype %||% rep(NA_character_, nrow(headed)), each = 3),
     x = as.vector(rbind(tip, tip + way * half * 1.4, tip)),
     y = as.vector(rbind(headed$y - half, headed$y, headed$y + half))
   )
@@ -500,14 +511,15 @@ gene_exons <- function(tm) {
 #'   them. Each pass over a gene of the walk it is on, the reference's or a
 #'   haplotype's, a run of nodes read in one sweep across the map, is a line with a box on each exon and its name above, numbered as
 #'   "coxIII (2/2)" where the walk reads the gene in several passes. The
-#'   line is solid over the nodes, an intron included, and dotted across the
-#'   space between two of them and in a short stub where the gene goes on
-#'   past the pass. An arrowhead where the gene's 3' end is drawn points the
+#'   line is solid over the nodes, an intron included, pale across the space
+#'   between two of them, which holds none of the gene, and dotted in a short
+#'   stub where the gene goes on past the pass. An arrowhead where the gene's 3' end is drawn points the
 #'   way it reads there; a pass without it carries the arrow by its name.
 #'   Draws nothing for a layout made without genes. A legend, the scale of the
 #'   aesthetic `gene_mark`, says what the marks in the lane are, those the map
-#'   has: "exon", "3' end", "gap in drawing" for the space between two nodes,
-#'   which holds none of the gene, and "rest not shown" for a stub; `+ guides(gene_mark = "none")` removes it. `mapping` and `...`
+#'   has: "exon", "3' end", "spacer (0 bp)" for the pale line and "rest not
+#'   shown" for a stub, or "rest elsewhere" where the map draws a gene in
+#'   several passes. `+ guides(gene_mark = "none")` removes it. `mapping` and `...`
 #'   style the names, whose data has the `haplotype` of each, `NA` for the
 #'   reference's.
 #' @param colour Colour of the gene lines and arrowheads, by default
@@ -520,7 +532,8 @@ geom_tubemap_genes <- function(mapping = NULL, data = NULL, colour = NULL,
   structure(
     list(
       tubemap_layer(GeomSegment, table_from(data, gene_lines),
-                    aes(x = xmin, xend = xmax, y = y, yend = y, linetype = I(.linetype)),
+                    aes(x = xmin, xend = xmax, y = y, yend = y, linetype = I(.linetype),
+                        alpha = I(.alpha)),
                     list(colour = ink, linewidth = GENE_LINEWIDTH)),
       tubemap_layer(GeomRect, table_from(data, gene_exons),
                     aes(xmin = xmin, xmax = xmax, ymin = y - .half, ymax = y + .half),
@@ -549,25 +562,29 @@ ggplot_add.tubemap_genes <- function(object, plot, ...) {
 GENE_LINEWIDTH <- 0.3
 
 # The marks of the gene lane and what the legend calls each, in its order, short
-# enough that the four fit a column 3.5 inches wide. No base of the gene is on
-# the dotted line, where an intron's is solid
-GENE_MARKS <- c(exon = "exon", three_prime = "3' end", gap = "gap in drawing",
-                stub = "rest not shown")
+# enough that four fit a column 3.5 inches wide. The rest of a gene drawn in
+# several passes can be on the map, so its stub does not say "not shown"
+GENE_MARKS <- c(exon = "exon", three_prime = "3' end", gap = "spacer (0 bp)",
+                stub = "rest not shown", stub_pass = "rest elsewhere")
 
 # The marks a map has
 gene_marks <- function(tm) {
+  stub <- any(tm$gene_lines$kind %in% "stub")
+  in_passes <- any(tm$genes$passes > 1)
   has <- c(
     exon = NROW(tm$exons) > 0,
     three_prime = any(tm$genes$three_prime %in% TRUE),
     gap = any(tm$gene_lines$kind %in% "gap"),
-    stub = any(tm$gene_lines$kind %in% "stub")
+    stub = stub && !in_passes,
+    stub_pass = stub && in_passes
   )
   data.frame(mark = names(GENE_MARKS)[has[names(GENE_MARKS)]])
 }
 
 gene_mark_scale <- function() {
-  discrete_scale(
-    "gene_mark", palette = function(n) names(GENE_MARKS)[seq_len(n)], name = NULL,
+  marks <- names(GENE_MARKS)
+  scale_discrete_manual(
+    "gene_mark", values = stats::setNames(marks, marks), name = NULL,
     limits = function(marks) intersect(names(GENE_MARKS), marks),
     labels = function(marks) unname(GENE_MARKS[marks]), guide = guide_legend(order = 99)
   )
@@ -580,10 +597,10 @@ GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
     zeroGrob()
   },
   draw_key = function(data, params, size) {
-    line <- function(from, to, lty = "solid") {
+    line <- function(from, to, lty = "solid", shade = 1) {
       grid::segmentsGrob(from, 0.5, to, 0.5,
-                         gp = gpar(col = params$ink, lwd = GENE_LINEWIDTH * .pt, lty = lty,
-                                   lineend = "butt"))
+                         gp = gpar(col = alpha(params$ink, shade), lwd = GENE_LINEWIDTH * .pt,
+                                   lty = lty, lineend = "butt"))
     }
     marks <- switch(
       data$gene_mark,
@@ -591,8 +608,9 @@ GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
                                               gp = gpar(fill = params$exon_fill, col = NA))),
       three_prime = gList(line(0, 0.65), polygonGrob(c(0.65, 1, 0.65), c(0.1, 0.5, 0.9),
                                                      gp = gpar(fill = params$ink, col = NA))),
-      gap = gList(line(0, 0.2), line(0.2, 0.8, "23"), line(0.8, 1)),
-      stub = gList(line(0, 0.4), line(0.4, 1, "23"))
+      gap = gList(line(0, 0.2), line(0.2, 0.8, shade = PALE), line(0.8, 1)),
+      stub = ,
+      stub_pass = gList(line(0, 0.5), line(1, 0.5, STUB_DOTS))
     )
     key <- gTree(children = marks)
     attr(key, "width") <- 0.6
@@ -631,7 +649,9 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
 #'   it passes outside the nodes its walk steps on, so a tube is solid where
 #'   it reads a node and pale where it only passes one: a deletion's is pale
 #'   over the reference it leaves out, and an inversion's on the two passes
-#'   round the block. Draw the nodes over it with `fill = NA`, as
+#'   round the block. A legend, the scale of the aesthetic `tube_mark`, says
+#'   "pale: haplotype skips this sequence" where the map has such a pass, and
+#'   `+ guides(tube_mark = "none")` removes it. Draw the nodes over it with `fill = NA`, as
 #'   [autoplot.tubemap()] does for a folded graph.
 #' @param veil How much of a passing tube's colour the veil takes away, from
 #'   0 to 1.
@@ -641,10 +661,48 @@ geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.55, ...) {
     pieces <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "reads"))
     pieces[!pieces$reads %in% TRUE, , drop = FALSE]
   }
-  tubemap_layer(GeomRect, table_from(data, passes),
-                with_defaults(mapping, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax)),
-                fixed(list(fill = "white", alpha = veil), mapping, ...))
+  marks <- function(tm) data.frame(mark = if (nrow(passes(tm))) "pass" else character())
+  structure(
+    list(
+      tubemap_layer(GeomRect, table_from(data, passes),
+                    with_defaults(mapping, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax)),
+                    fixed(list(fill = "white", alpha = veil), mapping, ...)),
+      tubemap_layer(GeomTubemapTubeKey, table_from(data, marks), aes(tube_mark = mark),
+                    list(veil = veil), show.legend = NA)
+    ),
+    class = "tubemap_passes"
+  )
 }
+
+#' @exportS3Method ggplot2::ggplot_add
+ggplot_add.tubemap_passes <- function(object, plot, ...) {
+  plot + c(unclass(object)) + (if (!plot$scales$has_scale("tube_mark")) tube_mark_scale())
+}
+
+tube_mark_scale <- function() {
+  scale_discrete_manual(
+    "tube_mark", values = c(pass = "pass"), name = NULL,
+    limits = function(marks) intersect("pass", marks),
+    labels = function(marks) rep("pale: haplotype skips this sequence", length(marks)),
+    guide = guide_legend(order = 3)
+  )
+}
+
+# Draws the legend's tube, solid then pale, and nothing on the map
+GeomTubemapTubeKey <- ggproto("GeomTubemapTubeKey", Geom,
+  required_aes = "tube_mark",
+  draw_panel = function(data, panel_params, coord, veil = 0.55) zeroGrob(),
+  draw_key = function(data, params, size) {
+    ink <- "grey35"
+    key <- gTree(children = gList(
+      grid::rectGrob(0.2, 0.5, 0.4, 0.6, gp = gpar(fill = ink, col = NA)),
+      grid::rectGrob(0.7, 0.5, 0.6, 0.6,
+                     gp = gpar(fill = alpha(ink, 1 - params$veil), col = NA))
+    ))
+    attr(key, "width") <- 0.6
+    key
+  }
+)
 
 # The branches with no box or tube of their own, such as a walk that starts
 # inside the window, which the caption names in place of a label: a row for each

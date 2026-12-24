@@ -136,7 +136,7 @@ tubemap_caption <- function(tubemap, branches, genes) {
 unplaced_branches_caption <- function(groups) {
   most <- if (nrow(groups) > 6) sort(order(-groups$haplotypes)[1:5]) else seq_len(nrow(groups))
   more <- nrow(groups) - length(most)
-  paste0("No box of its own: ",
+  paste0("Not labelled on the map: ",
          paste(c(groups$label[most], if (more) sprintf("%d more", more)), collapse = "; "))
 }
 
@@ -186,7 +186,9 @@ plot.tubemap <- function(x, ...) {
 #'   order, as in [ggplot2::discrete_scale()]; or `NULL` for none.
 #' @param drop Drop levels with no data; by default every level keeps its key
 #'   and its colour.
-#' @param guide The legend, by default above any other the map has.
+#' @param guide The legend, by default above any other the map has. A fill
+#'   scale from elsewhere, such as [ggplot2::scale_fill_manual()], goes above
+#'   them with `guide = guide_legend(order = 1)`.
 #' @param ... Passed to [ggplot2::discrete_scale()].
 #' @export
 #' @examples

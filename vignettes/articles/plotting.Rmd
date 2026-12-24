@@ -37,7 +37,8 @@ genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
                                    ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
 autoplot(genotypes, tubes = aes(fill = carries)) +
   scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
-                               "no deletion" = "#60a5fa"), name = NULL)
+                               "no deletion" = "#60a5fa"), name = NULL,
+                    guide = guide_legend(order = 1))
 ```
 
 ![Three samples at the chr1 deletion, a panel each: HG00099's two haplotypes both skip the 45.5 kb, one of HG002's does, and neither of HG00290's](../man/figures/deletion-genotypes.png)
@@ -156,14 +157,14 @@ Genes add two things to a map:
 
 - **A lane under the map.** Each gene is a line along the reference with a
   gold box on each exon and its name above, as pantubemap draws it. The line
-  is dotted where it crosses the space between two nodes, so only an intron
-  reads as a solid line between boxes. The arrowhead at the 3' end points
+  is pale where it crosses the space between two nodes, which holds none of the
+  gene, so only an intron reads as a solid line between boxes. The arrowhead at the 3' end points
   the way the gene reads there. GSTM5 runs past the right edge of this map,
   so a dotted stub says it goes on and an arrow beside its name gives the
-  strand. The legend's second row names the marks the map has:
-  the line between two nodes is a "gap in drawing", which holds none of the
-  gene, and a stub is "rest not shown". `+ guides(gene_mark = "none")` removes
-  that row
+  strand. The legend names the marks the map has: the pale line is a
+  "spacer (0 bp)" and a stub "rest not shown". `+ guides(gene_mark = "none")` removes
+  that row, and `+ guides(tube_mark = "none")` the one for the pale tubes of
+  haplotypes that skip a node
 - **A line for each pass.** Where the reference turns back, as round a
   circular genome or through a repeat it reads twice, each stretch it reads
   in one sweep across the map is a line of its own, named "coxIII (1/2)",
@@ -280,7 +281,7 @@ autoplot(tubemap_layout(third, genes = genes, haplotype_genes = own))
 
 - **A line follows the haplotype's walk.** The insertion starts inside C4A, so
   the first 2.7 kb of HG01978#2's C4A are on a node it shares with GRCh38 and
-  the rest are in the insertion. The gene is one line across both, dotted
+  the rest are in the insertion. The gene is one line across both, pale
   between the nodes
 - **Every gene in the file is drawn**, in rows under the reference's.
   HG01978#2's first C4B starts in the insertion and ends on the nodes of
