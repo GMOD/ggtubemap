@@ -58,7 +58,8 @@ follows the paths. A walk is named in PanSN form, <code>sample#haplotype#contig<
 <span>  unabridged <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  context <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fold <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  cluster <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  cluster <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  min_haplotypes <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -136,6 +137,16 @@ between two stretches of reference it reads out of order, a <code>junction</code
 joins where its lengths are less than <code>fold</code> apart or within a tenth of the
 longer. Each walk still leaves and rejoins the reference where it does.</p></dd>
 
+
+<dt id="arg-min-haplotypes">min_haplotypes<a class="anchor" aria-label="anchor" href="#arg-min-haplotypes"></a></dt>
+<dd><p>With <code>fold</code>, draw only the tracks of this many
+haplotypes or more, beside the reference's, and the variants those carry;
+<code>NULL</code>, the default, draws every one. It is for a window with more rare
+tracks than a figure can tell apart: <code>3</code> leaves out those of one haplotype
+or two. <code><a href="autoplot.tubemap.html">autoplot.tubemap()</a></code>'s caption says how many haplotypes and
+variants are left out, and a variant's label still counts every haplotype
+that has it.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -151,9 +162,13 @@ read it, <code>"tooLarge"</code> where the region is too large for it,
 many haplotypes the cut holds beside the reference.
 There <code>nodes</code> has an <code>abridged</code> column too, <code>TRUE</code> for a stretch not read.</p>
 <p>With <code>fold</code>, also <code>fold</code>, a list of whether the graph was <code>folded</code>, the
-<code>reason</code> when it was not, the <code>threshold</code>, <code>cluster</code> and the <code>haplotypes</code>
-counted, and <code>branches</code>, a data frame of the variants kept, in reference
-order:</p><ul><li><p><code>kind</code>, one of <code>insertion</code>, <code>deletion</code>, <code>inversion</code> and <code>other</code>; an
+<code>reason</code> when it was not, the <code>threshold</code>, <code>cluster</code>, <code>min_haplotypes</code> and
+the <code>haplotypes</code> counted, and <code>branches</code>, a data frame of the variants kept, in reference
+order. Where <code>min_haplotypes</code> leaves a track out, <code>hidden</code> in <code>fold</code> is a
+list of how many <code>tracks</code>, <code>haplotypes</code> and <code>branches</code> are not drawn, how
+many haplotypes beside the reference and branches there are in all,
+<code>of_haplotypes</code> and <code>of_branches</code>, and the names of the <code>walks</code> with
+nothing drawn. The columns of <code>branches</code> are:</p><ul><li><p><code>kind</code>, one of <code>insertion</code>, <code>deletion</code>, <code>inversion</code> and <code>other</code>; an
 <code>other</code> with both <code>inserted_bp</code> and <code>deleted_bp</code> is a replacement</p></li>
 <li><p><code>form</code>, what it is: <code>detour</code>, <code>departure</code>, <code>walk-end</code>, <code>repeat</code>,
 <code>out-of-order</code>, <code>inversion</code>, <code>overhang</code>, <code>junction</code> or <code>length-only</code>,
@@ -178,7 +193,8 @@ either side of it</p></li>
 <li><p><code>cluster</code>, and for a cluster <code>cluster_members</code>, the alleles it joins,
 and <code>cluster_min_length</code> and <code>cluster_max_length</code></p></li>
 <li><p><code>label</code>, its kind, size and carriers in words, such as
-<code>"deletion 45.5 kb, 306 haplotypes"</code>, and <code>"deletion 45.5 kb, 263 of 406 haplotypes"</code> where fewer
+<code>"deletion 45.5 kb, 306 haplotypes"</code>, and
+<code>"deletion 45.5 kb, 263 of 406 spanning haplotypes"</code> where fewer
 haplotypes than the fold took cross its site, so the carriers are
 counted among those that do</p></li>
 <li><p><code>group</code>, a number shared by branches of one <code>form</code> and <code>kind</code> with like
@@ -190,6 +206,8 @@ of a branch alone in its group the same as <code>label</code>.
 groups apart before the layout, as
 <code>g$branches$group &lt;- seq_len(nrow(g$branches))</code>, for a label on each
 branch</p></li>
+<li><p><code>group_hidden</code>, how many of its group <code>min_haplotypes</code> leaves out, which
+<code>group_label</code> still counts</p></li>
 </ul><p>A folded track stands for every haplotype that takes its steps, and
 lists them in <code>haplotypes</code>; its <code>name</code> is their count. They share its
 route and orientation and nothing under the threshold, which <code>tubes</code>

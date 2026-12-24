@@ -178,15 +178,15 @@ haplotype drawn in colour over the rest in grey.
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)'s
   `fold` kept, each labelled above the map with its kind, size and how
   many haplotypes carry it, such as "deletion 45.5 kb, 306 haplotypes",
-  or "deletion 45.5 kb, 263 of 406 haplotypes" where fewer haplotypes
-  than the fold took cross its site. A leader runs from the label to the
-  branch, and the box of an insertion or inversion is edged in the
-  colour of its kind. A cluster's label gives the range of lengths it
-  stands for and how many alleles. Branches of one kind and like size
-  whose breakpoints are within 50 bp share a label, such as "deletion 4
-  kb to 4.1 kb (3 nearby alleles), 12 haplotypes", with a line to each;
-  the `group` column of the layout's `branches` numbers them. Draws
-  nothing for a graph that was not folded.
+  or "deletion 45.5 kb, 263 of 406 spanning haplotypes" where fewer
+  haplotypes than the fold took cross its site. A leader runs from the
+  label to the branch, and the box of an insertion or inversion is edged
+  in the colour of its kind. A cluster's label gives the range of
+  lengths it stands for and how many alleles. Branches of one kind and
+  like size whose breakpoints are within 50 bp share a label, such as
+  "deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes", with a
+  line to each; the `group` column of the layout's `branches` numbers
+  them. Draws nothing for a graph that was not folded.
 
 - `geom_tubemap_genes()`: The genes
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)'s

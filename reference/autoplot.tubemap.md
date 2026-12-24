@@ -118,10 +118,10 @@ whose legend is dropped past 12 haplotypes, so a read is coloured as the
 tube it follows; any other `fill` mapping brings its own scale. Where a
 haplotype has sequence not read it carries the `linetype` scale whose
 key reads "length only: sequence not read" over the count of such
-haplotypes, which another `linetype` scale replaces. A haplotype
+haplotypes, which another `linetype` scale replaces. The caption says at
+what size a folded map's variants were folded, and names a haplotype
 [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) drew no
-track for is named in the caption, which `+ labs(caption = NULL)`
-removes.
+track for; `+ labs(caption = NULL)` removes it.
 
 ## Examples
 

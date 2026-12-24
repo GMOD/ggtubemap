@@ -17,7 +17,8 @@ read_gfa(
   unabridged = "auto",
   context = NULL,
   fold = NULL,
-  cluster = FALSE
+  cluster = FALSE,
+  min_haplotypes = NULL
 )
 ```
 
@@ -103,6 +104,17 @@ read_gfa(
   within a tenth of the longer. Each walk still leaves and rejoins the
   reference where it does.
 
+- min_haplotypes:
+
+  With `fold`, draw only the tracks of this many haplotypes or more,
+  beside the reference's, and the variants those carry; `NULL`, the
+  default, draws every one. It is for a window with more rare tracks
+  than a figure can tell apart: `3` leaves out those of one haplotype or
+  two.
+  [`autoplot.tubemap()`](https://gmod.org/ggtubemap/reference/autoplot.tubemap.md)'s
+  caption says how many haplotypes and variants are left out, and a
+  variant's label still counts every haplotype that has it.
+
 ## Value
 
 A list of `nodes` (a data frame of `name` and `seq`, or
@@ -118,9 +130,13 @@ many haplotypes the cut holds beside the reference. There `nodes` has an
 `abridged` column too, `TRUE` for a stretch not read.
 
 With `fold`, also `fold`, a list of whether the graph was `folded`, the
-`reason` when it was not, the `threshold`, `cluster` and the
-`haplotypes` counted, and `branches`, a data frame of the variants kept,
-in reference order:
+`reason` when it was not, the `threshold`, `cluster`, `min_haplotypes`
+and the `haplotypes` counted, and `branches`, a data frame of the
+variants kept, in reference order. Where `min_haplotypes` leaves a track
+out, `hidden` in `fold` is a list of how many `tracks`, `haplotypes` and
+`branches` are not drawn, how many haplotypes beside the reference and
+branches there are in all, `of_haplotypes` and `of_branches`, and the
+names of the `walks` with nothing drawn. The columns of `branches` are:
 
 - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
   `other` with both `inserted_bp` and `deleted_bp` is a replacement
@@ -158,9 +174,9 @@ in reference order:
 
 - `label`, its kind, size and carriers in words, such as
   `"deletion 45.5 kb, 306 haplotypes"`, and
-  `"deletion 45.5 kb, 263 of 406 haplotypes"` where fewer haplotypes
-  than the fold took cross its site, so the carriers are counted among
-  those that do
+  `"deletion 45.5 kb, 263 of 406 spanning haplotypes"` where fewer
+  haplotypes than the fold took cross its site, so the carriers are
+  counted among those that do
 
 - `group`, a number shared by branches of one `form` and `kind` with
   like sizes and breakpoints within 50 bp, as where one variant ends a
@@ -172,6 +188,9 @@ in reference order:
   prints one label for each group. Number the groups apart before the
   layout, as `g$branches$group <- seq_len(nrow(g$branches))`, for a
   label on each branch
+
+- `group_hidden`, how many of its group `min_haplotypes` leaves out,
+  which `group_label` still counts
 
 A folded track stands for every haplotype that takes its steps, and
 lists them in `haplotypes`; its `name` is their count. They share its

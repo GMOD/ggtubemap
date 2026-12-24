@@ -29,6 +29,19 @@
     folded nodes. A folded graph saved before has none, so read it again
     to place `haplotype_genes` on it
 
+- The caption of a map read with `fold` says at what size,
+  `Folded at 1 kb: smaller variants between haplotypes are not drawn.`
+  It adds a line under the map, so a figure of a fixed height draws the
+  map a little smaller. `+ labs(caption = NULL)` removes the caption
+
+- [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) takes
+  `min_haplotypes` with `fold`, to draw only the tracks of that many
+  haplotypes or more beside the reference’s, for a window with more rare
+  tracks than a figure can tell apart. It is off by default. The caption
+  says how many haplotypes and variants are drawn, and that a variant’s
+  label counts every haplotype that has it, drawn or not. `fold$hidden`
+  in the result has the counts and the names
+
 - A map with genes has a legend of the marks in the gene lane: “exon”,
   “3’ end”, “spacer (0 bp)” for the line between two nodes, which is now
   pale and not dotted, and “rest not shown” for a dotted end, or “rest
@@ -64,9 +77,13 @@
   `haplotype`
 
 - The bundle folds with
-  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 6.2.0, which
+  [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 6.2.1, which
   changes the branches of some maps read with `fold`
 
+  - A label that counts its haplotypes among those with a walk across
+    the variant’s site says so,
+    `deletion 45.5 kb, 263 of 406 spanning haplotypes`, where it said
+    `263 of 406 haplotypes`
   - With `cluster = TRUE`, `junction` branches at one place whose
     lengths are less than `fold` apart or within a tenth of the longer
     are one branch: five of about 16.4 kb at chr1:25,260,000-25,345,000

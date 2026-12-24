@@ -214,6 +214,7 @@ haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
   linear scale that fits the window, here 49 bp to the pixel. To draw
   100 bp to the pixel, pass
   `nodes = list(encoding = list(width = list(scale = list(domain = c(0, 100), range = c(0, 1)))))`
+
 - `del$branches` has a row for each kept variant. Its columns are
   `kind`, `inserted_bp`, `deleted_bp`, `ref_start`, `ref_end`,
   `haplotypes` (how many have the variant), `tracks` (which tracks they
@@ -223,6 +224,7 @@ haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
   draws the labels, and
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   adds that layer
+
 - Variants of one kind and like size whose breakpoints are within 50 bp
   share one label on the map, with a line to each. The label gives their
   range of sizes, how many there are and every haplotype with one of
@@ -231,21 +233,35 @@ haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
   instead, run `del$branches$group <- seq_len(nrow(del$branches))`
   before
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
+
 - With `cluster = TRUE`, every allele at one site that has non-reference
   sequence is drawn as one branch, whatever its length. The insertion
   here is 56 alleles from 8.9 to 9.5 kb, and its label gives that count
   and range. Without `cluster`, each allele is a separate box
-- The caption names the branches that are not drawn as a separate box or
+
+- The caption gives the size under which variants were folded, since the
+  same region at another `fold` shows other variants
+
+- It also names the branches that are not drawn as a separate box or
   tube, such as a walk that starts inside the window. Past six, it names
   the five that the most haplotypes have and counts the rest;
   `del$branches` lists all
+
 - A tube is solid over a node its haplotypes include, and pale over a
   node they pass without including. The tube of the deletion is pale
   over the 39 kb that the deletion leaves out
+
 - Each tube stands for every haplotype that shares its route and
   orientation. These haplotypes are not necessarily identical, and the
   legend gives their count. For each tube, `del$tubes` gives the least,
   median and most bp folded away in one haplotype
+
+- A window can have many tubes of one haplotype each.
+  `min_haplotypes = 3` draws the tubes of three haplotypes or more, and
+  the caption says how many haplotypes and variants those have. A
+  variant’s label still counts every haplotype that has it, so it can
+  say 196 haplotypes beside a tube of 188. A variant that several
+  haplotypes have is left out where each of their tubes is too small
 
 After folding, an inversion is a block that the walk takes in reverse.
 In these 16.6 kb of chr16, 439 haplotypes pass the block against the
