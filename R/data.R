@@ -114,12 +114,13 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   There `nodes` has an `abridged` column too, `TRUE` for a stretch not read.
 #'
 #'   With `fold`, also `fold`, a list of whether the graph was `folded`, the
-#'   `reason` when it was not, the `threshold`, `cluster` and the `haplotypes`
-#'   counted, and `branches`, a data frame of the variants kept, in reference
+#'   `reason` when it was not, the `threshold`, `cluster`, `min_haplotypes` and
+#'   the `haplotypes` counted, and `branches`, a data frame of the variants kept, in reference
 #'   order. Where `min_haplotypes` leaves a track out, `hidden` in `fold` is a
-#'   list of how many `tracks`, `haplotypes` and `branches` are not drawn, the
-#'   names of those `walks` and a `label` that says so. The columns of
-#'   `branches` are:
+#'   list of how many `tracks`, `haplotypes` and `branches` are not drawn, how
+#'   many haplotypes beside the reference and branches there are in all,
+#'   `of_haplotypes` and `of_branches`, and the names of the `walks` with
+#'   nothing drawn. The columns of `branches` are:
 #'   - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
 #'     `other` with both `inserted_bp` and `deleted_bp` is a replacement
 #'   - `form`, what it is: `detour`, `departure`, `walk-end`, `repeat`,
@@ -158,6 +159,8 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'     groups apart before the layout, as
 #'     `g$branches$group <- seq_len(nrow(g$branches))`, for a label on each
 #'     branch
+#'   - `group_hidden`, how many of its group `min_haplotypes` leaves out, which
+#'     `group_label` still counts
 #'
 #'   A folded track stands for every haplotype that takes its steps, and
 #'   lists them in `haplotypes`; its `name` is their count. They share its

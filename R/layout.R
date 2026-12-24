@@ -790,9 +790,10 @@ tube_pieces <- function(tubemap, tracks, stub = 20) {
 }
 
 # The label drawn for each branch: its group's where the table holds another of
-# the group, and its own where it does not
+# the group or `min_haplotypes` hid one, and its own where neither is so
 drawn_labels <- function(branches) {
-  shared <- branches$group %in% branches$group[duplicated(branches$group)]
+  shared <- branches$group %in% branches$group[duplicated(branches$group)] |
+    (branches$group_hidden %||% rep(0, nrow(branches))) > 0
   ifelse(shared, branches$group_label, branches$label)
 }
 

@@ -206,6 +206,7 @@ function legendNames(tracks) {
 // `groups` are its branchGroups, which number the branches that share a label,
 // and `rowOf` the place of each track drawn among them, by its id
 function branchTable(branches, labels, crossing, groups, rowOf = new Map()) {
+  const here = new Set(branches)
   const grouped = new Map(groups.flatMap((g, i) => g.branches.map(b => [b, i])))
   return {
     kind: branches.map(b => b.kind),
@@ -229,6 +230,10 @@ function branchTable(branches, labels, crossing, groups, rowOf = new Map()) {
     label: labels,
     group: branches.map(b => grouped.get(b) + 1),
     group_label: branches.map(b => groups[grouped.get(b)].label),
+    // those of its group on no track drawn, which its label counts too
+    group_hidden: branches.map(
+      b => groups[grouped.get(b)].branches.filter(near => !here.has(near)).length,
+    ),
   }
 }
 
@@ -261,18 +266,27 @@ function tubeTable(tracks, names) {
 // tracks, the most carried first, so those of a count or more are its first few
 function drawnPart(result, walks, minHaplotypes = 1) {
   const most = result.tracks.slice(1).filter(t => t.haplotypes >= minHaplotypes).length
-  const { nodes, tracks, branches, hidden, label } = mostCommonTracks(result, walks, most)
+  const { nodes, tracks, branches, hidden } = mostCommonTracks(result, walks, most)
   const ids = new Set(tracks.map(t => t.id))
+  // a length-only stretch is a branch with no label, so not counted as a variant
+  const variants = list => list.filter(b => b.form !== 'length-only').length
+  // two fragments of one walk have its name, and either can be drawn
+  const isDrawn = i => ids.has(result.walks[i].track)
+  const drawn = new Set(walks.filter((_, i) => isDrawn(i)).map(w => w.name))
   return hidden.tracks === 0
-    ? { ...result, hidden: null }
+    ? { ...result, isDrawn, hidden: null }
     : {
         nodes,
         tracks: result.tracks.filter(t => ids.has(t.id)),
         branches,
+        isDrawn,
         hidden: {
-          ...hidden,
-          walks: walks.flatMap(({ name }, i) => (ids.has(result.walks[i].track) ? [] : [name])),
-          label,
+          tracks: hidden.tracks,
+          haplotypes: hidden.haplotypes,
+          branches: variants(result.branches) - variants(branches),
+          of_haplotypes: haplotypesBesideReference(result, walks) ?? 0,
+          of_branches: variants(result.branches),
+          walks: [...new Set(walks.map(w => w.name))].filter(name => !drawn.has(name)),
         },
       }
 }
@@ -328,7 +342,6 @@ function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
   }
   const part = drawnPart(result, walks, minHaplotypes)
   const names = legendNames(part.tracks)
-  const isHidden = new Set(part.hidden?.walks)
   return {
     nodes: {
       name: part.nodes.map(n => n.name),
@@ -345,11 +358,11 @@ function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
       count: t.haplotypes,
       haplotypes: t.names,
     })),
-    fold: { ...fold, hidden: part.hidden },
+    fold: { ...fold, min_haplotypes: minHaplotypes ?? null, hidden: part.hidden },
     branches: branchesRead(result, walks, part),
     tubes: tubeTable(part.tracks, names),
     // as text, which R reads into vectors at once
-    walks: JSON.stringify(foldedWalks(nodes, walks, result, name => !isHidden.has(name))),
+    walks: JSON.stringify(foldedWalks(nodes, walks, result, part.isDrawn)),
   }
 }
 

@@ -203,7 +203,7 @@ autoplot(tubemap_layout(del))
 
 - A window can have many tubes of one haplotype each. `min_haplotypes = 3`
   draws the tubes of three haplotypes or more, and the caption says how many
-  haplotypes and changes that leaves out. A variant's label still counts every
+  haplotypes and variants those have. A variant's label still counts every
   haplotype that has it, so it can say 196 haplotypes beside a tube of 188. A
   variant that several haplotypes have is left out where each of their tubes is
   too small

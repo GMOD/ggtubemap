@@ -22,7 +22,7 @@ cut_walks <- function(path, region, haplotypes, unabridged = "auto", context = N
   warn_unfolded(out$fold, region)
   if (fills(unabridged) && !is.null(out$abridged$message)) message(out$abridged$message)
   if (!is.null(out$fold$hidden)) {
-    out$fold$hidden$walks <- unlist(out$fold$hidden$walks)
+    out$fold$hidden$walks <- as.character(unlist(out$fold$hidden$walks))
   }
   nodes <- out$nodes
   c(list(
@@ -156,6 +156,7 @@ branch_frame <- function(branches) {
       cluster_members = numeric(), cluster_min_length = numeric(),
       cluster_max_length = numeric(), crossing = numeric(),
       label = character(), group = integer(), group_label = character(),
+      group_hidden = numeric(),
       stringsAsFactors = FALSE
     )
   }

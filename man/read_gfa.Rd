@@ -98,12 +98,13 @@ many haplotypes the cut holds beside the reference.
 There \code{nodes} has an \code{abridged} column too, \code{TRUE} for a stretch not read.
 
 With \code{fold}, also \code{fold}, a list of whether the graph was \code{folded}, the
-\code{reason} when it was not, the \code{threshold}, \code{cluster} and the \code{haplotypes}
-counted, and \code{branches}, a data frame of the variants kept, in reference
+\code{reason} when it was not, the \code{threshold}, \code{cluster}, \code{min_haplotypes} and
+the \code{haplotypes} counted, and \code{branches}, a data frame of the variants kept, in reference
 order. Where \code{min_haplotypes} leaves a track out, \code{hidden} in \code{fold} is a
-list of how many \code{tracks}, \code{haplotypes} and \code{branches} are not drawn, the
-names of those \code{walks} and a \code{label} that says so. The columns of
-\code{branches} are:
+list of how many \code{tracks}, \code{haplotypes} and \code{branches} are not drawn, how
+many haplotypes beside the reference and branches there are in all,
+\code{of_haplotypes} and \code{of_branches}, and the names of the \code{walks} with
+nothing drawn. The columns of \code{branches} are:
 \itemize{
 \item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}; an
 \code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement
@@ -143,6 +144,8 @@ of a branch alone in its group the same as \code{label}.
 groups apart before the layout, as
 \code{g$branches$group <- seq_len(nrow(g$branches))}, for a label on each
 branch
+\item \code{group_hidden}, how many of its group \code{min_haplotypes} leaves out, which
+\code{group_label} still counts
 }
 
 A folded track stands for every haplotype that takes its steps, and

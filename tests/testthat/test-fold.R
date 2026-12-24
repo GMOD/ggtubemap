@@ -122,7 +122,10 @@ test_that("min_haplotypes draws the tracks of that many haplotypes or more, and 
   every <- read()
   expect_equal(every$tubes$haplotypes, c(1, 2, 1, 1))
   expect_null(every$fold$hidden)
-  expect_equal(read(min_haplotypes = 1), every)
+  one <- read(min_haplotypes = 1)
+  expect_equal(one$fold$min_haplotypes, 1)
+  one$fold["min_haplotypes"] <- list(NULL)
+  expect_equal(one, every)
 
   g <- read(min_haplotypes = 2)
   expect_equal(g$tubes$haplotypes, c(1, 2))
@@ -138,18 +141,63 @@ test_that("min_haplotypes draws the tracks of that many haplotypes or more, and 
   hidden <- g$fold$hidden
   expect_equal(hidden[c("tracks", "haplotypes", "branches")],
                list(tracks = 2L, haplotypes = 2L, branches = 2L))
+  expect_equal(hidden[c("of_haplotypes", "of_branches")], list(of_haplotypes = 4L, of_branches = 3L))
   expect_setequal(hidden$walks, c("INS#1#chr1", "SNP#1#chr1"))
 
   caption <- gsub("\n", " ", autoplot(tubemap_layout(g))$labels$caption)
-  expect_match(caption, "Drawn: the reference and the 1 most common of 3 other walks: 2 of 4 haplotypes; 2 of 3 changes not shown.", fixed = TRUE)
+  expect_match(caption, "Only tubes of 2 or more haplotypes are drawn beside the reference: 2 of 4 haplotypes, 1 of 3 variants.", fixed = TRUE)
   expect_match(caption, "A variant's label counts every haplotype that has it, drawn or not.", fixed = TRUE)
-  expect_no_match(autoplot(tubemap_layout(every))$labels$caption %||% "", "Drawn:")
+  expect_no_match(autoplot(tubemap_layout(every))$labels$caption, "Only tubes")
 
   gene <- function(contig) data.frame(contig = contig, start = 0, end = 900, name = "G")
-  expect_warning(tubemap_layout(g, haplotype_genes = gene("INS#1#chr1")),
-                 "INS#1#chr1, which `min_haplotypes` leaves out")
+  expect_message(none <- tubemap_layout(g, haplotype_genes = gene("INS#1#chr1")),
+                 "`min_haplotypes` leaves out their haplotypes: INS#1.", fixed = TRUE)
+  expect_equal(NROW(none$genes), 0)
+  # one of a contig's two haplotypes is not drawn, and it is no less ambiguous
+  expect_error(tubemap_layout(g, haplotype_genes = gene("chr1")), "walks here have")
   expect_equal(unique(tubemap_layout(g, haplotype_genes = gene("DEL#2#chr1"))$genes$haplotype), "DEL#2")
   expect_no_error(ggplot2::ggplot_build(autoplot(tubemap_layout(g, facet = "sample"))))
+})
+
+# The stepless file's cut replaced by one of these walks, each from a start, on
+# seven nodes, folded
+cut_of <- function(walks, starts, min_haplotypes = NULL) {
+  call <- js_call
+  sizes <- c(1000, 20, 4000, 20, 1000, 2000, 1000)
+  cut <- c(list(
+    threshold = 500, cluster = FALSE,
+    nodes = list(name = as.character(1:7), seq = rep(list(NULL), 7), sequence_length = sizes),
+    tracks = unname(Map(function(name, steps, start) {
+      list(name = name, sequence = as.character(steps), index_of_first_base = start)
+    }, names(walks), walks, starts)),
+    absent = list()
+  ), if (!is.null(min_haplotypes)) list(minHaplotypes = min_haplotypes))
+  local_mocked_bindings(js_call = function(...) {
+    call("foldCut", jsonlite::toJSON(cut, auto_unbox = TRUE, null = "null"))
+  })
+  read_gfa(stepless, region = "chr1:1-7040", fold = 500, min_haplotypes = min_haplotypes)
+}
+
+test_that("a haplotype with one fragment drawn and one not keeps the genes on the one drawn", {
+  walks <- list("REF#0#chr1" = c(1:5, 7), "A#1#ctgA" = c(1, 5, 7), "B#1#ctgB" = c(1, 5, 7),
+                "B#1#ctgB" = 1:7)
+  g <- cut_of(walks, c(0, 0, 0, 50000), min_haplotypes = 2)
+  expect_equal(g$fold$hidden$tracks, 1)
+  expect_equal(g$fold$hidden$walks, character())
+  expect_true(all(g$walks$start[g$walks$walk == "B#1#ctgB"] < 50000))
+  gene <- data.frame(contig = "B#1#ctgB", start = 0, end = 900, name = "G")
+  expect_equal(unique(tubemap_layout(g, haplotype_genes = gene)$genes$haplotype), "B#1")
+})
+
+test_that("a variant near one min_haplotypes leaves out keeps the label of both", {
+  walks <- list("REF#0#chr1" = c(1:5, 7), "A#1#chr1" = c(1, 5, 7), "B#1#chr1" = c(1, 5, 7),
+                "C#1#chr1" = c(1, 2, 5, 7), "D#1#chr1" = c(1, 4, 5, 7))
+  label <- function(min) {
+    tm <- tubemap_layout(cut_of(walks, rep(0, 5), min))
+    unique(geom_tubemap_branches(data = tm)[[4]]$data$label)
+  }
+  expect_equal(label(2), "deletion about 4 kb (3 nearby alleles), 4 haplotypes")
+  expect_equal(label(2), label(NULL))
 })
 
 test_that("a map with no track of min_haplotypes draws the reference alone and says so", {
@@ -157,7 +205,7 @@ test_that("a map with no track of min_haplotypes draws the reference alone and s
   expect_length(g$tracks, 1)
   expect_equal(nrow(g$branches), 0)
   p <- autoplot(tubemap_layout(g))
-  expect_match(gsub("\n", " ", p$labels$caption), "Drawn: the reference alone: 0 of 3 haplotypes")
+  expect_match(gsub("\n", " ", p$labels$caption), "Only tubes of 9 or more haplotypes are drawn beside the reference: 0 of 3 haplotypes, 0 of 3 variants.")
   expect_no_error(ggplot2::ggplot_build(p))
 })
 
@@ -336,21 +384,21 @@ test_that("a branch with no box or tube of its own is named in the caption", {
   expect_true(is.na(tm$branches$x))
   expect_equal(nrow(geom_tubemap_branches(data = tm)[[4]]$data), 0)
   expect_equal(autoplot(tm)$labels$caption,
-               paste0("Variants under 50 bp are folded into the reference.\n",
+               paste0("Folded at 50 bp: smaller variants between haplotypes are not drawn.\n",
                       "Not labelled on the map: ", g$branches$label))
   expect_equal(autoplot(tm, branches = FALSE)$labels$caption,
-               "Variants under 50 bp are folded into the reference.")
+               "Folded at 50 bp: smaller variants between haplotypes are not drawn.")
 })
 
 test_that("the caption gives the size a folded map was folded at", {
   said <- function(fold) {
     autoplot(tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = fold)))$labels$caption
   }
-  expect_equal(said(500), "Variants under 500 bp are folded into the reference.")
-  expect_equal(said(1000), "Variants under 1 kb are folded into the reference.")
-  expect_equal(said(1500), "Variants under 1.5 kb are folded into the reference.")
-  expect_equal(fold_caption(1234), "Variants under 1.234 kb are folded into the reference.")
-  expect_equal(fold_caption(1e6), "Variants under 1,000 kb are folded into the reference.")
+  expect_equal(said(500), "Folded at 500 bp: smaller variants between haplotypes are not drawn.")
+  expect_equal(said(1000), "Folded at 1 kb: smaller variants between haplotypes are not drawn.")
+  expect_equal(said(1500), "Folded at 1.5 kb: smaller variants between haplotypes are not drawn.")
+  expect_equal(fold_caption(1234), "Folded at 1.234 kb: smaller variants between haplotypes are not drawn.")
+  expect_equal(fold_caption(1e6), "Folded at 1,000 kb: smaller variants between haplotypes are not drawn.")
   expect_null(autoplot(tubemap_layout(read_gfa(stepless, region = "chr1:1-7000")))$labels$caption)
 })
 

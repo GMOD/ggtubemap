@@ -143,7 +143,7 @@ tubemap_caption <- function(tubemap, branches, genes) {
   unplaced <- if (branches) unplaced_branches(tubemap)
   lines <- c(
     if (!is.null(tubemap$fold)) fold_caption(tubemap$fold$threshold),
-    if (!is.null(tubemap$fold$hidden)) hidden_caption(tubemap$fold$hidden),
+    if (!is.null(tubemap$fold$hidden)) hidden_caption(tubemap$fold),
     if (length(tubemap$left_out$haplotype)) left_out_caption(tubemap$left_out),
     if (NROW(unplaced)) unplaced_branches_caption(unplaced),
     if (genes && length(tubemap$unplaced_genes)) unplaced_genes_caption(tubemap$unplaced_genes)
@@ -155,14 +155,21 @@ tubemap_caption <- function(tubemap, branches, genes) {
 # tell a haplotype with no small variant from one whose are not shown
 fold_caption <- function(threshold) {
   size <- if (threshold < 1000) paste(bp(threshold), "bp") else paste(bp(threshold / 1000), "kb")
-  sprintf("Variants under %s are folded into the reference.", size)
+  sprintf("Folded at %s: smaller variants between haplotypes are not drawn.", size)
 }
 
-# In graph-fold's words, and why a label can count more haplotypes than the
-# tube under it
-hidden_caption <- function(hidden) {
-  sprintf("Drawn: %s. A variant's label counts every haplotype that has it, drawn or not.",
-          hidden$label)
+# What `min_haplotypes` leaves, and why a label can count more haplotypes than
+# the tube under it
+hidden_caption <- function(fold) {
+  hidden <- fold$hidden
+  left <- function(what) {
+    all <- hidden[[paste0("of_", what)]]
+    sprintf("%s of %s", bp(all - hidden[[what]]), bp(all))
+  }
+  sprintf(paste(
+    "Only tubes of %s or more haplotypes are drawn beside the reference: %s haplotypes, %s variants.",
+    "A variant's label counts every haplotype that has it, drawn or not."
+  ), bp(fold$min_haplotypes), left("haplotypes"), left("branches"))
 }
 
 # The five groups the most haplotypes carry, in reference order, and a count of

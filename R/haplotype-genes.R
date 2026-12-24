@@ -42,16 +42,12 @@ walks_named <- function(contigs, walks, reference) {
   vapply(found, function(f) if (length(f)) f else NA_character_, "")[match(contigs, known)]
 }
 
-warn_no_haplotype <- function(contigs, walks, reference, hidden = NULL) {
-  not_drawn <- without_range(contigs) %in% c(without_range(hidden), contig_alone(without_range(hidden)))
+warn_no_haplotype <- function(contigs, walks, reference) {
   on_reference <- without_range(contigs) %in% c(reference, contig_alone(reference))
   warning(
     if (any(on_reference)) {
       sprintf("`haplotype_genes` has genes on %s, the reference: give those as `genes`.",
               contigs[on_reference][1])
-    } else if (any(not_drawn)) {
-      sprintf("`haplotype_genes` has genes on %s, which `min_haplotypes` leaves out: a smaller one draws it.",
-              contigs[not_drawn][1])
     } else {
       sprintf(
         "No gene in `haplotype_genes` is on a haplotype in the graph. The contigs it has are %s: name each as its walk does, such as \"%s\".",
@@ -139,14 +135,22 @@ genes_on_haplotypes <- function(genes, graph, tracks, places) {
   rows <- gene_rows(genes, read_whole_gene_file, "haplotype_genes",
                     c("contig", "start", "end", "name"))
   contigs <- as.character(rows$contig)
-  walks <- placed_walks(graph, tracks)
+  # a walk not drawn still has its contig, which another drawn can share
+  hidden <- unique(without_range(graph$fold$hidden$walks %||% character()))
+  walks <- union(placed_walks(graph, tracks), hidden)
   if (length(walks) == 0) {
     stop("`haplotype_genes` are placed by their contigs' coordinates, and no haplotype has an `index_of_first_base`.",
          call. = FALSE)
   }
   walk <- walks_named(contigs, walks, reference_name(tracks))
   if (nrow(rows) > 0 && all(is.na(walk))) {
-    warn_no_haplotype(contigs, walks, reference_name(tracks), graph$fold$hidden$walks)
+    warn_no_haplotype(contigs, walks, reference_name(tracks))
+  }
+  not_drawn <- walk %in% hidden
+  if (any(not_drawn)) {
+    message("Genes not drawn, since `min_haplotypes` leaves out their haplotypes: ",
+            listed(unique(haplotype_of(walk[not_drawn]))), ".")
+    walk[not_drawn] <- NA
   }
   rows$contig <- walk
   table <- gene_table(rows[!is.na(walk), , drop = FALSE], "haplotype_genes")
