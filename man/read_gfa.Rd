@@ -130,7 +130,8 @@ either side of it
 \item \code{cluster}, and for a cluster \code{cluster_members}, the alleles it joins,
 and \code{cluster_min_length} and \code{cluster_max_length}
 \item \code{label}, its kind, size and carriers in words, such as
-\code{"deletion 45.5 kb, 306 haplotypes"}, and \code{"deletion 45.5 kb, 263 of 406 haplotypes"} where fewer
+\code{"deletion 45.5 kb, 306 haplotypes"}, and
+\code{"deletion 45.5 kb, 263 of 406 spanning haplotypes"} where fewer
 haplotypes than the fold took cross its site, so the carriers are
 counted among those that do
 \item \code{group}, a number shared by branches of one \code{form} and \code{kind} with like

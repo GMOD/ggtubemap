@@ -11646,7 +11646,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table.kinds[row];
@@ -11682,7 +11682,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11902,7 +11902,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
   var APART_BP = 50;
   var none = { first: -1, last: -1, score: 0 };
   function bestStretch(gaps, from, to, changed) {
@@ -11981,7 +11981,7 @@
     return joined.length === 0 ? run : { ...run, anchors: run.reversed ? kept.reverse() : kept };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -12002,7 +12002,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps2, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps2) {
@@ -12048,7 +12048,7 @@
     return 2 * reversed === steps2.length ? against === along ? backward : against < along : 2 * reversed > steps2.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -12252,7 +12252,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -12328,7 +12328,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function nearSize(a, b, within2) {
     return Math.abs(a - b) <= Math.max(within2, Math.max(a, b) / 10);
   }
@@ -12413,7 +12413,7 @@
     return { leaderOf, openLeaderOf };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -12522,7 +12522,7 @@
     return carried;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -12577,7 +12577,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/junctions.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/junctions.js
   function joinPlace({ refNameAt }, before, run, backward) {
     const from = lastRef(before.anchors.at(-1));
     const to = firstRef(run.anchors[0]);
@@ -12604,7 +12604,7 @@
     return { place: place2, from, to, bp, boundary, allele };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -12892,7 +12892,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -13023,7 +13023,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -13135,7 +13135,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -13284,7 +13284,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   var onNode = (visit) => visit.walked + visit.passed > 0;
   function unionBp(ranges, refBp) {
     let bp = 0;
@@ -13379,7 +13379,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -13397,7 +13397,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/snap.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/snap.js
   function snapLeaders(walks, leaderOf, isOpen, haplotypesIn, { refPos }, { threshold, snap }) {
     const snapOf = /* @__PURE__ */ new Map();
     if (!(snap > 0)) {
@@ -13448,7 +13448,7 @@
     return drawn;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -13582,7 +13582,7 @@
     return { mergedSites: inOrder(false), partlyMergedSites: inOrder(true) };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -13692,7 +13692,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -13710,7 +13710,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/crossing.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/crossing.js
   var REFERENCE_TRACK = 0;
   var SITED = /* @__PURE__ */ new Set([
     "detour",
@@ -13816,7 +13816,7 @@
     return fold.folded ? besideReferenceCounter(fold, tracks)([...fold.walks.keys()]) : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -13862,7 +13862,7 @@
     return minLength === maxLength ? `about ${bpLabel(maxLength)}` : rangeLabel(minLength, maxLength);
   }
   function carriersLabel(haplotypes, crossing) {
-    return crossing === void 0 ? plural2(haplotypes, "haplotype") : `${haplotypes.toLocaleString("en-US")} of ${plural2(crossing, "haplotype")}`;
+    return crossing === void 0 ? plural2(haplotypes, "haplotype") : `${haplotypes.toLocaleString("en-US")} of ${plural2(crossing, "spanning haplotype")}`;
   }
   var pastWindow = (open) => open === true ? ", continues past the window" : "";
   function sizeLabel({ cluster, insertedBp, deletedBp, refStart, refEnd }) {
@@ -13881,7 +13881,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -13915,7 +13915,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -14010,7 +14010,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [], snap, joinPieces: joinPieces2, clusterJunctions }) {
     const haplotypesIn = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -14085,7 +14085,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -14104,7 +14104,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -14204,7 +14204,7 @@
     }) : unfolded(nodes, tracks, threshold, reason);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
   var defaultWithin = 50;
   var least = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
   var most = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
@@ -14270,7 +14270,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.0/node_modules/@jbrowse/graph-fold/esm/most-common.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/most-common.js
   var defaultMost = 16;
   function mostCommonTracks(fold, tracks, most2 = defaultMost) {
     if (!Number.isInteger(most2) || most2 < 0) {

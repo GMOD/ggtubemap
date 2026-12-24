@@ -53,7 +53,10 @@
 - Arrowheads at genes' 3' ends keep to their own panel under a facet by
   `haplotype`
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
-  6.2.0, which changes the branches of some maps read with `fold`
+  6.2.1, which changes the branches of some maps read with `fold`
+    - A label that counts its haplotypes among those with a walk across the
+      variant's site says so, `deletion 45.5 kb, 263 of 406 spanning
+      haplotypes`, where it said `263 of 406 haplotypes`
     - With `cluster = TRUE`, `junction` branches at one place whose lengths are
       less than `fold` apart or within a tenth of the longer are one branch: five
       of about 16.4 kb at chr1:25,260,000-25,345,000 are one

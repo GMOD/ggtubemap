@@ -145,7 +145,8 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   - `cluster`, and for a cluster `cluster_members`, the alleles it joins,
 #'     and `cluster_min_length` and `cluster_max_length`
 #'   - `label`, its kind, size and carriers in words, such as
-#'     `"deletion 45.5 kb, 306 haplotypes"`, and `"deletion 45.5 kb, 263 of 406 haplotypes"` where fewer
+#'     `"deletion 45.5 kb, 306 haplotypes"`, and
+#'     `"deletion 45.5 kb, 263 of 406 spanning haplotypes"` where fewer
 #'     haplotypes than the fold took cross its site, so the carriers are
 #'     counted among those that do
 #'   - `group`, a number shared by branches of one `form` and `kind` with like
