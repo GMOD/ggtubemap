@@ -48,7 +48,7 @@ geom_tubemap_genes(
 
 geom_tubemap_direction(mapping = NULL, data = NULL, spacing = 60, ...)
 
-geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.55, ...)
+geom_tubemap_passes(mapping = NULL, data = NULL, veil = 0.8, ...)
 }
 \arguments{
 \item{mapping}{Aesthetics for the layer, added to its defaults.}
@@ -167,8 +167,9 @@ style the names, whose data has the \code{haplotype} of each, \code{NA} for the
 reference's.
 
 \item \code{geom_tubemap_direction()}: Arrowheads along the tubes of a folded graph,
-pointing the way each walk runs, so the pass through an inversion reads
-against the reference.
+pointing the way each walk runs where it reads a node, so the pass through
+an inversion reads against the reference. A stretch that only passes a node
+has none, since the walk has no sequence there.
 
 \item \code{geom_tubemap_passes()}: A veil over each tube of a folded graph where
 it passes outside the nodes its walk steps on, so a tube is solid where

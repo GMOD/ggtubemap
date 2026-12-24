@@ -203,8 +203,8 @@ After folding, an inversion is a block that the walk takes in reverse. In these
 16.6 kb of chr16, 439 haplotypes pass the block against the reference. Their
 tube runs under the block to its far end, turns, comes back through the block,
 turns again and goes on. The tube is pale on the two passes under the block and
-solid on the pass back through it. `geom_tubemap_direction()` draws an
-arrowhead along each tube in the direction its walk runs, and `autoplot()` adds
+solid on the pass back through it. `geom_tubemap_direction()` draws arrowheads
+where a tube reads a node, in the direction its walk runs, and `autoplot()` adds
 this layer to a folded graph.
 
 ```r

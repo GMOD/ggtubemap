@@ -441,7 +441,7 @@ geom_tubemap_branches <- function(mapping = NULL, data = NULL, ...) {
   list(
     tubemap_layer(GeomTubemapOutline, table_from(data, branch_boxes),
                   aes(x = x, y = y, group = group, colour = I(.branch_colour),
-                      linewidth = I(.size / 5)),
+                      linewidth = I(.size / 3.2)),
                   list(fill = NA)),
     tubemap_layer(GeomSegment, table_from(data, branch_leaders),
                   aes(x = x, xend = xend, y = y, yend = yend, colour = I(.branch_colour)),
@@ -628,14 +628,15 @@ GeomTubemapGeneKey <- ggproto("GeomTubemapGeneKey", Geom,
 )
 
 #' @describeIn tubemap_layers Arrowheads along the tubes of a folded graph,
-#'   pointing the way each walk runs, so the pass through an inversion reads
-#'   against the reference.
+#'   pointing the way each walk runs where it reads a node, so the pass through
+#'   an inversion reads against the reference. A stretch that only passes a node
+#'   has none, since the walk has no sequence there.
 #' @param spacing Layout pixels between arrowheads.
 #' @export
 geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ...) {
   heads <- function(tm) {
-    d <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "direction"))
-    d <- d[d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
+    d <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "direction", "reads"))
+    d <- d[d$reads %in% TRUE & d$ymax - d$ymin >= 8 & d$xmax - d$xmin >= spacing / 2, , drop = FALSE]
     rows_of(do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
       n <- max(1, floor((d$xmax[i] - d$xmin[i]) / spacing))
       centre <- d$xmin[i] + (seq_len(n) - 0.5) * (d$xmax[i] - d$xmin[i]) / n
@@ -665,7 +666,7 @@ geom_tubemap_direction <- function(mapping = NULL, data = NULL, spacing = 60, ..
 #' @param veil How much of a passing tube's colour the veil takes away, from
 #'   0 to 1.
 #' @export
-geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.55, ...) {
+geom_tubemap_passes <- function(mapping = NULL, data = NULL, veil = 0.8, ...) {
   passes <- function(tm) {
     pieces <- rows_of(tm$pieces, c("xmin", "xmax", "ymin", "ymax", "reads"))
     pieces[!pieces$reads %in% TRUE, , drop = FALSE]
@@ -702,7 +703,7 @@ tube_mark_scale <- function() {
 # Draws the legend's tube, solid then pale, and nothing on the map
 GeomTubemapTubeKey <- ggproto("GeomTubemapTubeKey", Geom,
   required_aes = "tube_mark",
-  draw_panel = function(data, panel_params, coord, veil = 0.55) zeroGrob(),
+  draw_panel = function(data, panel_params, coord, veil = 0.8) zeroGrob(),
   draw_key = function(data, params, size) {
     ink <- "grey35"
     key <- gTree(children = gList(

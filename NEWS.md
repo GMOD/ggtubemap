@@ -32,6 +32,10 @@
 - A folded map with a tube that passes a node without reading it has a legend
   for the pale tube, "pale: connector only (0 bp)", which
   `+ guides(tube_mark = "none")` removes
+- A tube that passes a node without reading it is fainter and has no
+  arrowheads, so it no longer looks like a path beside a variant, and the box
+  round each variant is heavier. `geom_tubemap_passes(veil = 0.55)` gives the
+  earlier shade
 - The key of the "length only" boxes counts them "in 4 of 4 haplotypes besides
   the reference", in place of "4 of 4 haplotypes"
 - The caption lists branches with nothing of their own to label after "Not

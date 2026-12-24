@@ -460,6 +460,14 @@ test_that("the pass through an inversion runs against the reference, and the pas
   expect_length(autoplot(tm, direction = FALSE)$layers, length(p$layers) - 1)
   expect_equal(ggplot2::get_guide_data(p, "tube_mark")$.label, "pale: connector only (0 bp)")
   expect_null(ggplot2::get_guide_data(p + ggplot2::guides(tube_mark = "none"), "tube_mark"))
+  # arrowheads mark only what is read, so none lies on the passes round the block
+  heads <- ggplot2::layer_data(ggplot2::ggplot(tm) + geom_tubemap_direction(), 1)
+  on_pass <- vapply(seq_len(nrow(under)), function(i) {
+    any(heads$x > under$xmin[i] & heads$x < under$xmax[i] &
+          abs(heads$y) > under$ymin[i] & abs(heads$y) < under$ymax[i])
+  }, NA)
+  expect_gt(nrow(heads), 0)
+  expect_false(any(on_pass))
   # rows of the caller's own draw too, with the key
   own <- ggplot2::ggplot(tm) + geom_tubemap_passes(data = tm$pieces[!tm$pieces$reads, ])
   expect_equal(nrow(ggplot2::layer_data(own, 1)), sum(!tm$pieces$reads))
