@@ -1,5 +1,5 @@
 /*
- * @jbrowse/tubemap-core 9.1.0, bundled by tools/bridge.js
+ * @jbrowse/tubemap-core 10.0.0, bundled by tools/bridge.js
  *
  * MIT License
  *
@@ -12433,17 +12433,17 @@
     }
     return [...groups.values()].sort((a, b) => a.length - b.length);
   }
-  function clusterOf(tally, draft, { haplotypesIn, openLeaderOf }) {
+  function clusterOf(tally, draft, { haplotypesIn: haplotypesIn2, openLeaderOf }) {
     const alleles = [...tally?.alleles.values() ?? []].map(({ allele, walks: carried }) => ({
       ...allele,
-      haplotypes: haplotypesIn(carried)
+      haplotypes: haplotypesIn2(carried)
     }));
     const sizes = alleles.map((a) => a.insertedBp > 0 ? a.insertedBp : a.deletedBp);
     const info = tally !== void 0 && alleles.length > 1 ? {
       members: alleles.length,
       minLength: sizes.reduce((a, b) => Math.min(a, b), Infinity),
       maxLength: sizes.reduce((a, b) => Math.max(a, b), -Infinity),
-      haplotypes: haplotypesIn(tally.walks),
+      haplotypes: haplotypesIn2(tally.walks),
       ...tally.open ? {} : { groups: lengthGroupsOf(tally, draft, openLeaderOf) }
     } : void 0;
     return info === void 0 ? void 0 : {
@@ -12451,7 +12451,7 @@
       alleles: alleles.sort((a, b) => b.haplotypes - a.haplotypes || a.refStart - b.refStart || a.insertedBp - b.insertedBp)
     };
   }
-  function copiesOf(repeat, { haplotypesIn, trackOfWalk }) {
+  function copiesOf(repeat, { haplotypesIn: haplotypesIn2, trackOfWalk }) {
     const walked = [...repeat ?? []];
     const counts = /* @__PURE__ */ new Map();
     for (const [index, passes] of walked) {
@@ -12464,7 +12464,7 @@
     const copies = [...counts.values()].map(({ passes, walks: held }) => ({
       passes: passes.total,
       reversed: passes.against,
-      haplotypes: haplotypesIn(held),
+      haplotypes: haplotypesIn2(held),
       tracks: tracksOf(held, trackOfWalk)
     }));
     return walked.length > 0 ? {
@@ -12483,7 +12483,7 @@
   }
   function listBranches(registry, nodes, listing) {
     const { drafts, tallies, repeats } = registry;
-    const { haplotypesIn, trackOfWalk } = listing;
+    const { haplotypesIn: haplotypesIn2, trackOfWalk } = listing;
     return [...drafts].flatMap(([key, draft]) => carrierGroups(registry, key).map(({ open, walks }) => ({
       key,
       draft: open ? { ...draft, open } : draft,
@@ -12497,7 +12497,7 @@
       }
       return {
         ...draft,
-        haplotypes: haplotypesIn(walks),
+        haplotypes: haplotypesIn2(walks),
         ...clustered,
         ...copiesOf(repeats.get(key), listing),
         tracks: tracksOf(walks, trackOfWalk),
@@ -13398,7 +13398,7 @@
   }
 
   // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/snap.js
-  function snapLeaders(walks, leaderOf, isOpen, haplotypesIn, { refPos }, { threshold, snap }) {
+  function snapLeaders(walks, leaderOf, isOpen, haplotypesIn2, { refPos }, { threshold, snap }) {
     const snapOf = /* @__PURE__ */ new Map();
     if (!(snap > 0)) {
       return snapOf;
@@ -13419,7 +13419,7 @@
       const right = Math.abs(refPos(leader.right) - refPos(allele.right));
       return left <= snap && right <= snap && left + right < threshold && leader.inserted > 0 === allele.inserted > 0 && nearSize(leader.inserted, allele.inserted, snap) && leader.right > leader.left === allele.right > allele.left;
     };
-    const mostCarriedFirst = [...carried.values()].map(({ allele, walks: held }) => ({ allele, count: haplotypesIn(held) })).sort((a, b) => b.count - a.count || a.allele.left - b.allele.left || a.allele.right - b.allele.right || a.allele.inserted - b.allele.inserted);
+    const mostCarriedFirst = [...carried.values()].map(({ allele, walks: held }) => ({ allele, count: haplotypesIn2(held) })).sort((a, b) => b.count - a.count || a.allele.left - b.allele.left || a.allele.right - b.allele.right || a.allele.inserted - b.allele.inserted);
     const leadersIn = /* @__PURE__ */ new Map();
     for (const { allele } of mostCarriedFirst) {
       const stretch = Math.floor(refPos(allele.left) / snap);
@@ -13456,7 +13456,7 @@
     const opened = new Set(openSites === "all" ? [] : openSites.map(siteKeyOf));
     return (allele) => openSites === "all" || allele.join === void 0 && opened.has(siteKeyOf(siteOf(allele)));
   }
-  function siteLeaders(walks, frame, haplotypesIn, { threshold, cluster, clusterJunctions }, isOpen) {
+  function siteLeaders(walks, frame, haplotypesIn2, { threshold, cluster, clusterJunctions }, isOpen) {
     const siteWalks = /* @__PURE__ */ new Map();
     const tallySite = (site, index) => {
       const seen = siteWalks.get(alleleKey(site)) ?? { site, walks: /* @__PURE__ */ new Set() };
@@ -13492,7 +13492,7 @@
     const tallyOf = (junction) => new Map([...siteWalks].flatMap(([key, { site, walks: carried }]) => site.join !== void 0 === junction ? [
       [
         key,
-        { allele: site, haplotypes: haplotypesIn(carried) }
+        { allele: site, haplotypes: haplotypesIn2(carried) }
       ]
     ] : []));
     const sites = tallyOf(false);
@@ -13536,7 +13536,7 @@
       })
     }));
   }
-  function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn, haplotypeOf) {
+  function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn2, haplotypeOf) {
     const sites = /* @__PURE__ */ new Map();
     const drawn = /* @__PURE__ */ new Map();
     const draw = (key, walk) => {
@@ -13575,7 +13575,7 @@
       return {
         partly: drawing !== void 0,
         folding,
-        site: { ...site, haplotypes: haplotypesIn(folding) }
+        site: { ...site, haplotypes: haplotypesIn2(folding) }
       };
     });
     const inOrder = (partly) => listed2.filter((entry2) => entry2.partly === partly && entry2.folding.length > 0).map((entry2) => entry2.site).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
@@ -13723,8 +13723,8 @@
     if (!fold.folded) {
       return [];
     }
-    const besideReference = besideReferenceCounter(fold, tracks);
-    return crossingWalks(fold, tracks).map((walks) => walks === void 0 ? void 0 : besideReference(walks));
+    const besideReference2 = besideReferenceCounter(fold, tracks);
+    return crossingWalks(fold, tracks).map((walks) => walks === void 0 ? void 0 : besideReference2(walks));
   }
   function crossingWalks(fold, tracks) {
     const { nodes, tracks: folded, walks, branches } = fold;
@@ -13808,9 +13808,9 @@
     });
   }
   function besideReferenceCounter({ walks }, tracks) {
-    const haplotypesIn = haplotypeCounter([...tracks]);
+    const haplotypesIn2 = haplotypeCounter([...tracks]);
     const reference = walks.flatMap(({ track }, i) => track === REFERENCE_TRACK ? [i] : []);
-    return (indices) => Math.max(0, haplotypesIn([...reference, ...indices]) - 1);
+    return (indices) => Math.max(0, haplotypesIn2([...reference, ...indices]) - 1);
   }
   function haplotypesBesideReference(fold, tracks) {
     return fold.folded ? besideReferenceCounter(fold, tracks)([...fold.walks.keys()]) : void 0;
@@ -13964,12 +13964,12 @@
     }
     return [...byHaplotype.values()];
   }
-  function foldedTracks(foldedWalks2, { tracks, reference, referenceSequence, carried, haplotypesIn }) {
+  function foldedTracks(foldedWalks2, { tracks, reference, referenceSequence, carried, haplotypesIn: haplotypesIn2 }) {
     const groups = groupWalks(foldedWalks2, carried);
     const trackOfWalk = /* @__PURE__ */ new Map();
     const refTrack = tracks[reference];
     const refName = trackName(refTrack, reference);
-    const refHaplotypes = haplotypesIn([reference]);
+    const refHaplotypes = haplotypesIn2([reference]);
     const referenceTrack = {
       ...refTrack,
       id: 0,
@@ -13990,7 +13990,7 @@
         trackOfWalk.set(walk.index, id);
       }
       const count2 = held.reduce((sum, { walk }) => sum + walk.count, 0);
-      const haplotypes = haplotypesIn(held.map(({ walk }) => walk.index));
+      const haplotypes = haplotypesIn2(held.map(({ walk }) => walk.index));
       const names = held.map(({ walk }) => walk.name);
       const byHaplotype = haplotypeVariation(tracks, held);
       const track = {
@@ -14012,12 +14012,12 @@
 
   // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [], snap, joinPieces: joinPieces2, clusterJunctions }) {
-    const haplotypesIn = haplotypeCounter(tracks);
+    const haplotypesIn2 = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
     const isOpen = openSiteTest(openSites, frame.siteOf);
     const walks = prepareWalks(input, frame, threshold, ends, joinPieces2);
-    const { leaderOf, openLeaderOf } = siteLeaders(walks, frame, haplotypesIn, { threshold, cluster, clusterJunctions }, isOpen);
-    const snapOf = snapLeaders(walks, leaderOf, isOpen, haplotypesIn, frame, {
+    const { leaderOf, openLeaderOf } = siteLeaders(walks, frame, haplotypesIn2, { threshold, cluster, clusterJunctions }, isOpen);
+    const snapOf = snapLeaders(walks, leaderOf, isOpen, haplotypesIn2, frame, {
       threshold,
       snap
     });
@@ -14040,7 +14040,7 @@
       reference,
       referenceSequence: backbone.segments.map((segment) => segment.name),
       carried: carriedBranches(fold.branches),
-      haplotypesIn
+      haplotypesIn: haplotypesIn2
     });
     const refLength = frame.offsets.at(-1);
     const refWalk = {
@@ -14066,7 +14066,7 @@
       }
     ]));
     const branches = listBranches(fold.branches, fold.nodes, {
-      haplotypesIn,
+      haplotypesIn: haplotypesIn2,
       openLeaderOf,
       trackOfWalk
     });
@@ -14079,7 +14079,7 @@
       tracks: [referenceTrack, ...haplotypeTracks],
       members: fold.nodes.memberLists(),
       branches,
-      ...foldedSites(drawn, frame, haplotypesIn, (walk) => haplotypeKey(tracks, walk)),
+      ...foldedSites(drawn, frame, haplotypesIn2, (walk) => haplotypeKey(tracks, walk)),
       walks: tracks.map((_, index) => walkOfInput.get(index) ?? refWalk)
     };
     return result;
@@ -14237,9 +14237,9 @@
       return [];
     }
     const crossing = crossingWalks(fold, tracks);
-    const besideReference = besideReferenceCounter(fold, tracks);
+    const besideReference2 = besideReferenceCounter(fold, tracks);
     const beside2 = haplotypesBesideReference(fold, tracks) ?? 0;
-    const haplotypesIn = haplotypeCounter([...tracks]);
+    const haplotypesIn2 = haplotypeCounter([...tracks]);
     const places = fold.branches.map((branch, i) => ({ branch, i }));
     const groups = [];
     for (const place2 of [...places].sort((a, b) => b.branch.haplotypes - a.branch.haplotypes || a.i - b.i)) {
@@ -14255,12 +14255,12 @@
       const leader = branches[0];
       const carriers = new Set(branches.flatMap((b) => b.tracks));
       const across = members.map((m) => crossing[m.i]);
-      const crossed = across.includes(void 0) ? void 0 : besideReference([...new Set(across.flatMap((walks) => walks ?? []))]);
+      const crossed = across.includes(void 0) ? void 0 : besideReference2([...new Set(across.flatMap((walks) => walks ?? []))]);
       const shown2 = crossed !== void 0 && crossed < beside2 ? crossed : void 0;
       const group = {
         branches,
         alleles: branches.reduce((n, b) => n + (b.cluster?.members ?? 1), 0),
-        haplotypes: haplotypesIn(fold.walks.flatMap(({ track }, i) => carriers.has(track) ? [i] : [])),
+        haplotypes: haplotypesIn2(fold.walks.flatMap(({ track }, i) => carriers.has(track) ? [i] : [])),
         tracks: [...carriers].sort((a, b) => a - b)
       };
       return {
@@ -14286,12 +14286,12 @@
     const stepped = new Set(shown2.flatMap((t) => t.sequence.map(nodeName2)));
     const branches = fold.branches.filter((b) => b.tracks.some((id) => ids.has(id)));
     const listed2 = new Set(branches.flatMap((b) => b.nodes));
-    const besideReference = besideReferenceCounter(fold, tracks);
-    const haplotypes = besideReference([...fold.walks.keys()]);
+    const besideReference2 = besideReferenceCounter(fold, tracks);
+    const haplotypes = besideReference2([...fold.walks.keys()]);
     const hiddenWalks = fold.walks.flatMap(({ track }, i) => track === REFERENCE_TRACK || ids.has(track) ? [] : [i]);
     const hidden = {
       tracks: others2.length - common.length,
-      haplotypes: besideReference(hiddenWalks) - besideReference([]),
+      haplotypes: besideReference2(hiddenWalks) - besideReference2([]),
       branches: fold.branches.length - branches.length
     };
     const count2 = (n) => n.toLocaleString("en-US");
@@ -16634,11 +16634,70 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  function groupBy(items, key) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      const k = key(item);
+      const group = groups.get(k);
+      if (group === void 0) {
+        groups.set(k, [item]);
+      } else {
+        group.push(item);
+      }
+    }
+    return groups;
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
+  function parsePanSN(name2) {
+    const [sample, haplotype, contig] = name2?.split("#") ?? [];
+    if (sample === void 0 || sample === "" || NOT_SAMPLES.has(sample) || haplotype === void 0 || !/^\d+$/.test(haplotype) || contig === void 0 || contig === "") {
+      return void 0;
+    }
+    return { sample, haplotype: Number(haplotype), contig };
+  }
+  var VG_FRAGMENT = /^([^#]*#[^#]*#[^#[]*)#\d+(?:\[\d+-\d+\])?$/;
+  var RANGE_SUFFIX = /(?::\d+-\d+|\[\d+-\d+\])$/;
+  function walkOrigin(name2) {
+    const fragment = VG_FRAGMENT.exec(name2)?.[1];
+    return fragment ?? name2.replace(RANGE_SUFFIX, "");
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/haplotypes.js
+  var haplotypeKey2 = (track) => {
+    const name2 = parsePanSN(track.name);
+    return name2 === void 0 ? track : `${name2.sample}#${name2.haplotype}`;
+  };
+  var haplotypesOf3 = ({ count: count2 }) => Math.max(count2 ?? 1, 1);
+  var haplotypesOfSample = (track) => parsePanSN(track.name) === void 0 ? haplotypesOf3(track) : 1;
+  var haplotypesIn = (tracks) => sumByHaplotype(tracks, haplotypesOf3);
+  function sumByHaplotype(tracks, standsFor) {
+    const largest = /* @__PURE__ */ new Map();
+    for (const track of tracks) {
+      const key = haplotypeKey2(track);
+      largest.set(key, Math.max(largest.get(key) ?? 0, standsFor(track)));
+    }
+    return [...largest.values()].reduce((sum, count2) => sum + count2, 0);
+  }
+  function laneReference({ tracks, trackForRuler }) {
+    const ruler = trackForRuler === void 0 ? void 0 : tracks.find((track) => track.name === trackForRuler);
+    return ruler ?? tracks[0];
+  }
+  function besideReference(tracks, reference) {
+    const identical = haplotypesOf3(reference) - 1;
+    return [
+      ...tracks.filter((track) => track !== reference),
+      ...identical > 0 ? [{ ...reference, count: identical }] : []
+    ];
+  }
+
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength, boxWidth }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength },
     { owner: `Node ${name2}`, field: "boxWidth", value: boxWidth }
@@ -16667,6 +16726,22 @@
   var BAND_ID_BASE = 1e9;
   var isUnsized = ({ value, required = false }) => value === void 0 ? required : !(isNumber(value) && value >= 0);
   var isFlag = (value) => value === void 0 || typeof value === "boolean";
+  function sharing(items, keyOf2) {
+    const seen = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      const key = keyOf2(item);
+      const first = seen.get(key);
+      if (first !== void 0) {
+        return [first, item];
+      }
+      seen.set(key, item);
+    }
+    return void 0;
+  }
+  var namesOf = (tracks) => {
+    const names = tracks.flatMap(({ name: name2 }) => name2 === void 0 ? [] : [name2]);
+    return names.length === 0 ? "" : `, ${names.join(" and ")}`;
+  };
   function unreadInput(nodes, tracks) {
     const unmigrated = tracks.find((track) => "freq" in track);
     const unsized = [
@@ -16674,26 +16749,14 @@
       ...tracks.flatMap(sizesOfTrack)
     ].find(isUnsized);
     const banded = tracks.find((track) => track.id >= BAND_ID_BASE);
-    const [unsaid] = nodes.flatMap((node) => isFlag(node.merge) ? [] : [node]);
-    return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : unsaid ? `Node ${unsaid.name} states merge ${shown(unsaid.merge)}, where it takes true or false` : void 0;
+    const given = nodes.flatMap((node) => [node]);
+    const unsaid = given.find((node) => !isFlag(node.merge));
+    const [twice] = sharing(given, (node) => node.name) ?? [];
+    const alike = sharing(tracks, (track) => track.id);
+    return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : unsaid ? `Node ${unsaid.name} states merge ${shown(unsaid.merge)}, where it takes true or false` : twice ? `Two nodes are named ${twice.name}, where every node takes a name of its own` : alike ? `Two tracks or reads state id ${alike[0].id}${namesOf(alike)}, where each takes an id of its own` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
-  function groupBy(items, key) {
-    const groups = /* @__PURE__ */ new Map();
-    for (const item of items) {
-      const k = key(item);
-      const group = groups.get(k);
-      if (group === void 0) {
-        groups.set(k, [item]);
-      } else {
-        group.push(item);
-      }
-    }
-    return groups;
-  }
-
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
   function minOf(values) {
     let min = Infinity;
     for (const value of values) {
@@ -16709,7 +16772,7 @@
     return max;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
   var ROUNDS = 4;
   var ROUNDING = 1e-9;
   var stepTo = (side) => side === "left" ? -1 : 1;
@@ -16979,7 +17042,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
   function isReverse(nodeName4) {
     return nodeName4.startsWith("-");
   }
@@ -17019,7 +17082,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
   function basicPath(state, track) {
     const path = [];
     const pass = (order, isForward) => {
@@ -17197,7 +17260,7 @@
   }
   var NARROW_WIDTH = 4;
   function logTubeWidth(track, invalid) {
-    return track.count !== void 0 ? Math.round((Math.log(Math.max(track.count, 1)) + 1) * NARROW_WIDTH) : track.type === "read" ? NARROW_WIDTH : invalid;
+    return track.count !== void 0 ? Math.round((Math.log(Math.max(track.count, 1)) + 1) * NARROW_WIDTH) : invalid;
   }
   function calculateTrackWidth(state, topologyTracks, bandedReference) {
     const sizing = state.config.tubeWidth;
@@ -17209,12 +17272,12 @@
     } else {
       for (const track of state.tracks) {
         const haplotypes = track === bandedReference ? 1 : Math.max(1, Math.round(track.count ?? 1));
-        track.width = track.type === "read" ? NARROW_WIDTH : sizing.by === "value" ? sizing.px : haplotypes * sizing.pxPerHaplotype;
+        track.width = sizing.by === "value" ? sizing.px : haplotypes * sizing.pxPerHaplotype;
       }
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
   function compareRanks(a, b) {
     const differ = a.findIndex((value, i) => value !== b[i]);
     return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
@@ -17299,7 +17362,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
   var endsOf = ({ path }) => [path[0], path.at(-1)];
   function skipsAlongReference({ tracks, reads, nodes }) {
     const onReference = new Set(tracks.length === 1 ? tracks[0].path.map(({ node }) => node) : []);
@@ -17360,7 +17423,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/state.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/state.js
   function emptyTrackShapes() {
     return {
       rectangles: [],
@@ -17427,7 +17490,7 @@
     return 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
   function generateReadOnlyNodeAttributes(state) {
     state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
     const orderY = /* @__PURE__ */ new Map();
@@ -17437,11 +17500,9 @@
       }
     });
     state.tracks.forEach((track) => {
-      if (track.type === "haplotype") {
-        track.path.forEach((step2) => {
-          setMapToMax(orderY, step2.order, (step2.y ?? 0) + track.width);
-        });
-      }
+      track.path.forEach((step2) => {
+        setMapToMax(orderY, step2.order, (step2.y ?? 0) + track.width);
+      });
     });
     state.nodes.forEach((node, i) => {
       if (node.order >= 0 && node.y === void 0) {
@@ -17701,50 +17762,63 @@
     return bottomY;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
-  function buildBands(state, source, unit, firstId, busiestElsewhere = 0) {
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
+  function buildBands(state, source, unit, { firstId, busiestElsewhere = 0, standsFor = haplotypesOf3 }) {
     const edges = /* @__PURE__ */ new Map();
-    let total = 0;
     const span = state.nodes.length;
     const edgeKey2 = (s, d) => (s + span) * (2 * span + 1) + d + span;
     const unstrand = state.config.unstrand;
-    for (const [sourceIndex, item] of source.entries()) {
-      const weight = Math.max(item.count ?? 1, 1);
-      total += weight;
+    const crossed = /* @__PURE__ */ new Map();
+    for (const item of source) {
       const seq = item.indexSequence;
-      if (seq.length < 2) {
-        continue;
-      }
+      const across = [];
+      crossed.set(item, across);
       for (let i2 = 0; i2 < seq.length - 1; i2 += 1) {
         const sSigned = seq[i2];
         const dSigned = seq[i2 + 1];
         const srcNode = state.nodes[Math.abs(sSigned)];
         const dstNode = state.nodes[Math.abs(dSigned)];
         const key = unstrand ? Math.min(edgeKey2(sSigned, dSigned), edgeKey2(-dSigned, -sSigned)) : edgeKey2(sSigned, dSigned);
-        const existing = edges.get(key);
-        if (existing === void 0) {
-          edges.set(key, {
+        let edge = edges.get(key);
+        if (edge === void 0) {
+          edge = {
             sSigned,
             dSigned,
             sName: sSigned < 0 ? `-${srcNode.name}` : srcNode.name,
             dName: dSigned < 0 ? `-${dstNode.name}` : dstNode.name,
-            count: weight,
-            crossings: weight,
+            count: 0,
+            crossings: 0,
+            flow: 0,
             sourceTrackID: item.sourceTrackID,
-            lastSource: sourceIndex
-          });
-        } else {
-          existing.crossings += weight;
-          if (existing.lastSource !== sourceIndex) {
-            existing.count += weight;
-            existing.lastSource = sourceIndex;
+            holder: void 0,
+            held: 0
+          };
+          edges.set(key, edge);
+        }
+        edge.crossings += standsFor(item);
+        edge.flow += haplotypesOf3(item);
+        across.push(edge);
+      }
+    }
+    const holders = unit === "haplotype" ? [...groupBy(source, haplotypeKey2).values()] : source.map((read) => [read]);
+    let total = 0;
+    for (const holder of holders) {
+      total += sumByHaplotype(holder, standsFor);
+      for (const item of holder) {
+        const weight = standsFor(item);
+        for (const edge of crossed.get(item)) {
+          const held = edge.holder === holder ? edge.held : 0;
+          if (weight > held) {
+            edge.count += weight - held;
+            edge.holder = holder;
+            edge.held = weight;
           }
         }
       }
     }
     let maxEdgeCount = busiestElsewhere;
     for (const edge of edges.values()) {
-      maxEdgeCount = Math.max(maxEdgeCount, edge.crossings);
+      maxEdgeCount = Math.max(maxEdgeCount, edge.flow);
     }
     const BAND_MIN_WIDTH = READ_WIDTH;
     const BAND_MAX_WIDTH = 60;
@@ -17776,7 +17850,7 @@
         indexSequence: [],
         path: [],
         // assignReadsToNodes keeps a width already set
-        width: widthForCount(edge.crossings),
+        width: widthForCount(edge.flow),
         firstNodeOffset: srcLen,
         finalNodeCoverLength: 0,
         sequenceNew: [
@@ -17794,20 +17868,16 @@
     }
     return { bands: synthetic, total, busiest: maxEdgeCount };
   }
-  function laneReference(state) {
-    const ruler = state.trackForRuler === void 0 ? void 0 : state.tracks.find((track) => track.name === state.trackForRuler);
-    return ruler ?? state.tracks[0];
-  }
-  function bandHaplotypes(state, ref, { firstId, busiestElsewhere, duplicates }) {
-    const refDuplicates = duplicates ? (ref.count ?? 1) - 1 : 0;
-    const altHaplotypes = state.tracks.filter((track) => track !== ref);
-    if (refDuplicates > 0) {
-      altHaplotypes.push({ ...ref, count: refDuplicates });
-    }
+  function bandHaplotypes(state, ref, { firstId, busiestElsewhere, everyHaplotype }) {
+    const altHaplotypes = everyHaplotype ? besideReference(state.tracks, ref) : state.tracks.filter((track) => track !== ref);
     if (altHaplotypes.length === 0) {
       return void 0;
     }
-    const banding = buildBands(state, altHaplotypes, "haplotype", firstId, busiestElsewhere);
+    const banding = buildBands(state, altHaplotypes, "haplotype", {
+      firstId,
+      busiestElsewhere,
+      standsFor: everyHaplotype ? haplotypesOf3 : haplotypesOfSample
+    });
     return banding.bands.length > 0 ? banding : void 0;
   }
   function formatShare({ count: count2, total }) {
@@ -17821,7 +17891,7 @@
     return `${Math.round(share * 100)}%`;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
   var NODE_PAD = 5;
   var LETTERED_NODE_PAD = 9;
   var COLUMN_GAP = 28;
@@ -17840,7 +17910,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/config.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/config.js
   var DEFAULT_CHAR_WIDTH = 8.401;
   var TUBE_WIDTH = 15;
   var LINEAR_BASES_PER_CHARACTER = 100;
@@ -17879,23 +17949,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
-  var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
-  function parsePanSN(name2) {
-    const [sample, haplotype, contig] = name2?.split("#") ?? [];
-    if (sample === void 0 || sample === "" || NOT_SAMPLES.has(sample) || haplotype === void 0 || !/^\d+$/.test(haplotype) || contig === void 0 || contig === "") {
-      return void 0;
-    }
-    return { sample, haplotype: Number(haplotype), contig };
-  }
-  var VG_FRAGMENT = /^([^#]*#[^#]*#[^#[]*)#\d+(?:\[\d+-\d+\])?$/;
-  var RANGE_SUFFIX = /(?::\d+-\d+|\[\d+-\d+\])$/;
-  function walkOrigin(name2) {
-    const fragment = VG_FRAGMENT.exec(name2)?.[1];
-    return fragment ?? name2.replace(RANGE_SUFFIX, "");
-  }
-
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -18053,7 +18107,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
   function readFilter(spec2, host2) {
     return {
       predicates: spec2.reads?.filter ?? [],
@@ -18090,8 +18144,9 @@
   function references(topology) {
     return new Set(topology.tracks.filter((track, i) => i === 0 || topology.trackForRuler !== void 0 && track.name === topology.trackForRuler));
   }
+  var holdsEveryHaplotype = (facet) => facet === void 0 || facet.field !== "sample" && !(facet.field === "walk" && "reads" in facet);
   function selectTracks(topology, facet) {
-    if (facet === void 0 || facet.field !== "sample" && !(facet.field === "walk" && "reads" in facet)) {
+    if (facet === void 0 || holdsEveryHaplotype(facet)) {
       return topology.tracks;
     }
     const kept = references(topology);
@@ -18100,15 +18155,12 @@
   function sampleOf(track) {
     return parsePanSN(track.name)?.sample ?? null;
   }
-  function haplotypeCount(topology, tracks) {
-    const skip = references(topology);
-    return new Set(tracks.flatMap((track) => {
-      if (skip.has(track)) {
-        return [];
-      }
-      const name2 = parsePanSN(track.name);
-      return [name2 ? `${name2.sample}#${name2.haplotype}` : track];
-    })).size;
+  function haplotypeCount(topology, facet) {
+    if (holdsEveryHaplotype(facet)) {
+      return haplotypesIn(besideReference(topology.tracks, laneReference(topology)));
+    }
+    const kept = references(topology);
+    return sumByHaplotype(selectTracks(topology, facet).filter((track) => !kept.has(track)), haplotypesOfSample);
   }
   function sortedGroups(items, keyOf2) {
     return [...groupBy(items, keyOf2)].sort(([a], [b]) => a === null || b === null ? Number(a === null) - Number(b === null) : a.localeCompare(b, void 0, { numeric: true }));
@@ -18170,14 +18222,14 @@
     return reads.length === 0 ? ofWalk : [...ofWalk, { facet, tracks: selectTracks(topology, facet), reads }];
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
   function pushAll(target, items) {
     for (const item of items) {
       target.push(item);
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
   var TRACK_END = 0;
   function noNeighbors(nodeCount) {
     return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
@@ -18374,7 +18426,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -18418,7 +18470,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
   function generateNodeSuccessors(state) {
     const successorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
     const predecessorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
@@ -18685,7 +18737,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
   var TURN_GAP = 3;
   var CLEAR = 2;
   var TURN_START = 5;
@@ -18781,7 +18833,7 @@
     return { offsets, left: left.map(place2), right: right.map(place2) };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
   function generateNodeXCoords(state) {
     let currentX = 0;
     let nextX = 20;
@@ -18883,7 +18935,7 @@
   }
   var isOutOfScale = (node) => node.boxWidth !== void 0;
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
   function straightenTrack(state, index) {
     const nodesToInvert = /* @__PURE__ */ new Set();
     const visitedForward = /* @__PURE__ */ new Set();
@@ -18922,8 +18974,10 @@
       }
       for (const entry2 of read.sequenceNew ?? []) {
         entry2.nodeName = forward(entry2.nodeName);
-        const { sequenceLength } = nodeByName(state, entry2.nodeName);
-        entry2.mismatches = entry2.mismatches.map((mm) => mirroredMismatch(mm, sequenceLength));
+        const node = state.nodes[state.nodeMap.get(entry2.nodeName) ?? 0];
+        if (node !== void 0) {
+          entry2.mismatches = entry2.mismatches.map((mm) => mirroredMismatch(mm, node.sequenceLength));
+        }
       }
       const firstOffset = read.firstNodeOffset ?? 0;
       const firstLen = nodeByName(state, read.sequence[0]).sequenceLength;
@@ -19073,7 +19127,8 @@
     return steps2;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  var ROUNDING3 = 1e-6;
   function compareTrackByInitialOrdering(trackA, trackB) {
     const pathA = trackA.path;
     const pathB = trackB.path;
@@ -19178,7 +19233,7 @@
       for (let i = 1; i < path.length; i += 1) {
         const prev = path[i - 1];
         const seg = path[i];
-        if (seg.y === yStart) {
+        if (Math.abs(seg.y - yStart) < ROUNDING3) {
           continue;
         }
         const step2 = seg.order - prev.order;
@@ -19264,7 +19319,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -19274,7 +19329,7 @@
     return kept;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var measurements = /* @__PURE__ */ new WeakMap();
   function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
     tubeMapSpecOf(spec2);
@@ -19283,7 +19338,7 @@
     if (topology === void 0) {
       return void 0;
     }
-    const everything = place(topology, topology.tracks, topology.reads, "measure");
+    const everything = place(topology, wholeView(topology), "measure");
     everything.layout.nodes.forEach((node, i) => {
       if (node.order >= 0) {
         topology.nodes[i].x = node.x;
@@ -19292,9 +19347,14 @@
     measurements.set(topology, everything);
     return topology;
   }
-  function placeSubset(topology, tracks, reads, bandIdBase) {
+  var wholeView = ({ tracks, reads }) => ({
+    facet: void 0,
+    tracks,
+    reads
+  });
+  function placeSubset(topology, subset, bandIdBase) {
     const measured = measurements.get(topology);
-    return measured !== void 0 && tracks.length === topology.tracks.length && reads.length === topology.reads.length ? measured.layout : place(topology, tracks, reads, "topology", bandIdBase, measured).layout;
+    return measured !== void 0 && holdsEveryHaplotype(subset.facet) && subset.reads.length === topology.reads.length ? measured.layout : place(topology, subset, "topology", bandIdBase, measured).layout;
   }
   function mergeChains(state) {
     mergeNodes(state);
@@ -19304,16 +19364,33 @@
     generateTrackIndexSequences(state, state.reads);
     return state.nodes.length;
   }
-  var ownTracks = (tracks) => structuredClone(tracks).map((track) => ({
-    ...track,
-    sequence: [...track.sequence],
-    ...track.sequenceNew && {
-      sequenceNew: track.sequenceNew.map((entry2) => ({
-        ...entry2,
-        mismatches: entry2.mismatches.map((mismatch) => ({ ...mismatch }))
-      }))
-    }
-  }));
+  var ownTracks = (tracks) => structuredClone(tracks).map((track) => {
+    const own = {
+      ...track,
+      sequence: [...track.sequence],
+      ...track.sequenceNew && {
+        sequenceNew: track.sequenceNew.map((entry2) => ({
+          ...entry2,
+          mismatches: entry2.mismatches.map((mismatch) => ({ ...mismatch }))
+        }))
+      }
+    };
+    delete own.width;
+    delete own.haplotypeShare;
+    return own;
+  });
+  var ownNode = ({ name: name2, seq, sequenceLength, boxWidth, merge }) => {
+    const bases = seq ?? "";
+    const own = {
+      name: name2,
+      seq: bases,
+      sequenceLength: sequenceLength ?? bases.length,
+      ...boxWidth !== void 0 && { boxWidth },
+      ...merge !== void 0 && { merge },
+      members: [name2]
+    };
+    return own;
+  };
   function arrangeTopology(inputNodes, inputTracks, inputReads, spec2, host2) {
     const unread = unreadInput(inputNodes, [...inputTracks, ...inputReads]);
     if (unread !== void 0) {
@@ -19323,15 +19400,15 @@
     if (inputNodes.length === 0 || inputTracks.length === 0) {
       return void 0;
     }
-    structuredClone(inputNodes).forEach((node, i) => {
-      node.seq ?? (node.seq = "");
-      node.sequenceLength ?? (node.sequenceLength = node.seq.length);
-      state.nodes[i + 1] = Object.assign(node, {
-        members: [node.name]
-      });
+    let index = 0;
+    inputNodes.forEach((node) => {
+      index += 1;
+      state.nodes[index] = ownNode(node);
     });
-    state.tracks = ownTracks(inputTracks.filter((track) => track.hidden !== true && track.sequence.length > 0));
-    state.reads = state.config.showReads ? ownTracks(inputReads.filter((read) => read.is_secondary !== true)) : [];
+    const shown2 = inputTracks.filter((track) => track.hidden !== true);
+    const steps2 = (track) => track.sequence.length > 0;
+    state.tracks = ownTracks(shown2.filter((track) => track.type !== "read" && steps2(track)));
+    state.reads = state.config.showReads ? ownTracks(shown2.filter((track) => track.type === "read").concat(inputReads).filter((read) => read.is_secondary !== true && steps2(read))) : [];
     if (state.tracks.length === 0) {
       return void 0;
     }
@@ -19347,11 +19424,12 @@
     generateTrackIndexSequences(state, state.tracks);
     generateTrackIndexSequences(state, state.reads);
     state.tracks = orientedHaplotypes(state, state.tracks, state.tracks[0]);
+    reverseReversedReads(state);
+    generateTrackIndexSequences(state, state.reads);
     generateNodeWidth(state);
     if (state.config.merge) {
       generateNodeSuccessors(state);
       generateNodeOrder(state);
-      reverseReversedReads(state);
       mergeChains(state);
     }
     generateNodeSuccessors(state);
@@ -19387,13 +19465,13 @@
     const subsets = field === void 0 ? [] : field === "sample" ? facetSamples(topology, spec2, host2) : field === "walk" ? facetWalks(topology, spec2, host2) : facetReads(topology, field, spec2, host2);
     if (subsets.length === 0) {
       const reads = selectReads(topology, readFilter(spec2, host2), void 0);
-      const layout = placeSubset(topology, topology.tracks, reads);
+      const layout = placeSubset(topology, { ...wholeView(topology), reads });
       return {
         panels: [
           {
             layout,
             readCount: reads.length,
-            haplotypeCount: haplotypeCount(topology, topology.tracks),
+            haplotypeCount: haplotypeCount(topology, void 0),
             offsetY: 0
           }
         ],
@@ -19403,9 +19481,10 @@
     let nextBandId = BAND_ID_BASE;
     let everyHaplotypeBandId;
     let bottom = 0;
-    const panels = subsets.map(({ facet, tracks, reads }, i) => {
-      const tubes = tracks.length === topology.tracks.length ? everyHaplotypeBandId ?? (everyHaplotypeBandId = nextBandId) : nextBandId;
-      const layout = placeSubset(topology, tracks, reads, {
+    const panels = subsets.map((subset, i) => {
+      const { facet, reads } = subset;
+      const tubes = holdsEveryHaplotype(facet) ? everyHaplotypeBandId ?? (everyHaplotypeBandId = nextBandId) : nextBandId;
+      const layout = placeSubset(topology, subset, {
         tubes,
         ...tubes < nextBandId && { reads: nextBandId }
       });
@@ -19417,7 +19496,7 @@
       return {
         facet,
         readCount: reads.length,
-        haplotypeCount: haplotypeCount(topology, tracks),
+        haplotypeCount: haplotypeCount(topology, facet),
         layout,
         offsetY
       };
@@ -19432,7 +19511,7 @@
       }
     };
   }
-  function place(topology, tracks, reads, x, bandIdBase = {}, measured) {
+  function place(topology, { facet, tracks, reads }, x, bandIdBase = {}, measured) {
     const busiest = measured?.busiest ?? {};
     const state = emptyState(configFrom(topology.spec, topology.host));
     topology.nodes.forEach((node, i) => {
@@ -19449,7 +19528,7 @@
     const haplotypeBands = reference === void 0 ? void 0 : bandHaplotypes(state, reference, {
       firstId: haplotypeBandIdBase,
       busiestElsewhere: busiest.tubes,
-      duplicates: tracks.length === topology.tracks.length
+      everyHaplotype: holdsEveryHaplotype(facet)
     });
     if (reference !== void 0 && haplotypeBands !== void 0) {
       state.tracks = [reference];
@@ -19457,7 +19536,10 @@
     calculateTrackWidth(state, topology.tracks, reference);
     generateLaneAssignment(state);
     generateReadOnlyNodeAttributes(state);
-    const readBands = stats.reads === "band" && state.reads.length > 0 ? buildBands(state, state.reads, "read", bandIdBase.reads ?? haplotypeBandIdBase + (haplotypeBands?.bands.length ?? 0), busiest.reads) : void 0;
+    const readBands = stats.reads === "band" && state.reads.length > 0 ? buildBands(state, state.reads, "read", {
+      firstId: bandIdBase.reads ?? haplotypeBandIdBase + (haplotypeBands?.bands.length ?? 0),
+      busiestElsewhere: busiest.reads
+    }) : void 0;
     if (readBands !== void 0) {
       state.reads = readBands.bands;
     }
@@ -19509,7 +19591,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -19659,7 +19741,7 @@
     ].join(" ");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -19669,7 +19751,7 @@
         continue;
       }
       let from = 0;
-      entries.forEach((entry2, i) => {
+      for (const entry2 of entries) {
         const nodeIndex = nodeMap.get(forward(entry2.nodeName));
         const node = nodeIndex === void 0 ? void 0 : nodes[nodeIndex];
         let pathIndex = from;
@@ -19678,7 +19760,7 @@
         }
         const segment = read.path[pathIndex];
         if (node === void 0 || segment?.y === void 0) {
-          return;
+          continue;
         }
         from = pathIndex + 1;
         for (const edit of entry2.mismatches) {
@@ -19701,15 +19783,15 @@
             height: read.width,
             nodeY: node.y,
             seq: mm.seq,
-            softClip: mm.type === "insertion" && (i === 0 && edit.pos === (read.firstNodeOffset ?? 0) || i === entries.length - 1 && edit.pos === (read.finalNodeCoverLength ?? 0))
+            softClip: mm.type === "insertion" && (pathIndex === 0 && edit.pos === (read.firstNodeOffset ?? 0) || pathIndex === read.path.length - 1 && edit.pos === (read.finalNodeCoverLength ?? 0))
           });
         }
-      });
+      }
     }
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@9.1.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // node_modules/.pnpm/@jbrowse+tubemap-core@10.0.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",
