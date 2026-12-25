@@ -41,6 +41,7 @@
 <h2 class="pkg-version" data-toc-text="development version" id="ggtubemap-development-version">ggtubemap (development version)<a class="anchor" aria-label="anchor" href="#ggtubemap-development-version"></a></h2>
 <ul><li><p>A tube layer given a fixed <code>fill</code> strokes its seams in that fill, and one given a fixed translucent <code>alpha</code>, a gradient or <code>fill = NA</code> strokes none</p></li>
 <li><p>Printing a layout with a linear width says its bases a pixel, where it said “log widths”, or printed nothing where the scale gave only a <code>domain</code></p></li>
+<li><p>A spec is checked by tubemap-core alone, where R kept a copy of its rules that had to follow each change to them. An error gives the key’s path and what it takes, such as <code>`tubes$stat` takes one of "identity", "band", not "bands"</code>, and all the errors of a spec at once. A linear scale’s <code>range</code> can be <code>c(0, 0)</code>, as the layout takes it</p></li>
 <li><p><code>facet = list()</code> is an error, where it split the reads by sample</p></li>
 <li><p>A <code>NULL</code> among a read filter’s <code>oneOf</code> or <code>noneOf</code> is a read with none, as <code>NA</code> is, where it was dropped</p></li>
 <li><p><code>genes</code> and <code>haplotype_genes</code> read factor <code>start</code> and <code>end</code> columns by their labels, and a graph’s factor <code>seq</code> column no longer stops <code>haplotype_genes</code></p></li>

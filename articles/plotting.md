@@ -582,7 +582,7 @@ tubemap_layout(
 - [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
   stops on a key the part does not have, and the error lists the keys
   the part takes, such as
-  `` `reads` has no `colour`; it takes `data`, `show`, `stat`, `filter` ``.
+  `` `reads$colour` is no key here: `reads` takes data, show, stat, filter ``.
   It also stops on a value that its key does not take
 - The layout reads JSON, in which a vector of length one is sent as a
   single value, not as an array. Where the grammar needs an array of one
