@@ -307,29 +307,33 @@ test_that("a tube's width is a value, or its count on a log or linear scale", {
 
 test_that("a key or step the grammar lacks fails rather than being dropped", {
   example <- tubemap_example("example-6")
-  expect_error(tubemap_layout(example, tubes = list(stats = "band")), "`tubes` has no `stats`")
-  expect_error(tubemap_layout(example, tubes = list(stat = "bands")), "`tubes$stat`", fixed = TRUE)
-  expect_error(tubemap_layout(example, tubes = "band"), "named list")
+  expect_error(tubemap_layout(example, tubes = list(stats = "band")), 
+               "`tubes$stats` is no key here: `tubes` takes stat, encoding", fixed = TRUE)
+  expect_error(tubemap_layout(example, tubes = list(stat = "bands")), "`tubes$stat` takes one of", fixed = TRUE)
+  expect_error(tubemap_layout(example, tubes = "band"), "`tubes` takes a named list", fixed = TRUE)
   expect_error(tubemap_layout(example, nodes = list(encoding = list(widht = list(value = 84)))),
-               "has no `widht`")
+               "`nodes$encoding$widht` is no key here: `nodes$encoding` takes width", fixed = TRUE)
   expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(values = 84)))),
-               "has no `values`")
+               "`nodes$encoding$width$values` is no key here", fixed = TRUE)
   expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(scale = list(domain = c(0, 100)))))),
-               'give it `type = "linear"`', fixed = TRUE)
+               "scale$domain` is no key here: a log or identity scale takes type", fixed = TRUE)
   expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(scale = list(range = c(0, 4)))))),
-               'give it `type = "linear"`', fixed = TRUE)
+               "scale$range` is no key here: a log scale takes type, invalid", fixed = TRUE)
   expect_error(tubemap_layout(example, tubes = list(encoding = list(stroke_width = list(value = 6)))),
-               "has no `stroke_width`")
+               "`tubes$encoding$stroke_width` is no key here", fixed = TRUE)
   expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapq", gte = 20))),
-               "reads$filter field", fixed = TRUE)
+               "`reads$filter[[1]]$field` takes one of", fixed = TRUE)
   expect_error(tubemap_layout(example, reads = list(filter = list(field = "mapping_quality", above = 20))),
-               "has no `above`")
-  expect_error(tubemap_layout(example, transform = list(list(types = "unstrand"))), "has no `types`")
+               "`reads$filter[[1]]$above` is no key here", fixed = TRUE)
+  expect_error(tubemap_layout(example, reads = list(colour = "red")),
+               "`reads$colour` is no key here: `reads` takes data, show, stat, filter", fixed = TRUE)
+  expect_error(tubemap_layout(example, transform = list(list(types = "unstrand"))),
+               "`transform[[1]]$types` is no key here: `transform[[1]]` takes type", fixed = TRUE)
   expect_error(tubemap_layout(example, reads = example$reads[1:3]), "reads = list(data = )", fixed = TRUE)
   expect_error(tubemap_layout(example, transform = "fold"), "read_gfa(fold = )", fixed = TRUE)
-  expect_error(tubemap_layout(example, transform = "ignore_strand"), "no step `ignore_strand`")
-  expect_error(tubemap_layout(example, transform = c("unstrand", "merge")), "in the order `merge`, `unstrand`")
-  expect_error(tubemap_layout(example, transform = c("merge", "merge")), "each step once")
+  expect_error(tubemap_layout(example, transform = "ignore_strand"), "`transform[[1]]$type` takes one of", fixed = TRUE)
+  expect_error(tubemap_layout(example, transform = c("unstrand", "merge")), "`transform[[2]]` runs once, in the order merge, unstrand", fixed = TRUE)
+  expect_error(tubemap_layout(example, transform = c("merge", "merge")), "`transform[[2]]` runs once", fixed = TRUE)
   expect_error(tubemap_layout(example, facet = "haplotype_sample"))
 })
 
@@ -388,23 +392,23 @@ test_that("a member the spec leaves NULL is dropped at every level, as at the to
   )
 })
 
-test_that("a size below 0, or a domain the scale does not take, is refused in R", {
+test_that("a size below 0, or a domain the scale does not take, is refused by its path in R", {
   example <- tubemap_example("example-6")
   expect_error(tubemap_layout(example, nodes = list(encoding = list(width = list(value = -1)))),
-               "`nodes$encoding$width$value` is a number of 0 or more", fixed = TRUE)
+               "`nodes$encoding$width$value` takes a number of 0 or more", fixed = TRUE)
   expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(value = -6)))),
-               "`tubes$encoding$strokeWidth$value` is a number of 0 or more", fixed = TRUE)
+               "`tubes$encoding$strokeWidth$value` takes a number of 0 or more", fixed = TRUE)
   expect_error(
     tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(
       field = "count", scale = list(type = "log", invalid = -1)
     )))),
-    "`tubes$encoding$strokeWidth$scale$invalid` is a number of 0 or more", fixed = TRUE
+    "`tubes$encoding$strokeWidth$scale$invalid` takes a number of 0 or more", fixed = TRUE
   )
   expect_error(
     tubemap_layout(example, nodes = list(encoding = list(width = list(
       scale = list(type = "log", domain = c(0, 100), range = c(0, 8))
     )))),
-    "`nodes$encoding$width$scale` has no `domain`", fixed = TRUE
+    "`nodes$encoding$width$scale$domain` is no key here", fixed = TRUE
   )
 })
 
@@ -428,7 +432,11 @@ test_that("a width that names its field is linear with no scale type, in R as in
                laid_out(list(scale = c(type = "linear", ends))))
   expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(
     field = "count", scale = list(invalid = 9)
-  )))), "has no `invalid`")
+  )))), "scale$invalid` is no key here: a linear scale takes type, domain, range", fixed = TRUE)
+  # the message's own text is not a path, and keeps its dots
+  expect_error(tubemap_layout(example, tubes = list(encoding = list(strokeWidth = list(
+    field = "frequency"
+  )))), "count since 6.0", fixed = TRUE)
 })
 
 test_that("a read filter takes bounds, a strand and a read group", {
@@ -460,19 +468,25 @@ test_that("a read filter takes bounds, a strand and a read group", {
   expect_equal(nrow(reads_of(list(field = "score", gte = 0))), nrow(all_reads))
 })
 
-test_that("a read filter the layout would refuse is refused in R", {
+test_that("a read filter the layout refuses is refused by its path in R", {
   example <- tubemap_example("example-6")
-  filtered <- function(filter) tubemap_layout(example, reads = list(filter = filter))
-  expect_error(filtered(list(field = "mapping_quality")), "takes one or more of")
-  expect_error(filtered(list(field = "mapping_quality", equal = 5)), "takes one or more of")
-  expect_error(filtered(list(field = "mapping_quality", gte = "20")), "reads$filter gte", fixed = TRUE)
-  expect_error(filtered(list(field = "read_group", gte = 5)), "one of `equal`, `oneOf`, `noneOf`")
-  expect_error(filtered(list(field = "read_group", equal = "a", oneOf = "b")), "one of `equal`, `oneOf`, `noneOf`")
-  expect_error(filtered(list(field = "is_reverse", equal = "yes")), "`TRUE` or `FALSE`")
-  expect_error(filtered(list(field = "name", oneOf = 3)), "tests text")
+  refused <- function(filter, message) {
+    expect_error(tubemap_layout(example, reads = list(filter = filter)), message, fixed = TRUE)
+  }
+  refused(list(field = "mapping_quality"), "`reads$filter[[1]]` takes one or more of gte, gt, lte, lt")
+  refused(list(field = "mapping_quality", equal = 5), "`reads$filter[[1]]$equal` is no key here: a predicate on a number")
+  refused(list(field = "mapping_quality", gte = "20"), "`reads$filter[[1]]$gte` takes a number")
+  refused(list(field = "mapping_quality", gte = NA), "`reads$filter[[1]]$gte` takes a number")
+  refused(list(list(field = "score", gte = 1), list(field = "score", gte = "1")), "`reads$filter[[2]]$gte` takes a number")
+  refused(list(field = "read_group", gte = 5), "`reads$filter[[1]]` takes one of equal, oneOf, noneOf")
+  refused(list(field = "read_group", equal = "a", oneOf = "b"), "`reads$filter[[1]]` takes one of equal, oneOf, noneOf")
+  refused(list(field = "is_reverse", equal = "yes"), "`reads$filter[[1]]$equal` takes true or false")
+  refused(list(field = "name", oneOf = 3), "`reads$filter[[1]]$oneOf[[1]]` takes a string, not 3")
+  refused(list(gte = 3), "`reads$filter[[1]]$field` is required")
+  refused("name", "`reads$filter[[1]]` takes a named list")
   for (key in c("oneOf", "noneOf")) {
-    unset <- stats::setNames(list("read_group", NULL), c("field", key))
-    expect_error(filtered(unset))
+    refused(stats::setNames(list("read_group", NULL), c("field", key)),
+            "`reads$filter[[1]]` takes one of equal, oneOf, noneOf")
   }
 })
 

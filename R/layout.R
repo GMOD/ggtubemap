@@ -271,10 +271,8 @@ tubemap_layout <- function(graph, transform = "merge",
                            genes = NULL, curve_steps = 16, haplotype_genes = NULL) {
   folded <- isTRUE(graph$fold$folded)
   if (folded && missing(transform)) transform <- character()
-  check_nodes(nodes)
-  check_tubes(tubes)
-  check_reads(reads)
-  if (folded && identical(tubes[["stat"]], "band")) {
+  reads_spec <- read_part(reads)
+  if (folded && identical(as.list(tubes)[["stat"]], "band")) {
     stop("A folded track stands for `count` haplotypes, and a band would count it as one: ",
          "draw a folded graph's tubes without `stat = \"band\"`.",
          call. = FALSE)
@@ -302,7 +300,7 @@ tubemap_layout <- function(graph, transform = "merge",
     transform = transform_steps(transform),
     nodes = nodes,
     tubes = tubes,
-    reads = read_part(reads),
+    reads = reads_spec,
     facet = facet_part(facet)
   ))
   tracks <- normalize_tracks(graph$tracks, "haplotype")
@@ -430,240 +428,26 @@ track_alleles <- function(graph) {
   }, "")
 }
 
-# The grammar has these keys and no others, so a misspelt one fails rather
-# than being dropped by the layout unread. Read with [[ ]], since $ would take
-# a misspelling that begins a key for the key.
-check_keys <- function(x, path, keys) {
-  if (!is.list(x) || is.data.frame(x) || (length(x) && is.null(names(x)))) {
-    stop(sprintf("`%s` is a named list of %s.", path,
-                 paste0("`", keys, "`", collapse = ", ")),
-         call. = FALSE)
-  }
-  unknown <- setdiff(names(x), keys)
-  if (length(unknown)) {
-    stop(sprintf("`%s` has no %s; it takes %s.", path,
-                 paste0("`", unknown, "`", collapse = ", "),
-                 paste0("`", keys, "`", collapse = ", ")),
-         call. = FALSE)
-  }
-}
-
-check_value <- function(x, path, values) {
-  if (!is.null(x) && !(length(x) == 1 && x %in% values)) {
-    stop(sprintf("`%s` is one of %s.", path, paste0("`", values, "`", collapse = ", ")),
-         call. = FALSE)
-  }
-}
-
-check_number <- function(x, path) {
-  if (!is.null(x) && !(is.numeric(x) && length(x) == 1 && is.finite(x))) {
-    stop(sprintf("`%s` is a number.", path), call. = FALSE)
-  }
-}
-
-check_size <- function(x, path) {
-  if (!is.null(x) && !(is.numeric(x) && length(x) == 1 && is.finite(x) && x >= 0)) {
-    stop(sprintf("`%s` is a number of 0 or more.", path), call. = FALSE)
-  }
-}
-
-# A width stating its field is linear unless its scale says otherwise; one
-# stating neither field nor value is the default, a log scale, with the scale
-# it states laid over it
-check_scale_ends <- function(width, path) {
-  scale <- width[["scale"]]
-  ends <- intersect(c("domain", "range"), names(scale))
-  if (length(ends) && is.null(scale[["type"]]) && is.null(width[["field"]])) {
-    stop(sprintf("`%s$scale` states `%s`, which a linear scale takes: give it `type = \"linear\"`.",
-                 path, ends[1]),
-         call. = FALSE)
-  }
-}
-
+# A width stating its field is linear unless its scale says otherwise
 is_linear <- function(width) {
   type <- width[["scale"]][["type"]]
   if (is.null(type)) !is.null(width[["field"]]) else identical(type, "linear")
 }
 
-# A linear scale runs through zero, so each end is c(0, n)
-check_linear <- function(scale, path) {
-  for (end in intersect(c("domain", "range"), names(scale))) {
-    pair <- scale[[end]]
-    if (!(is.numeric(pair) && length(pair) == 2 && pair[1] == 0 && pair[2] > 0)) {
-      stop(sprintf("`%s$%s` is c(0, n), n above 0.", path, end), call. = FALSE)
-    }
-  }
-}
-
-check_nodes <- function(nodes) {
-  if (is.null(nodes)) {
-    return()
-  }
-  check_keys(nodes, "nodes", "encoding")
-  encoding <- nodes[["encoding"]]
-  if (is.null(encoding)) {
-    return()
-  }
-  check_keys(encoding, "nodes$encoding", "width")
-  width <- encoding[["width"]]
-  path <- "nodes$encoding$width"
-  if (is.null(width)) {
-    return()
-  }
-  if ("value" %in% names(width)) {
-    check_keys(width, path, "value")
-    check_size(width[["value"]], paste0(path, "$value"))
-  } else {
-    check_keys(width, path, c("field", "scale"))
-    check_value(width[["field"]], paste0(path, "$field"), "length")
-    scale <- width[["scale"]]
-    if (!is.null(scale)) {
-      check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
-      check_value(scale[["type"]], paste0(path, "$scale$type"), c("identity", "linear", "log"))
-      check_scale_ends(width, path)
-      if (is_linear(width)) {
-        check_linear(scale, paste0(path, "$scale"))
-      } else {
-        check_keys(scale, paste0(path, "$scale"), "type")
-      }
-    }
-  }
-}
-
-check_tubes <- function(tubes) {
-  if (is.null(tubes)) {
-    return()
-  }
-  check_keys(tubes, "tubes", c("stat", "encoding"))
-  check_value(tubes[["stat"]], "tubes$stat", c("identity", "band"))
-  encoding <- tubes[["encoding"]]
-  if (is.null(encoding)) {
-    return()
-  }
-  check_keys(encoding, "tubes$encoding", "strokeWidth")
-  width <- encoding[["strokeWidth"]]
-  path <- "tubes$encoding$strokeWidth"
-  if (is.null(width)) {
-    return()
-  }
-  if ("value" %in% names(width)) {
-    check_keys(width, path, "value")
-    check_size(width[["value"]], paste0(path, "$value"))
-    return()
-  }
-  check_keys(width, path, c("field", "scale"))
-  check_value(width[["field"]], paste0(path, "$field"), "count")
-  scale <- width[["scale"]]
-  if (!is.null(scale)) {
-    check_keys(scale, paste0(path, "$scale"), c("type", "invalid", "domain", "range"))
-    check_value(scale[["type"]], paste0(path, "$scale$type"), c("log", "linear"))
-    check_scale_ends(width, path)
-    if (is_linear(width)) {
-      check_keys(scale, paste0(path, "$scale"), c("type", "domain", "range"))
-      check_linear(scale, paste0(path, "$scale"))
-    } else {
-      check_keys(scale, paste0(path, "$scale"), c("type", "invalid"))
-      check_size(scale[["invalid"]], paste0(path, "$scale$invalid"))
-    }
-  }
-}
-
-check_reads <- function(reads) {
-  if (is.null(reads)) {
-    return()
-  }
-  if (!is.list(reads) || is.data.frame(reads) || is.null(names(reads))) {
-    stop("`reads` is the reads part; give the reads themselves as `reads = list(data = )`.",
-         call. = FALSE)
-  }
-  check_keys(reads, "reads", c("data", "show", "stat", "filter"))
-  show <- reads[["show"]]
-  if (!is.null(show) && !(is.logical(show) && length(show) == 1 && !is.na(show))) {
-    stop("`reads$show` is TRUE or FALSE.", call. = FALSE)
-  }
-  check_value(reads[["stat"]], "reads$stat", c("identity", "band"))
-  for (predicate in read_filter(reads[["filter"]])) check_predicate(predicate)
-}
-
-read_bounds <- c("gte", "gt", "lte", "lt")
-read_memberships <- c("equal", "oneOf", "noneOf")
-read_fields <- list(
-  number = c("mapping_quality", "score"),
-  text = c("read_group", "sample_name", "name"),
-  flag = "is_reverse"
-)
-
-check_predicate <- function(predicate) {
-  check_keys(predicate, "reads$filter", c("field", read_bounds, read_memberships))
-  field <- predicate[["field"]]
-  check_value(field, "reads$filter field", unlist(read_fields, use.names = FALSE))
-  if (is.null(field)) {
-    stop("A read filter is `list(field = , gte = )`, with the bound or membership of its field.",
-         call. = FALSE)
-  }
-  stated <- names(predicate)
-  if (field %in% read_fields$number) {
-    if (!any(read_bounds %in% stated) || any(read_memberships %in% stated)) {
-      stop(sprintf("A read filter on `%s` takes one or more of %s.", field,
-                   paste0("`", read_bounds, "`", collapse = ", ")),
-           call. = FALSE)
-    }
-    for (bound in intersect(read_bounds, stated)) {
-      check_number(predicate[[bound]], paste0("reads$filter ", bound))
-    }
-  } else {
-    if (sum(read_memberships %in% stated) != 1 || any(read_bounds %in% stated)) {
-      stop(sprintf("A read filter on `%s` takes one of %s.", field,
-                   paste0("`", read_memberships, "`", collapse = ", ")),
-           call. = FALSE)
-    }
-    # unlist() drops a NULL, which is none as NA is
-    members <- unlist(lapply(predicate[intersect(read_memberships, stated)], function(m) {
-      if (is.list(m)) lapply(m, function(v) v %||% NA) else m
-    }), use.names = FALSE)
-    flag <- field %in% read_fields$flag
-    fits <- if (flag) {
-      is.logical(members) && !anyNA(members)
-    } else {
-      is.character(members) || (is.logical(members) && all(is.na(members)))
-    }
-    if (!fits || (!is.null(predicate[["equal"]]) && length(predicate[["equal"]]) != 1)) {
-      stop(sprintf("`reads$filter` on `%s` tests %s.", field,
-                   if (flag) "`TRUE` or `FALSE`" else "text, or `NA` for none"),
-           call. = FALSE)
-    }
-  }
-}
-
-# One predicate stated alone, or a list of them
-read_filter <- function(filter) {
-  if (!is.null(filter) && !is.null(names(filter))) list(filter) else filter
-}
-
+# The bridge has tubemap-core check the spec. R refuses only what the layout
+# cannot word for an R user.
 transform_steps <- function(transform) {
   steps <- lapply(as.list(transform), function(step) {
     if (is.list(step)) step else list(type = step)
   })
-  for (step in steps) check_keys(step, "transform", "type")
-  types <- vapply(steps, function(step) as.character(step[["type"]]), "")
-  if ("fold" %in% types) {
+  if (any(vapply(steps, function(step) identical(step[["type"]], "fold"), NA))) {
     stop("A tube map's fold runs as the graph is read: `read_gfa(fold = )`.", call. = FALSE)
-  }
-  unknown <- setdiff(types, c("merge", "unstrand"))
-  if (length(unknown)) {
-    stop(sprintf("`transform` has no step %s; its steps are `merge` and `unstrand`.",
-                 paste0("`", unknown, "`", collapse = ", ")),
-         call. = FALSE)
-  }
-  if (!identical(types, intersect(c("merge", "unstrand"), types))) {
-    stop("`transform` runs each step once, in the order `merge`, `unstrand`.", call. = FALSE)
   }
   steps
 }
 
-# The reads part without its data, which goes out beside the spec
 members_as_arrays <- function(predicate) {
-  for (key in c("oneOf", "noneOf")) {
+  for (key in intersect(c("oneOf", "noneOf"), names(predicate))) {
     if (!is.null(predicate[[key]])) {
       # a NULL among them is none, as NA is, and compact() would drop it
       predicate[[key]] <- I(lapply(as.list(predicate[[key]]), function(m) m %||% NA))
@@ -672,9 +456,22 @@ members_as_arrays <- function(predicate) {
   predicate
 }
 
+# The reads part without its data, which goes out beside the spec
 read_part <- function(reads) {
+  if (is.null(reads)) {
+    return(NULL)
+  }
+  if (!is.list(reads) || is.data.frame(reads) || is.null(names(reads))) {
+    stop("`reads` is the reads part; give the reads themselves as `reads = list(data = )`.",
+         call. = FALSE)
+  }
   part <- reads[setdiff(names(reads), "data")]
-  if (!is.null(part[["filter"]])) part$filter <- lapply(read_filter(part[["filter"]]), members_as_arrays)
+  filter <- part[["filter"]]
+  if (!is.null(filter)) {
+    # one predicate stated alone, or a list of them
+    part$filter <- lapply(if (is.null(names(filter))) as.list(filter) else list(filter),
+                          members_as_arrays)
+  }
   if (length(part)) part
 }
 
@@ -683,7 +480,6 @@ facet_part <- function(facet) {
     return(NULL)
   }
   part <- if (is.list(facet)) facet else list(field = facet)
-  check_keys(part, "facet", "field")
   # match.arg() takes NULL as its first choice
   if (is.null(part[["field"]])) {
     stop("`facet` is a field, or `list(field = )`.", call. = FALSE)

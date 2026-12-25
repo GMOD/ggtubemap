@@ -18,6 +18,7 @@ import {
   placeFacets,
   readColor,
   readMismatches,
+  readTubeMapSpec,
 } from '@jbrowse/tubemap-core'
 
 function columns(names) {
@@ -179,8 +180,30 @@ function keyStatus(walks = []) {
   return walks.length > 0 && walks.every(walk => walk.status === 'failed') ? 'failed' : 'tooLarge'
 }
 
+// A key's path as R indexes it: `reads.filter[0].gte` is `reads$filter[[1]]$gte`
+const inR = path =>
+  path.replaceAll('.', '$').replace(/\[(\d+)\]/g, (_, i) => `[[${Number(i) + 1}]]`)
+
+// A refusal of tubemap-core's in R's words. R takes the reads' `data` out of
+// their part before it gets here, so the layout does not list that key.
+function refusalInR({ path, message }) {
+  const part = path.slice(0, path.lastIndexOf('.'))
+  const keys = part === 'reads' ? 'data, ' : ''
+  return `\`${inR(path)}\` ${message
+    .replace(`here: ${part} takes `, () => `here: \`${inR(part)}\` takes ${keys}`)
+    .replace(/^takes an object/, 'takes a named list')}`
+}
+
+function checkSpec(spec) {
+  const { problems } = readTubeMapSpec(spec)
+  if (problems) {
+    throw new Error(problems.map(refusalInR).join('; '))
+  }
+}
+
 globalThis.tubemapLayout = function (requestJson) {
   const { nodes, tracks, reads, spec, steps, abridged, places } = JSON.parse(requestJson)
+  checkSpec(spec)
   const hollow = new Set(
     nodes.filter(node => node.lengthOnly === true).map(node => node.name),
   )

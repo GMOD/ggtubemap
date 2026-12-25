@@ -19994,8 +19994,21 @@
   function keyStatus(walks = []) {
     return walks.length > 0 && walks.every((walk) => walk.status === "failed") ? "failed" : "tooLarge";
   }
+  var inR = (path) => path.replaceAll(".", "$").replace(/\[(\d+)\]/g, (_, i) => `[[${Number(i) + 1}]]`);
+  function refusalInR({ path, message }) {
+    const part = path.slice(0, path.lastIndexOf("."));
+    const keys = part === "reads" ? "data, " : "";
+    return `\`${inR(path)}\` ${message.replace(`here: ${part} takes `, () => `here: \`${inR(part)}\` takes ${keys}`).replace(/^takes an object/, "takes a named list")}`;
+  }
+  function checkSpec(spec2) {
+    const { problems } = readTubeMapSpec(spec2);
+    if (problems) {
+      throw new Error(problems.map(refusalInR).join("; "));
+    }
+  }
   globalThis.tubemapLayout = function(requestJson) {
     const { nodes, tracks, reads, spec: spec2, steps: steps2, abridged, places } = JSON.parse(requestJson);
+    checkSpec(spec2);
     const hollow = new Set(
       nodes.filter((node) => node.lengthOnly === true).map((node) => node.name)
     );

@@ -4,6 +4,11 @@
   a fixed translucent `alpha`, a gradient or `fill = NA` strokes none
 - Printing a layout with a linear width says its bases a pixel, where it said
   "log widths", or printed nothing where the scale gave only a `domain`
+- A spec is checked by tubemap-core alone, where R kept a copy of its rules that
+  had to follow each change to them. An error gives the key's path and what it
+  takes, such as `` `tubes$stat` takes one of "identity", "band", not "bands" ``,
+  and all the errors of a spec at once. A linear scale's `range` can be
+  `c(0, 0)`, as the layout takes it
 - `facet = list()` is an error, where it split the reads by sample
 - A `NULL` among a read filter's `oneOf` or `noneOf` is a read with none, as `NA`
   is, where it was dropped
