@@ -496,7 +496,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/util.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.4/node_modules/generic-filehandle2/esm/util.js
   function isByteOffset(n) {
     return Number.isSafeInteger(n) && n >= 0;
   }
@@ -509,19 +509,30 @@
     return src.bytes ? src.bytes() : new Uint8Array(await src.arrayBuffer());
   }
   async function readBody(src, encoding, onProgress) {
-    if (encoding === "utf8" || encoding === "utf-8") {
+    if (encoding) {
       return src.text();
-    } else if (encoding) {
-      throw new Error(`unsupported encoding: ${encoding}`);
     }
     return onProgress && "body" in src ? toBytesWithProgress(src, onProgress) : toBytes(src);
   }
   function splitReadFileOptions(options) {
-    return typeof options === "string" ? { encoding: options, opts: {} } : { encoding: options?.encoding, opts: options ?? {} };
+    const opts = typeof options === "string" ? { encoding: options } : options;
+    const encoding = opts?.encoding;
+    if (encoding && encoding !== "utf8" && encoding !== "utf-8") {
+      throw new Error(`unsupported encoding: ${encoding}`);
+    }
+    return { encoding, opts: opts ?? {} };
   }
   function parseContentRangeSize(contentRange) {
     const size = /\/(\d+)$/.exec(contentRange ?? "")?.[1];
     return size === void 0 ? void 0 : parseInt(size, 10);
+  }
+  function answersAnotherRange(contentRange, length, position) {
+    const match = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(contentRange ?? "");
+    if (!match) {
+      return false;
+    }
+    const [, start, end, size] = match;
+    return Number(start) !== position || size !== "*" && Number(end) < Math.min(position + length, Number(size)) - 1;
   }
   function parseContentLength(res) {
     const header = res.headers.get("content-length");
@@ -560,7 +571,7 @@
     return received === out.length ? out : out.slice(0, received);
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/remoteFile.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.4/node_modules/generic-filehandle2/esm/remoteFile.js
   function mergeHeaders(...sources) {
     const merged2 = /* @__PURE__ */ new Map();
     for (const source of sources) {
@@ -667,7 +678,12 @@
       }
       this.checkOk(res);
       if (res.status === 200 && position === 0 || res.status === 206) {
-        const size = parseContentRangeSize(res.headers.get("content-range"));
+        const contentRange = res.headers.get("content-range");
+        if (res.status === 206 && answersAnotherRange(contentRange, length, position)) {
+          discardBody(res);
+          throw new Error(`${this.url} answered "${contentRange}" to a request for bytes ${position}-${position + length - 1}`);
+        }
+        const size = parseContentRangeSize(contentRange);
         if (size !== void 0) {
           this._stat = { size };
         }
@@ -714,7 +730,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.3/node_modules/generic-filehandle2/esm/browser.js
+  // node_modules/.pnpm/generic-filehandle2@2.7.4/node_modules/generic-filehandle2/esm/browser.js
   var LocalFile = class {
     constructor(source, _opts = {}) {
       /** The path this stub was handed */
@@ -738,7 +754,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -779,7 +795,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -819,7 +835,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var NO_NODES = { nodes: 0, held: 0 };
   var COUNTS = ["nodes", "held"];
   var BINS = 512;
@@ -1475,7 +1491,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -1526,7 +1542,7 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE2 = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -2657,7 +2673,7 @@
     return nodes;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -2683,6 +2699,7 @@
     const rejoin = squeeze(d.rejoinPos);
     return leave === rejoin ? "adjacent" : (d.leaveReversed ? rejoin > leave : rejoin < leave) ? "back" : "forward";
   }
+  var lacksContig = (d) => d.missingBp > 0;
   function departureStretch(d) {
     const leaveBase = d.leaveReversed ? d.leavePos : d.leavePos - 1;
     const rejoinBase = d.rejoinReversed ? d.rejoinPos - 1 : d.rejoinPos;
@@ -2743,9 +2760,49 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var onR = (start) => !Number.isNaN(start);
-  function walkDepartures({ fragments, departures, nodes }, refName) {
+  var STRUCTURAL_BP = 50;
+  var refOf = (d) => d.refEnd - d.refStart;
+  var isStructural = (d) => d.altLength !== refOf(d) || d.invertedBp > 0 || d.repeatedBp > 0 || d.loaded === false;
+  var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
+  function spreadGap(departures, gaps) {
+    const beside2 = [];
+    for (const small of [true, false]) {
+      const ends = departures.filter((d) => !d.gap && isStructural(d) && isSmall(d) === small).flatMap((d) => [
+        { at: d.refStart, d },
+        { at: d.refEnd, d }
+      ]).sort((a, b) => a.at - b.at);
+      const places = [...gaps];
+      for (const place2 of places) {
+        let i = firstPast(ends, place2 - STRUCTURAL_BP);
+        for (; i < ends.length && ends[i].at < place2 + STRUCTURAL_BP; i++) {
+          const { d } = ends[i];
+          if (!d.gap) {
+            d.loaded = false;
+            d.gap = true;
+            places.push(d.refStart, d.refEnd);
+            beside2.push(d.refStart, d.refEnd);
+          }
+        }
+      }
+    }
+    return beside2;
+  }
+  function firstPast(ends, at2) {
+    let [low, high] = [0, ends.length];
+    while (low < high) {
+      const mid = low + high >> 1;
+      if (ends[mid].at > at2) {
+        high = mid;
+      } else {
+        low = mid + 1;
+      }
+    }
+    return low;
+  }
+  var overGap = (start, end, referenceGaps = []) => start < end && referenceGaps.some(([a, b]) => a < end && b > start);
+  function walkDepartures({ fragments, departures, nodes }, refName, { referenceGaps } = {}) {
     var _a;
     const length = (id) => {
       const node = nodes.get(id);
@@ -2788,12 +2845,9 @@
       const chain2 = pathEvents(items, length);
       const visits = withoutFarVisits(chain2);
       readPath(visits, read.h);
-      const gaps = items.flatMap((item) => {
-        var _a2;
-        return "departure" in item && ((_a2 = item.departure.nBp) !== null && _a2 !== void 0 ? _a2 : 0) > 0 ? [item.departure.leavePos, item.departure.rejoinPos] : [];
-      });
+      const gaps = items.flatMap((item) => "departure" in item && lacksContig(item.departure) ? [item.departure.leavePos, item.departure.rejoinPos] : []);
       if (gaps.length > 0) {
-        read.h.gaps = [...(_a = read.h.gaps) !== null && _a !== void 0 ? _a : [], ...gaps].sort((a, b) => a - b);
+        read.h.gaps = ((_a = read.h.gaps) !== null && _a !== void 0 ? _a : []).concat(gaps);
       }
       read.chains.push(chain2);
       read.jumps.push({
@@ -2802,6 +2856,17 @@
       });
     }
     return [...byHaplotype.values()].map(({ h, chains, jumps }) => {
+      var _a2;
+      for (const d of h.departures) {
+        if (overGap(d.refStart, d.refEnd, referenceGaps)) {
+          d.loaded = false;
+          d.gap = true;
+          h.gaps = ((_a2 = h.gaps) !== null && _a2 !== void 0 ? _a2 : []).concat(d.refStart, d.refEnd);
+        }
+      }
+      if (h.gaps) {
+        h.gaps = h.gaps.concat(spreadGap(h.departures, h.gaps)).sort((a, b) => a - b);
+      }
       h.departures.sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
       h.covered = coveredOnce(h.covered);
       const twice = passesTwice(chains, jumps);
@@ -2916,7 +2981,7 @@
     return out;
   }
   function pathEvents(items, length) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const unread = unreadEnds(items);
     const anchors = [];
     for (const item of items) {
@@ -2947,7 +3012,7 @@
           reversed: d.leaveReversed,
           own: d.ownBp - ((_a = d.nBp) !== null && _a !== void 0 ? _a : 0),
           at: d.hapStart,
-          gap: ((_b = d.nBp) !== null && _b !== void 0 ? _b : 0) > 0
+          gap: lacksContig(d)
         }, {
           hap: d.hapStart + d.ownBp,
           order: 1,
@@ -2976,7 +3041,7 @@
       }
       if (resumes && before) {
         const bp = a.hap - before.hap;
-        const from = (_c = end !== null && end !== void 0 ? end : cur === null || cur === void 0 ? void 0 : cur.pos) !== null && _c !== void 0 ? _c : Number.NaN;
+        const from = (_b = end !== null && end !== void 0 ? end : cur === null || cur === void 0 ? void 0 : cur.pos) !== null && _b !== void 0 ? _b : Number.NaN;
         const followsR = (cur === null || cur === void 0 ? void 0 : cur.reversed) === a.reversed && (a.reversed ? from - a.pos : a.pos - from) === bp;
         if (!followsR) {
           close();
@@ -2999,7 +3064,7 @@
         close();
         events.push({
           kind: "own",
-          bp: (_d = a.own) !== null && _d !== void 0 ? _d : 0,
+          bp: (_c = a.own) !== null && _c !== void 0 ? _c : 0,
           at: a.at,
           ...a.gap === true ? { loaded: false, gap: true } : {}
         });
@@ -3320,12 +3385,9 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
-  var STRUCTURAL_BP = 50;
-  var refOf = (d) => d.refEnd - d.refStart;
-  var deltaOf = (d) => d.altLength - refOf(d);
-  var isStructural = (d) => deltaOf(d) !== 0 || d.invertedBp > 0 || d.repeatedBp > 0 || d.loaded === false;
-  var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  var refOf2 = (d) => d.refEnd - d.refStart;
+  var deltaOf = (d) => d.altLength - refOf2(d);
   function joinRun(departures, joinBp) {
     const out = [];
     for (const d of departures) {
@@ -3333,7 +3395,7 @@
       if (last && !last.gap && !d.gap && d.refStart - last.refEnd < joinBp) {
         last.refEnd = Math.max(last.refEnd, d.refEnd);
         last.delta += deltaOf(d);
-        last.refBp += refOf(d);
+        last.refBp += refOf2(d);
         last.ownBp += d.altLength;
         last.invertedBp += d.invertedBp;
         last.repeatedBp += d.repeatedBp;
@@ -3349,7 +3411,7 @@
           refStart: d.refStart,
           refEnd: d.refEnd,
           delta: deltaOf(d),
-          refBp: refOf(d),
+          refBp: refOf2(d),
           ownBp: d.altLength,
           invertedBp: d.invertedBp,
           repeatedBp: d.repeatedBp,
@@ -3382,7 +3444,7 @@
     return reachOf(haplotypes.filter((h) => !exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))).flatMap((h) => joinDepartures(h.departures.filter((d) => !d.gap && (!loadedOnly || d.loaded !== false)), joinBp)), window);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
@@ -6288,7 +6350,7 @@
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -6716,7 +6778,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -7248,7 +7310,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
   var EventsPairingError = class extends Error {
     constructor() {
       super(...arguments);
@@ -7426,7 +7488,7 @@
     return merged2;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7731,7 +7793,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -9046,7 +9108,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -9687,7 +9749,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9787,7 +9849,7 @@
     refStart: Math.min(d.leavePos, d.rejoinPos),
     refEnd: Math.max(d.leavePos, d.rejoinPos)
   });
-  var recordsReach = (records, window) => reachOf(records.filter(({ nBp = 0 }) => nBp === 0).map(spanOf).filter((s) => Number.isFinite(s.refStart) && Number.isFinite(s.refEnd)), window);
+  var recordsReach = (records, window, referenceGaps) => reachOf(records.filter((d) => !lacksContig(d) && !(departureKind(d) === "forward" && overGap(spanOf(d).refStart, spanOf(d).refEnd, referenceGaps))).map(spanOf).filter((s) => Number.isFinite(s.refStart) && Number.isFinite(s.refEnd)), window);
   var padded = (to, from) => ({
     start: to.start < from.start ? Math.max(0, to.start - WHOLE_FORMS_PAD_BP) : from.start,
     end: to.end > from.end ? to.end + WHOLE_FORMS_PAD_BP : from.end
@@ -11452,7 +11514,7 @@
     }
     // getFormsForRange, its progress counting it as the window's `read`th read
     async forms(refName, start, end, opts, read) {
-      const { stepBudget = FORMS_STEP_BUDGET, byteBudget, departureByteBudget, signal, onProgress } = opts;
+      const { stepBudget = FORMS_STEP_BUDGET, byteBudget, departureByteBudget, referenceGaps, signal, onProgress } = opts;
       const report = (phase) => {
         onProgress === null || onProgress === void 0 ? void 0 : onProgress({ phase, read, start, end });
       };
@@ -11478,7 +11540,7 @@
         fragments: cut.fragments,
         departures: cut.departures,
         nodes: cut.graph.nodes
-      }, sequence.refName);
+      }, sequence.refName, { referenceGaps });
       const seen = new Set(haplotypes.map((h) => h.haplotype));
       for (const haplotype of header.haplotypes) {
         if (!seen.has(haplotype)) {
@@ -11549,11 +11611,11 @@
       const { departureBlocks } = windowUnits(units, window);
       checkDepartureBytes(departureBlocks, departureByteBudget);
       const { records } = departureRecords((await this.container.read(departureBlocks, signal)).flat(), window, widens);
-      return recordsReach(records, window);
+      return recordsReach(records, window, opts.referenceGaps);
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -11595,7 +11657,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.5.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.6.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
