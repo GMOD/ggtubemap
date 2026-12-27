@@ -375,6 +375,7 @@ with_reads <- function(tubemap, tracks, reads) {
 }
 
 read_follows <- function(tracks, haplotype_names, reads) {
+  if (length(reads) == 0) return(character())
   nodes_of <- function(steps) unique(sub("^-", "", steps))
   flip <- function(steps) ifelse(startsWith(steps, "-"), sub("^-", "", steps), paste0("-", steps))
   edges_of <- function(steps) paste(steps[-length(steps)], steps[-1])
@@ -561,42 +562,45 @@ branch_anchor <- function(branch, tubemap) {
 # beside one; the stretch between two neighbouring nodes passes none and has
 # no row
 tube_pieces <- function(tubemap, tracks, stub = 20) {
-  shapes <- tubemap$shapes[tubemap$shapes$shape == "rectangle", , drop = FALSE]
+  shapes <- tubemap$shapes[tubemap$shapes$shape == "rectangle",
+                           c("panel", "group", "track_id", "reverse", "x", "y"), drop = FALSE]
   boxes <- lapply(split(tubemap$outlines, tubemap$outlines$panel), function(o) {
-    lapply(split(o, o$name), function(n) c(range(n$x), range(n$y)))
+    node <- factor(o$name)
+    of_node <- function(values, end) vapply(split(values, node), end, 0)
+    cbind(xmin = of_node(o$x, min), xmax = of_node(o$x, max),
+          ymin = of_node(o$y, min), ymax = of_node(o$y, max))
   })
-  rows <- lapply(split(shapes, shapes$group), function(piece) {
-    steps <- tracks[[piece$track_id[1] + 1]]$sequence
-    box <- boxes[[as.character(piece$panel[1])]]
-    x <- range(piece$x)
-    y <- range(piece$y)
-    stepped <- box[sub("^-", "", steps)]
-    read <- vapply(stepped, function(b) {
-      !is.null(b) && x[1] < b[2] && x[2] > b[1] && y[1] >= b[3] && y[2] <= b[4]
-    }, logical(1))
-    inside <- unique(do.call(rbind, c(list(matrix(numeric(), ncol = 2)),
-                                      lapply(stepped[read], function(b) {
-      c(max(x[1], b[1]), min(x[2], b[2]))
-    }))))
+  steps <- lapply(tracks, function(t) unique(sub("^-", "", t$sequence)))
+  rows <- lapply(split(seq_len(nrow(shapes)), shapes$group), function(vertices) {
+    first <- vertices[1]
+    box <- boxes[[as.character(shapes$panel[first])]]
+    x <- range(shapes$x[vertices])
+    y <- range(shapes$y[vertices])
+    stepped <- box[stats::na.omit(match(steps[[shapes$track_id[first] + 1]], rownames(box))), ,
+                   drop = FALSE]
+    read <- x[1] < stepped[, "xmax"] & x[2] > stepped[, "xmin"] &
+      y[1] >= stepped[, "ymin"] & y[2] <= stepped[, "ymax"]
+    inside <- unique(cbind(pmax(x[1], stepped[read, "xmin"]), pmin(x[2], stepped[read, "xmax"])))
     inside <- inside[order(inside[, 1]), , drop = FALSE]
     cuts <- c(x[1], t(inside), x[2])
-    spans <- data.frame(xmin = cuts[-length(cuts)], xmax = cuts[-1],
-                        reads = rep(c(FALSE, TRUE), length.out = length(cuts) - 1))
-    beside <- vapply(seq_len(nrow(spans)), function(i) {
-      any(vapply(box, function(b) min(spans$xmax[i], b[2]) - max(spans$xmin[i], b[1]) > stub,
-                 logical(1)))
+    xmin <- cuts[-length(cuts)]
+    xmax <- cuts[-1]
+    reads <- rep(c(FALSE, TRUE), length.out = length(xmin))
+    beside <- vapply(seq_along(xmin), function(i) {
+      any(pmin(xmax[i], box[, "xmax"]) - pmax(xmin[i], box[, "xmin"]) > stub)
     }, logical(1))
-    spans <- spans[spans$xmax > spans$xmin & (spans$reads | beside), , drop = FALSE]
-    cbind(
-      panel = rep(piece$panel[1], nrow(spans)),
-      track_id = rep(piece$track_id[1], nrow(spans)), spans,
-      ymin = rep(y[1], nrow(spans)), ymax = rep(y[2], nrow(spans)),
-      direction = rep(if (piece$reverse[1] %in% TRUE) -1 else 1, nrow(spans))
-    )
+    kept <- xmax > xmin & (reads | beside)
+    list(shape = rep(first, sum(kept)), xmin = xmin[kept], xmax = xmax[kept], reads = reads[kept],
+         ymin = rep(y[1], sum(kept)), ymax = rep(y[2], sum(kept)))
   })
-  out <- do.call(rbind, rows)
-  rownames(out) <- NULL
-  out
+  column <- function(name) unlist(lapply(rows, `[[`, name), use.names = FALSE)
+  shape <- column("shape")
+  data.frame(
+    panel = shapes$panel[shape], track_id = shapes$track_id[shape],
+    xmin = column("xmin"), xmax = column("xmax"), reads = column("reads"),
+    ymin = column("ymin"), ymax = column("ymax"),
+    direction = ifelse(shapes$reverse[shape] %in% TRUE, -1, 1)
+  )
 }
 
 # The label drawn for each branch: its group's where the table holds another of

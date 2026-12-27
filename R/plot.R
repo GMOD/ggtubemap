@@ -105,7 +105,7 @@ autoplot.tubemap <- function(object, tubes = NULL, bands = NULL, reads = NULL,
     (if (default_fill) {
       if (levels > 12) scale_fill_tubemap(guide = "none") else scale_fill_tubemap()
     }) +
-    (if (ruler) scale_x_tubemap(object)) +
+    (if (ruler) scale_x_tubemap(object, xlim = xlim)) +
     labs(caption = tubemap_caption(object, branches, genes)) +
     coord_tubemap(object, xlim = xlim, ylim = ylim) +
     theme_tubemap() +

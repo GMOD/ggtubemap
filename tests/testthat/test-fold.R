@@ -637,6 +637,20 @@ test_that("the pass through an inversion runs against the reference, and the pas
   expect_equal(nrow(ggplot2::layer_data(own, 1)), sum(!tm$pieces$reads))
 })
 
+test_that("a deletion's tube is one pale piece over the nodes it skips, and solid on those it reads", {
+  tm <- tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = 500))
+  id <- unique(tm$shapes$track_id[tm$shapes$name == "DEL#1#chr1"])
+  d <- tm$pieces[tm$pieces$track_id == id, ]
+  expect_named(d, c("panel", "track_id", "xmin", "xmax", "reads", "ymin", "ymax", "direction"))
+  expect_true(all(d$xmax > d$xmin & d$ymax > d$ymin))
+  pale <- d[!d$reads, ]
+  expect_equal(nrow(pale), 1)
+  deletion <- tm$branches[tm$branches$kind == "deletion" & tm$branches$deleted_bp == 4000, ]
+  expect_lt(abs(mean(c(pale$xmin, pale$xmax)) - deletion$x), 20)
+  solid <- d[d$reads, ]
+  expect_true(all(solid$xmax <= pale$xmin | solid$xmin >= pale$xmax))
+})
+
 test_that("only a folded graph has tube pieces", {
   tm <- tubemap_layout(tubemap_example("example-6"))
   expect_null(tm$pieces)

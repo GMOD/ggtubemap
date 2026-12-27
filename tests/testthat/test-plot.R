@@ -151,6 +151,34 @@ test_that("compressed nodes each get a ruler tick where they have room", {
                     format(c(tm$ruler$start, seq(200, 400, 100)), trim = TRUE)))
 })
 
+test_that("a map drawn to a linear scale has ticks at round positions", {
+  linear <- function(bp_a_px) {
+    list(encoding = list(width = list(scale = list(type = "linear", domain = c(0, bp_a_px), range = c(0, 1)))))
+  }
+  ticks <- function(tm, ...) {
+    x <- ggplot_build(autoplot(tm, ...))$layout$panel_params[[1]]$x
+    as.numeric(gsub("[ ,]", "", x$get_labels()[!is.na(x$breaks)]))
+  }
+  graph <- list(
+    nodes = data.frame(name = c("a", "b", "c"), sequence_length = c(1234567, 40000, 3000000)),
+    tracks = list(list(name = "ref", sequence = c("a", "b", "c"), index_of_first_base = 28998646))
+  )
+  tm <- tubemap_layout(graph, transform = NULL, nodes = linear(3000))
+  expect_equal(ticks(tm), seq(29e6, 33e6, 5e5))
+  # zoomed in, the ticks are as many for the part in view
+  view <- tubemap_x(tm, c(31e6, 31.5e6))
+  expect_true(all(ticks(tm, xlim = view) %in% seq(31e6, 31.5e6, 1e5)))
+  expect_gt(length(ticks(tm, xlim = view)), 2)
+})
+
+test_that("a ruler's round interval is 1, 2 or 5 times a power of ten", {
+  ruler <- data.frame(left = 0, right = 100, length = 1000)
+  expect_equal(vapply(c(1, 1.5, 3, 7, 10, 40), function(px) round_interval(ruler, px), 0),
+               c(10, 20, 50, 100, 100, 500))
+  # nodes drawn no pixels wide leave one tick for all of them
+  expect_equal(round_interval(data.frame(left = 5, right = 5, length = 700), 80), 1000)
+})
+
 test_that("a layout without coordinates draws no ruler", {
   tm <- tubemap_layout(tubemap_example("example-6"))
   expect_equal(nrow(tm$ruler), 0)

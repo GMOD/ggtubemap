@@ -30,30 +30,45 @@ tubemap_x <- function(tubemap, position) {
 #' A ruler above the tube map
 #'
 #' An x axis along the top of the map in the ruler track's coordinates, 1-based
-#' as a `region` is, as sequenceTubeMap draws it. Candidate ticks fall every `interval` bases and,
-#' where nodes are not drawn a base per character, at the start of every node,
-#' so short nodes get a tick too. Ticks closer than `clearance` layout pixels to the
-#' one before are dropped, and so is any label that would overlap another at
+#' as a `region` is, as sequenceTubeMap draws it. Candidate ticks fall every `interval` bases
+#' and, where nodes are drawn neither a base per character nor to a linear scale, at the
+#' start of every node, so short nodes get a tick too. Ticks closer than `clearance` layout
+#' pixels to the one before are dropped, and so is any label that would overlap another at
 #' the size the plot prints.
 #'
 #' @param tubemap A [tubemap_layout()].
 #' @param interval Bases between candidate ticks; by default 20 where nodes
-#'   are drawn a base per character and 100 at other widths.
-#' @param clearance Least layout pixels between ticks.
+#'   are drawn a base per character, a round number that puts about eight on
+#'   the map at a linear width, as a folded graph has, and 100 at other widths.
+#' @param clearance Least layout pixels between ticks, by default fewer on a
+#'   linear map zoomed in to less than 1,120 pixels.
+#' @param xlim The limits given to [coord_tubemap()], on a map zoomed in on
+#'   part of the layout, which the default `interval` of a linear width is
+#'   chosen for. [autoplot.tubemap()] passes its own.
 #' @param ... Passed to [ggplot2::scale_x_continuous()].
 #' @export
-scale_x_tubemap <- function(tubemap, interval = NULL, clearance = 80, ...) {
+scale_x_tubemap <- function(tubemap, interval = NULL, clearance = 80, xlim = NULL, ...) {
   r <- tubemap$ruler
   if (nrow(r) == 0) {
     return(scale_x_continuous(...))
   }
-  normal <- by_base(tubemap$spec)
-  interval <- interval %||% if (normal) 20 else 100
+  to_scale <- is_linear(node_width(tubemap$spec))
+  if (to_scale) {
+    view <- abs(diff(tubemap_limits(tubemap, xlim, NULL, 0)$x))
+    if (missing(clearance)) clearance <- min(clearance, view / 14)
+  }
+  interval <- interval %||% if (to_scale) {
+    round_interval(r, max(clearance, view / 10))
+  } else if (by_base(tubemap$spec)) {
+    20
+  } else {
+    100
+  }
   first <- r$start[1]
   last <- r$start[nrow(r)] + r$length[nrow(r)] - 1
   from <- ceiling(first / interval) * interval
   position <- if (from <= last) seq(from, last, by = interval) else first
-  if (!normal) {
+  if (!to_scale && !by_base(tubemap$spec)) {
     position <- unique(sort(c(position, r$start[r$length > 0])))
   }
   x <- tubemap_x(tubemap, position)
@@ -76,4 +91,13 @@ scale_x_tubemap <- function(tubemap, interval = NULL, clearance = 80, ...) {
     breaks = breaks, labels = function(x) labels[match(x, breaks)],
     position = "top", guide = guide_axis(check.overlap = TRUE), ...
   )
+}
+
+# The least of 1, 2 or 5 times a power of ten bases that spans `px` layout
+# pixels of a ruler drawn to a linear scale
+round_interval <- function(ruler, px) {
+  drawn <- sum(ruler$right - ruler$left)
+  bases <- if (drawn > 0) px * sum(ruler$length) / drawn else sum(ruler$length)
+  steps <- c(1, 2, 5, 10) * 10^floor(log10(max(bases, 1)))
+  steps[steps >= max(bases, 1) * (1 - 1e-9)][1]
 }

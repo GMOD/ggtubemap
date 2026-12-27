@@ -27,6 +27,12 @@ test_that("read_gfa reads segments, paths and walks", {
                     index_of_first_base = 0))
 })
 
+test_that("the steps of paths and walks keep their strand, and no step is no sequence", {
+  expect_equal(path_steps("1+,2-,s-3+"), c("1", "-2", "s-3"))
+  expect_equal(walk_steps(">1<2>s-3<10"), c("1", "-2", "s-3", "-10"))
+  expect_equal(walk_steps("*"), character())
+})
+
 test_that("subpath names and walks give the ruler its start", {
   expect_equal(path_start("GRCh38#0#chr6[31000000-31100000]"), 31000000)
   expect_equal(path_start("GRCh38#0#chr6:2000-3000"), 2000)
