@@ -169,6 +169,22 @@ save("c4.png", tubemap_layout(c4_cut), gallery, legend = 0.55, extra = c4_names)
 save("c4-genes.png", tubemap_layout(c4_cut, genes = genes), gallery, legend = 0.7,
      extra = c4_names)
 
+rhd_cut <- read_gfa(genome, region = "chr1:25,240,000-25,360,000", fold = 5000,
+                    haplotypes = c("CHM13#0", "HG01258#2"))
+save("rhd.png", tubemap_layout(rhd_cut, genes = genes), gallery, legend = 0.7,
+     extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has RHD",
+                                                        CHM13 = "CHM13: has RHD",
+                                                        "HG01258#2" = "HG01258#2: lacks RHD")))
+
+arabidopsis <- "https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz"
+knob_cut <- read_gfa(arabidopsis, region = "Chr4:1,300,000-3,000,000", fold = 50000,
+                     haplotypes = c("KBS-Mac-74#1", "Elh-2#1", "Nyl-7#1"))
+save("inversion-megabase.png", tubemap_layout(knob_cut), gallery, legend = 0.55,
+     extra = scale_fill_tubemap(name = NULL, labels = c(TAIR10 = "TAIR10 (Col-0)",
+                                                        "KBS-Mac-74" = "KBS-Mac-74: as Col-0",
+                                                        "Elh-2" = "Elh-2: other way",
+                                                        "Nyl-7" = "Nyl-7: other way")))
+
 own <- system.file("extdata", "HG01978_2.C4.bed", package = "ggtubemap")
 third_cut <- read_gfa(genome, region = "chr6:31,972,047-32,055,647", fold = 1000,
                       haplotypes = "HG01978#2")

@@ -3,6 +3,7 @@ test_that("the README, the docs and the read_gfa() example name the format 8 gen
   files <- test_path("../..", c("README.md", "vignettes/articles/walk-files.Rmd", "vignettes/articles/plotting.Rmd", "R/data.R", "man/read_gfa.Rd", "tools/readme-figures.R"))
   text <- unlist(lapply(files, readLines, warn = FALSE))
   urls <- unique(unlist(regmatches(text, gregexpr("https://[^\"' )`]+\\.walks(\\.bed)?\\.gz", text))))
+  urls <- grep("/hprc/", urls, value = TRUE)
   expect_identical(
     grep("-chr6-sequences", urls, value = TRUE, invert = TRUE),
     "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"

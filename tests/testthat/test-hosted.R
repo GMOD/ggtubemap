@@ -8,10 +8,12 @@ skip_unless_hosted <- function() {
   skip_if_not(file.exists(test_path("../../README.md")), "not in a source checkout")
 }
 
+# The human ones: the Arabidopsis file has tests of its own
 hosted_walk_files <- function() {
   files <- test_path("../..", c("README.md", "vignettes/articles/walk-files.Rmd", "vignettes/articles/plotting.Rmd", "R/data.R", "tools/readme-figures.R"))
   text <- unlist(lapply(files, readLines, warn = FALSE))
-  unique(unlist(regmatches(text, gregexpr("https://[^\"' )]+\\.walks(\\.bed)?\\.gz", text))))
+  urls <- unique(unlist(regmatches(text, gregexpr("https://[^\"' )]+\\.walks(\\.bed)?\\.gz", text))))
+  grep("/hprc/", urls, value = TRUE)
 }
 
 test_that("every hosted walk file the docs name cuts the README's tandem repeat", {
@@ -164,6 +166,28 @@ test_that("the articles' other gene examples give the labels they quote: UCSC's 
   ctrb <- data.frame(name = c("CTRB2", "CTRB1"), start = c(75204102, 75218987),
                      end = c(75207161, 75224924), strand = c("-", "+"))
   expect_equal(tubemap_layout(inv, genes = ctrb)$branches$genes, "breaks CTRB2, CTRB1")
+})
+
+test_that("the walk-files article's megabase window of Arabidopsis chr4 is one inversion", {
+  skip_unless_hosted()
+  knob <- read_gfa(
+    "https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz",
+    region = "Chr4:1,300,000-3,000,000", fold = 50000,
+    haplotypes = c("KBS-Mac-74#1", "Elh-2#1", "Nyl-7#1")
+  )
+  expect_equal(knob$branches$label, "inversion 1.2 Mb, 2 haplotypes")
+  carriers <- unlist(lapply(knob$tracks[knob$branches$tracks[[1]]], `[[`, "haplotypes"))
+  expect_setequal(sub("#.*", "", carriers), c("Elh-2", "Nyl-7"))
+})
+
+test_that("the walk-files article's RHD deletion takes out the whole gene", {
+  skip_unless_hosted()
+  genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
+  rhd <- read_gfa(genome, region = "chr1:25,240,000-25,360,000", fold = 5000,
+                  haplotypes = c("CHM13#0", "HG01258#2"))
+  tm <- tubemap_layout(rhd, genes = "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz")
+  expect_equal(tm$branches$label,
+               "deletion 70.3 kb, 1 haplotype: in an intron of RSRP1 \u00b7 deletes RHD")
 })
 
 test_that("the third C4 of HG01978#2 is named as the Plotting article says", {

@@ -1,5 +1,11 @@
 # ggtubemap (development version)
 
+- The ruler of a map drawn to a linear scale, as a folded one is, has ticks at
+  round positions, such as 72,300,000, chosen for the part in view, where they
+  were at the start of a node or any multiple of 100. `scale_x_tubemap()` takes
+  `xlim`, for a map zoomed in on a custom plot
+- A folded map of many tracks lays out in about a third of the time, and
+  `read_gfa()` reads a plain GFA file about four times as fast
 - A tube layer given a fixed `fill` strokes its seams in that fill, and one given
   a fixed translucent `alpha`, a gradient or `fill = NA` strokes none
 - Printing a layout with a linear width says its bases a pixel, where it said

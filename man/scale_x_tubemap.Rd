@@ -4,23 +4,29 @@
 \alias{scale_x_tubemap}
 \title{A ruler above the tube map}
 \usage{
-scale_x_tubemap(tubemap, interval = NULL, clearance = 80, ...)
+scale_x_tubemap(tubemap, interval = NULL, clearance = 80, xlim = NULL, ...)
 }
 \arguments{
 \item{tubemap}{A \code{\link[=tubemap_layout]{tubemap_layout()}}.}
 
 \item{interval}{Bases between candidate ticks; by default 20 where nodes
-are drawn a base per character and 100 at other widths.}
+are drawn a base per character, a round number that puts about eight on
+the map at a linear width, as a folded graph has, and 100 at other widths.}
 
-\item{clearance}{Least layout pixels between ticks.}
+\item{clearance}{Least layout pixels between ticks, by default fewer on a
+linear map zoomed in to less than 1,120 pixels.}
+
+\item{xlim}{The limits given to \code{\link[=coord_tubemap]{coord_tubemap()}}, on a map zoomed in on
+part of the layout, which the default \code{interval} of a linear width is
+chosen for. \code{\link[=autoplot.tubemap]{autoplot.tubemap()}} passes its own.}
 
 \item{...}{Passed to \code{\link[ggplot2:scale_x_continuous]{ggplot2::scale_x_continuous()}}.}
 }
 \description{
 An x axis along the top of the map in the ruler track's coordinates, 1-based
-as a \code{region} is, as sequenceTubeMap draws it. Candidate ticks fall every \code{interval} bases and,
-where nodes are not drawn a base per character, at the start of every node,
-so short nodes get a tick too. Ticks closer than \code{clearance} layout pixels to the
-one before are dropped, and so is any label that would overlap another at
+as a \code{region} is, as sequenceTubeMap draws it. Candidate ticks fall every \code{interval} bases
+and, where nodes are drawn neither a base per character nor to a linear scale, at the
+start of every node, so short nodes get a tick too. Ticks closer than \code{clearance} layout
+pixels to the one before are dropped, and so is any label that would overlap another at
 the size the plot prints.
 }
