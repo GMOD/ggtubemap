@@ -4,6 +4,7 @@
 import {
   CUT_PRESETS,
   departureKind,
+  RunsRefusedError,
   hollowByHaplotype,
   hollowWalks,
   missedWalks,
@@ -22,12 +23,14 @@ import {
   branchLabels,
   crossingHaplotypes,
   foldGraph,
+  foldRuns,
   haplotypesBesideReference,
   mostCommonTracks,
   variationLabel,
 } from '@jbrowse/graph-fold'
 
-import { foldedWalks } from './foldedWalks.js'
+import { foldedRuns, foldedWalks } from './foldedWalks.js'
+import { departingRuns, foldInput } from './foldInput.js'
 import { rangeFile } from './v8-host.mjs'
 
 function openFile(location) {
@@ -128,12 +131,25 @@ globalThis.cutWalks = async function ({
       `the walk file has no sequence ${refName} on ${sample}; it holds ${names.slice(0, 5).join(', ')}${names.length > 5 ? ', ...' : ''}`,
     )
   }
-  const cutRange = await reader.getCutForRange(anchor, start, end, {
+  const options = {
     ...CUT_PRESETS.figure,
     ...limits,
     ...(context === undefined ? {} : { context }),
-    keep: walksKept(haplotypes, anchor),
     unabridged,
+  }
+  if (fold !== undefined) {
+    const folded = await foldedFromRuns(reader, anchor, { start, end, haplotypes, region }, options, {
+      threshold: fold,
+      cluster,
+      minHaplotypes,
+    })
+    if (folded !== undefined) {
+      return JSON.stringify(folded)
+    }
+  }
+  const cutRange = await reader.getCutForRange(anchor, start, end, {
+    ...options,
+    keep: walksKept(haplotypes, anchor),
     sequences: true,
     links: 'none',
   })
@@ -169,6 +185,55 @@ globalThis.cutWalks = async function ({
           referenceRevisits: tables.revisited,
         }),
   )
+}
+
+// The window folded from its walks' runs, the stretches of reference each reads
+// and the bp of its own between them, with no step decoded or node made: a wide
+// window folds in a fraction of the time its cut takes. Undefined where only a
+// cut can answer, for the caller to make one: a file whose reference passes a
+// node twice, a stretch not read, which a map draws as a node of its own, and a
+// walk whose bases the fold's counts do not place
+async function foldedFromRuns(reader, anchor, { start, end, haplotypes, region }, options, fold) {
+  const runs = await runsOf(reader, anchor, start, end, { ...options, haplotypes })
+  if (runs === undefined) {
+    return undefined
+  }
+  const refused = refusal(runs.abridged, region)
+  if (refused !== undefined) {
+    throw new Error(refused)
+  }
+  const input = foldInput(runs, anchor)
+  if (input === undefined) {
+    return undefined
+  }
+  const { minHaplotypes, ...foldOptions } = fold
+  const walks = [input.reference.track, ...input.tracks]
+  const result = foldRuns(input, { ...foldOptions, referenceRevisits: 0 })
+  if (!result.folded) {
+    return undefined
+  }
+  const drawn = foldedResult(result, walks, minHaplotypes, foldOptions, isDrawn =>
+    foldedRuns(input, result, isDrawn),
+  )
+  return drawn === undefined
+    ? undefined
+    : {
+        ...drawn,
+        drawn: walks.map(w => w.name),
+        absent: departingRuns(runs),
+        abridged: lengthOnly(runs.abridged, region),
+      }
+}
+
+async function runsOf(reader, anchor, start, end, options) {
+  try {
+    return await reader.getRunsForRange(anchor, start, end, options)
+  } catch (error) {
+    if (error instanceof RunsRefusedError) {
+      return undefined
+    }
+    throw error
+  }
 }
 
 // A cut as cutWalks returns it, with graph-fold's options beside its fields,
@@ -330,17 +395,36 @@ function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
     walks,
     options,
   )
-  const fold = {
-    folded: result.folded,
-    reason: result.folded ? null : result.reason,
-    threshold: result.threshold,
-    cluster: options.cluster === true,
-    haplotypes: result.haplotypes,
-  }
-  if (!result.folded) {
-    return { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) }
-  }
+  return result.folded
+    ? foldedResult(result, walks, minHaplotypes, options, isDrawn =>
+        foldedWalks(nodes, walks, result, isDrawn),
+      )
+    : {
+        nodes,
+        tracks,
+        fold: foldFields(result, options),
+        branches: branchTable([], [], [], []),
+        tubes: tubeTable([], []),
+      }
+}
+
+const foldFields = (result, options) => ({
+  folded: result.folded,
+  reason: result.folded ? null : result.reason,
+  threshold: result.threshold,
+  cluster: options.cluster === true,
+  haplotypes: result.haplotypes,
+})
+
+// What R takes of a fold of `walks`, the reference's first, read as steps or as
+// runs. `placesOf` gives the table of where the bases of the walks drawn lie, or
+// undefined where it cannot say, and so is this
+function foldedResult(result, walks, minHaplotypes, options, placesOf) {
   const part = drawnPart(result, walks, minHaplotypes)
+  const places = placesOf(part.isDrawn)
+  if (places === undefined) {
+    return undefined
+  }
   const names = legendNames(part.tracks)
   return {
     nodes: {
@@ -358,11 +442,15 @@ function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
       count: t.haplotypes,
       haplotypes: t.names,
     })),
-    fold: { ...fold, min_haplotypes: minHaplotypes ?? null, hidden: part.hidden },
+    fold: {
+      ...foldFields(result, options),
+      min_haplotypes: minHaplotypes ?? null,
+      hidden: part.hidden,
+    },
     branches: branchesRead(result, walks, part),
     tubes: tubeTable(part.tracks, names),
     // as text, which R reads into vectors at once
-    walks: JSON.stringify(foldedWalks(nodes, walks, result, part.isDrawn)),
+    walks: JSON.stringify(places),
   }
 }
 

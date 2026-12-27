@@ -51,35 +51,58 @@
     };
   }
   var BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  var NO_VALUE = 255;
+  var BASE64_VALUES = new Uint8Array(256).fill(NO_VALUE);
+  for (let i = 0; i < BASE64.length; i++) {
+    BASE64_VALUES[BASE64.charCodeAt(i)] = i;
+  }
   function fromBase64(s) {
-    const text2 = s.replace(/[\s=]+/g, "");
-    const out = new Uint8Array(text2.length * 3 >> 2);
-    for (let i = 0, j = 0, acc = 0, bits = 0; i < text2.length; i++) {
-      acc = acc << 6 | BASE64.indexOf(text2[i]);
-      bits += 6;
-      if (bits >= 8) {
-        bits -= 8;
-        out[j++] = acc >> bits & 255;
+    const out = new Uint8Array(s.length * 3 >> 2);
+    let length = 0;
+    for (let i = 0, acc = 0, bits = 0; i < s.length; i++) {
+      const value = BASE64_VALUES[s.charCodeAt(i)];
+      if (value !== NO_VALUE) {
+        acc = acc << 6 | value;
+        bits += 6;
+        if (bits >= 8) {
+          bits -= 8;
+          out[length++] = acc >> bits & 255;
+        }
       }
     }
-    return out;
+    return out.slice(0, length);
   }
+  var DECODE_CHUNK = 8192;
   globalThis.TextDecoder ?? (globalThis.TextDecoder = class TextDecoder2 {
     decode(bytes = new Uint8Array(0)) {
       const b = ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes);
       let out = "";
-      for (let i = 0; i < b.length; ) {
-        const c = b[i++];
-        const extra = c >= 248 ? -1 : c >= 240 ? 3 : c >= 224 ? 2 : c >= 192 ? 1 : 0;
-        if (extra < 0 || c >= 128 && c < 192 || i + extra > b.length) {
-          out += "\uFFFD";
-          continue;
+      let i = 0;
+      while (i < b.length) {
+        let end = i;
+        while (end < b.length && b[end] < 128) {
+          end++;
         }
-        let cp = extra === 0 ? c : c & 63 >> extra;
-        for (let k = 0; k < extra; k++) {
-          cp = cp << 6 | b[i++] & 63;
+        for (; i < end; i += DECODE_CHUNK) {
+          out += String.fromCharCode.apply(
+            null,
+            b.subarray(i, Math.min(i + DECODE_CHUNK, end))
+          );
         }
-        out += cp > 1114111 ? "\uFFFD" : String.fromCodePoint(cp);
+        i = end;
+        if (i < b.length) {
+          const c = b[i++];
+          const extra = c >= 248 ? -1 : c >= 240 ? 3 : c >= 224 ? 2 : c >= 192 ? 1 : 0;
+          if (extra < 1 || i + extra > b.length) {
+            out += "\uFFFD";
+          } else {
+            let cp = c & 63 >> extra;
+            for (let k = 0; k < extra; k++) {
+              cp = cp << 6 | b[i++] & 63;
+            }
+            out += cp > 1114111 ? "\uFFFD" : String.fromCodePoint(cp);
+          }
+        }
       }
       return out;
     }
@@ -13594,11 +13617,11 @@
       })
     }));
   }
-  function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn2, haplotypeOf) {
+  function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn2, haplotypeOf2) {
     const sites = /* @__PURE__ */ new Map();
     const drawn = /* @__PURE__ */ new Map();
     const draw = (key, walk) => {
-      drawn.set(key, (drawn.get(key) ?? /* @__PURE__ */ new Set()).add(haplotypeOf(walk)));
+      drawn.set(key, (drawn.get(key) ?? /* @__PURE__ */ new Set()).add(haplotypeOf2(walk)));
     };
     for (const { runs, index } of walks) {
       for (const { anchors, drawn: detours } of runs) {
@@ -13629,7 +13652,7 @@
     }
     const listed2 = [...sites].map(([key, { site, walks: carried }]) => {
       const drawing = drawn.get(key);
-      const folding = [...carried].filter((walk) => drawing?.has(haplotypeOf(walk)) !== true);
+      const folding = [...carried].filter((walk) => drawing?.has(haplotypeOf2(walk)) !== true);
       return {
         partly: drawing !== void 0,
         folding,
@@ -14262,6 +14285,189 @@
     }) : unfolded(nodes, tracks, threshold, reason);
   }
 
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-runs.js
+  function referenceIndex({ reference }) {
+    const { nodes, starts } = reference;
+    const offsets = offsetsOf(nodes.map((node) => node.sequenceLength));
+    const atStart = /* @__PURE__ */ new Map();
+    const atEnd = /* @__PURE__ */ new Map();
+    nodes.forEach((node, i) => {
+      atStart.set(starts[i], i);
+      atEnd.set(starts[i] + node.sequenceLength, i + 1);
+    });
+    const span = (start, bp) => {
+      const from = atStart.get(start);
+      const to = atEnd.get(start + bp);
+      return from !== void 0 && to !== void 0 && to > from && bp === offsets[to] - offsets[from] ? { from, to } : void 0;
+    };
+    return { offsets, span };
+  }
+  function lengthOnlyNodes(named, offBefore) {
+    return named === void 0 ? [] : typeof named === "string" ? [{ name: named, bp: offBefore }] : named;
+  }
+  var isBp = (bp) => bp !== void 0 && bp >= 0 && Number.isFinite(bp);
+  function whyRunsUnreadable(input, { span }, threshold, referenceRevisits) {
+    const { reference, tracks, offsets, stretches, leadBp, tailBp } = input;
+    const { nodes, starts, track } = reference;
+    const gap = nodes.findIndex((node, i) => i + 1 < nodes.length && starts[i] + node.sequenceLength !== starts[i + 1]);
+    const base = track.indexOfFirstBase;
+    const names = reference.nodes.map((node) => node.name);
+    const repeats = names.length - new Set(names).size;
+    const trackName2 = (t) => tracks[t]?.name ?? `track ${t + 1}`;
+    const shapes = [
+      [offsets.length, tracks.length + 1, "offsets"],
+      [leadBp.length, tracks.length, "leadBp"],
+      [tailBp.length, tracks.length, "tailBp"],
+      [reference.starts.length, reference.nodes.length, "reference starts"]
+    ];
+    const misshapen = shapes.find(([found, wanted]) => found !== wanted);
+    const backwards = tracks.findIndex((_, t) => !(offsets[t] >= 0 && offsets[t + 1] >= offsets[t]));
+    const held = offsets[tracks.length];
+    const short = ["starts", "bp", "against", "offBefore"].find((column) => stretches[column].length < held);
+    const unmeasured = ["leadBp", "tailBp"].flatMap((side) => {
+      const t = tracks.findIndex((_, row) => !isBp(input[side][row]));
+      return t < 0 ? [] : [`${trackName2(t)} has ${side} of ${input[side][t]}`];
+    })[0];
+    const stretchProblem = () => {
+      for (let t = 0; t < tracks.length; t++) {
+        for (let k = offsets[t]; k < offsets[t + 1]; k++) {
+          const start = stretches.starts[k];
+          const bp = stretches.bp[k];
+          if (span(start, bp) === void 0) {
+            return `${trackName2(t)} has a stretch of ${bp} bp at ${start} that does not start and end on the reference's nodes`;
+          }
+          if (!isBp(stretches.offBefore[k])) {
+            return `${trackName2(t)} has ${stretches.offBefore[k]} bp before its stretch at ${start}`;
+          }
+          if (k === offsets[t] && stretches.offBefore[k] !== 0) {
+            return `${trackName2(t)} has ${stretches.offBefore[k]} bp before its first stretch outside leadBp`;
+          }
+          const lengthOnly2 = stretches.lengthOnlyBefore?.[k];
+          const named = lengthOnlyNodes(lengthOnly2, stretches.offBefore[k]);
+          if (named.length > 0 && (k === offsets[t] || !(stretches.offBefore[k] > 0))) {
+            return `${trackName2(t)} has length-only node ${named[0].name} before a stretch with no own bp before it`;
+          }
+          const unreadBp = named.reduce((sum, node) => sum + node.bp, 0);
+          const empty = named.find((node) => !(node.bp > 0));
+          if (empty !== void 0) {
+            return `${trackName2(t)} has length-only node ${empty.name} of ${empty.bp} bp, where each is 1 bp or more`;
+          }
+          if (typeof lengthOnly2 === "object" && unreadBp !== stretches.offBefore[k]) {
+            return `${trackName2(t)} has length-only nodes of ${unreadBp} bp before a stretch with ${stretches.offBefore[k]} bp of its own before it`;
+          }
+        }
+      }
+      return void 0;
+    };
+    const unplaced = reference.nodes.find((node) => node.sequenceLength <= 0);
+    return reference.nodes.length === 0 ? "there is no reference walk" : unplaced !== void 0 ? `reference node ${unplaced.name} has no bp, so no stretch can say whether it holds it` : misshapen !== void 0 ? `the input has ${misshapen[0]} ${misshapen[2]} for ${misshapen[1]}` : gap >= 0 ? `reference node ${nodes[gap].name} ends at ${starts[gap] + nodes[gap].sequenceLength} and the next starts at ${starts[gap + 1]}` : base !== void 0 && base !== starts[0] ? `the reference track starts at ${base} and its first node at ${starts[0]}` : backwards >= 0 ? `${trackName2(backwards)} has stretches from ${offsets[backwards]} to ${offsets[backwards + 1]}` : short !== void 0 ? `the input has ${stretches[short].length} stretches.${short} for ${held} stretches` : unmeasured ?? stretchProblem() ?? whyEndsUnreadable(input.ends, tracks.length, trackName2) ?? whyRefused(threshold, referenceRevisits, repeats);
+  }
+  function namesBetween(names, spans) {
+    return function* (from, to) {
+      let lo = 0;
+      let hi = spans.length;
+      while (lo < hi) {
+        const mid = lo + hi >> 1;
+        const { step: step2, from: first, to: last } = spans[mid];
+        if (step2 + last - first > from) {
+          hi = mid;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      for (let k = lo; k < spans.length && spans[k].step < to; k++) {
+        const span = spans[k];
+        const end = Math.min(to, span.step + span.to - span.from);
+        for (let s = Math.max(from, span.step); s < end; s++) {
+          const i = s - span.step;
+          yield names[span.reversed ? span.to - 1 - i : span.from + i];
+        }
+      }
+    };
+  }
+  function runsWindow(input, { offsets: refOffsets, span }) {
+    const { reference, tracks, offsets, stretches, leadBp, tailBp } = input;
+    const names = reference.nodes.map((node) => node.name);
+    const named = new Set(names);
+    const walks = tracks.map((track, t) => {
+      const anchors = [];
+      const lengthOnly2 = [];
+      const spans = [];
+      const first = offsets[t];
+      const last = offsets[t + 1];
+      let step2 = 0;
+      let bp = 0;
+      const own = (more) => {
+        if (more > 0) {
+          step2 += 1;
+          bp += more;
+        }
+      };
+      own(first === last ? leadBp[t] + tailBp[t] : leadBp[t]);
+      for (let k = first; k < last; k++) {
+        const before = k > first ? stretches.offBefore[k] : 0;
+        const unread = k > first && before > 0 ? lengthOnlyNodes(stretches.lengthOnlyBefore?.[k], before) : [];
+        for (const node of unread) {
+          named.add(node.name);
+          lengthOnly2.push({
+            at: step2,
+            name: node.name,
+            reversed: false,
+            length: node.bp
+          });
+          own(node.bp);
+        }
+        if (unread.length === 0) {
+          own(before);
+        }
+        const { from, to } = span(stretches.starts[k], stretches.bp[k]);
+        const reversed = stretches.against[k] !== 0;
+        anchors.push({ from, to, reversed, at: step2, bp });
+        spans.push({ step: step2, from, to, reversed });
+        step2 += to - from;
+        bp += refOffsets[to] - refOffsets[from];
+      }
+      own(first === last ? 0 : tailBp[t]);
+      return {
+        index: t + 1,
+        row: t,
+        name: track.name ?? `track ${t + 1}`,
+        count: track.count ?? 1,
+        anchors,
+        steps: step2,
+        bp,
+        hold: namesBetween(names, spans),
+        lengthOnly: (from, to) => stepsBetween(lengthOnly2, from, to)
+      };
+    });
+    return {
+      tracks: [reference.track, ...tracks],
+      reference: 0,
+      refNames: names,
+      refLengths: reference.nodes.map((node) => node.sequenceLength),
+      refBase: reference.starts[0] ?? 0,
+      walks,
+      taken: (name2) => named.has(name2)
+    };
+  }
+  function foldRuns(input, options = {}) {
+    const { threshold = 50, cluster = false, referenceRevisits, inversions = "walk", openSites, snap = 0, joinPieces: joinPieces2 = true, clusterJunctions = true } = options;
+    refuseFreq(input.tracks);
+    const index = referenceIndex(input);
+    const reason = whyRunsUnreadable(input, index, threshold, referenceRevisits);
+    const result = reason === void 0 ? foldWindow(runsWindow(input, index), {
+      threshold,
+      cluster,
+      boxed: inversions === "box",
+      ends: input.ends,
+      openSites,
+      snap,
+      joinPieces: joinPieces2,
+      clusterJunctions
+    }) : unfolded(input.reference.nodes, [input.reference.track, ...input.tracks], threshold, reason);
+    return result;
+  }
+
   // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
   var defaultWithin = 50;
   var least = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
@@ -14502,8 +14708,8 @@
     mergeUpTo(at2 ?? (reversed ? length : 0));
     return out;
   }
-  function walkStretches(walk, { sequence, counted: counted2 }, fold) {
-    const { stepOf, onBackbone, foldedLength, lengthOnly: lengthOnly2 } = fold;
+  function walkStretches(steps2, { sequence, counted: counted2 }, fold) {
+    const { onBackbone, foldedLength, lengthOnly: lengthOnly2, canAlign } = fold;
     if (sequence.length === 0) {
       return [];
     }
@@ -14516,8 +14722,10 @@
         isReference: onBackbone.has(node)
       };
     });
-    const steps2 = walk.sequence.map(stepOf);
     const cut = visits.some((v) => lengthOnly2.has(v.node)) ? void 0 : cutSteps(steps2, visits, counted2);
+    if (cut === void 0 && !canAlign) {
+      return void 0;
+    }
     const branchesHere = new Set(visits.filter((v) => !v.isReference).map((v) => v.node));
     const held = cut ?? alignSteps(groupSteps(steps2, branchesHere), visits);
     return visits.flatMap(
@@ -14554,25 +14762,18 @@
       return read;
     };
   }
-  function foldedWalks(nodes, walks, result, isDrawn) {
-    const lengthOf = new Map(nodes.name.map((name2, i) => [name2, nodes.sequence_length[i]]));
-    const foldedLength = new Map(result.nodes.map((n) => [n.name, n.sequenceLength]));
-    const backbone = result.tracks[0].sequence;
-    const onBackbone = new Set(backbone);
-    const places = referencePlaces(walks[0], backbone, lengthOf, foldedLength);
-    const fold = {
-      stepOf: stepReader(lengthOf, places, result.members, onBackbone),
-      onBackbone,
-      foldedLength,
-      lengthOnly: new Set(result.nodes.filter((n) => n.lengthOnly).map((n) => n.name))
-    };
+  function placedWalks(walks, result, isDrawn, fold, stepsOf2) {
     const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] };
-    walks.forEach((walk, w) => {
+    for (const [w, walk] of walks.entries()) {
       if (w > 0 && isDrawn(w)) {
         const { track, steps: steps2 } = result.walks[w];
         const folded = { sequence: result.tracks[track].sequence, counted: steps2 };
+        const stretches = walkStretches(stepsOf2(w), folded, fold);
+        if (stretches === void 0) {
+          return void 0;
+        }
         let start = walk.indexOfFirstBase ?? 0;
-        for (const stretch of walkStretches(walk, folded, fold)) {
+        for (const stretch of stretches) {
           const row = { walk: walk.name, start, ...stretch };
           for (const key in table) {
             table[key].push(row[key]);
@@ -14580,8 +14781,146 @@
           start += stretch.length;
         }
       }
-    });
+    }
     return table;
+  }
+  function foldedNodes(result) {
+    const backbone = result.tracks[0].sequence;
+    return {
+      backbone,
+      onBackbone: new Set(backbone),
+      foldedLength: new Map(result.nodes.map((n) => [n.name, n.sequenceLength])),
+      lengthOnly: new Set(result.nodes.filter((n) => n.lengthOnly).map((n) => n.name))
+    };
+  }
+  function foldedWalks(nodes, walks, result, isDrawn) {
+    const lengthOf = new Map(nodes.name.map((name2, i) => [name2, nodes.sequence_length[i]]));
+    const fold = { ...foldedNodes(result), canAlign: true };
+    const places = referencePlaces(walks[0], fold.backbone, lengthOf, fold.foldedLength);
+    const stepOf = stepReader(lengthOf, places, result.members, fold.onBackbone);
+    return placedWalks(walks, result, isDrawn, fold, (w) => walks[w].sequence.map(stepOf));
+  }
+  function foldedRuns({ reference, tracks, offsets, stretches, leadBp, tailBp }, result, isDrawn) {
+    const fold = { ...foldedNodes(result), canAlign: false };
+    const { backbone, foldedLength } = fold;
+    const starts = [];
+    let end = reference.starts[0];
+    for (const node of backbone) {
+      starts.push(end);
+      end += foldedLength.get(node);
+    }
+    const nodeAt = (position) => {
+      let low = 0;
+      let high = starts.length;
+      while (high - low > 1) {
+        const middle = low + high >> 1;
+        if (starts[middle] <= position) {
+          low = middle;
+        } else {
+          high = middle;
+        }
+      }
+      return low;
+    };
+    const own = (length) => length > 0 ? [{ length }] : [];
+    const covered = (k) => {
+      const from = stretches.starts[k];
+      const to = from + stretches.bp[k];
+      const isBackward = stretches.against[k] !== 0;
+      const steps2 = [];
+      for (let i = nodeAt(from); i < starts.length && starts[i] < to; i++) {
+        const start = Math.max(from, starts[i]);
+        const length = Math.min(to, starts[i] + foldedLength.get(backbone[i])) - start;
+        steps2.push({
+          length,
+          place: { node: backbone[i], offset: start - starts[i], reversed: false },
+          isBackward
+        });
+      }
+      return isBackward ? steps2.reverse() : steps2;
+    };
+    const stepsOf2 = (w) => {
+      const t = w - 1;
+      const steps2 = own(leadBp[t]);
+      for (let k = offsets[t]; k < offsets[t + 1]; k++) {
+        steps2.push(...own(stretches.offBefore[k]), ...covered(k));
+      }
+      return [...steps2, ...own(tailBp[t])];
+    };
+    return placedWalks([reference.track, ...tracks], result, isDrawn, fold, stepsOf2);
+  }
+
+  // tools/foldInput.js
+  var PLACED = ["starts", "bp", "against", "offBefore"];
+  function readWhole({ walks, stretches }) {
+    const isRead = (loaded, bp) => loaded.every((read, i) => read !== 0 || !(bp[i] > 0));
+    return isRead(stretches.loaded, stretches.offBefore) && isRead(walks.leadLoaded, walks.leadBp) && isRead(walks.tailLoaded, walks.tailBp);
+  }
+  var haplotypeOf = (name2) => name2.split("#", 2).join("#");
+  function nodesUnder({ reference, walks, stretches }, p) {
+    const nodes = [];
+    let i = 0;
+    for (let k = walks.offsets[p]; k < walks.offsets[p + 1]; k++) {
+      const end = stretches.starts[k] + stretches.bp[k];
+      while (i < reference.names.length && reference.starts[i] < stretches.starts[k]) {
+        i += 1;
+      }
+      for (; i < reference.names.length && reference.starts[i] < end; i++) {
+        nodes.push({
+          name: String(reference.names[i]),
+          sequenceLength: reference.lengths[i],
+          start: reference.starts[i]
+        });
+      }
+    }
+    return nodes;
+  }
+  function foldInput(runs, anchor) {
+    const { walks, stretches } = runs;
+    const first = walks.names.indexOf(anchor);
+    if (first < 0 || !readWhole(runs)) {
+      return void 0;
+    }
+    const nodes = nodesUnder(runs, first);
+    const others2 = walks.names.map((_, p) => p).filter((p) => p !== first);
+    const held = [];
+    const offsets = [0];
+    for (const p of others2) {
+      for (let k = walks.offsets[p]; k < walks.offsets[p + 1]; k++) {
+        held.push(k);
+      }
+      offsets.push(held.length);
+    }
+    const track = (p) => ({
+      name: walks.names[p],
+      haplotype: haplotypeOf(walks.names[p]),
+      indexOfFirstBase: walks.starts[p]
+    });
+    return {
+      reference: {
+        track: { ...track(first), indexOfFirstBase: nodes[0]?.start ?? walks.starts[first] },
+        nodes: nodes.map(({ name: name2, sequenceLength }) => ({ name: name2, sequenceLength })),
+        starts: nodes.map((node) => node.start)
+      },
+      tracks: others2.map(track),
+      offsets,
+      stretches: Object.fromEntries(PLACED.map((key) => [key, held.map((k) => stretches[key][k])])),
+      leadBp: others2.map((p) => walks.leadBp[p]),
+      tailBp: others2.map((p) => walks.tailBp[p])
+    };
+  }
+  function departingRuns({ walks, departing }) {
+    const drawn = new Set(walks.names);
+    const rows = departing.names.map((_, i) => i).filter((i) => !drawn.has(departing.names[i]));
+    const { leavePos, rejoinPos, leaveReversed, rejoinReversed } = departing;
+    return {
+      name: rows.map((i) => departing.names[i]),
+      from: rows.map((i) => Math.min(leavePos[i], rejoinPos[i])),
+      to: rows.map((i) => Math.max(leavePos[i], rejoinPos[i])),
+      own_bp: rows.map((i) => departing.ownBp[i]),
+      missing_bp: rows.map((i) => departing.missingBp[i]),
+      switch: rows.map((i) => leaveReversed[i] !== rejoinReversed[i])
+    };
   }
 
   // tools/walks.js
@@ -14657,12 +14996,25 @@
         `the walk file has no sequence ${refName} on ${sample}; it holds ${names.slice(0, 5).join(", ")}${names.length > 5 ? ", ..." : ""}`
       );
     }
-    const cutRange = await reader.getCutForRange(anchor, start, end, {
+    const options = {
       ...CUT_PRESETS.figure,
       ...limits,
       ...context === void 0 ? {} : { context },
+      unabridged
+    };
+    if (fold !== void 0) {
+      const folded = await foldedFromRuns(reader, anchor, { start, end, haplotypes, region }, options, {
+        threshold: fold,
+        cluster,
+        minHaplotypes
+      });
+      if (folded !== void 0) {
+        return JSON.stringify(folded);
+      }
+    }
+    const cutRange = await reader.getCutForRange(anchor, start, end, {
+      ...options,
       keep: walksKept(haplotypes, anchor),
-      unabridged,
       sequences: true,
       links: "none"
     });
@@ -14695,6 +15047,49 @@
       })
     );
   };
+  async function foldedFromRuns(reader, anchor, { start, end, haplotypes, region }, options, fold) {
+    const runs = await runsOf2(reader, anchor, start, end, { ...options, haplotypes });
+    if (runs === void 0) {
+      return void 0;
+    }
+    const refused3 = refusal(runs.abridged, region);
+    if (refused3 !== void 0) {
+      throw new Error(refused3);
+    }
+    const input = foldInput(runs, anchor);
+    if (input === void 0) {
+      return void 0;
+    }
+    const { minHaplotypes, ...foldOptions } = fold;
+    const walks = [input.reference.track, ...input.tracks];
+    const result = foldRuns(input, { ...foldOptions, referenceRevisits: 0 });
+    if (!result.folded) {
+      return void 0;
+    }
+    const drawn = foldedResult(
+      result,
+      walks,
+      minHaplotypes,
+      foldOptions,
+      (isDrawn) => foldedRuns(input, result, isDrawn)
+    );
+    return drawn === void 0 ? void 0 : {
+      ...drawn,
+      drawn: walks.map((w) => w.name),
+      absent: departingRuns(runs),
+      abridged: lengthOnly(runs.abridged, region)
+    };
+  }
+  async function runsOf2(reader, anchor, start, end, options) {
+    try {
+      return await reader.getRunsForRange(anchor, start, end, options);
+    } catch (error) {
+      if (error instanceof RunsRefusedError) {
+        return void 0;
+      }
+      throw error;
+    }
+  }
   globalThis.foldCut = function(requestJson) {
     const { threshold, cluster, minHaplotypes, referenceRevisits, ...cut } = JSON.parse(requestJson);
     return JSON.stringify(
@@ -14823,17 +15218,33 @@
       walks,
       options
     );
-    const fold = {
-      folded: result.folded,
-      reason: result.folded ? null : result.reason,
-      threshold: result.threshold,
-      cluster: options.cluster === true,
-      haplotypes: result.haplotypes
+    return result.folded ? foldedResult(
+      result,
+      walks,
+      minHaplotypes,
+      options,
+      (isDrawn) => foldedWalks(nodes, walks, result, isDrawn)
+    ) : {
+      nodes,
+      tracks,
+      fold: foldFields(result, options),
+      branches: branchTable([], [], [], []),
+      tubes: tubeTable([], [])
     };
-    if (!result.folded) {
-      return { nodes, tracks, fold, branches: branchTable([], [], [], []), tubes: tubeTable([], []) };
-    }
+  }
+  var foldFields = (result, options) => ({
+    folded: result.folded,
+    reason: result.folded ? null : result.reason,
+    threshold: result.threshold,
+    cluster: options.cluster === true,
+    haplotypes: result.haplotypes
+  });
+  function foldedResult(result, walks, minHaplotypes, options, placesOf) {
     const part = drawnPart2(result, walks, minHaplotypes);
+    const places = placesOf(part.isDrawn);
+    if (places === void 0) {
+      return void 0;
+    }
     const names = legendNames(part.tracks);
     return {
       nodes: {
@@ -14849,11 +15260,15 @@
         count: t.haplotypes,
         haplotypes: t.names
       })),
-      fold: { ...fold, min_haplotypes: minHaplotypes ?? null, hidden: part.hidden },
+      fold: {
+        ...foldFields(result, options),
+        min_haplotypes: minHaplotypes ?? null,
+        hidden: part.hidden
+      },
       branches: branchesRead(result, walks, part),
       tubes: tubeTable(part.tracks, names),
       // as text, which R reads into vectors at once
-      walks: JSON.stringify(foldedWalks(nodes, walks, result, part.isDrawn))
+      walks: JSON.stringify(places)
     };
   }
   function absentDepartures(fragments, departures) {
@@ -17350,7 +17765,7 @@
     const turns2 = read.path[end - step2].order === order;
     return [-order, turns2 ? 1 : 0, turns2 ? -y : y];
   }
-  function runsOf2(read) {
+  function runsOf3(read) {
     const runs = [];
     let segments = [];
     read.path.forEach((segment, i) => {
@@ -17385,7 +17800,7 @@
     column.splice(start, end - start, joined);
   }
   function placePassingLanes(reads, bottoms) {
-    const runs = reads.flatMap(runsOf2);
+    const runs = reads.flatMap(runsOf3);
     runs.sort((a, b) => a.read.sourceTrackID - b.read.sourceTrackID || compareRanks(a.rank, b.rank));
     const columns2 = bottoms.map((bottom) => [{ top: -Infinity, bottom }]);
     let inside = bottoms.map(() => /* @__PURE__ */ new Map());

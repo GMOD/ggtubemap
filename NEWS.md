@@ -1,5 +1,10 @@
 # ggtubemap (development version)
 
+- `read_gfa()` with `fold` reads a wide window in about a third of the time, with
+  the same result: 5 Mb of the MHC in four haplotypes takes 3.7 s where it took
+  11.6 s. It folds from the stretches of reference each walk reads and no longer
+  decodes every step, and text is no longer decoded a character at a time, which
+  speeds up a read without `fold` too
 - The ruler of a map drawn to a linear scale, as a folded one is, has ticks at
   round positions, such as 72,300,000, chosen for the part in view, where they
   were at the start of a node or any multiple of 100. `scale_x_tubemap()` takes

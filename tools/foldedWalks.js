@@ -177,8 +177,8 @@ function referenceStretches(steps, { node, reversed, length }) {
   return out
 }
 
-function walkStretches(walk, { sequence, counted }, fold) {
-  const { stepOf, onBackbone, foldedLength, lengthOnly } = fold
+function walkStretches(steps, { sequence, counted }, fold) {
+  const { onBackbone, foldedLength, lengthOnly, canAlign } = fold
   if (sequence.length === 0) {
     return []
   }
@@ -191,10 +191,12 @@ function walkStretches(walk, { sequence, counted }, fold) {
       isReference: onBackbone.has(node),
     }
   })
-  const steps = walk.sequence.map(stepOf)
   const cut = visits.some(v => lengthOnly.has(v.node))
     ? undefined
     : cutSteps(steps, visits, counted)
+  if (cut === undefined && !canAlign) {
+    return undefined
+  }
   const branchesHere = new Set(visits.filter(v => !v.isReference).map(v => v.node))
   const held = cut ?? alignSteps(groupSteps(steps, branchesHere), visits)
   return visits.flatMap((visit, j) =>
@@ -239,26 +241,19 @@ function stepReader(lengthOf, places, members, onBackbone) {
 // contig, 0-based, `length` bases of `walk` lie on the folded `node` from the
 // offset `from` to `to`, which counts down where the walk reads the node in
 // `reverse`. A walk's stretches cover it, and one merged away has `from` equal
-// to `to`
-export function foldedWalks(nodes, walks, result, isDrawn) {
-  const lengthOf = new Map(nodes.name.map((name, i) => [name, nodes.sequence_length[i]]))
-  const foldedLength = new Map(result.nodes.map(n => [n.name, n.sequenceLength]))
-  const backbone = result.tracks[0].sequence
-  const onBackbone = new Set(backbone)
-  const places = referencePlaces(walks[0], backbone, lengthOf, foldedLength)
-  const fold = {
-    stepOf: stepReader(lengthOf, places, result.members, onBackbone),
-    onBackbone,
-    foldedLength,
-    lengthOnly: new Set(result.nodes.filter(n => n.lengthOnly).map(n => n.name)),
-  }
+// to `to`. Undefined where one cannot be placed. `stepsOf` gives a walk's steps
+function placedWalks(walks, result, isDrawn, fold, stepsOf) {
   const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] }
-  walks.forEach((walk, w) => {
+  for (const [w, walk] of walks.entries()) {
     if (w > 0 && isDrawn(w)) {
       const { track, steps } = result.walks[w]
       const folded = { sequence: result.tracks[track].sequence, counted: steps }
+      const stretches = walkStretches(stepsOf(w), folded, fold)
+      if (stretches === undefined) {
+        return undefined
+      }
       let start = walk.indexOfFirstBase ?? 0
-      for (const stretch of walkStretches(walk, folded, fold)) {
+      for (const stretch of stretches) {
         const row = { walk: walk.name, start, ...stretch }
         for (const key in table) {
           table[key].push(row[key])
@@ -266,6 +261,79 @@ export function foldedWalks(nodes, walks, result, isDrawn) {
         start += stretch.length
       }
     }
-  })
+  }
   return table
+}
+
+function foldedNodes(result) {
+  const backbone = result.tracks[0].sequence
+  return {
+    backbone,
+    onBackbone: new Set(backbone),
+    foldedLength: new Map(result.nodes.map(n => [n.name, n.sequenceLength])),
+    lengthOnly: new Set(result.nodes.filter(n => n.lengthOnly).map(n => n.name)),
+  }
+}
+
+export function foldedWalks(nodes, walks, result, isDrawn) {
+  const lengthOf = new Map(nodes.name.map((name, i) => [name, nodes.sequence_length[i]]))
+  const fold = { ...foldedNodes(result), canAlign: true }
+  const places = referencePlaces(walks[0], fold.backbone, lengthOf, fold.foldedLength)
+  const stepOf = stepReader(lengthOf, places, result.members, fold.onBackbone)
+  return placedWalks(walks, result, isDrawn, fold, w => walks[w].sequence.map(stepOf))
+}
+
+// The same table of walks folded from runs, `input` as foldRuns took them. A
+// stretch of the reference is a step on each folded node it covers, and the bp
+// of a walk's own between two stretches one more. The runs do not say which
+// branch those went to, so a walk graph-fold's counts do not cut between two of
+// them is not placed, and neither is any
+export function foldedRuns({ reference, tracks, offsets, stretches, leadBp, tailBp }, result, isDrawn) {
+  const fold = { ...foldedNodes(result), canAlign: false }
+  const { backbone, foldedLength } = fold
+  const starts = []
+  let end = reference.starts[0]
+  for (const node of backbone) {
+    starts.push(end)
+    end += foldedLength.get(node)
+  }
+  const nodeAt = position => {
+    let low = 0
+    let high = starts.length
+    while (high - low > 1) {
+      const middle = (low + high) >> 1
+      if (starts[middle] <= position) {
+        low = middle
+      } else {
+        high = middle
+      }
+    }
+    return low
+  }
+  const own = length => (length > 0 ? [{ length }] : [])
+  const covered = k => {
+    const from = stretches.starts[k]
+    const to = from + stretches.bp[k]
+    const isBackward = stretches.against[k] !== 0
+    const steps = []
+    for (let i = nodeAt(from); i < starts.length && starts[i] < to; i++) {
+      const start = Math.max(from, starts[i])
+      const length = Math.min(to, starts[i] + foldedLength.get(backbone[i])) - start
+      steps.push({
+        length,
+        place: { node: backbone[i], offset: start - starts[i], reversed: false },
+        isBackward,
+      })
+    }
+    return isBackward ? steps.reverse() : steps
+  }
+  const stepsOf = w => {
+    const t = w - 1
+    const steps = own(leadBp[t])
+    for (let k = offsets[t]; k < offsets[t + 1]; k++) {
+      steps.push(...own(stretches.offBefore[k]), ...covered(k))
+    }
+    return [...steps, ...own(tailBp[t])]
+  }
+  return placedWalks([reference.track, ...tracks], result, isDrawn, fold, stepsOf)
 }
