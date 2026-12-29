@@ -165,7 +165,7 @@ del <- read_gfa(genome, region = "chr1:72,298,000-72,349,000",
 autoplot(tubemap_layout(del))
 ```
 
-![The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one](../man/figures/fold-deletion.png)
+![The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5 kb, 129 add about 9.3 kb and a replacement on one](../man/figures/fold-deletion.png)
 
 - In a folded graph, each node is drawn as wide as it is long, on a linear scale
   that fits the window, here 49 bp to the pixel. To draw 100 bp to the pixel,
@@ -185,7 +185,7 @@ autoplot(tubemap_layout(del))
   `del$branches$group <- seq_len(nrow(del$branches))` before
   `tubemap_layout()`
 - With `cluster = TRUE`, every allele at one site that has non-reference
-  sequence is drawn as one branch, whatever its length. The insertion here is 56
+  sequence is drawn as one branch, whatever its length. The added sequence here is 56
   alleles from 8.9 to 9.5 kb, and its label gives that count and range. Without
   `cluster`, each allele is a separate box
 - The caption gives the size under which variants were folded, since the same
@@ -194,8 +194,8 @@ autoplot(tubemap_layout(del))
   such as a walk that starts inside the window. Past six, it names the five
   that the most haplotypes have and counts the rest; `del$branches` lists all
 - A tube is solid over a node its haplotypes include, and pale over a node they
-  pass without including. The tube of the deletion is pale over the 39 kb that
-  the deletion leaves out
+  pass without including. The tube of the skip is pale over the 39 kb that
+  it leaves out
 - Each tube stands for every haplotype that shares its route and orientation.
   These haplotypes are not necessarily identical, and the legend gives their
   count. For each tube, `del$tubes` gives the least, median and most bp folded
@@ -233,7 +233,7 @@ Before folding, this window has 1,653 nodes and is 73,381 pixels wide. Its first
 ![The first 1,250 of the 73,381 layout pixels of the chr16 window before folding](../man/figures/fold-inversion-before-crop.png)
 
 `inv$tubes` shows that the tube holds 439 haplotypes, with 8 bp to 795 bp folded
-away in each. Of these, 26 have a 584 bp deletion, which the map draws with
+away in each. Of these, 26 skip 584 bp, which the map draws with
 `fold = 50`.
 
 ### A few haplotypes
@@ -258,7 +258,7 @@ RCCX module, and the C4B copy carries a 6.4 kb HERV in an intron:
 
 - HG01081#1 has a third copy, and takes a 32.7 kb detour
 - HG00146#2 has one copy, and skips 32.7 kb
-- HG00133#1 has both copies, but its C4B lacks the HERV, and skips 6.4 kb
+- HG00133#1 has both copies, and skips the 6.4 kb of the HERV in C4B
 
 ```r
 c4 <- read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
@@ -314,16 +314,16 @@ genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
 autoplot(tubemap_layout(c4, genes = genes))
 ```
 
-![The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B, and the 6.4 kb deletion is in an intron of C4B](../man/figures/c4-genes.png)
+![The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb added is in an intron of C4A, the 32.7 kb skip takes part of C4A and C4B, and the 6.4 kb skip is in an intron of C4B](../man/figures/c4-genes.png)
 
 The labels now say that the extra copy starts in an intron of C4A, that the
-32.7 kb deletion runs from C4A into C4B, and that the 6.4 kb deletion is in an
+32.7 kb skip runs from C4A into C4B, and that the 6.4 kb skip is in an
 intron of C4B, where the HERV is. [Genes](plotting.html#genes) in the Plotting
 article lists the file formats and how a bgzipped, indexed file is read for
 the region alone.
 
-The same lane shows a gene lost whole. HG01258#2 lacks the 70.3 kb that hold
-RHD, the gene of the Rh blood group's D antigen:
+The same lane shows a gene that a haplotype skips whole. HG01258#2 skips the
+70.3 kb that hold RHD, the gene of the Rh blood group's D antigen:
 
 ```r
 rhd <- read_gfa(genome, region = "chr1:25,240,000-25,360,000", fold = 5000,
@@ -331,7 +331,7 @@ rhd <- read_gfa(genome, region = "chr1:25,240,000-25,360,000", fold = 5000,
 autoplot(tubemap_layout(rhd, genes = genes))
 ```
 
-![GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2 skips it under the label deletion 70.3 kb, 1 haplotype: in an intron of RSRP1 · deletes RHD](../man/figures/rhd.png)
+![GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2 skips it under the label skips 70.3 kb, 1 haplotype: in an intron of RSRP1 · skips RHD](../man/figures/rhd.png)
 
 Limitations of `fold`:
 
@@ -349,8 +349,8 @@ Limitations of `fold`:
 - A haplotype can leave the window through a jump that has no steps in the cut.
   That haplotype is drawn as stopping, and the caption names a branch of kind
   `other` at the place it stops
-- Variants are not nested. An insertion with a variant inside it is drawn as
-  another allele of the insertion
+- Variants are not nested. Added sequence with a variant inside it is drawn as
+  another allele of it
 - When an edge of the window falls inside an inversion, the label marks the
   inversion as continuing past the window and gives the length of the part
   inside

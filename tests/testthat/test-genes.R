@@ -40,12 +40,12 @@ test_that("a gene the map cuts off at its 3' end carries its strand beside its n
 test_that("a branch's label says what it does to the genes", {
   tm <- folded(genes = genes)
   expect_equal(tm$branches$genes, c(
-    "deletes IN · cuts ACROSS",
-    "replaces IN · cuts ACROSS",
+    "skips IN · skips part of ACROSS",
+    "replaces IN · replaces part of ACROSS",
     "in an exon of IN"
   ))
   expect_equal(tm$branches$label[1],
-               "deletion 4 kb, 1 haplotype: deletes IN · cuts ACROSS")
+               "skips 4 kb, 1 haplotype: skips IN · skips part of ACROSS")
   intron <- genes
   intron$exons[[1]] <- cbind(start = 1500, end = 1700)
   expect_equal(folded(genes = intron)$branches$genes[3], "in an intron of IN")
@@ -169,7 +169,7 @@ test_that("a BED file's header and spanless rows are skipped, transcripts of a g
   expect_equal(tm$genes$start, c(1501, 5201, 6001))
   expect_equal(tm$genes$end, c(4800, 5600, 6500))
   expect_equal(sum(tm$exons$y == tm$genes$y[1] & tm$exons$xmax <= tm$genes$xmax[1]), 2)
-  expect_equal(tm$branches$genes[1], "deletes IN")
+  expect_equal(tm$branches$genes[1], "skips IN")
 })
 
 test_that("genes that would meet take separate rows, and the bounds hold every row", {

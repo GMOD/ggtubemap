@@ -265,6 +265,13 @@ function legendNames(tracks) {
   return tracks.map(t => (count.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label))
 }
 
+// graph-fold's label in words for what the walk does. The graph has a haplotype
+// skip a stretch of the reference, and the haplotype can have a copy of it
+// elsewhere, so no label calls a skip a deletion
+function asPath(label) {
+  return label.replace(/^deletion\b/, 'skips').replace(/^insertion\b/, 'adds')
+}
+
 // `labels` and `crossing` are graph-fold's, one per branch of the result and
 // in its order; `crossing` is the haplotypes with a walk across the site where
 // fewer than the fold took cross it, and NA, null, where all do or none is known.
@@ -292,9 +299,9 @@ function branchTable(branches, labels, crossing, groups, rowOf = new Map()) {
     cluster_min_length: branches.map(b => b.cluster?.minLength ?? null),
     cluster_max_length: branches.map(b => b.cluster?.maxLength ?? null),
     crossing: crossing,
-    label: labels,
+    label: labels.map(asPath),
     group: branches.map(b => grouped.get(b) + 1),
-    group_label: branches.map(b => groups[grouped.get(b)].label),
+    group_label: branches.map(b => asPath(groups[grouped.get(b)].label)),
     // those of its group on no track drawn, which its label counts too
     group_hidden: branches.map(
       b => groups[grouped.get(b)].branches.filter(near => !here.has(near)).length,

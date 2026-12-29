@@ -209,7 +209,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
+  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.1/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
   function throwIfAborted(signal) {
     if (signal?.aborted) {
       throw abortReason(signal);
@@ -220,7 +220,7 @@
     return reason === void 0 ? new DOMException("This operation was aborted", "AbortError") : reason;
   }
 
-  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.0/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
+  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.1/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
   function isSubscribable(signal) {
     return typeof signal?.addEventListener === "function";
   }
@@ -279,6 +279,7 @@
       }
       if (entry2.pending) {
         this.join(entry2.pending, signal);
+        throwIfAborted(signal);
       }
       try {
         return await this.settleFor(entry2, signal);
@@ -462,7 +463,7 @@
     join(pending, signal) {
       if (!isSubscribable(signal)) {
         pending.pinned = true;
-      } else if (!signal.aborted && !pending.signals.has(signal)) {
+      } else if (!pending.signals.has(signal)) {
         const onAbort = () => {
           pending.signals.delete(signal);
           if (!pending.pinned && pending.signals.size === 0) {
@@ -470,7 +471,11 @@
           }
         };
         pending.signals.set(signal, onAbort);
-        signal.addEventListener("abort", onAbort, { once: true });
+        if (signal.aborted) {
+          onAbort();
+        } else {
+          signal.addEventListener("abort", onAbort, { once: true });
+        }
       }
     }
     /** @internal also how a budget evicts on this cache's behalf */
@@ -519,7 +524,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.4/node_modules/generic-filehandle2/esm/util.js
+  // node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/util.js
   function isByteOffset(n) {
     return Number.isSafeInteger(n) && n >= 0;
   }
@@ -532,10 +537,11 @@
     return src.bytes ? src.bytes() : new Uint8Array(await src.arrayBuffer());
   }
   async function readBody(src, encoding, onProgress) {
-    if (encoding) {
-      return src.text();
+    if (onProgress && "body" in src) {
+      const bytes = await toBytesWithProgress(src, onProgress);
+      return encoding ? new TextDecoder().decode(bytes) : bytes;
     }
-    return onProgress && "body" in src ? toBytesWithProgress(src, onProgress) : toBytes(src);
+    return encoding ? src.text() : toBytes(src);
   }
   function splitReadFileOptions(options) {
     const opts = typeof options === "string" ? { encoding: options } : options;
@@ -563,10 +569,13 @@
     return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : void 0;
   }
   var PROGRESS_THROTTLE_MS = 50;
+  function isReadableStream(body) {
+    return typeof body === "object" && body !== null && "getReader" in body;
+  }
   async function toBytesWithProgress(res, onProgress) {
     const total = parseContentLength(res);
     const body = res.body;
-    if (!body || total === void 0) {
+    if (!isReadableStream(body) || total === void 0) {
       const bytes = await toBytes(res);
       onProgress(bytes.byteLength, total ?? bytes.byteLength);
       return bytes;
@@ -594,7 +603,7 @@
     return received === out.length ? out : out.slice(0, received);
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.4/node_modules/generic-filehandle2/esm/remoteFile.js
+  // node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/remoteFile.js
   function mergeHeaders(...sources) {
     const merged2 = /* @__PURE__ */ new Map();
     for (const source of sources) {
@@ -753,7 +762,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.7.4/node_modules/generic-filehandle2/esm/browser.js
+  // node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/browser.js
   var LocalFile = class {
     constructor(source, _opts = {}) {
       /** The path this stub was handed */
@@ -777,7 +786,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -818,755 +827,8 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/util.js
-  var RegionTooLargeError = class extends Error {
-    constructor(message, limit, windowBp, fitsBp, overBytes) {
-      super(message);
-      this.regionTooLarge = true;
-      this.name = "NodeLimitError";
-      this.limit = limit;
-      this.windowBp = windowBp;
-      this.fitsBp = fitsBp;
-      this.zoomHelps = overBytes === void 0 || overBytes.zoomHelps === true;
-      if (overBytes) {
-        this.bytes = overBytes.bytes;
-      }
-    }
-  };
-  var SEP = "#";
-  function panSNSample(refName) {
-    return refName.split(SEP)[0];
-  }
-  function panSNContig(refName) {
-    const parts = refName.split(SEP);
-    return parts.length >= 3 ? parts.slice(2).join(SEP) : parts.length === 2 ? parts[1] : refName;
-  }
-  function panSNHaplotype(refName) {
-    const parts = refName.split(SEP);
-    return parts.length >= 3 ? `${parts[0]}${SEP}${parts[1]}` : void 0;
-  }
-  function panSNHaplotypeOrSample(refName) {
-    var _a;
-    return (_a = panSNHaplotype(refName)) !== null && _a !== void 0 ? _a : panSNSample(refName);
-  }
-  function panSNMatchesPrefix(refName, prefix) {
-    return prefix !== void 0 && (refName === prefix || refName.startsWith(prefix + SEP));
-  }
-  var precise = (n) => Number.parseFloat(n.toPrecision(3));
-  function bpString(bp) {
-    const mb = precise(bp / 1e6);
-    return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
-  var NO_NODES = { nodes: 0, held: 0 };
-  var COUNTS = ["nodes", "held"];
-  var BINS = 512;
-  function placedSteps(fragments, departures, drawn) {
-    var _a, _b;
-    const byName = /* @__PURE__ */ new Map();
-    const binBp = (drawn.end - drawn.start) / BINS;
-    const add = (name2, at2) => {
-      var _a2;
-      const held = (_a2 = byName.get(name2)) !== null && _a2 !== void 0 ? _a2 : {
-        outside: 0,
-        bins: new Uint32Array(BINS)
-      };
-      byName.set(name2, held);
-      const bin = Math.floor((at2 - drawn.start) / binBp);
-      if (bin >= 0 && bin < BINS) {
-        held.bins[bin]++;
-      } else {
-        held.outside++;
-      }
-    };
-    for (const { name: name2, refStarts } of fragments) {
-      let last = (_a = refStarts.find((at2) => !Number.isNaN(at2))) !== null && _a !== void 0 ? _a : Number.NaN;
-      for (const at2 of refStarts) {
-        last = Number.isNaN(at2) ? last : at2;
-        add(name2, last);
-      }
-    }
-    const middle = (drawn.start + drawn.end) / 2;
-    for (const { name: name2, leavePos, rejoinPos, steps: steps2 } of departures) {
-      const at2 = Math.abs(leavePos - middle) <= Math.abs(rejoinPos - middle) ? leavePos : rejoinPos;
-      for (let k = 0; k < ((_b = steps2 === null || steps2 === void 0 ? void 0 : steps2.ids.length) !== null && _b !== void 0 ? _b : 0); k++) {
-        add(name2, at2);
-      }
-    }
-    return byName;
-  }
-  var placedWithin = ({ outside: outside2, bins }, drawn, span) => {
-    const binBp = (drawn.end - drawn.start) / BINS;
-    let steps2 = outside2;
-    for (let k = 0; k < BINS; k++) {
-      const from = drawn.start + k * binBp;
-      const share = Math.max(0, Math.min(from + binBp, span.end) - Math.max(from, span.start)) / binBp;
-      steps2 += bins[k] * share;
-    }
-    return steps2;
-  };
-  var emptyBins = () => ({ outside: 0, bins: new Float64Array(BINS) });
-  var addInto = (into, from, times = 1) => {
-    into.outside += from.outside * times;
-    for (let k = 0; k < BINS; k++) {
-      into.bins[k] += from.bins[k] * times;
-    }
-  };
-  var totalOf = ({ outside: outside2, bins }) => {
-    let total = outside2;
-    for (let k = 0; k < BINS; k++) {
-      total += bins[k];
-    }
-    return total;
-  };
-  var CAP_MARGIN = 0.98;
-  var DECODED_MARGIN = 0.75;
-  var SCALED_TRIES = 2;
-  var MAX_TRIES = 12;
-  var MIN_REGION_BP = 1e3;
-  var UNLIMITED = { steps: Infinity, bytes: Infinity };
-  var InFullTries = class {
-    constructor() {
-      this.unread = /* @__PURE__ */ new Map();
-      this.tooLarge = /* @__PURE__ */ new Set();
-      this.crowded = /* @__PURE__ */ new Set();
-      this.fill = Infinity;
-      this.named = Infinity;
-      this.kept = 1;
-      this.nodeShare = 0;
-      this.inFull = /* @__PURE__ */ new Map();
-      this.hollow = /* @__PURE__ */ new Map();
-      this.gaveWay = /* @__PURE__ */ new Set();
-      this.counted = [];
-      this.scaled = 0;
-      this.count = 0;
-      this.noneFit = false;
-    }
-    get none() {
-      return this.noneFit || this.count >= MAX_TRIES;
-    }
-  };
-  var FillTookRoom = class extends Error {
-    constructor() {
-      super("The fill took the room of a walk asked for");
-    }
-  };
-  var shareOf = (unit, drawn) => unit.end > unit.start ? Math.max(0, Math.min(unit.end, drawn.end) - Math.max(unit.start, drawn.start)) / (unit.end - unit.start) : unit.start >= drawn.start && unit.start <= drawn.end ? 1 : 0;
-  var drawnOver = (window, context) => ({
-    start: Math.max(0, window.start - context),
-    end: window.end + context
-  });
-  var haplotypesOf = (walks) => [
-    ...new Set(Array.from(walks, panSNHaplotypeOrSample))
-  ];
-  var stepsOf = (pieces) => pieces.reduce((sum, piece) => sum + piece.steps, 0);
-  var finiteOr = (budget, fallback) => Number.isFinite(budget) ? budget : fallback;
-  var KEYWORDS = /* @__PURE__ */ new Map([
-    ["auto", { asked: "auto", fills: true }],
-    ["all", { asked: "all", fills: false }],
-    ["none", { asked: "none", fills: false }]
-  ]);
-  var AUTO = { asked: "auto", fills: true };
-  var NONE = { asked: "none", fills: false };
-  var ALL = { asked: "all", fills: false };
-  var refused = (given) => {
-    throw new TypeError(`unabridged is "auto", "all", "none", a list of names, or { only: names }, not ${JSON.stringify(given)}`);
-  };
-  var isNames = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
-  var isRecord = (value) => typeof value === "object" && value !== null;
-  var replayOf = (sameAs) => isRecord(sameAs) && isRecord(sameAs.replay) && isNames(sameAs.replay.read) && isNames(sameAs.replay.windowOnly) ? { read: sameAs.replay.read, windowOnly: sameAs.replay.windowOnly } : void 0;
-  var replayPlan = (replay) => replay ? { asked: replay.read, fills: false, exactly: replay } : void 0;
-  var planOf = (given) => {
-    var _a, _b;
-    return given === void 0 || given === null ? AUTO : typeof given === "string" ? (_a = KEYWORDS.get(given)) !== null && _a !== void 0 ? _a : refused(given) : typeof given === "boolean" ? given ? ALL : NONE : isNames(given) ? given.length === 0 ? AUTO : { asked: given, fills: true } : isRecord(given) && isNames(given.only) ? given.only.length === 0 ? NONE : { asked: given.only, fills: false } : isRecord(given) && "sameAs" in given ? (_b = replayPlan(replayOf(given.sameAs))) !== null && _b !== void 0 ? _b : refused(given) : refused(given);
-  };
-  var askedOf = (given) => planOf(given).asked;
-  var REGION_KEYS = [
-    "refName",
-    "start",
-    "end",
-    "context",
-    "contained",
-    "attachBp"
-  ];
-  function checkSameAs(given, region) {
-    const stated2 = isRecord(given) && isRecord(given.sameAs) ? given.sameAs.region : void 0;
-    if (isRecord(given) && "sameAs" in given && !(isRecord(stated2) && REGION_KEYS.every((key) => stated2[key] === region[key]))) {
-      throw new TypeError(`unabridged: { sameAs } is of ${JSON.stringify(stated2)}, and this read is of ${JSON.stringify(region)}`);
-    }
-  }
-  var InFullChoice = class {
-    constructor(options) {
-      var _a;
-      this.inFull = 0;
-      this.walks = /* @__PURE__ */ new Map();
-      this.units = /* @__PURE__ */ new Set();
-      this.used = { likely: 0, read: 0, bytes: 0 };
-      this.filled = { likely: 0, read: 0, bytes: 0 };
-      this.named = [];
-      this.stages = 0;
-      const { budgets, fallback } = options;
-      const plan = planOf(options.asked);
-      this.asked = plan.asked;
-      this.fillsAsked = plan.fills;
-      this.exactly = plan.exactly ? {
-        read: new Set(plan.exactly.read),
-        windowOnly: new Set(plan.exactly.windowOnly)
-      } : void 0;
-      this.drawn = options.drawn;
-      this.readPerKept = budgets.readPerKept;
-      this.inFullCap = plan.exactly || budgets.inFullSteps === void 0 || Number.isNaN(budgets.inFullSteps) ? Infinity : budgets.inFullSteps;
-      this.tries = (_a = options.tries) !== null && _a !== void 0 ? _a : new InFullTries();
-      this.baseOf = options.baseOf;
-      this.certain = {
-        steps: budgets.stepBudget,
-        bytes: budgets.byteBudget
-      };
-      this.fill = {
-        steps: finiteOr(budgets.stepBudget, fallback.stepBudget),
-        bytes: finiteOr(budgets.byteBudget, fallback.byteBudget)
-      };
-    }
-    get fills() {
-      return this.exactly === void 0 && this.fillsAsked;
-    }
-    rankOf(name2) {
-      return typeof this.asked === "object" ? this.asked.findIndex((prefix) => panSNMatchesPrefix(name2, prefix)) : this.asked === "all" ? 0 : -1;
-    }
-    held() {
-      if (this.base === void 0) {
-        this.base = this.baseOf();
-        this.used.likely += this.baseLikely(this.drawn);
-        this.used.read += this.base.read;
-      }
-      return this.base;
-    }
-    baseLikely(drawn) {
-      return this.held().tiles.reduce((sum, { unit, kept }) => sum + kept * shareOf(unit, drawn), 0);
-    }
-    walk(name2) {
-      var _a;
-      const walk = (_a = this.walks.get(name2)) !== null && _a !== void 0 ? _a : {
-        name: name2,
-        order: this.walks.size,
-        rank: this.rankOf(name2),
-        pieces: [],
-        left: false,
-        read: false,
-        likely: 0
-      };
-      this.walks.set(name2, walk);
-      return walk;
-    }
-    need(pieces, drawn) {
-      const units = /* @__PURE__ */ new Set();
-      let likely = this.baseLikely(drawn);
-      let read = this.held().read;
-      for (const piece of pieces) {
-        const share = piece.tile ? shareOf(piece.tile, drawn) : 1;
-        if (share > 0) {
-          likely += piece.steps * share;
-          read += piece.steps;
-          if (piece.detail) {
-            units.add(piece.detail);
-          }
-        }
-      }
-      let bytes = 0;
-      for (const unit of units) {
-        bytes += unit.length;
-      }
-      return { likely, read, bytes };
-    }
-    within(need, likely = need.likely) {
-      return likely <= this.certain.steps && need.read <= this.certain.steps * this.readPerKept && need.bytes <= this.certain.bytes;
-    }
-    get bounded() {
-      return Number.isFinite(this.certain.steps) || Number.isFinite(this.certain.bytes) || Number.isFinite(this.inFullCap) || this.tries.nodeShare > 0;
-    }
-    // the steps `pieces` are likely to add where the read draws `drawn`
-    likelyOf(pieces, drawn) {
-      return pieces.reduce((sum, piece) => sum + piece.steps * (piece.tile ? shareOf(piece.tile, drawn) : 1), 0);
-    }
-    // whether reading `pieces` in full keeps to the cap on steps read in full
-    // and, as far as the read measured, to its node limits
-    withinOwn(pieces, need, drawn, nodeShare = this.tries.nodeShare) {
-      return this.likelyOf(pieces, drawn) <= this.inFullCap && need.likely * nodeShare <= 1;
-    }
-    mayRead(walk, certain) {
-      return !this.tries.unread.has(walk.name) && (this.exactly ? this.exactly.read.has(walk.name) && (this.stages === 1 || !this.exactly.windowOnly.has(walk.name)) : (certain || this.fills) && !this.tries.none && !walk.left && !this.tries.tooLarge.has(walk.name) && !this.tries.crowded.has(walk.name));
-    }
-    // the walks this try reads in full, each as far as it reads it, and `more`
-    // read whole with them
-    readingWith(more = []) {
-      return JSON.stringify([
-        ...[...this.walks.values()].filter((walk) => walk.read).map((walk) => walk.left ? `${walk.name} in part` : walk.name),
-        ...more
-      ].sort());
-    }
-    // Lowers the fill so a walk asked for, `over` the limits by what it lacks,
-    // fits where the fill taken at earlier stages can make the room
-    refill(over) {
-      const lacking2 = [
-        { lack: over.likely, held: this.filled.likely },
-        { lack: over.read, held: this.filled.read },
-        { lack: over.bytes, held: this.filled.bytes }
-      ].filter(({ lack }) => lack > 0);
-      const filled = this.filled.likely > 0 || this.filled.read > 0 || this.filled.bytes > 0;
-      if (filled && lacking2.every(({ lack, held }) => held >= lack)) {
-        const share = lacking2.reduce((most2, { lack, held }) => Math.max(most2, lack / held), 0);
-        const cap = this.filled.likely * (1 - share) * CAP_MARGIN;
-        this.tries.fill = Math.min(this.tries.fill, cap > 0 ? cap : -1);
-        throw new FillTookRoom();
-      }
-    }
-    /**
-     * The walks among `pieces`, those a cut builds at one stage, that it reads
-     * in full there. A walk left out at an earlier stage stays out, and a walk
-     * asked for that a later stage refuses for room the fill took earlier
-     * throws FillTookRoom.
-     */
-    choose(pieces) {
-      var _a;
-      const later = this.stages > 0;
-      this.stages++;
-      const stage = /* @__PURE__ */ new Map();
-      for (const piece of pieces) {
-        const walk = this.walk(piece.name);
-        const held = (_a = stage.get(walk)) !== null && _a !== void 0 ? _a : [];
-        stage.set(walk, held);
-        held.push(piece);
-      }
-      const candidates = [...stage].map(([walk, held]) => ({ walk, held, steps: stepsOf(held) })).sort((a, b) => Number(a.walk.rank < 0) - Number(b.walk.rank < 0) || a.walk.rank - b.walk.rank || a.steps - b.steps || a.walk.order - b.walk.order);
-      const reading = /* @__PURE__ */ new Set();
-      for (const { walk, held, steps: steps2 } of candidates) {
-        const certain = walk.rank >= 0;
-        const eligible = this.mayRead(walk, certain) && held.every((piece) => piece.detail !== void 0);
-        const limits = this.exactly ? UNLIMITED : certain ? this.certain : this.fill;
-        if (eligible && (Number.isFinite(limits.steps) || Number.isFinite(limits.bytes))) {
-          this.held();
-        }
-        const units = [
-          ...new Set(held.flatMap((piece) => {
-            var _a2;
-            return (_a2 = piece.detail) !== null && _a2 !== void 0 ? _a2 : [];
-          }))
-        ].filter((unit) => !this.units.has(unit));
-        const more = {
-          likely: held.reduce((sum, piece) => sum + piece.steps * (piece.tile ? shareOf(piece.tile, this.drawn) : 1), 0),
-          read: steps2,
-          bytes: units.reduce((sum, unit) => sum + unit.length, 0)
-        };
-        const over = {
-          likely: Math.max(this.used.likely + more.likely - limits.steps, this.inFull + more.likely - this.inFullCap),
-          read: this.used.read + more.read - limits.steps * this.readPerKept,
-          bytes: this.used.bytes + more.bytes - limits.bytes
-        };
-        const fits = over.likely <= 0 && over.read <= 0 && over.bytes <= 0;
-        const fitsCap = certain ? this.named.length === 0 || this.named.includes(walk) || this.namedLikely + more.likely <= this.tries.named : this.filled.likely + more.likely <= this.tries.fill;
-        if (eligible && certain && !fits && later && !this.exactly) {
-          this.refill(over);
-        }
-        const taken = eligible && fits && fitsCap;
-        for (const piece of held) {
-          walk.pieces.push(piece);
-        }
-        walk.left || (walk.left = !taken);
-        if (taken) {
-          walk.read = true;
-          walk.likely += more.likely;
-          this.inFull += more.likely;
-          if (certain && !this.named.includes(walk)) {
-            this.named.push(walk);
-          }
-          const uses = certain ? [this.used] : [this.used, this.filled];
-          for (const use of uses) {
-            use.likely += more.likely;
-            use.read += more.read;
-            use.bytes += more.bytes;
-          }
-          for (const unit of units) {
-            this.units.add(unit);
-          }
-          reading.add(walk.name);
-        }
-      }
-      return reading;
-    }
-    // the walks this try reads in full
-    get reading() {
-      return new Set([...this.walks.values()].filter((walk) => walk.read).map((walk) => walk.name));
-    }
-    get namedLikely() {
-      return this.named.reduce((sum, walk) => sum + walk.likely, 0);
-    }
-    /**
-     * The read kept `nodes` against `nodeLimit`: the share of that limit each
-     * step it was likely to keep took, so the walks it calls loadable keep to
-     * the limit as the walks it read did
-     */
-    keptNodes(nodes, nodeLimit) {
-      if (Number.isFinite(nodeLimit)) {
-        const likely = this.baseLikely(this.drawn) + this.namedLikely + this.filled.likely;
-        if (likely > 0) {
-          this.tries.nodeShare = Math.max(this.tries.nodeShare, nodes / nodeLimit / likely);
-        }
-      }
-    }
-    /**
-     * The read kept `counted` nodes against `limits`, those on a cut that
-     * reads walks in full
-     */
-    kept(counted2, limits) {
-      this.final = { counted: counted2, limits };
-      for (const count2 of COUNTS) {
-        this.keptNodes(counted2[count2], limits[count2]);
-      }
-    }
-    /**
-     * Sets what the next try reads after this one proved too large once it had
-     * read the walks chosen. The fill yields first: `fill` drops to the room
-     * left beside the walks asked for, the lesser of what the steps the walks
-     * read in full kept leave and the likely steps scaled by how far over the
-     * cut was, or by how much of them it had decoded, for its first tries, and
-     * half of it after, or none where lowering it beside walks asked for kept no fewer
-     * steps. A lone walk of the fill, beside walks asked for that fit the room,
-     * is too large, with `fill` kept, so the next of its size can take its
-     * place. With no fill, `named` drops to the room for the walks asked for
-     * after the first, or the first, read alone, is too large, and the fill
-     * goes back to what it was before them. A lone walk of the fill with no
-     * walk asked for beside it is too large, as the first asked for is.
-     */
-    overflowed({ over, kept, inFull, limit, decoded, nodes, nodeLimit, placed, counted: counted2 }) {
-      for (const [name2, places] of placed !== null && placed !== void 0 ? placed : []) {
-        const walk = this.walks.get(name2);
-        if ((walk === null || walk === void 0 ? void 0 : walk.read) !== true) {
-          this.tries.hollow.set(name2, places);
-        } else if (this.readWhole(walk)) {
-          this.tries.inFull.set(name2, places);
-        }
-      }
-      for (const name2 of this.reading) {
-        this.tries.gaveWay.add(name2);
-      }
-      if (counted2) {
-        this.tries.counted.push({ reading: this.readingWith(), counted: counted2 });
-      }
-      const base = this.baseLikely(this.drawn);
-      const named = this.namedLikely;
-      const total = named + this.filled.likely;
-      if (nodes !== void 0 && nodeLimit !== void 0) {
-        this.keptNodes(nodes, nodeLimit);
-      }
-      const measured = kept !== void 0 && inFull !== void 0 && limit !== void 0 && inFull > 0 ? total * (limit * CAP_MARGIN - (kept - inFull)) / inFull : Infinity;
-      const room = Math.min(measured, over !== void 0 && over > 1 ? (base + total) * CAP_MARGIN / over - base : decoded === void 0 ? total / 2 : total * decoded * DECODED_MARGIN);
-      const capped = this.tries.scaled < SCALED_TRIES ? room : Math.min(room, total / 2);
-      const filling = [...this.walks.values()].filter((walk) => walk.read && walk.rank < 0);
-      this.tries.kept = Math.max(this.tries.kept, kept === void 0 ? 1 : kept / (base + total));
-      const [sole, second] = filling;
-      if (sole && second === void 0 && this.named.length === 0) {
-        this.tries.tooLarge.add(sole.name);
-      } else if (sole && second === void 0 && capped > named) {
-        this.tries.crowded.add(sole.name);
-      } else if (sole) {
-        const stalled = this.named.length > 0 && kept !== void 0 && this.tries.lowered !== void 0 && kept >= this.tries.lowered;
-        const fill = capped - named;
-        const lower = fill < this.filled.likely ? fill : this.filled.likely / 2;
-        this.tries.fill = lower > 0 && !stalled ? lower : -1;
-        this.tries.lowered = kept;
-        this.tries.scaled++;
-      } else {
-        const [first, next] = this.named;
-        if (first && next === void 0) {
-          this.tries.tooLarge.add(first.name);
-        } else {
-          this.tries.named = room < named ? room : named / 2;
-        }
-        this.tries.fill = Infinity;
-        this.tries.crowded.clear();
-        this.tries.lowered = void 0;
-        this.tries.scaled = 0;
-      }
-    }
-    readWhole(walk) {
-      return walk.read && !walk.left;
-    }
-    requestedAs(name2) {
-      const rank = this.exactly === void 0 ? this.rankOf(name2) : -1;
-      return rank < 0 ? void 0 : typeof this.asked === "object" ? this.asked[rank] : panSNHaplotypeOrSample(name2);
-    }
-    // whether the estimate has the walks of `haplotype` fit beside the walks
-    // asked for that the read took: none was asked for and missed, left for
-    // room, or read by a try too large and then left beside a walk asked for,
-    // and their stated steps keep to the budgets and, by the read's share for
-    // each step, to its node limits
-    loadable(haplotype, missed) {
-      const walks = [...this.walks.values()].filter((walk) => panSNHaplotypeOrSample(walk.name) === haplotype);
-      const pieces = walks.flatMap((walk) => walk.pieces);
-      const together = [
-        ...this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces),
-        ...pieces
-      ];
-      const need = () => this.need(together, this.drawn);
-      const besideNamed = this.named.some((walk) => this.readWhole(walk));
-      return walks.every((walk) => !missed.has(walk.name) && !this.tries.crowded.has(walk.name) && !(besideNamed && this.tries.gaveWay.has(walk.name))) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
-    }
-    // whether a cut that names `walk` alone leaves it hollow before it reads
-    // it: it has a piece with no detail unit, or its stated steps, read alone,
-    // are over a budget
-    refusedAlone(walk) {
-      return walk.pieces.length === 0 || walk.pieces.some((piece) => piece.detail === void 0) || this.bounded && !(this.within(this.need(walk.pieces, this.drawn)) && this.likelyOf(walk.pieces, this.drawn) <= this.inFullCap);
-    }
-    // The most of a node limit `walk` read alone is known to take, over 1
-    // where it is over the limit: by how many more nodes than this read a try
-    // counted that read the walk beside the walks this read took, since a walk
-    // adds no fewer nodes alone than beside others
-    aloneNodes(walk) {
-      var _a;
-      const { final } = this;
-      const reading = this.readingWith([walk.name]);
-      const base = final && this.reading.size === 0 ? final.counted : (_a = this.tries.hollowCounted) !== null && _a !== void 0 ? _a : NO_NODES;
-      return final === void 0 || walk.read ? 0 : this.tries.counted.filter((tried) => tried.reading === reading).flatMap((tried) => COUNTS.map((count2) => (base[count2] + tried.counted[count2] - final.counted[count2]) / final.limits[count2])).reduce((most2, share) => Math.max(most2, share), 0);
-    }
-    // the share of a node limit each likely step of `walks` read alone takes,
-    // the read's or what is known of a walk where that is more
-    nodeShareOf(walks) {
-      return walks.reduce((most2, walk) => {
-        const { likely } = this.need(walk.pieces, this.drawn);
-        const alone = this.aloneNodes(walk);
-        return alone > 0 && likely > 0 ? Math.max(most2, alone / likely) : most2;
-      }, this.tries.nodeShare);
-    }
-    // whether the steps a try kept of `walk` in full, with those this read or
-    // a try kept of every walk it left hollow, are over the step budget
-    overStepBudget(walk, kept) {
-      var _a;
-      const own = this.tries.inFull.get(walk.name);
-      const hollow = new Map(this.tries.hollow);
-      for (const [name2, places] of own ? kept() : []) {
-        if (((_a = this.walks.get(name2)) === null || _a === void 0 ? void 0 : _a.read) !== true) {
-          hollow.set(name2, places);
-        }
-      }
-      hollow.delete(walk.name);
-      return own !== void 0 && [...hollow.values()].reduce((sum, places) => sum + totalOf(places), totalOf(own)) > this.certain.steps;
-    }
-    // Where the steps lie that a cut reading no walk in full keeps of each
-    // walk, and of all of them: as this cut or a try too large kept it
-    // hollow, or else as a try kept it in full less the steps its abridged
-    // pieces state
-    hollowPlaced(kept) {
-      var _a;
-      var _b;
-      const each = new Map(this.tries.hollow);
-      const inFull = new Map(this.tries.inFull);
-      for (const [name2, places] of kept !== null && kept !== void 0 ? kept : []) {
-        const walk = this.walks.get(name2);
-        (walk && this.readWhole(walk) ? inFull : each).set(name2, places);
-      }
-      for (const [name2, places] of inFull) {
-        if (!each.has(name2)) {
-          const total = totalOf(places);
-          const stated2 = stepsOf((_b = (_a = this.walks.get(name2)) === null || _a === void 0 ? void 0 : _a.pieces) !== null && _b !== void 0 ? _b : []);
-          const hollow = emptyBins();
-          addInto(hollow, places, total > 0 ? Math.max(0, 1 - stated2 / total) : 0);
-          each.set(name2, hollow);
-        }
-      }
-      const all = emptyBins();
-      for (const places of each.values()) {
-        addInto(all, places);
-      }
-      return { each, all };
-    }
-    // Where the steps lie that a cut reading `missed` in full and no other walk
-    // would keep: those a try too large kept of each missed walk, and those of
-    // every other walk hollow. Undefined where a missed walk was read in full
-    // by no try that built its cut
-    placedAlone(missed, hollow) {
-      const own = missed.flatMap((walk) => {
-        var _a;
-        return (_a = this.tries.inFull.get(walk.name)) !== null && _a !== void 0 ? _a : [];
-      });
-      const alone = emptyBins();
-      addInto(alone, hollow.all);
-      for (const walk of missed) {
-        const places = hollow.each.get(walk.name);
-        if (places) {
-          addInto(alone, places, -1);
-        }
-      }
-      for (const places of own) {
-        addInto(alone, places);
-      }
-      return missed.length > 0 && own.length === missed.length ? alone : void 0;
-    }
-    // How wide a region about the window's middle, as a viewer zooms, would
-    // read the walks missed for their size, those alone with what every cut
-    // keeps: by where a try too large kept their steps, or else from what
-    // their pieces state counted as many times over as a try too large kept;
-    // a region below MIN_REGION_BP does not help
-    advice(window, context, missed, hollow) {
-      const pieces = missed.flatMap((walk) => walk.pieces);
-      const middle = (window.start + window.end) / 2;
-      const placed = this.placedAlone(missed, hollow);
-      const nodeShare = this.nodeShareOf(missed);
-      const fitsAt = (bp) => {
-        const drawn = drawnOver({ start: middle - bp / 2, end: middle + bp / 2 }, context);
-        const need = this.need(pieces, drawn);
-        const likely = placed ? placedWithin(placed, this.drawn, drawn) / CAP_MARGIN : need.likely * this.tries.kept;
-        return this.within(need, likely) && this.withinOwn(pieces, need, drawn, nodeShare);
-      };
-      const windowBp = window.end - window.start;
-      const search = () => {
-        let fits = 1;
-        let over = windowBp;
-        while (over - fits > 1) {
-          const mid = Math.floor((fits + over) / 2);
-          if (fitsAt(mid)) {
-            fits = mid;
-          } else {
-            over = mid;
-          }
-        }
-        return fits;
-      };
-      const fitsBp = !this.bounded || fitsAt(windowBp) ? windowBp : fitsAt(1) ? search() : 1;
-      return {
-        fitsBp,
-        zoomHelps: fitsBp < windowBp && fitsBp >= MIN_REGION_BP
-      };
-    }
-    /**
-     * What a read did with its abridged walks: `hollow` its walks with a
-     * stretch not read and the bp of it, `names` every walk in the read but
-     * the reference's, and `kept` where the steps the read kept of each walk
-     * lie, where it built a cut.
-     */
-    result(hollow, names, region, kept) {
-      const window = { start: region.start, end: region.end };
-      let held;
-      let keptPlaces;
-      const keptOnce = () => {
-        var _a;
-        keptPlaces !== null && keptPlaces !== void 0 ? keptPlaces : keptPlaces = (_a = kept === null || kept === void 0 ? void 0 : kept()) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Map();
-        return keptPlaces;
-      };
-      const placed = () => {
-        held !== null && held !== void 0 ? held : held = this.hollowPlaced(keptOnce());
-        return held;
-      };
-      const read = [...this.walks.values()].filter((walk) => walk.read);
-      const every = [...new Set(names)];
-      const unmatched = this.exactly === void 0 && typeof this.asked === "object" ? [...new Set(this.asked)].filter((prefix) => !panSNMatchesPrefix(region.refName, prefix) && !every.some((name2) => panSNMatchesPrefix(name2, prefix))) : [];
-      const hollowNames = new Set(hollow.map((walk) => walk.name));
-      const missed = new Set(hollow.map((walk) => walk.name).filter((name2) => this.requestedAs(name2) !== void 0));
-      const loadable = new Map(haplotypesOf(hollowNames).map((haplotype) => [
-        haplotype,
-        this.loadable(haplotype, missed)
-      ]));
-      const alone = (name2) => {
-        const walk = this.walks.get(name2);
-        return walk ? [walk] : [];
-      };
-      const others2 = !this.tries.none && read.some((walk) => this.readWhole(walk));
-      const knownTooLarge = (name2) => {
-        const walk = this.walks.get(name2);
-        return this.tries.noneFit || this.tries.tooLarge.has(name2) || walk === void 0 || this.refusedAlone(walk) || this.aloneNodes(walk) > 1 || this.overStepBudget(walk, keptOnce);
-      };
-      const statusOf2 = (name2) => this.tries.unread.has(name2) ? "failed" : knownTooLarge(name2) ? "tooLarge" : loadable.get(panSNHaplotypeOrSample(name2)) === true ? "loadable" : others2 ? "crowded" : missed.has(name2) ? "tooLarge" : "loadable";
-      const walkOf = (name2, bp, status, fragmentBp = 0) => {
-        const requestedAs = this.requestedAs(name2);
-        return {
-          name: name2,
-          haplotype: panSNHaplotypeOrSample(name2),
-          bp,
-          fragmentBp,
-          status,
-          ...requestedAs === void 0 ? {} : { requestedAs },
-          ...status === "failed" ? { error: this.tries.unread.get(name2) } : {},
-          ...status === "tooLarge" ? {
-            advice: this.advice(window, region.context, alone(name2), placed())
-          } : {}
-        };
-      };
-      const tooLarge = [...missed].flatMap((name2) => {
-        const walk = this.walks.get(name2);
-        return walk && statusOf2(name2) === "tooLarge" ? [walk] : [];
-      });
-      return {
-        walks: [
-          ...hollow.map((walk) => walkOf(walk.name, walk.bp, statusOf2(walk.name), walk.fragmentBp)),
-          ...[...this.walks.values()].filter((walk) => this.readWhole(walk) && !hollowNames.has(walk.name)).map((walk) => walkOf(walk.name, 0, "full")),
-          ...[...this.tries.unread.keys()].filter((name2) => !hollowNames.has(name2)).map((name2) => walkOf(name2, 0, "failed"))
-        ],
-        haplotypes: haplotypesOf(every).length,
-        requested: this.exactly !== void 0 || typeof this.asked === "string" ? this.asked === "all" && this.exactly === void 0 ? "all" : [] : this.asked,
-        unmatched,
-        ...[...missed].some((name2) => statusOf2(name2) === "tooLarge") ? { advice: this.advice(window, region.context, tooLarge, placed()) } : {},
-        region,
-        replay: {
-          read: read.map((walk) => walk.name),
-          windowOnly: read.filter((walk) => walk.left).map((walk) => walk.name)
-        }
-      };
-    }
-  };
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
-  function qualifiedKey(assemblyName, refName) {
-    return `${assemblyName}	${refName}`;
-  }
-  var AmbiguousSequenceError = class extends Error {
-    constructor(assemblyName, refName, sequences) {
-      super(`${refName} on ${assemblyName} is ${sequences.length} sequences of the file, ${sequences.join(", ")}; name one of them, or its haplotype: ${sequences.map((name2) => panSNHaplotype(name2)).join(", ")}`);
-      this.name = "AmbiguousSequenceError";
-      this.sequences = sequences;
-    }
-  };
-  var MissingSequenceError = class extends Error {
-    constructor(refName, assemblyName, sequences) {
-      super(`The walk file has no sequence ${refName} on ${assemblyName}; it holds ${sequences.slice(0, 5).join(", ")}${sequences.length > 5 ? ", \u2026" : ""}`);
-      this.name = "MissingSequenceError";
-      this.sequences = sequences;
-    }
-  };
-  function refNameLookup(names) {
-    const lookup = /* @__PURE__ */ new Map();
-    const file = (key, name2) => {
-      const held = lookup.get(key);
-      if (held === void 0) {
-        lookup.set(key, [name2]);
-      } else if (!held.includes(name2)) {
-        held.push(name2);
-      }
-    };
-    for (const name2 of names) {
-      file(name2, name2);
-      const sample = panSNSample(name2);
-      if (sample !== name2) {
-        const contig = panSNContig(name2);
-        file(qualifiedKey(sample, contig), name2);
-        const haplotype = panSNHaplotype(name2);
-        if (haplotype !== void 0) {
-          file(qualifiedKey(haplotype, contig), name2);
-        }
-      }
-    }
-    return lookup;
-  }
-  function resolveRefName(lookup, assemblyName, refName) {
-    var _a;
-    const held = (_a = lookup.get(qualifiedKey(assemblyName, refName))) !== null && _a !== void 0 ? _a : lookup.get(refName);
-    if (held !== void 0 && held.length > 1) {
-      throw new AmbiguousSequenceError(assemblyName, refName, held);
-    }
-    return held === null || held === void 0 ? void 0 : held[0];
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
-  var NONE2 = -1;
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  var NONE = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
   function checkedId(id) {
@@ -1617,14 +879,32 @@
   }
   function parseCopy(token) {
     const at2 = token.indexOf("@");
-    return at2 < 0 ? [+token, NONE2] : [+token.slice(0, at2), +token.slice(at2 + 1)];
+    return at2 < 0 ? [+token, NONE] : [+token.slice(0, at2), +token.slice(at2 + 1)];
   }
   var RefPath = class {
     constructor() {
       this.handles = [];
       this.before = [0];
       this.starts = [];
-      this.occurrences = /* @__PURE__ */ new Map();
+    }
+    // the positions that hold each node, found once a caller asks
+    get occurrences() {
+      var _a;
+      const n = this.handles.length;
+      if (((_a = this.places) === null || _a === void 0 ? void 0 : _a.n) !== n) {
+        const of = /* @__PURE__ */ new Map();
+        for (let i = 0; i < n; i++) {
+          const id = idOf(this.handles[i]);
+          const list2 = of.get(id);
+          if (list2) {
+            list2.push(i);
+          } else {
+            of.set(id, [i]);
+          }
+        }
+        this.places = { n, of };
+      }
+      return this.places.of;
     }
     typed() {
       const n = this.handles.length;
@@ -1655,13 +935,6 @@
         this.before.push(this.before[i] + lengths[k]);
         this.starts.push(start);
         start += lengths[k];
-        const id = idOf(h);
-        const list2 = this.occurrences.get(id);
-        if (list2) {
-          list2.push(i);
-        } else {
-          this.occurrences.set(id, [i]);
-        }
       }
     }
     // bp of R's steps before position i
@@ -1762,14 +1035,14 @@
   }
   var WalkRowError = class extends Error {
   };
-  var orientedEntry = (route, flip2) => flip2 ? route.exit === NONE2 ? NONE2 : otherStrand(route.exit) : route.entry;
-  var orientedExit = (route, flip2) => flip2 ? route.entry === NONE2 ? NONE2 : otherStrand(route.entry) : route.exit;
+  var orientedEntry = (route, flip2) => flip2 ? route.exit === NONE ? NONE : otherStrand(route.exit) : route.entry;
+  var orientedExit = (route, flip2) => flip2 ? route.entry === NONE ? NONE : otherStrand(route.entry) : route.exit;
   var interiorAt = (route, flip2, k) => flip2 ? otherStrand(route.interior[route.interior.length - 1 - k]) : route.interior[k];
   function parseChoices(field) {
     const choices = [];
     if (field !== ".") {
       let previous = 0;
-      const parts = [0, NONE2, NONE2];
+      const parts = [0, NONE, NONE];
       let part = 0;
       let v = 0;
       let neg = false;
@@ -1789,8 +1062,8 @@
             previous += (d - r) / 2;
             choices.push(previous, r, parts[1], parts[2]);
             parts[0] = 0;
-            parts[1] = NONE2;
-            parts[2] = NONE2;
+            parts[1] = NONE;
+            parts[2] = NONE;
             part = 0;
           } else {
             part = ch === 58 ? 1 : 2;
@@ -1815,7 +1088,7 @@
     };
     let emitted = 0;
     let k = 0;
-    if (choices.length > 0 && orientedEntry(routeOf(choices[0]), choices[1] === 1) === NONE2) {
+    if (choices.length > 0 && orientedEntry(routeOf(choices[0]), choices[1] === 1) === NONE) {
       if (!visit.route(choices[0], choices[1] === 1)) {
         return;
       }
@@ -1823,7 +1096,7 @@
       k = 4;
     }
     let h = start;
-    let i = startCopy === NONE2 ? path.first(h) : path.copy(h, startCopy);
+    let i = startCopy === NONE ? path.first(h) : path.copy(h, startCopy);
     if (i === void 0) {
       throw new WalkRowError("a walk row starts off its chunk");
     }
@@ -1831,7 +1104,7 @@
     emitted++;
     const follow = (target, copy) => {
       const forward2 = path.handles[i] === h;
-      const j = copy === NONE2 ? path.reach(i, h, target) : path.copy(target, copy);
+      const j = copy === NONE ? path.reach(i, h, target) : path.copy(target, copy);
       if (j === void 0 || (forward2 ? j < i : j > i) || path.handleAt(j, forward2) !== target) {
         throw new WalkRowError("a walk row runs off its chunk");
       }
@@ -1847,7 +1120,7 @@
       const flip2 = choices[k + 1] === 1;
       const route = routeOf(index);
       const entry2 = orientedEntry(route, flip2);
-      if (entry2 === NONE2) {
+      if (entry2 === NONE) {
         throw new WalkRowError("an open route after the first choice");
       }
       follow(entry2, choices[k + 2]);
@@ -1856,12 +1129,12 @@
       }
       emitted += route.interior.length;
       const exit2 = orientedExit(route, flip2);
-      if (exit2 === NONE2) {
+      if (exit2 === NONE) {
         return;
       }
       h = exit2;
       const copy = choices[k + 3];
-      i = copy === NONE2 ? path.nearest(h, i) : path.copy(h, copy);
+      i = copy === NONE ? path.nearest(h, i) : path.copy(h, copy);
       if (i === void 0) {
         throw new WalkRowError("a route lands off its chunk");
       }
@@ -2230,7 +1503,7 @@
         const entry2 = tokens(cols[4], previous, []);
         const interior = tokens(cols[5], previous, []);
         const exit2 = tokens(cols[6], previous, []);
-        routes.push({ entry: (_c = entry2[0]) !== null && _c !== void 0 ? _c : NONE2, interior, exit: (_d = exit2[0]) !== null && _d !== void 0 ? _d : NONE2 });
+        routes.push({ entry: (_c = entry2[0]) !== null && _c !== void 0 ? _c : NONE, interior, exit: (_d = exit2[0]) !== null && _d !== void 0 ? _d : NONE });
         chain2([...entry2, ...interior, ...exit2]);
       }
     }
@@ -2608,7 +1881,7 @@
         const entry2 = tokens(cols[4], previous, []);
         const interior = tokens(cols[5], previous, []);
         const exit2 = tokens(cols[6], previous, []);
-        routes.push({ entry: (_b = entry2[0]) !== null && _b !== void 0 ? _b : NONE2, interior, exit: (_c = exit2[0]) !== null && _c !== void 0 ? _c : NONE2 });
+        routes.push({ entry: (_b = entry2[0]) !== null && _b !== void 0 ? _b : NONE, interior, exit: (_c = exit2[0]) !== null && _c !== void 0 ? _c : NONE });
       }
     }
     const routeOf = (index) => {
@@ -2696,785 +1969,7 @@
     return nodes;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
-  var ATTACH_BP = 65536;
-  function squeezer(holes, refName) {
-    const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
-    return spans.length === 0 ? (bp) => bp : (bp) => {
-      let out = bp;
-      for (const { start, end } of spans) {
-        if (end > bp) {
-          break;
-        }
-        out -= end - start;
-      }
-      return out;
-    };
-  }
-  function adjacentSteps(d, squeeze) {
-    return d.ownBp === 0 && d.leaveReversed === d.rejoinReversed && squeeze(d.leavePos) === squeeze(d.rejoinPos);
-  }
-  function departureKind(d, squeeze = (bp) => bp) {
-    if (d.leaveReversed !== d.rejoinReversed) {
-      return "switch";
-    }
-    const leave = squeeze(d.leavePos);
-    const rejoin = squeeze(d.rejoinPos);
-    return leave === rejoin ? "adjacent" : (d.leaveReversed ? rejoin > leave : rejoin < leave) ? "back" : "forward";
-  }
-  var lacksContig = (d) => d.missingBp > 0;
-  function departureStretch(d) {
-    const leaveBase = d.leaveReversed ? d.leavePos : d.leavePos - 1;
-    const rejoinBase = d.rejoinReversed ? d.rejoinPos - 1 : d.rejoinPos;
-    const lo = Math.max(0, Math.min(leaveBase, rejoinBase));
-    return [lo, Math.max(lo, leaveBase, rejoinBase) + 1];
-  }
-  function leavesOrRejoinsOn(d, span) {
-    const [lo, hi] = departureStretch(d);
-    const on2 = (base) => base >= span.start && base < span.end;
-    return on2(lo) || on2(hi - 1);
-  }
-  var attachesOwnSteps = (d, drawn, attachBp) => d.ownBp <= attachBp && leavesOrRejoinsOn(d, drawn);
-  var count = (field, row, least2 = 0) => {
-    const n = Number(field);
-    if (field === void 0 || field === "" || !Number.isInteger(n) || n < least2) {
-      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
-    }
-    return n;
-  };
-  var strand = (field, row) => {
-    if (field !== "+" && field !== "-") {
-      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
-    }
-    return field === "-";
-  };
-  var N_TAG = "nBp:i:";
-  function taggedN(cols, from) {
-    const tag = cols.slice(from + 12).find((col) => col.startsWith(N_TAG));
-    return tag === void 0 ? {} : { nBp: count(tag.slice(N_TAG.length), cols, 1) };
-  }
-  function parseDepartureRow(cols, from = 3) {
-    const n = (k) => count(cols[from + k], cols);
-    const passes = (k) => count(cols[from + k], cols, 1);
-    return {
-      name: cols[from + 1],
-      hapStart: n(2),
-      ownBp: n(3),
-      missingBp: n(4),
-      leavePos: n(5),
-      leaveReversed: strand(cols[from + 6], cols),
-      leavePasses: passes(7),
-      rejoinPos: n(8),
-      rejoinReversed: strand(cols[from + 9], cols),
-      rejoinPasses: passes(10),
-      fromSteps: false,
-      ...taggedN(cols, from)
-    };
-  }
-  function departureOwnTiles(cols, from = 3) {
-    const field = cols[from + 11];
-    const starts = field === "." || field === void 0 ? [] : field.split(",");
-    return starts.map((start) => {
-      const n = Number(start);
-      if (start === "" || !Number.isSafeInteger(n) || n < 0) {
-        throw new WalkRowError(`a departure record's ownTiles is not a list of tile starts: ${cols.join("	")}`);
-      }
-      return n;
-    });
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
-  var onR = (start) => !Number.isNaN(start);
-  var STRUCTURAL_BP = 50;
-  var refOf = (d) => d.refEnd - d.refStart;
-  var isStructural = (d) => d.altLength !== refOf(d) || d.invertedBp > 0 || d.repeatedBp > 0 || d.loaded === false;
-  var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
-  function spreadGap(departures, gaps) {
-    const beside2 = [];
-    for (const small of [true, false]) {
-      const ends = departures.filter((d) => !d.gap && isStructural(d) && isSmall(d) === small).flatMap((d) => [
-        { at: d.refStart, d },
-        { at: d.refEnd, d }
-      ]).sort((a, b) => a.at - b.at);
-      const places = [...gaps];
-      for (const place2 of places) {
-        let i = firstPast(ends, place2 - STRUCTURAL_BP);
-        for (; i < ends.length && ends[i].at < place2 + STRUCTURAL_BP; i++) {
-          const { d } = ends[i];
-          if (!d.gap) {
-            d.loaded = false;
-            d.gap = true;
-            places.push(d.refStart, d.refEnd);
-            beside2.push(d.refStart, d.refEnd);
-          }
-        }
-      }
-    }
-    return beside2;
-  }
-  function firstPast(ends, at2) {
-    let [low, high] = [0, ends.length];
-    while (low < high) {
-      const mid = low + high >> 1;
-      if (ends[mid].at > at2) {
-        high = mid;
-      } else {
-        low = mid + 1;
-      }
-    }
-    return low;
-  }
-  var overGap = (start, end, referenceGaps = []) => start < end && referenceGaps.some(([a, b]) => a < end && b > start);
-  function walkDepartures({ fragments, departures, nodes }, refName, { referenceGaps } = {}) {
-    var _a;
-    const length = (id) => {
-      const node = nodes.get(id);
-      return node ? node.end - node.start : 0;
-    };
-    const reference = panSNHaplotypeOrSample(refName);
-    const byPath = /* @__PURE__ */ new Map();
-    const add = (name2, item) => {
-      const items = byPath.get(name2);
-      if (items) {
-        items.push(item);
-      } else {
-        byPath.set(name2, [item]);
-      }
-    };
-    for (const f of fragments) {
-      add(f.name, {
-        hap: [f.hapStart - f.trimmedBefore, f.hapEnd + f.trimmedAfter],
-        fragment: f
-      });
-    }
-    for (const d of departures) {
-      add(d.name, { hap: [d.hapStart, d.hapStart + d.ownBp], departure: d });
-    }
-    const byHaplotype = /* @__PURE__ */ new Map();
-    for (const [name2, items] of byPath) {
-      const haplotype = panSNHaplotypeOrSample(name2);
-      if (haplotype === reference || name2 === refName) {
-        continue;
-      }
-      let read = byHaplotype.get(haplotype);
-      if (!read) {
-        read = {
-          h: { haplotype, covered: [], departures: [] },
-          chains: [],
-          jumps: []
-        };
-        byHaplotype.set(haplotype, read);
-      }
-      const chain2 = pathEvents(items, length);
-      const visits = withoutFarVisits(chain2);
-      readPath(visits, read.h);
-      const gaps = items.flatMap((item) => "departure" in item && lacksContig(item.departure) ? [item.departure.leavePos, item.departure.rejoinPos] : []);
-      if (gaps.length > 0) {
-        read.h.gaps = ((_a = read.h.gaps) !== null && _a !== void 0 ? _a : []).concat(gaps);
-      }
-      read.chains.push(chain2);
-      read.jumps.push({
-        departures: items.flatMap((item) => "departure" in item ? [item.departure] : []),
-        visits
-      });
-    }
-    return [...byHaplotype.values()].map(({ h, chains, jumps }) => {
-      var _a2;
-      for (const d of h.departures) {
-        if (overGap(d.refStart, d.refEnd, referenceGaps)) {
-          d.loaded = false;
-          d.gap = true;
-          h.gaps = ((_a2 = h.gaps) !== null && _a2 !== void 0 ? _a2 : []).concat(d.refStart, d.refEnd);
-        }
-      }
-      if (h.gaps) {
-        h.gaps = h.gaps.concat(spreadGap(h.departures, h.gaps)).sort((a, b) => a - b);
-      }
-      h.departures.sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
-      h.covered = coveredOnce(h.covered);
-      const twice = passesTwice(chains, jumps);
-      if (twice.length > 0) {
-        h.passedTwice = twice;
-      }
-      return h;
-    });
-  }
-  function passesTwice(chains, jumps) {
-    const starts = [];
-    const ends = [];
-    for (const chain2 of chains) {
-      for (const e of chain2) {
-        if (e.kind === "on" && e.hi > e.lo) {
-          starts.push(e.lo);
-          ends.push(e.hi);
-        }
-      }
-    }
-    for (const { departures, visits } of jumps) {
-      const seen = new Set(visits.jumps);
-      for (const [lo, hi] of visits.passed) {
-        starts.push(lo);
-        ends.push(hi);
-      }
-      for (const d of departures) {
-        if (!seen.has(d.hapStart) && departureKind(d) === "forward") {
-          seen.add(d.hapStart);
-          starts.push(Math.min(d.leavePos, d.rejoinPos));
-          ends.push(Math.max(d.leavePos, d.rejoinPos));
-        }
-      }
-    }
-    return deeperThanOnce(starts, ends);
-  }
-  function deeperThanOnce(startList, endList) {
-    const starts = Float64Array.from(startList).sort();
-    const ends = Float64Array.from(endList).sort();
-    const out = [];
-    let depth = 0;
-    let open = 0;
-    let j = 0;
-    for (const start of starts) {
-      while (ends[j] <= start) {
-        if (depth === 2) {
-          closeSpan(out, open, ends[j]);
-        }
-        depth--;
-        j++;
-      }
-      depth++;
-      if (depth === 2) {
-        open = start;
-      }
-    }
-    for (; j < ends.length; j++) {
-      if (depth === 2) {
-        closeSpan(out, open, ends[j]);
-      }
-      depth--;
-    }
-    return out;
-  }
-  function closeSpan(out, lo, hi) {
-    const last = out.at(-1);
-    if (last && last[1] >= lo) {
-      last[1] = Math.max(last[1], hi);
-    } else if (hi > lo) {
-      out.push([lo, hi]);
-    }
-  }
-  function unreadEnds(items) {
-    const ends = [];
-    let reach = -Infinity;
-    for (const { hap } of items.toSorted((a, b) => a.hap[0] - b.hap[0])) {
-      if (hap[0] > reach && reach > -Infinity) {
-        ends.push(hap[0]);
-      }
-      reach = Math.max(reach, hap[1]);
-    }
-    return ends;
-  }
-  var on = (from, to, reversed) => ({
-    kind: "on",
-    lo: Math.min(from, to),
-    hi: Math.max(from, to),
-    reversed
-  });
-  function turns(f, length) {
-    const out = [];
-    let hap = f.hapStart;
-    let last;
-    for (let i = 0; i < f.ids.length; i++) {
-      const bp = length(f.ids[i]);
-      const start = f.refStarts[i];
-      if (onR(start)) {
-        const reversed = f.against[i] === 1;
-        if (last && last.reversed !== reversed) {
-          out.push({
-            hap: last.hap,
-            order: 0,
-            pos: last.pos,
-            reversed: last.reversed,
-            exit: true
-          }, { hap, order: 1, pos: reversed ? start + bp : start, reversed });
-        }
-        last = { pos: reversed ? start : start + bp, reversed, hap: hap + bp };
-      }
-      hap += bp;
-    }
-    return out;
-  }
-  function pathEvents(items, length) {
-    var _a, _b, _c;
-    const unread = unreadEnds(items);
-    const anchors = [];
-    for (const item of items) {
-      if ("fragment" in item) {
-        const f = item.fragment;
-        const n = f.ids.length;
-        const sa = f.refStarts[0];
-        const sb = f.refStarts[n - 1];
-        const ra = f.against[0] === 1;
-        const rb = f.against[n - 1] === 1;
-        if (onR(sa)) {
-          const pos = ra ? sa + length(f.ids[0]) : sa;
-          anchors.push({ hap: f.hapStart, order: 1, pos, reversed: ra });
-        }
-        for (const turn of turns(f, length)) {
-          anchors.push(turn);
-        }
-        if (onR(sb)) {
-          const pos = rb ? sb : sb + length(f.ids[n - 1]);
-          anchors.push({ hap: f.hapEnd, order: 0, pos, reversed: rb, exit: true });
-        }
-      } else {
-        const d = item.departure;
-        anchors.push({
-          hap: d.hapStart,
-          order: 0,
-          pos: d.leavePos,
-          reversed: d.leaveReversed,
-          own: d.ownBp - ((_a = d.nBp) !== null && _a !== void 0 ? _a : 0),
-          at: d.hapStart,
-          gap: lacksContig(d)
-        }, {
-          hap: d.hapStart + d.ownBp,
-          order: 1,
-          pos: d.rejoinPos,
-          reversed: d.rejoinReversed
-        });
-      }
-    }
-    anchors.sort((a, b) => a.hap - b.hap || a.order - b.order);
-    const events = [];
-    let cur;
-    let end;
-    const close = () => {
-      if (cur) {
-        events.push(on(cur.pos, end !== null && end !== void 0 ? end : cur.pos, cur.reversed));
-      }
-      cur = void 0;
-      end = void 0;
-    };
-    let gap = 0;
-    let before;
-    for (const a of anchors) {
-      const resumes = gap < unread.length && a.hap >= unread[gap];
-      while (gap < unread.length && a.hap >= unread[gap]) {
-        gap++;
-      }
-      if (resumes && before) {
-        const bp = a.hap - before.hap;
-        const from = (_b = end !== null && end !== void 0 ? end : cur === null || cur === void 0 ? void 0 : cur.pos) !== null && _b !== void 0 ? _b : Number.NaN;
-        const followsR = (cur === null || cur === void 0 ? void 0 : cur.reversed) === a.reversed && (a.reversed ? from - a.pos : a.pos - from) === bp;
-        if (!followsR) {
-          close();
-          events.push({ kind: "own", bp, loaded: false });
-        }
-      }
-      before = a;
-      if (cur && cur.reversed !== a.reversed) {
-        close();
-      }
-      if (a.order === 1) {
-        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
-      } else if (a.exit) {
-        if (cur) {
-          end = a.pos;
-        }
-      } else {
-        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
-        end = a.pos;
-        close();
-        events.push({
-          kind: "own",
-          bp: (_c = a.own) !== null && _c !== void 0 ? _c : 0,
-          at: a.at,
-          ...a.gap === true ? { loaded: false, gap: true } : {}
-        });
-      }
-    }
-    close();
-    return events;
-  }
-  var entry = (e) => e.reversed ? e.hi : e.lo;
-  var exit = (e) => e.reversed ? e.lo : e.hi;
-  var apart = (e, p, q) => Math.max(e.lo - Math.max(p, q), Math.min(p, q) - e.hi);
-  var visitOrder = ({ from, to }) => {
-    const p = exit(from.e);
-    const q = entry(to.e);
-    return [Math.min(p, q), Math.max(p, q), to.index - from.index];
-  };
-  function visitsFirst(a, b) {
-    const x = visitOrder(a);
-    const y = visitOrder(b);
-    const k = x.findIndex((value, n) => value !== y[n]);
-    return a.bp !== b.bp ? a.bp < b.bp : k >= 0 && x[k] < y[k];
-  }
-  function shortestFarVisit(events) {
-    const ons = [];
-    let hap = 0;
-    events.forEach((e, index) => {
-      if (e.kind === "on") {
-        ons.push({ e, index, hap });
-        hap += e.hi - e.lo;
-      } else {
-        hap += e.bp;
-      }
-    });
-    let best;
-    for (let i = 0; i + 2 < ons.length; i++) {
-      const from = ons[i];
-      const left = exit(from.e);
-      const leftHap = from.hap + from.e.hi - from.e.lo;
-      let limit = Infinity;
-      let last;
-      for (let j = i + 1; j < ons.length; j++) {
-        const to = ons[j];
-        const bp = to.hap - leftHap;
-        if (bp >= limit || best && bp > best.bp) {
-          break;
-        }
-        if (to.e.reversed === from.e.reversed) {
-          const back = entry(to.e);
-          if (!last) {
-            limit = apart(to.e, left, left);
-          } else if (apart(last, back, back) > bp && ons.slice(i + 1, j).every(({ e }) => e.reversed !== from.e.reversed || apart(e, left, back) > bp) && !mayFollowR(events, from.index) && !mayFollowR(events, ons[j - 1].index)) {
-            const visit = { from, to, bp };
-            if (!best || visitsFirst(visit, best)) {
-              best = visit;
-            }
-          }
-          last = to.e;
-        }
-      }
-    }
-    return best;
-  }
-  function mayFollowR(events, index) {
-    const from = events[index];
-    const gap = events[index + 1];
-    const to = events[index + 2];
-    if ((from === null || from === void 0 ? void 0 : from.kind) !== "on" || (to === null || to === void 0 ? void 0 : to.kind) !== "on" || (gap === null || gap === void 0 ? void 0 : gap.kind) !== "own" || gap.loaded !== false || from.reversed !== to.reversed) {
-      return false;
-    }
-    const onward = from.reversed ? exit(from) - entry(to) : entry(to) - exit(from);
-    return onward > 0 && Math.abs(onward - gap.bp) <= gap.bp;
-  }
-  function withoutFarVisits(events) {
-    var _a, _b;
-    const copies = [];
-    const jumps = /* @__PURE__ */ new Set();
-    let trunk = events;
-    for (; ; ) {
-      const visit = shortestFarVisit(trunk);
-      if (!visit) {
-        break;
-      }
-      const { from, to, bp } = visit;
-      const inside = trunk.slice(from.index + 1, to.index);
-      const own = [];
-      let copy = [];
-      let since = [];
-      let last = from.e;
-      let visiting;
-      const endCopy = () => {
-        if (copy.length > 0) {
-          copies.push(copy);
-        }
-        copy = [];
-      };
-      for (const e of [...inside, to.e]) {
-        if (e.kind === "own") {
-          since.push(e);
-        } else {
-          const visits = e !== to.e && e.reversed === from.e.reversed;
-          const gap = since.reduce((sum, o) => sum + o.bp, 0);
-          const loaded = since.every((o) => o.loaded !== false);
-          const acrossGap = (visiting === null || visiting === void 0 ? void 0 : visiting.gap) === true || since.some((o) => o.gap);
-          const far = Math.abs(entry(e) - exit(last)) > bp;
-          if (far && last.reversed === e.reversed) {
-            for (const { at: at2 } of since) {
-              if (at2 !== void 0) {
-                jumps.add(at2);
-              }
-            }
-          }
-          if (visits) {
-            const follows = copy.length > 0 && !far;
-            if (!follows) {
-              endCopy();
-            }
-            copy = follows ? [...copy, ...since, e] : [e];
-            visiting = {
-              bp: ((_a = visiting === null || visiting === void 0 ? void 0 : visiting.bp) !== null && _a !== void 0 ? _a : 0) + gap + e.hi - e.lo,
-              loaded: (_b = visiting === null || visiting === void 0 ? void 0 : visiting.loaded) !== null && _b !== void 0 ? _b : loaded,
-              gap: acrossGap
-            };
-          } else {
-            endCopy();
-            if (visiting) {
-              own.push({
-                kind: "own",
-                bp: visiting.bp + gap,
-                visit: true,
-                ...visiting.loaded && loaded ? {} : { loaded: false },
-                ...acrossGap ? { loaded: false, gap: true } : {}
-              });
-            } else {
-              for (const o of since) {
-                own.push(o);
-              }
-            }
-            visiting = void 0;
-            if (e !== to.e) {
-              own.push(e);
-            }
-          }
-          since = [];
-          last = e;
-        }
-      }
-      trunk = [
-        ...trunk.slice(0, from.index + 1),
-        ...own,
-        ...trunk.slice(to.index)
-      ];
-    }
-    const passed = [trunk, ...copies].flatMap((chain2) => chain2.flatMap((e, i) => {
-      const a = chain2[i - 1];
-      const b = chain2[i + 1];
-      if (e.kind !== "own" || !e.visit || e.loaded === false || (a === null || a === void 0 ? void 0 : a.kind) !== "on" || (b === null || b === void 0 ? void 0 : b.kind) !== "on" || a.reversed !== b.reversed) {
-        return [];
-      }
-      const [lo, hi] = a.reversed ? [b.hi, a.lo] : [a.hi, b.lo];
-      return hi > lo ? [[lo, hi]] : [];
-    }));
-    return { trunk, copies, jumps, passed };
-  }
-  function readsBackToFront(events) {
-    const all = events.filter((e) => e.kind === "on");
-    const walked = all.filter((e) => e.hi > e.lo);
-    const stretches = walked.length > 0 ? walked : all;
-    const first = all[0];
-    const last = all.at(-1);
-    const bp = (reversed) => stretches.filter((e) => e.reversed === reversed).reduce((sum, e) => sum + (e.hi - e.lo || 1), 0);
-    const along = bp(false);
-    const against = bp(true);
-    const progress = first && last ? (last.reversed ? last.lo : last.hi) - (first.reversed ? first.hi : first.lo) : 0;
-    return along === 0 || against === 0 || progress === 0 && along !== against ? against > along : progress === 0 ? twinSortsFirst(events) : progress < 0;
-  }
-  function twinSortsFirst(events) {
-    const key = (e, turned2) => e.kind === "on" ? [e.lo, e.hi, Number(e.reversed !== turned2)] : [-1, e.bp, 0];
-    const own = events.flatMap((e) => key(e, false));
-    const twin = events.toReversed().flatMap((e) => key(e, true));
-    const k = own.findIndex((value, n) => value !== twin[n]);
-    return k >= 0 && twin[k] < own[k];
-  }
-  function chainCrossings(events) {
-    const flip2 = readsBackToFront(events);
-    const crossings = [];
-    const spans = [];
-    let prevEnd = Number.NaN;
-    let own = 0;
-    let inverted = 0;
-    let loaded = true;
-    let gap = false;
-    for (const e of flip2 ? events.toReversed() : events) {
-      if (e.kind === "own") {
-        own += e.bp;
-        loaded && (loaded = e.loaded !== false);
-        gap || (gap = e.gap === true);
-      } else if (e.reversed !== flip2) {
-        inverted += e.hi - e.lo;
-      } else {
-        if (!Number.isNaN(prevEnd) && (e.lo !== prevEnd || own + inverted > 0 || gap)) {
-          crossings.push({
-            from: prevEnd,
-            to: e.lo,
-            ownBp: own,
-            invertedBp: inverted,
-            loaded,
-            gap
-          });
-          if (e.lo > prevEnd) {
-            spans.push([prevEnd, e.lo]);
-          }
-        }
-        if (e.hi > e.lo) {
-          spans.push([e.lo, e.hi]);
-        }
-        prevEnd = e.hi;
-        own = 0;
-        inverted = 0;
-        loaded = true;
-        gap = false;
-      }
-    }
-    return { flip: flip2, crossings, covered: merged(spans) };
-  }
-  function merged(spans) {
-    const out = [];
-    for (const [lo, hi] of spans.toSorted((a, b) => a[0] - b[0])) {
-      const last = out.at(-1);
-      if (last && lo <= last[1]) {
-        last[1] = Math.max(last[1], hi);
-      } else {
-        out.push([lo, hi]);
-      }
-    }
-    return out;
-  }
-  function readPath({ trunk, copies }, h) {
-    const own = chainCrossings(trunk);
-    let reached = own.covered;
-    for (const c of own.crossings) {
-      h.departures.push(departureOf(c));
-    }
-    for (const span of reached) {
-      h.covered.push(span);
-    }
-    const read = copies.map(chainCrossings).toSorted(byPlaceOnR);
-    for (const { crossings, covered } of read) {
-      for (const c of crossings) {
-        const [lo, hi] = [Math.min(c.from, c.to), Math.max(c.from, c.to)];
-        if (!reached.some(([a, b]) => a <= hi && b >= lo)) {
-          h.departures.push(departureOf(c));
-        }
-      }
-      for (const span of covered.flatMap((c) => outside(c, reached))) {
-        h.covered.push(span);
-      }
-      reached = merged([...reached, ...covered]);
-    }
-  }
-  function byPlaceOnR(a, b) {
-    var _a, _b, _c, _d;
-    var _e, _f, _g, _h;
-    const rest = () => {
-      const x = JSON.stringify([a.covered, a.crossings]);
-      const y = JSON.stringify([b.covered, b.crossings]);
-      return x < y ? -1 : Number(x > y);
-    };
-    return ((_e = (_a = a.covered[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _e !== void 0 ? _e : 0) - ((_f = (_b = b.covered[0]) === null || _b === void 0 ? void 0 : _b[0]) !== null && _f !== void 0 ? _f : 0) || ((_g = (_c = a.covered.at(-1)) === null || _c === void 0 ? void 0 : _c[1]) !== null && _g !== void 0 ? _g : 0) - ((_h = (_d = b.covered.at(-1)) === null || _d === void 0 ? void 0 : _d[1]) !== null && _h !== void 0 ? _h : 0) || rest();
-  }
-  function departureOf(c) {
-    const repeated = c.to < c.from ? c.from - c.to : 0;
-    return {
-      refStart: c.from,
-      refEnd: repeated > 0 ? c.from : c.to,
-      altLength: c.ownBp + c.invertedBp + repeated,
-      invertedBp: c.invertedBp,
-      repeatedBp: repeated,
-      ...repeated > 0 ? { copied: [c.to, c.from] } : {},
-      ...c.loaded ? {} : { loaded: false },
-      ...c.gap ? { gap: true } : {}
-    };
-  }
-  function outside([lo, hi], spans) {
-    const out = [];
-    let from = lo;
-    for (const [a, b] of spans) {
-      if (b > from && a < hi) {
-        if (a > from) {
-          out.push([from, a]);
-        }
-        from = b;
-      }
-    }
-    if (from < hi) {
-      out.push([from, hi]);
-    }
-    return out;
-  }
-  function coveredOnce(spans) {
-    const points = [...new Set(spans.flat())].sort((a, b) => a - b);
-    const out = [];
-    let lastPath = -1;
-    for (let k = 0; k + 1 < points.length; k++) {
-      const a = points[k];
-      const b = points[k + 1];
-      const paths = spans.flatMap(([s, e], i) => s <= a && e >= b ? [i] : []);
-      const last = out.at(-1);
-      if (paths.length !== 1) {
-        lastPath = -1;
-      } else if (last && paths[0] === lastPath && last[1] === a) {
-        last[1] = b;
-      } else {
-        out.push([a, b]);
-        lastPath = paths[0];
-      }
-    }
-    return out;
-  }
-  var FORMS_STEP_BUDGET = 16e6;
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
-  var refOf2 = (d) => d.refEnd - d.refStart;
-  var deltaOf = (d) => d.altLength - refOf2(d);
-  function joinRun(departures, joinBp) {
-    const out = [];
-    for (const d of departures) {
-      const last = out.at(-1);
-      if (last && !last.gap && !d.gap && d.refStart - last.refEnd < joinBp) {
-        last.refEnd = Math.max(last.refEnd, d.refEnd);
-        last.delta += deltaOf(d);
-        last.refBp += refOf2(d);
-        last.ownBp += d.altLength;
-        last.invertedBp += d.invertedBp;
-        last.repeatedBp += d.repeatedBp;
-        last.loaded && (last.loaded = d.loaded !== false);
-        if (d.copied) {
-          last.copied = last.copied ? [
-            Math.min(last.copied[0], d.copied[0]),
-            Math.max(last.copied[1], d.copied[1])
-          ] : d.copied;
-        }
-      } else {
-        out.push({
-          refStart: d.refStart,
-          refEnd: d.refEnd,
-          delta: deltaOf(d),
-          refBp: refOf2(d),
-          ownBp: d.altLength,
-          invertedBp: d.invertedBp,
-          repeatedBp: d.repeatedBp,
-          ...d.copied ? { copied: d.copied } : {},
-          loaded: d.loaded !== false,
-          ...d.gap ? { gap: true } : {}
-        });
-      }
-    }
-    return out;
-  }
-  function joinDepartures(departures, joinBp) {
-    const structural = departures.filter(isStructural);
-    return joinRun(structural.filter((d) => {
-      var _a;
-      return (_a = d.gap) !== null && _a !== void 0 ? _a : isSmall(d);
-    }), joinBp).filter((d) => !d.gap).concat(joinRun(structural.filter((d) => {
-      var _a;
-      return (_a = d.gap) !== null && _a !== void 0 ? _a : !isSmall(d);
-    }), joinBp)).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
-  }
-  var touchesWindow = (run, window) => run.refStart === run.refEnd ? run.refStart >= window.start && run.refStart <= window.end : run.refEnd > window.start && run.refStart < window.end;
-  function reachOf(runs, window) {
-    return runs.filter((run) => touchesWindow(run, window)).reduce((span, run) => ({
-      start: Math.min(span.start, run.refStart),
-      end: Math.max(span.end, run.refEnd)
-    }), window);
-  }
-  function crossedSpan(haplotypes, window, { joinBp = STRUCTURAL_BP, exclude = [], loadedOnly = false } = {}) {
-    return reachOf(haplotypes.filter((h) => !exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))).flatMap((h) => joinDepartures(h.departures.filter((d) => !d.gap && (!loadedOnly || d.loaded !== false)), joinBp)), window);
-  }
-
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
-  function checkRange(refName, start, end) {
-    if (!Number.isFinite(start) || !Number.isFinite(end)) {
-      throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
-    }
-  }
-
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/constants.js
+  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.8/node_modules/@gmod/bgzf-filehandle/esm/constants.js
   var MAX_BGZF_BLOCK_SIZE = 1 << 16;
 
   // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/constants.js
@@ -5774,7 +4269,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/bgzfBlockScan.js
+  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.8/node_modules/@gmod/bgzf-filehandle/esm/bgzfBlockScan.js
   var BGZF_HEADER_SIZE = 18;
   var BGZF_TRAILER_SIZE = 8;
   var BGZF_MIN_BLOCK_SIZE = BGZF_HEADER_SIZE + BGZF_TRAILER_SIZE;
@@ -5813,7 +4308,7 @@
     return blocks;
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/wasm/bgzf-wasm-inlined.js
+  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.8/node_modules/@gmod/bgzf-filehandle/esm/wasm/bgzf-wasm-inlined.js
   var __webpack_require__ = {};
   (() => {
     __webpack_require__.d = (exports, definition) => {
@@ -5862,7 +4357,7 @@
     decompress_all: () => decompress_all,
     decompress_chunk_slice: () => decompress_chunk_slice
   });
-  var pkg_bgzf_wasm_bg_namespaceObject = "data:application/wasm;base64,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ADcCCCABQQhqQcCTwAAgACgCCEEBQQAQFQALLAIBfwF+IwBBEGsiASQAIAApAgAhAiABIAA2AgwgASACNwIEIAFBBGoQYwALIwEBfyMAQRBrIgIkACACIAE2AgwgAiAANgIIIAJBCGoQYgALJQEBfwJAQbyIwAAQKCIARQ0AIAAPC0Hwh8AAQTpBrIjAABA1AAsgAAJAIAEoAgBFDQAgAEGIlsAANgIEIAAgATYCAA8LAAseAQF/AkAgACgCACICRQ0AIAEgAiAAKAIEEEkPCwALGwEBfxBnIABBBGpBBBBVIgEgADYCACABQQRqCx4BAX8CQCAAKAIAIgFBAUgNACAAKAIEIAFBARBPCwseACAAKAIAIAAoAgRBACgCoJ1AIgBBBCAAGxEEAAALHAEBfwJAIAAoAgAiAUUNACAAKAIEIAFBARBPCwsXAAJAIAFBCUkNACABIAAQDg8LIAAQAgsVACAAQXxqIgAgACgCAEEEakEEEE8LFAACQCAARQ0AIAAgARBcAAsQUgALEQAgACABQQF0QQFyIAIQLgALEgACQCABRQ0AIAAgASACEE8LCxIAIAAgASACIAMgBEEAIAUQAwsVAAJAIABFDQAgACAAKAKoWhECAAsLGgAgAEEAKQLElEA3AgggAEEAKQK8lEA3AgALGgAgAEEAKQK0lEA3AgggAEEAKQKslEA3AgALFgAgACgCACABIAIgACgCBCgCDBEHAAsNACAAIAEgAiADEAYPCxQAQQAgADYC9JxAQQBBATYC8JxACxMAIABBiJbAADYCBCAAIAE2AgALEAAgASAAKAIAIAAoAgQQSQsQACABIAAoAgAgACgCBBALCwsAIAAgASACECcPCwoAIAAgARBmGgALDwAgAEHck8AAIAEgAhAMCxEAQeCWwABBI0H0lsAAEC4ACw4AQcyYwABBMyAAEC4ACwsAIAAjAGokACMACwkAIAAgARBADwsJACAAIAEQKw8LCQAgACABEF4ACwwAQeeFwABBGxBXAAsNAEGChsAAQc8AEFcACwkAIAEgABA4AAsMACAAIAEpAgA3AwALCQAgASAAEFoACw0AIAFB5ZjAAEEYEAsLCAAgACABEAALCAAgACABEAELCQAgACgCABBGCwcAIAAQNgALBwAgABA+AAsHACAAECMACwsAQQBBAToAtJ1ACwkAIABBADYCAAsFABBoAAsDAA8LAwAACwIACwv0HAIAQYCAwAAL/RgWc2xpY2UgaW5kZXggc3RhcnRzIGF0IMANIGJ1dCBlbmRzIGF0IMAAEnJhbmdlIHN0YXJ0IGluZGV4IMAiIG91dCBvZiByYW5nZSBmb3Igc2xpY2Ugb2YgbGVuZ3RoIMAAEHJhbmdlIGVuZCBpbmRleCDAIiBvdXQgb2YgcmFuZ2UgZm9yIHNsaWNlIG9mIGxlbmd0aCDAAC9ydXN0Yy9iOTQwMDg0ZDdlYjZhMjk5ZWI0YmZlYjhlMzQ5MDFiYzA1MWU3YWM0L2xpYnJhcnkvc3RkL3NyYy9zeXMvc3luYy9yd2xvY2svbm9fdGhyZWFkcy5ycwAvY2FyZ28vcmVnaXN0cnkvc3JjL2luZGV4LmNyYXRlcy5pby0xOTQ5Y2Y4YzZiNWI1NTdmL3dhc20tYmluZGdlbi0wLjIuMTI2L3NyYy9leHRlcm5yZWYucnMAL3J1c3RjL2I5NDAwODRkN2ViNmEyOTllYjRiZmViOGUzNDkwMWJjMDUxZTdhYzQvbGlicmFyeS9hbGxvYy9zcmMvcmF3X3ZlYy9tb2QucnMAL3J1c3QvZGVwcy9kbG1hbGxvYy0wLjIuMTQvc3JjL2RsbWFsbG9jLnJzAC9jYXJnby9yZWdpc3RyeS9zcmMvaW5kZXguY3JhdGVzLmlvLTE5NDljZjhjNmI1YjU1N2YvbGliZGVmbGF0ZXItMS4yNS4yL3NyYy9saWIucnMAFQIQAAoAAAAcAAAAJAAAABUCEAAKAAAAwgAAACkAAAAVAhAACgAAALYAAAAnAAAAFQIQAAoAAABxAAAAHAAAABUCEAAKAAAAbQAAAEEAAABkZWNvbXByZXNzaW9uIGZhaWxlZGludmFsaWQgYmd6ZiBoZWFkZXIAFQIQAAoAAABMAAAAPQAAAGF0dGVtcHRlZCB0byB0YWtlIG93bmVyc2hpcCBvZiBSdXN0IHZhbHVlIHdoaWxlIGl0IHdhcyBib3Jyb3dlZG51bGwgcG9pbnRlciBwYXNzZWQgdG8gcnVzdHJlY3Vyc2l2ZSB1c2Ugb2YgYW4gb2JqZWN0IGRldGVjdGVkIHdoaWNoIHdvdWxkIGxlYWQgdG8gdW5zYWZlIGFsaWFzaW5nIGluIHJ1c3QAAAD2ABAAWgAAAIQAAAARAAAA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";
+  var pkg_bgzf_wasm_bg_namespaceObject = "data:application/wasm;base64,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AEEANgIACwUAEGgACwMADwsDAAALAgALC/QcAgBBgIDAAAv9GBZzbGljZSBpbmRleCBzdGFydHMgYXQgwA0gYnV0IGVuZHMgYXQgwAAScmFuZ2Ugc3RhcnQgaW5kZXggwCIgb3V0IG9mIHJhbmdlIGZvciBzbGljZSBvZiBsZW5ndGggwAAQcmFuZ2UgZW5kIGluZGV4IMAiIG91dCBvZiByYW5nZSBmb3Igc2xpY2Ugb2YgbGVuZ3RoIMAAL3J1c3RjL2I5NDAwODRkN2ViNmEyOTllYjRiZmViOGUzNDkwMWJjMDUxZTdhYzQvbGlicmFyeS9zdGQvc3JjL3N5cy9zeW5jL3J3bG9jay9ub190aHJlYWRzLnJzAC9jYXJnby9yZWdpc3RyeS9zcmMvaW5kZXguY3JhdGVzLmlvLTE5NDljZjhjNmI1YjU1N2Yvd2FzbS1iaW5kZ2VuLTAuMi4xMjYvc3JjL2V4dGVybnJlZi5ycwAvcnVzdGMvYjk0MDA4NGQ3ZWI2YTI5OWViNGJmZWI4ZTM0OTAxYmMwNTFlN2FjNC9saWJyYXJ5L2FsbG9jL3NyYy9yYXdfdmVjL21vZC5ycwAvcnVzdC9kZXBzL2RsbWFsbG9jLTAuMi4xNC9zcmMvZGxtYWxsb2MucnMAL2NhcmdvL3JlZ2lzdHJ5L3NyYy9pbmRleC5jcmF0ZXMuaW8tMTk0OWNmOGM2YjViNTU3Zi9saWJkZWZsYXRlci0xLjI1LjIvc3JjL2xpYi5ycwAVAhAACgAAABwAAAAkAAAAFQIQAAoAAADCAAAAKQAAABUCEAAKAAAAtgAAACcAAAAVAhAACgAAAHEAAAAcAAAAFQIQAAoAAABtAAAAQQAAAGRlY29tcHJlc3Npb24gZmFpbGVkaW52YWxpZCBiZ3pmIGhlYWRlcgAVAhAACgAAAEwAAAA9AAAAYXR0ZW1wdGVkIHRvIHRha2Ugb3duZXJzaGlwIG9mIFJ1c3QgdmFsdWUgd2hpbGUgaXQgd2FzIGJvcnJvd2VkbnVsbCBwb2ludGVyIHBhc3NlZCB0byBydXN0cmVjdXJzaXZlIHVzZSBvZiBhbiBvYmplY3QgZGV0ZWN0ZWQgd2hpY2ggd291bGQgbGVhZCB0byB1bnNhZmUgYWxpYXNpbmcgaW4gcnVzdAAAAPYAEABaAAAAhAAAABEAAAD2ABAAWgAAAJIAAAARAAAAbGliZGVmbGF0ZV9kZWZsYXRlX2RlY29tcHJlc3MgcmV0dXJuZWQgYW4gdW5rbm93biBlcnJvciB0eXBlOiB0aGlzIGlzIGFuIGludGVybmFsIGJ1ZyB0aGF0ICoqbXVzdCoqIGJlIGZpeGVkzQEQAFIAAAANAQAAFQAAAGxpYmRlZmxhdGVfYWxsb2NfZGVjb21wcmVzc29yIHJldHVybmVkIE5VTEw6IG91dCBvZiBtZW1vcnkAAM0BEABSAAAAnQAAABEAAAAMAAAAAgAAAAMAAAAAAAAAAAAAABAREgAIBwkGCgULBAwDDQIOAQ8AAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAIAAAADAAAABAAAAAUAAAAGAAAABwAAAAgAAAAJAAAACgAAAAsAAAAMAAAADQAAAA4AAAAPAAAAEAAAABEAAAASAAAAAAAAAAEAAAACAAAAAwAAAAQAAQAFAAEABwACAAkAAgANAAMAEQADABkABAAhAAQAMQAFAEEABQBhAAYAgQAGAMEABwABAQcAgQEIAAECCAABAwkAAQQJAAEGCgABCAoAAQwLAAEQCwABGAwAASAMAAEwDQABQA0AAWANAAFgDQABYAAAAIAAAAGAAAACgAAAA4AAAASAAAAFgAAABoAAAAeAAAAIgAAACYAAAAqAAAALgAAADIAAAA2AAAAOgAAAD4AAABCAAAARgAAAEoAAABOAAAAUgAAAFYAAABaAAAAXgAAAGIAAABmAAAAagAAAG4AAAByAAAAdgAAAHoAAAB+AAAAggAAAIYAAACKAAAAjgAAAJIAAACWAAAAmgAAAJ4AAACiAAAApgAAAKoAAACuAAAAsgAAALYAAAC6AAAAvgAAAMIAAADGAAAAygAAAM4AAADSAAAA1gAAANoAAADeAAAA4gAAAOYAAADqAAAA7gAAAPIAAAD2AAAA+gAAAP4AAAECAAABBgAAAQoAAAEOAAABEgAAARYAAAEaAAABHgAAASIAAAEmAAABKgAAAS4AAAEyAAABNgAAAToAAAE+AAABQgAAAUYAAAFKAAABTgAAAVIAAAFWAAABWgAAAV4AAAFiAAABZgAAAWoAAAFuAAABcgAAAXYAAAF6AAABfgAAAYIAAAGGAAABigAAAY4AAAGSAAABlgAAAZoAAAGeAAABogAAAaYAAAGqAAABrgAAAbIAAAG2AAABugAAAb4AAAHCAAABxgAAAcoAAAHOAAAB0gAAAdYAAAHaAAAB3gAAAeIAAAHmAAAB6gAAAe4AAAHyAAAB9gAAAfoAAAH+AAACAgAAAgYAAAIKAAACDgAAAhIAAAIWAAACGgAAAh4AAAIiAAACJgAAAioAAAIuAAACMgAAAjYAAAI6AAACPgAAAkIAAAJGAAACSgAAAk4AAAJSAAACVgAAAloAAAJeAAACYgAAAmYAAAJqAAACbgAAAnIAAAJ2AAACegAAAn4AAAKCAAAChgAAAooAAAKOAAACkgAAApYAAAKaAAACngAAAqIAAAKmAAACqgAAAq4AAAKyAAACtgAAAroAAAK+AAACwgAAAsYAAALKAAACzgAAAtIAAALWAAAC2gAAAt4AAALiAAAC5gAAAuoAAALuAAAC8gAAAvYAAAL6AAAC/gAAAwIAAAMGAAADCgAAAw4AAAMSAAADFgAAAxoAAAMeAAADIgAAAyYAAAMqAAADLgAAAzIAAAM2AAADOgAAAz4AAANCAAADRgAAA0oAAANOAAADUgAAA1YAAANaAAADXgAAA2IAAANmAAADagAAA24AAANyAAADdgAAA3oAAAN+AAADggAAA4YAAAOKAAADjgAAA5IAAAOWAAADmgAAA54AAAOiAAADpgAAA6oAAAOuAAADsgAAA7YAAAO6AAADvgAAA8IAAAPGAAADygAAA84AAAPSAAAD1gAAA9oAAAPeAAAD4gAAA+YAAAPqAAAD7gAAA/IAAAP2AAAD+gAAA/4AAoAAAAAADAAAABAAAAAUAAAAGAAAABwAAAAgAAAAJAAAACgABAAsAAQANAAEADwABABEAAgATAAIAFwACABsAAgAfAAMAIwADACsAAwAzAAMAOwAEAEMABABTAAQAYwAEAHMABQCDAAUAowAFAMMABQDjAAAAAgEAAAIBAAACAQAAAAAIAAAABAAAAAUAAAAGAAAABwAAAAgAAAAJAAAADAAAAAQAAAAKAAAACwAAAAwAAAAAAAAACAAAAAQAAAANAAAADgAAAA8AAAAQAAAAEQAAABAAAAAEAAAAEgAAABMAAAAUAAAACAAAAFz26V/cAva58cFwbPJhwSTy7zhUTX+ApB6nbeU+Qjz+YXNzZXJ0aW9uIGZhaWxlZDogcHNpemUgPj0gc2l6ZSArIG1pbl9vdmVyaGVhZAAAogEQACoAAADpBAAACQAAAGFzc2VydGlvbiBmYWlsZWQ6IHBzaXplIDw9IHNpemUgKyBtYXhfb3ZlcmhlYWQAAKIBEAAqAAAA7wQAAA0AAACiARAAKgAAAE0FAAAeAAAAcndsb2NrIG92ZXJmbG93ZWQgcmVhZCBsb2Nrc5gAEABdAAAAGAAAACwAAAAAAAAACAAAAAQAAAAVAAAACQAAAAwAAAAEAAAAFgAAAHJ3bG9jayBoYXMgbm90IGJlZW4gbG9ja2VkIGZvciByZWFkaW5nAACYABAAXQAAAEEAAAAJAAAAY2FwYWNpdHkgb3ZlcmZsb3cAAABRARAAUAAAABwAAAAFAAAAMDAwMTAyMDMwNDA1MDYwNzA4MDkxMDExMTIxMzE0MTUxNjE3MTgxOTIwMjEyMjIzMjQyNTI2MjcyODI5MzAzMTMyMzMzNDM1MzYzNzM4Mzk0MDQxNDI0MzQ0NDU0NjQ3NDg0OTUwNTE1MjUzNTQ1NTU2NTc1ODU5NjA2MTYyNjM2NDY1NjY2NzY4Njk3MDcxNzI3Mzc0NzU3Njc3Nzg3OTgwODE4MjgzODQ4NTg2ODc4ODg5OTA5MTkyOTM5NDk1OTY5Nzk4OTlhdHRlbXB0IHRvIGRpdmlkZSBieSB6ZXJvUmVmQ2VsbCBhbHJlYWR5IGJvcnJvd2VkAEGAmcAAC+QDAAAAAAAAAAABAAAAAAAAAAEAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA/w8AAAApBG5hbWUBIgFUH19fd2JpbmRnZW5fYWRkX3RvX3N0YWNrX3BvaW50ZXIASAlwcm9kdWNlcnMBDHByb2Nlc3NlZC1ieQIGd2FscnVzBjAuMjYuNAx3YXNtLWJpbmRnZW4TMC4yLjEyNiAoMjFhYzgwNGE5KQ==";
   var ChunkSliceResult = class _ChunkSliceResult {
     static __wrap(ptr) {
       const obj = Object.create(_ChunkSliceResult.prototype);
@@ -6099,7 +4594,7 @@
     return { buffer, cpositions, dpositions };
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/inflateBlocks.js
+  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.8/node_modules/@gmod/bgzf-filehandle/esm/inflateBlocks.js
   var MAX_INFLATE_BYTES = 8 * 1024 * 1024;
   function inflateFootprint(blocks) {
     let total = 0;
@@ -6203,7 +4698,7 @@
     return { blocks: resultBlocks };
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/util.js
+  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.8/node_modules/@gmod/bgzf-filehandle/esm/util.js
   function concatUint8Array(args) {
     let total = 0;
     for (const entry2 of args) {
@@ -6218,7 +4713,7 @@
     return mergedArray;
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.5/node_modules/@gmod/bgzf-filehandle/esm/unzip.js
+  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.8.8/node_modules/@gmod/bgzf-filehandle/esm/unzip.js
   var BGZF_MIN_BLOCK_SIZE2 = 26;
   function hasGzipHeader(data) {
     return data[0] === 31 && data[1] === 139;
@@ -6288,6 +4783,7 @@
     const dpositions = [];
     const slices = [];
     let dpos = minv.dataPosition;
+    let end = minv.blockPosition;
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i];
       const info = infos[i];
@@ -6295,17 +4791,18 @@
       cpositions.push(info.filePosition);
       dpositions.push(dpos);
       const start = i === 0 ? minv.dataPosition : 0;
-      const end = isLast ? Math.min(maxv.dataPosition + 1, block.length) : block.length;
-      if (start < end) {
-        slices.push(block.subarray(start, end));
+      const stop = isLast ? Math.min(maxv.dataPosition + 1, block.length) : block.length;
+      if (start < stop) {
+        slices.push(block.subarray(start, stop));
       }
       dpos += Math.max(0, block.length - start);
+      end = info.filePosition + info.compressedSize;
       if (isLast) {
-        cpositions.push(info.filePosition + info.compressedSize);
-        dpositions.push(dpos);
         break;
       }
     }
+    cpositions.push(end);
+    dpositions.push(dpos);
     return {
       slices,
       // Float64Array to match the wasm path's shape exactly — a caller must not
@@ -6373,7 +4870,7 @@
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -6390,7 +4887,7 @@
     ["detail", ["nodes", "route", "walk"]],
     ["blocks", ["blocks"]]
   ]);
-  async function unitLines(bytes, unit) {
+  async function unitText(bytes, unit) {
     const text2 = await unzip(bytes).then((unzipped) => decoder.decode(unzipped), (error) => {
       throw new WalkFormatError(`${unit} is not whole gzip members`, {
         cause: error
@@ -6399,8 +4896,11 @@
     if (!text2.endsWith("\n")) {
       throw new WalkFormatError(`${unit} ends partway through a line: ${JSON.stringify(text2.slice(-40))}`);
     }
-    return text2.split("\n").filter((line) => line !== "");
+    return text2;
   }
+  var linesOf = (text2) => text2.split("\n").filter((line) => line !== "");
+  var unitLines = async (bytes, unit) => linesOf(await unitText(bytes, unit));
+  var unitHead = (unit) => ["#unit", unit.refName, unit.start, unit.end, unit.kind, unit.name].join("	");
   function unitName(unit) {
     return `The unit at byte ${unit.offset} of the walk file, ${unit.refName}'s ${unit.kind} ${unit.name} over [${unit.start}, ${unit.end}) as its table lists it,`;
   }
@@ -6451,14 +4951,7 @@
   function checkUnit(unit, head, rows) {
     var _a;
     var _b, _c;
-    const stated2 = [
-      "#unit",
-      unit.refName,
-      unit.start,
-      unit.end,
-      unit.kind,
-      unit.name
-    ].join("	");
+    const stated2 = unitHead(unit);
     const kinds = ROW_KINDS.get(unit.kind);
     let stray;
     let extra;
@@ -6617,16 +5110,22 @@
       this.tableReads = /* @__PURE__ */ new Map();
       this.directoryBytes = once(() => this.directory.readFile());
       this.readDirectory = once(async () => parseDirectory(decoder.decode(await this.directoryBytes()), this.kind));
-      this.header = once(async () => {
-        var _a, _b;
+      this.headerLines = once(async () => {
+        var _a;
         const directory2 = await this.readDirectory();
         const { offset, length } = directory2.header;
         const header = await unitLines(await this.data.read(length, offset), "The header unit");
-        const { size } = await this.data.stat();
         if (header[0] !== directory2.walks.join("	")) {
           throw new WalkFormatError(`The ${this.noun}'s directory does not match its data: the directory states ${directory2.walks.join(" ")}, the data ${(_a = header[0]) !== null && _a !== void 0 ? _a : `no ${this.kind} line`}`);
-        } else if (size > 0 && directory2.bytes !== size) {
-          throw new WalkFormatError(`The ${this.noun}'s directory does not match its data: the directory states ${(_b = directory2.bytes) !== null && _b !== void 0 ? _b : "no"} bytes, the data holds ${size}`);
+        }
+        return header;
+      });
+      this.header = once(async () => {
+        const header = await this.headerLines();
+        const { bytes } = await this.readDirectory();
+        const { size } = await this.data.stat();
+        if (size > 0 && bytes !== size) {
+          throw new WalkFormatError(`The ${this.noun}'s directory does not match its data: the directory states ${bytes !== null && bytes !== void 0 ? bytes : "no"} bytes, the data holds ${size}`);
         }
         return header;
       });
@@ -6653,14 +5152,25 @@
     // and the data agree
     async sequences() {
       await this.header();
+      return this.sequenceNames();
+    }
+    // The same from the directory alone
+    async sequenceNames() {
       return [...(await this.readDirectory()).tables.keys()];
     }
     // A sequence's units in file order, once the directory and the data
     // agree; none for a sequence the file lacks
     async units(refName) {
-      var _a;
+      const table = this.sequenceTable(refName);
+      table.catch(() => void 0);
+      await this.header();
+      return (await table).units;
+    }
+    // A sequence's length and units by its table, with no stat() call; none and
+    // 0 for a sequence the file lacks
+    async sequenceTable(refName) {
       const [table] = await this.tables([refName]);
-      return (_a = table === null || table === void 0 ? void 0 : table.units) !== null && _a !== void 0 ? _a : [];
+      return table !== null && table !== void 0 ? table : { length: 0, units: [] };
     }
     // Each sequence's length, as the directory states it or else as its
     // table does, once the directory and the data agree; 0 for a sequence
@@ -6668,7 +5178,10 @@
     async lengths(refNames) {
       const { lengths } = await this.readDirectory();
       const unstated = refNames.filter((refName) => !lengths.has(refName));
-      const [, tables] = await Promise.all([this.header(), this.tables(unstated)]);
+      const reading = this.tables(unstated);
+      reading.catch(() => void 0);
+      await this.header();
+      const tables = await reading;
       const read = new Map(unstated.map((refName, k) => [refName, tables[k]]));
       return refNames.map((refName) => {
         var _a;
@@ -6703,7 +5216,7 @@
       const range2 = directory.tables.get(refName);
       const read = (_a = this.tableReads.get(refName)) !== null && _a !== void 0 ? _a : once(async () => {
         const [checked, table] = await Promise.allSettled([
-          this.header(),
+          this.headerLines(),
           range2 && fetch2 ? this.table(refName, directory, range2, fetch2) : { length: 0, units: [] }
         ]);
         if (checked.status === "rejected") {
@@ -6754,13 +5267,10 @@
       }
       return { length, units };
     }
-    /**
-     * The lines of each unit, without its `#unit` line, in the order given.
-     * Units not held whose byte ranges touch are fetched by one read, which
-     * stops once every caller of every unit of it has aborted, and each unit
-     * is gunzipped on its own.
-     */
-    async read(units, signal) {
+    // Each unit's bytes, by its offset. Units not held whose byte ranges touch
+    // are fetched by one read, which stops once every caller of every unit of it
+    // has aborted
+    bytesOf(units, signal) {
       const wanted = [...new Map(units.map((u) => [u.offset, u])).values()].filter((u) => u.length > 0);
       const runOf = /* @__PURE__ */ new Map();
       for (const run of touchingUnits(wanted.filter((unit) => !this.unitBytes.has(unit)))) {
@@ -6774,19 +5284,29 @@
           return String((_a = run[0]) === null || _a === void 0 ? void 0 : _a.offset);
         }
       });
-      const held = /* @__PURE__ */ new Map();
-      await Promise.all(wanted.map(async (unit) => {
+      return wanted.map((unit) => {
         var _a, _b, _c;
         const run = (_a = runOf.get(unit)) !== null && _a !== void 0 ? _a : [unit];
         const first = (_b = run[0]) !== null && _b !== void 0 ? _b : unit;
         const last = (_c = run.at(-1)) !== null && _c !== void 0 ? _c : unit;
-        const bytes = await this.unitBytes.get(unit, signal, async (wantedBy) => {
+        const bytes = this.unitBytes.get(unit, signal, async (wantedBy) => {
           const fetched = await fetches.get(run, wantedBy, (reading) => this.data.read(last.offset + last.length - first.offset, first.offset, { signal: reading }));
           const at2 = unit.offset - first.offset;
           return new Uint8Array(fetched.subarray(at2, at2 + unit.length));
         });
+        return { unit, bytes };
+      });
+    }
+    /**
+     * The lines of each unit, without its `#unit` line, in the order given.
+     * Units are fetched as bytesOf does, and each is gunzipped on its own.
+     */
+    async read(units, signal) {
+      const held = /* @__PURE__ */ new Map();
+      await Promise.all(this.bytesOf(units, signal).map(async ({ unit, bytes }) => {
+        const read = await bytes;
         try {
-          const [head, ...rest] = await unitLines(bytes, unitName(unit));
+          const [head, ...rest] = await unitLines(read, unitName(unit));
           checkUnit(unit, head, rest);
           held.set(unit.offset, rest);
         } catch (error) {
@@ -6799,719 +5319,901 @@
         return (_a = held.get(unit.offset)) !== null && _a !== void 0 ? _a : [];
       });
     }
+    /**
+     * Hands `use` each unit's text one after another, with where its rows start
+     * past the `#unit` line, so that no more than one unit's is held. It makes
+     * the requests `read` does. `lines` checks the rows and gives what `read`
+     * gives, for a caller that does not check each row as it reads the text.
+     */
+    async each(units, signal, use) {
+      const reads = [];
+      const wanted = this.bytesOf(units, signal).map(({ unit, bytes }, k) => {
+        reads[k] = bytes;
+        bytes.catch(() => {
+        });
+        return unit;
+      });
+      for (const [k, unit] of wanted.entries()) {
+        signal === null || signal === void 0 ? void 0 : signal.throwIfAborted();
+        const bytes = await reads[k];
+        reads[k] = void 0;
+        const refuse2 = (error) => {
+          this.unitBytes.delete(unit);
+          throw error;
+        };
+        const text2 = await unitText(bytes, unitName(unit)).catch(refuse2);
+        const head = `${unitHead(unit)}
+`;
+        const lines = () => {
+          const [first, ...rest] = linesOf(text2);
+          try {
+            checkUnit(unit, first, rest);
+          } catch (error) {
+            refuse2(error);
+          }
+          return rest;
+        };
+        if (text2.startsWith(head)) {
+          use(unit, text2, head.length, lines);
+        } else {
+          use(unit, "", 0, lines);
+        }
+      }
+    }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
-  var COUNT_REASONS = Object.freeze({
-    unloaded: 1,
-    unattached: 2,
-    revisited: 4,
-    elsewhere: 8
-  });
-  function popcount(word) {
-    const pairs = word - (word >>> 1 & 1431655765);
-    const nibbles = (pairs & 858993459) + (pairs >>> 2 & 858993459);
-    return Math.imul(nibbles + (nibbles >>> 4) & 252645135, 16843009) >>> 24;
-  }
-  var Tally = class {
-    constructor(words) {
-      this.size = 0;
-      this.words = words;
-      this.bits = new Uint32Array(256 * words);
-      this.passes = new Float64Array(256);
-    }
-    add() {
-      if (this.size === this.passes.length) {
-        const bits = new Uint32Array(this.bits.length * 2);
-        bits.set(this.bits);
-        this.bits = bits;
-        const passes = new Float64Array(this.passes.length * 2);
-        passes.set(this.passes);
-        this.passes = passes;
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/foldedRuns.js
+  function foldedColumns(fragments, { threshold, changes }) {
+    let stretches = 0;
+    let held = 0;
+    for (const f of fragments) {
+      stretches += f.stretches.length;
+      for (const s of f.stretches) {
+        for (const range2 of s.folded) {
+          held += range2.to - range2.from;
+        }
       }
-      return this.size++;
     }
-    mark(k, haplotype) {
-      const at2 = k * this.words + (haplotype >>> 5);
-      this.bits[at2] = this.bits[at2] | 1 << (haplotype & 31);
-      this.passes[k] = this.passes[k] + 1;
+    const from = new Int32Array(stretches);
+    const to = new Int32Array(stretches);
+    const order = new Int32Array(held);
+    const numberOf = new Int32Array(changes.starts.length).fill(-1);
+    let k = 0;
+    let at2 = 0;
+    for (const f of fragments) {
+      for (const s of f.stretches) {
+        from[k] = at2;
+        for (const range2 of s.folded) {
+          for (let i = range2.from; i < range2.to; i++) {
+            const c = changes.order.at(i);
+            numberOf[c] = 0;
+            order[at2++] = c;
+          }
+        }
+        to[k++] = at2;
+      }
     }
-    count(k) {
-      let n = 0;
-      for (let w = 0; w < this.words; w++) {
-        n += popcount(this.bits[k * this.words + w]);
+    let listed2 = 0;
+    for (let c = 0; c < numberOf.length; c++) {
+      if (numberOf[c] === 0) {
+        numberOf[c] = listed2++;
+      }
+    }
+    for (let i = 0; i < held; i++) {
+      order[i] = numberOf[order[i]];
+    }
+    const column = (values) => {
+      const out = new Float64Array(listed2);
+      for (let c = 0; c < values.length; c++) {
+        if (numberOf[c] >= 0) {
+          out[numberOf[c]] = values[c];
+        }
+      }
+      return out;
+    };
+    return {
+      kind: "changes",
+      threshold,
+      apart: APART_BP,
+      from,
+      to,
+      order,
+      starts: column(changes.starts),
+      skippedBp: column(changes.skippedBp),
+      addedBp: column(changes.addedBp)
+    };
+  }
+  function breakpointsOf(fragments, { starts, skippedBp }) {
+    const n = fragments.reduce((sum, f) => sum + f.stretches.length, 0);
+    const ends = new Float64Array(2 * n);
+    let at2 = 0;
+    for (const f of fragments) {
+      for (const { lo, hi } of f.stretches) {
+        ends[at2++] = lo;
+        ends[at2++] = hi;
+      }
+    }
+    const changes = new Float64Array(2 * starts.length);
+    starts.forEach((start, c) => {
+      changes[2 * c] = start;
+      changes[2 * c + 1] = start + skippedBp[c];
+    });
+    return { changes: changes.sort(), ends: ends.sort() };
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  var ATTACH_BP = 65536;
+  function squeezer(holes, refName) {
+    const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
+    return spans.length === 0 ? (bp) => bp : (bp) => {
+      let out = bp;
+      for (const { start, end } of spans) {
+        if (end > bp) {
+          break;
+        }
+        out -= end - start;
+      }
+      return out;
+    };
+  }
+  function adjacentSteps(d, squeeze) {
+    return d.ownBp === 0 && d.leaveReversed === d.rejoinReversed && squeeze(d.leavePos) === squeeze(d.rejoinPos);
+  }
+  function departureKind(d, squeeze = (bp) => bp) {
+    if (d.leaveReversed !== d.rejoinReversed) {
+      return "switch";
+    }
+    const leave = squeeze(d.leavePos);
+    const rejoin = squeeze(d.rejoinPos);
+    return leave === rejoin ? "adjacent" : (d.leaveReversed ? rejoin > leave : rejoin < leave) ? "back" : "forward";
+  }
+  var lacksContig = (d) => d.missingBp > 0;
+  function departureStretch(d) {
+    const leaveBase = d.leaveReversed ? d.leavePos : d.leavePos - 1;
+    const rejoinBase = d.rejoinReversed ? d.rejoinPos - 1 : d.rejoinPos;
+    const lo = Math.max(0, Math.min(leaveBase, rejoinBase));
+    return [lo, Math.max(lo, leaveBase, rejoinBase) + 1];
+  }
+  function leavesOrRejoinsOn(d, span) {
+    const [lo, hi] = departureStretch(d);
+    const on2 = (base) => base >= span.start && base < span.end;
+    return on2(lo) || on2(hi - 1);
+  }
+  var attachesOwnSteps = (d, drawn, attachBp) => d.ownBp <= attachBp && leavesOrRejoinsOn(d, drawn);
+  var count = (field, row, least2 = 0) => {
+    const n = Number(field);
+    if (field === void 0 || field === "" || !Number.isInteger(n) || n < least2) {
+      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
+    }
+    return n;
+  };
+  var strand = (field, row) => {
+    if (field !== "+" && field !== "-") {
+      throw new WalkRowError(`not a departure row: ${row.join("	")}`);
+    }
+    return field === "-";
+  };
+  var N_TAG = "nBp:i:";
+  function taggedN(cols, from) {
+    const tag = cols.slice(from + 12).find((col) => col.startsWith(N_TAG));
+    return tag === void 0 ? {} : { nBp: count(tag.slice(N_TAG.length), cols, 1) };
+  }
+  function parseDepartureRow(cols, from = 3) {
+    const n = (k) => count(cols[from + k], cols);
+    const passes = (k) => count(cols[from + k], cols, 1);
+    return {
+      name: cols[from + 1],
+      hapStart: n(2),
+      ownBp: n(3),
+      missingBp: n(4),
+      leavePos: n(5),
+      leaveReversed: strand(cols[from + 6], cols),
+      leavePasses: passes(7),
+      rejoinPos: n(8),
+      rejoinReversed: strand(cols[from + 9], cols),
+      rejoinPasses: passes(10),
+      fromSteps: false,
+      ...taggedN(cols, from)
+    };
+  }
+  function departureOwnTiles(cols, from = 3) {
+    const field = cols[from + 11];
+    const starts = field === "." || field === void 0 ? [] : field.split(",");
+    return starts.map((start) => {
+      const n = Number(start);
+      if (start === "" || !Number.isSafeInteger(n) || n < 0) {
+        throw new WalkRowError(`a departure record's ownTiles is not a list of tile starts: ${cols.join("	")}`);
       }
       return n;
-    }
-    // whether a haplotype of `set` does not step k
-    lacks(k, set) {
-      let lacking2 = false;
-      for (let w = 0; w < this.words; w++) {
-        lacking2 || (lacking2 = (set[w] & ~this.bits[k * this.words + w]) !== 0);
-      }
-      return lacking2;
-    }
-  };
-  var anyOf = (set) => set.some((word) => word !== 0);
-  var lineKey = (name2, fragStart) => `${name2}	${fragStart}`;
-  var WalkTally = class {
-    // `stepsFiledAtPass`: the file states `revisited:i:0`, of which walk format
-    // 8 promises that every step on a reference node is filed at its pass
-    constructor(haplotypes, stepsFiledAtPass) {
-      this.nodeAt = /* @__PURE__ */ new Map();
-      this.nodeIds = [];
-      this.refPasses = [];
-      this.drawn = [];
-      this.linkAt = [];
-      this.linkEnds = [];
-      this.pieces = /* @__PURE__ */ new Map();
-      this.stretches = /* @__PURE__ */ new Map();
-      this.names = haplotypes;
-      this.stepsFiledAtPass = stepsFiledAtPass;
-      this.haplotypeIndex = new Map(haplotypes.map((name2, k) => [name2, k]));
-      const words = Math.max(1, Math.ceil(haplotypes.length / 32));
-      this.nodes = new Tally(words);
-      this.links = new Tally(words);
-      this.window = new Uint32Array(words);
-      this.unloaded = new Uint32Array(words);
-      this.unattached = new Uint32Array(words);
-    }
-    haplotype(name2) {
-      const listed2 = panSNHaplotypeOrSample(name2);
-      const k = this.haplotypeIndex.get(listed2);
-      if (k === void 0) {
-        throw new WalkFormatError(`The walk file has rows of ${name2}, and its header lists no haplotype ${listed2}`);
-      }
-      return k;
-    }
-    node(id) {
-      let k = this.nodeAt.get(id);
-      if (k === void 0) {
-        k = this.nodes.add();
-        this.nodeAt.set(id, k);
-        this.nodeIds.push(id);
-        this.refPasses.push(0);
-        this.drawn.push(false);
-      }
-      return k;
-    }
-    // The link from handle a to handle b, which is the link from b flipped to
-    // a flipped, held under whichever way round leaves the smaller end
-    link(a, b, nodeA = this.node(idOf(a)), nodeB = this.node(idOf(b))) {
-      var _a;
-      const endA = 2 * nodeA + (a & 1);
-      const endB = 2 * nodeB + (b & 1);
-      const forward2 = endA < (endB ^ 1) || endA === (endB ^ 1) && endB <= (endA ^ 1);
-      const from = forward2 ? endA : endB ^ 1;
-      const to = forward2 ? endB : endA ^ 1;
-      const held = (_a = this.linkAt[from]) !== null && _a !== void 0 ? _a : [];
-      this.linkAt[from] = held;
-      let k = -1;
-      for (let i = 0; i < held.length && k < 0; i += 2) {
-        k = held[i] === to ? held[i + 1] : -1;
-      }
-      if (k < 0) {
-        k = this.links.add();
-        held.push(to, k);
-        const [first, second] = canonicalLink(a, b);
-        this.linkEnds.push(first, second);
-      }
-      return k;
-    }
-    pathLink(r, i) {
-      let k = r.links[i];
-      if (k < 0) {
-        k = this.link(r.path.handles[i], r.path.handles[i + 1], r.nodes[i], r.nodes[i + 1]);
-        r.links[i] = k;
-      }
-      return k;
-    }
-    routesOf(rows, lengths) {
-      var _a, _b;
-      const previous = { id: 0 };
-      const routes = [];
-      const counted2 = [];
-      for (const cols of rows) {
-        if (cols[3] === "route") {
-          const entry2 = (_a = tokens(cols[4], previous, [])[0]) !== null && _a !== void 0 ? _a : NONE2;
-          const interior = tokens(cols[5], previous, []);
-          const exit2 = (_b = tokens(cols[6], previous, [])[0]) !== null && _b !== void 0 ? _b : NONE2;
-          const n = interior.length;
-          const nodes = new Int32Array(n);
-          const links = new Int32Array(n - 1 + (entry2 === NONE2 ? 0 : 1) + (exit2 === NONE2 ? 0 : 1));
-          let at2 = 0;
-          let bp = 0;
-          let before = entry2;
-          let beforeNode = entry2 === NONE2 ? -1 : this.node(idOf(entry2));
-          for (let k = 0; k < n; k++) {
-            const h = interior[k];
-            const length = lengths.get(idOf(h));
-            if (length === void 0) {
-              throw new WalkFormatError(`a route steps on node ${idOf(h)}, which its unit's nodes row lacks`);
-            }
-            bp += length;
-            const node = this.node(idOf(h));
-            nodes[k] = node;
-            if (before !== NONE2) {
-              links[at2++] = this.link(before, h, beforeNode, node);
-            }
-            before = h;
-            beforeNode = node;
-          }
-          if (before !== NONE2 && exit2 !== NONE2) {
-            links[at2++] = this.link(before, exit2, beforeNode);
-          }
-          routes.push({ entry: entry2, interior, exit: exit2 });
-          counted2.push({ nodes, links, bp });
-        }
-      }
-      return { routes, counted: counted2 };
-    }
-    walksOf(rows, routes) {
-      var _a;
-      var _b;
-      const walks = [];
-      for (const cols of rows) {
-        if (cols[3] === "walk") {
-          const choices = parseChoices(cols[10]);
-          let interior = 0;
-          for (let k = 0; k < choices.length; k += 4) {
-            interior += (_b = (_a = routes[choices[k]]) === null || _a === void 0 ? void 0 : _a.interior.length) !== null && _b !== void 0 ? _b : 0;
-          }
-          const [start, startCopy] = parseCopy(cols[9]);
-          walks.push({
-            name: cols[4],
-            fragStart: +cols[5],
-            hapOffset: +cols[6],
-            piece: +cols[7],
-            n: +cols[8],
-            interior,
-            span: { start: +cols[1], end: +cols[2] },
-            start,
-            startCopy,
-            choices
-          });
-        }
-      }
-      return walks;
-    }
-    lengthsOf(rows, into) {
-      for (const cols of rows) {
-        if (cols[3] === "nodes") {
-          const deltas = numbers(cols[4]);
-          const lengths = numbers(cols[5]);
-          let id = 0;
-          for (let k = 0; k < deltas.length; k++) {
-            id = checkedId(id + deltas[k]);
-            into.set(id, lengths[k]);
-          }
-        }
-      }
-      return into;
-    }
-    /**
-     * A tile's rows, split on tabs, ready to count. A tile of the window
-     * states how many times the reference passes each node of its R, which
-     * makes a count on that node exact where its pass lies on the drawn
-     * stretch and the file states `revisited:i:0`; a tile fetched to attach
-     * states nothing of the kind
-     */
-    tile(rows, tileStart, ofWindow) {
-      const path = new RefPath();
-      const lengths = /* @__PURE__ */ new Map();
-      const references2 = [];
-      for (const cols of refRows(rows)) {
-        const handles = tokens(cols[9], { id: 0 }, []);
-        const nodeLengths = numbers(cols[10]);
-        const passes = passCounts(cols, handles.length);
-        const from = path.handles.length;
-        path.add(handles, nodeLengths, +cols[6]);
-        for (let k = 0; k < handles.length; k++) {
-          const id = idOf(handles[k]);
-          lengths.set(id, nodeLengths[k]);
-          const node = this.node(id);
-          if (ofWindow) {
-            this.refPasses[node] = Math.max(this.refPasses[node], passes[k]);
-          }
-        }
-        references2.push({
-          name: cols[4],
-          fragStart: +cols[5],
-          piece: +cols[7],
-          hapOffset: +cols[6],
-          from,
-          to: path.handles.length
-        });
-      }
-      const r = {
-        path,
-        nodes: Int32Array.from(path.handles, (h) => this.node(idOf(h))),
-        links: new Int32Array(path.handles.length).fill(-1),
-        lengths: this.lengthsOf(rows, lengths)
-      };
-      const { routes, counted: counted2 } = this.routesOf(rows, r.lengths);
-      return {
-        start: tileStart,
-        r,
-        references: references2,
-        routes,
-        counted: counted2,
-        walks: this.walksOf(rows, routes),
-        abridged: rows.filter((cols) => cols[3] === "abridged").map((cols) => abridgedPiece(cols, tileStart))
-      };
-    }
-    // A detail unit's rows, decoded against its tile's R
-    detail(rows, tile) {
-      const lengths = this.lengthsOf(rows, new Map(tile.r.lengths));
-      const { routes, counted: counted2 } = this.routesOf(rows, lengths);
-      return {
-        start: tile.start,
-        r: tile.r,
-        references: [],
-        routes,
-        counted: counted2,
-        walks: this.walksOf(rows, routes),
-        abridged: []
-      };
-    }
-    // Marks the nodes of a window tile's R whose pass lies on `drawn`
-    placeReference(unit, drawn) {
-      var _a;
-      const { path, nodes } = unit.r;
-      for (let i = 0; i < path.handles.length; i++) {
-        const node = nodes[i];
-        (_a = this.drawn)[node] || (_a[node] = path.starts[i] < drawn.end && path.end(i) > drawn.start);
-      }
-    }
-    piece(name2, fragStart, piece, ends) {
-      var _a;
-      const key = lineKey(name2, fragStart);
-      const line = (_a = this.pieces.get(key)) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Map();
-      this.pieces.set(key, line);
-      line.set(piece, ends);
-      this.mark(this.window, ends.haplotype);
-    }
-    stretch(name2, start, end, loaded) {
-      var _a;
-      const held = (_a = this.stretches.get(name2)) !== null && _a !== void 0 ? _a : [];
-      this.stretches.set(name2, held);
-      held.push({ start, end, loaded });
-    }
-    mark(set, haplotype) {
-      set[haplotype >>> 5] = set[haplotype >>> 5] | 1 << (haplotype & 31);
-    }
-    // The reference's own piece in a window tile, counted on its haplotype
-    countReference(unit, { name: name2, fragStart, piece, from, to }) {
-      const haplotype = this.haplotype(name2);
-      const { r } = unit;
-      for (let i = from; i < to; i++) {
-        this.nodes.mark(r.nodes[i], haplotype);
-        if (i + 1 < to) {
-          this.links.mark(this.pathLink(r, i), haplotype);
-        }
-      }
-      this.piece(name2, fragStart, piece, {
-        haplotype,
-        first: to > from ? r.path.handles[from] : -1,
-        last: to > from ? r.path.handles[to - 1] : -1
-      });
-    }
-    /**
-     * A walk row's steps as the row decodes them, counted on its haplotype
-     * when `counting`, and its bp on its contig either way
-     */
-    walk(unit, walk, counting) {
-      const haplotype = this.haplotype(walk.name);
-      const { r, routes, counted: counted2 } = unit;
-      const { path } = r;
-      let first = -1;
-      let last = -1;
-      let bp = 0;
-      let emitted = 0;
-      traverse(path, routes, walk.start, walk.startCopy, walk.choices, walk.n, {
-        step: (handle, i) => {
-          first = first < 0 ? handle : first;
-          last = handle;
-          bp += path.before[i + 1] - path.before[i];
-          emitted++;
-          if (counting) {
-            this.nodes.mark(r.nodes[i], haplotype);
-          }
-        },
-        stretch: (from, to, forward2) => {
-          last = path.handleAt(to, forward2);
-          bp += forward2 ? path.before[to + 1] - path.before[from + 1] : path.before[from] - path.before[to];
-          emitted += Math.abs(to - from);
-          const low = Math.min(from, to);
-          const high = counting ? Math.max(from, to) : low - 1;
-          for (let j = low; j <= high; j++) {
-            if (j !== from) {
-              this.nodes.mark(r.nodes[j], haplotype);
-            }
-            if (j < high) {
-              this.links.mark(this.pathLink(r, j), haplotype);
-            }
-          }
-        },
-        route: (index, flip2) => {
-          const route = routes[index];
-          const { nodes, links, bp: routeBp } = counted2[index];
-          const n = route.interior.length;
-          first = first < 0 && n > 0 ? interiorAt(route, flip2, 0) : first;
-          last = n > 0 ? interiorAt(route, flip2, n - 1) : last;
-          bp += routeBp;
-          emitted += n;
-          if (counting) {
-            for (const node of nodes) {
-              this.nodes.mark(node, haplotype);
-            }
-            for (const link of links) {
-              this.links.mark(link, haplotype);
-            }
-          }
-          return true;
-        }
-      });
-      if (emitted !== walk.n) {
-        throw new WalkFormatError(`a walk row of ${walk.name} decodes to ${emitted} steps, not its ${walk.n}`);
-      }
-      if (counting) {
-        this.piece(walk.name, walk.fragStart, walk.piece, {
-          haplotype,
-          first,
-          last
-        });
-        this.stretch(walk.name, walk.hapOffset, walk.hapOffset + bp, true);
-      }
-      return bp;
-    }
-    /**
-     * An abridged piece the call does not load, from its blocks row: its steps
-     * on R exactly, counted on its haplotype, and its runs off R as bp, which
-     * leave the haplotype's counts off R lower bounds
-     */
-    blocks(unit, piece, blocks) {
-      const haplotype = this.haplotype(piece.name);
-      const { r } = unit;
-      const { path } = r;
-      const { from, to } = blockPositions(piece, blocks, path);
-      const count2 = from.length;
-      const firstOf = (k) => blocks.against[k] ? path.handleAt(to[k] - 1, false) : path.handleAt(from[k], true);
-      const lastOf = (k) => blocks.against[k] ? path.handleAt(from[k], false) : path.handleAt(to[k] - 1, true);
-      let offR = blocks.before + blocks.after;
-      for (let k = 0; k < count2; k++) {
-        for (let i = from[k]; i < to[k]; i++) {
-          this.nodes.mark(r.nodes[i], haplotype);
-          if (i + 1 < to[k]) {
-            this.links.mark(this.pathLink(r, i), haplotype);
-          }
-        }
-        if (k > 0 && blocks.off[k] === 0) {
-          this.links.mark(this.link(lastOf(k - 1), firstOf(k)), haplotype);
-        }
-        offR += blocks.off[k];
-      }
-      if (offR > 0) {
-        this.mark(this.unloaded, haplotype);
-      }
-      this.piece(piece.name, piece.fragStart, piece.piece, {
-        haplotype,
-        first: blocks.before > 0 ? -1 : firstOf(0),
-        last: blocks.after > 0 ? -1 : lastOf(count2 - 1)
-      });
-      this.stretch(piece.name, piece.hapOffset, piece.hapOffset + piece.hapBp, offR === 0);
-    }
-    // An abridged piece the call holds nothing of but its bp, which leaves its
-    // haplotype's counts off R lower bounds
-    unread(piece) {
-      const haplotype = this.haplotype(piece.name);
-      this.mark(this.unloaded, haplotype);
-      this.piece(piece.name, piece.fragStart, piece.piece, {
-        haplotype,
-        first: -1,
-        last: -1
-      });
-      this.stretch(piece.name, piece.hapOffset, piece.hapOffset + piece.hapBp, false);
-    }
-    /**
-     * Every departure record over the window: its haplotype is over the
-     * window, and one whose own sequence, less what lies between W lines, the
-     * counted pieces do not cover leaves that haplotype's counts off R lower
-     * bounds
-     */
-    departures(records) {
-      var _a;
-      for (const d of records) {
-        const haplotype = this.haplotype(d.name);
-        this.mark(this.window, haplotype);
-        const need = d.ownBp - d.missingBp;
-        let loaded = 0;
-        let held = 0;
-        for (const { start, end, loaded: whole } of (_a = this.stretches.get(d.name)) !== null && _a !== void 0 ? _a : []) {
-          const overlap = Math.max(0, Math.min(end, d.hapStart + d.ownBp) - Math.max(start, d.hapStart));
-          loaded += whole ? overlap : 0;
-          held += overlap;
-        }
-        if (need > 0 && loaded < need && held < need) {
-          this.mark(this.unattached, haplotype);
-        }
-      }
-    }
-    // The links between consecutive pieces of a line, where both are counted
-    // and the call loaded the steps either side
-    joinPieces() {
-      for (const line of this.pieces.values()) {
-        for (const [piece, ends] of line) {
-          const next = line.get(piece + 1);
-          if (next && ends.last >= 0 && next.first >= 0) {
-            this.links.mark(this.link(ends.last, next.first), ends.haplotype);
-          }
-        }
-      }
-    }
-    // Why the count of node k, or of a link with an end there, may fall short
-    // where one of `missing` does not step it: 0 on a node of a window tile's
-    // R passed once on the drawn stretch, in a file that states `revisited:i:0`
-    nodeReasons(k, missing) {
-      const passes = this.refPasses[k];
-      return this.stepsFiledAtPass && passes === 1 ? this.drawn[k] ? 0 : COUNT_REASONS.elsewhere : COUNT_REASONS.elsewhere | (passes > 1 ? COUNT_REASONS.revisited : 0) | (missing(this.unloaded) ? COUNT_REASONS.unloaded : 0) | (missing(this.unattached) ? COUNT_REASONS.unattached : 0);
-    }
-    columns(tally, order, reasons) {
-      const file = this.names.length;
-      const held = /* @__PURE__ */ new Map([
-        [this.unloaded, anyOf(this.unloaded)],
-        [this.unattached, anyOf(this.unattached)]
-      ]);
-      const haplotypes = Int32Array.from(order, (k) => tally.count(k));
-      return {
-        haplotypes,
-        passes: Float64Array.from(order, (k) => tally.passes[k]),
-        haplotypeReasons: Uint8Array.from(order, (k, i) => haplotypes[i] === file ? 0 : reasons(k, (set) => held.get(set) === true && tally.lacks(k, set))),
-        passReasons: Uint8Array.from(order, (k) => reasons(k, (set) => held.get(set) === true))
-      };
-    }
-    namesIn(set) {
-      return this.names.filter((_, k) => (set[k >>> 5] & 1 << (k & 31)) !== 0);
-    }
-    result() {
-      this.joinPieces();
-      const nodeOrder = [];
-      for (let k = 0; k < this.nodes.size; k++) {
-        if (this.nodes.passes[k] > 0) {
-          nodeOrder.push(k);
-        }
-      }
-      nodeOrder.sort((a, b) => this.nodeIds[a] - this.nodeIds[b]);
-      const linkOrder = [];
-      for (let k = 0; k < this.links.size; k++) {
-        if (this.links.passes[k] > 0) {
-          linkOrder.push(k);
-        }
-      }
-      const fromOf = (k) => this.linkEnds[2 * k];
-      const toOf = (k) => this.linkEnds[2 * k + 1];
-      linkOrder.sort((a, b) => fromOf(a) - fromOf(b) || toOf(a) - toOf(b));
-      const endNode = (handle) => this.nodeAt.get(idOf(handle));
-      const linkReasons = (k, missing) => this.nodeReasons(endNode(fromOf(k)), missing) | this.nodeReasons(endNode(toOf(k)), missing);
-      return {
-        haplotypes: {
-          file: this.names.length,
-          window: this.namesIn(this.window).length,
-          unloaded: this.namesIn(this.unloaded),
-          unattached: this.namesIn(this.unattached)
-        },
-        nodes: {
-          ids: Int32Array.from(nodeOrder, (k) => this.nodeIds[k]),
-          ...this.columns(this.nodes, nodeOrder, (k, missing) => this.nodeReasons(k, missing))
-        },
-        links: {
-          from: Uint32Array.from(linkOrder, fromOf),
-          to: Uint32Array.from(linkOrder, toOf),
-          ...this.columns(this.links, linkOrder, linkReasons)
-        }
-      };
-    }
-  };
+    });
+  }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
-  var EventsPairingError = class extends Error {
-    constructor() {
-      super(...arguments);
-      this.name = "EventsPairingError";
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/util.js
+  var RegionTooLargeError = class extends Error {
+    constructor(message, limit, windowBp, fitsBp, overBytes) {
+      super(message);
+      this.regionTooLarge = true;
+      this.name = "NodeLimitError";
+      this.limit = limit;
+      this.windowBp = windowBp;
+      this.fitsBp = fitsBp;
+      this.zoomHelps = overBytes === void 0 || overBytes.zoomHelps === true;
+      if (overBytes) {
+        this.bytes = overBytes.bytes;
+      }
     }
   };
-  function fnv1a64(bytes) {
-    let hi = 3421674724;
-    let lo = 2216829733;
-    for (const byte of bytes) {
-      lo = (lo ^ byte) >>> 0;
-      const low = lo * 435;
-      const carry = Math.floor(low / 4294967296);
-      hi = Math.imul(hi, 435) + carry + (lo << 8) >>> 0;
-      lo = low >>> 0;
-    }
-    return hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0");
+  var SEP = "#";
+  function panSNSample(refName) {
+    return refName.split(SEP)[0];
   }
-  function checkPairing(headerLine, walkDirectory) {
+  function panSNContig(refName) {
+    const parts = refName.split(SEP);
+    return parts.length >= 3 ? parts.slice(2).join(SEP) : parts.length === 2 ? parts[1] : refName;
+  }
+  function panSNHaplotype(refName) {
+    const parts = refName.split(SEP);
+    return parts.length >= 3 ? `${parts[0]}${SEP}${parts[1]}` : void 0;
+  }
+  function panSNHaplotypeOrSample(refName) {
     var _a;
-    const fields = headerLine.split("	");
-    const stated2 = (_a = fields.find((field) => field.startsWith("walks:Z:"))) === null || _a === void 0 ? void 0 : _a.slice("walks:Z:".length);
-    const hash = fnv1a64(walkDirectory);
-    if (stated2 !== hash) {
-      throw new EventsPairingError(stated2 === void 0 ? `The events file's header line states no walks:Z:: ${JSON.stringify(headerLine.slice(0, 80))}` : `The events file was built from another walk file, or the walk file has changed since: it states walks:Z:${stated2}, and the walk directory hashes to ${hash}`);
-    }
+    return (_a = panSNHaplotype(refName)) !== null && _a !== void 0 ? _a : panSNSample(refName);
   }
-  var TAG2 = /^[A-Za-z][A-Za-z0-9]*:[A-Za-z]:/;
-  var FIXED = { cover: 5, event: 11 };
-  function decimal2(text2) {
-    const value = Number(text2);
-    return text2 !== void 0 && /^(?:0|[1-9]\d*)$/.test(text2) && Number.isSafeInteger(value) ? value : void 0;
+  function panSNMatchesPrefix(refName, prefix) {
+    return prefix !== void 0 && (refName === prefix || refName.startsWith(prefix + SEP));
   }
-  function strand2(text2) {
-    return text2 === "+" || text2 === "-" ? text2 : void 0;
+  var precise = (n) => Number.parseFloat(n.toPrecision(3));
+  function bpString(bp) {
+    const mb = precise(bp / 1e6);
+    return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
-  function parseHaps(text2, count2, { empty, repeats }) {
-    const haps = [];
-    const times = [];
-    if (text2 === "." && empty) {
-      return { haps, times };
-    }
-    for (const item of text2.split(",")) {
-      const star = repeats ? item.indexOf("*") : -1;
-      const hap = decimal2(star < 0 ? item : item.slice(0, star));
-      const k = star < 0 ? 1 : decimal2(item.slice(star + 1));
-      const last = haps.at(-1);
-      if (hap === void 0 || k === void 0 || star >= 0 && k < 2 || hap >= count2 || last !== void 0 && hap <= last) {
-        return void 0;
-      }
-      haps.push(hap);
-      times.push(k);
-    }
-    return { haps, times };
-  }
-  var ROW_BYTES = 250;
-  var HAP_BYTES = 24;
-  var unitBytes = ({ cover, events }) => {
-    let bytes = 0;
-    for (const row of cover) {
-      bytes += ROW_BYTES + HAP_BYTES * row.haps.length;
-    }
-    for (const row of events) {
-      bytes += ROW_BYTES + 2 * HAP_BYTES * row.haps.length;
-    }
-    return bytes;
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  var bpOnR = (e) => {
+    var _a;
+    return e.hi - e.lo - ((_a = e.skipped) !== null && _a !== void 0 ? _a : 0);
   };
-  function parseEventsUnit(rows, { refName, length, kind, haplotypes }) {
-    const cover = [];
-    const events = [];
-    let previous = "";
-    const refuse2 = (row, why) => new WalkFormatError(`${refName}'s ${kind} unit of the events file holds a row ${why}: ${JSON.stringify(row.slice(0, 120))}`);
-    for (const row of rows) {
-      const cols = row.split("	");
-      const rowKind = cols[3];
-      if (rowKind !== "cover" && rowKind !== "event") {
-        continue;
-      } else if (cols[0] !== refName) {
-        throw refuse2(row, `not of ${refName}`);
-      }
-      const fixed = FIXED[rowKind];
-      if (cols.length < fixed) {
-        throw refuse2(row, `of fewer columns than the ${fixed} a ${rowKind} row holds`);
-      } else if (cols.slice(fixed).some((col) => !TAG2.test(col))) {
-        throw refuse2(row, "with a column after its fixed ones that is no tag");
-      }
-      const start = decimal2(cols[1]);
-      const end = decimal2(cols[2]);
-      if (start === void 0 || end === void 0 || start > end || end > length) {
-        throw refuse2(row, `whose start and end are not within [0, ${length}]`);
-      }
-      if (rowKind === "cover") {
-        const parsed = parseHaps(cols[4], haplotypes, {
-          empty: true,
-          repeats: false
-        });
-        const last = cover.at(-1);
-        if (kind !== "coarse" || events.length > 0) {
-          throw refuse2(row, "of cover where only a coarse unit holds them, before its event rows");
-        } else if (parsed === void 0) {
-          throw refuse2(row, `whose haps are not ascending haplotypes below ${haplotypes}, or .`);
-        } else if (start === end || last && start < last.end) {
-          throw refuse2(row, "of cover that is empty or starts before the row above it ends");
+  var bpOfContig = (e) => {
+    var _a;
+    return bpOnR(e) + ((_a = e.added) !== null && _a !== void 0 ? _a : 0);
+  };
+  var onR = (start) => !Number.isNaN(start);
+  var STRUCTURAL_BP = 50;
+  var refOf = (d) => d.refEnd - d.refStart;
+  var isStructural = (d) => d.altLength !== refOf(d) || d.invertedBp > 0 || d.repeatedBp > 0 || d.loaded === false;
+  var isSmall = (d) => refOf(d) < STRUCTURAL_BP && d.altLength < STRUCTURAL_BP;
+  function spreadGap(departures, gaps) {
+    const beside2 = [];
+    for (const small of [true, false]) {
+      const ends = departures.filter((d) => !d.gap && isStructural(d) && isSmall(d) === small).flatMap((d) => [
+        { at: d.refStart, d },
+        { at: d.refEnd, d }
+      ]).sort((a, b) => a.at - b.at);
+      const places = [...gaps];
+      for (const place2 of places) {
+        let i = firstPast(ends, place2 - STRUCTURAL_BP);
+        for (; i < ends.length && ends[i].at < place2 + STRUCTURAL_BP; i++) {
+          const { d } = ends[i];
+          if (!d.gap) {
+            d.loaded = false;
+            d.gap = true;
+            places.push(d.refStart, d.refEnd);
+            beside2.push(d.refStart, d.refEnd);
+          }
         }
-        cover.push(Object.freeze({ start, end, haps: Object.freeze(parsed.haps) }));
-      } else {
-        const leavePos = decimal2(cols[4]);
-        const leaveStrand = strand2(cols[5]);
-        const rejoinPos = decimal2(cols[6]);
-        const rejoinStrand = strand2(cols[7]);
-        const ownBp = decimal2(cols[8]);
-        const missingBp = decimal2(cols[9]);
-        const parsed = parseHaps(cols[10], haplotypes, {
-          empty: false,
-          repeats: true
-        });
-        if (leavePos === void 0 || leaveStrand === void 0 || rejoinPos === void 0 || rejoinStrand === void 0 || ownBp === void 0 || missingBp === void 0 || missingBp > ownBp) {
-          throw refuse2(row, "whose ends, strands or bp are not as an event row states them");
-        } else if (leavePos > rejoinPos || leavePos === rejoinPos && leaveStrand === "-" && rejoinStrand === "-") {
-          throw refuse2(row, "not stated the way round with the lesser leavePos");
-        } else if (start !== Math.max(leavePos - 1, 0) || end !== Math.min(rejoinPos + 1, length)) {
-          throw refuse2(row, "whose start and end are not leavePos - 1 to rejoinPos + 1");
-        } else if (parsed === void 0) {
-          throw refuse2(row, `whose haps are not ascending haplotypes below ${haplotypes}, each i or i*k`);
-        }
-        const before = events.at(-1);
-        if (before && compareRows({ start: before.start, end: before.end, line: previous }, { start, end, line: row }) > 0) {
-          throw refuse2(row, "out of order of start, end and bytes");
-        }
-        previous = row;
-        events.push(Object.freeze({
-          start,
-          end,
-          leavePos,
-          leaveStrand,
-          rejoinPos,
-          rejoinStrand,
-          ownBp,
-          missingBp,
-          haps: Object.freeze(parsed.haps),
-          times: Object.freeze(parsed.times)
-        }));
       }
     }
-    return { cover, events };
+    return beside2;
   }
-  function compareRows(a, b) {
-    return a.start - b.start || a.end - b.end || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0);
+  function firstPast(ends, at2) {
+    let [low, high] = [0, ends.length];
+    while (low < high) {
+      const mid = low + high >> 1;
+      if (ends[mid].at > at2) {
+        high = mid;
+      } else {
+        low = mid + 1;
+      }
+    }
+    return low;
   }
-  var tail = (e) => [
-    e.leavePos,
-    e.leaveStrand,
-    e.rejoinPos,
-    e.rejoinStrand,
-    e.ownBp,
-    e.missingBp,
-    e.haps.map((hap, k) => e.times[k] > 1 ? `${hap}*${e.times[k]}` : hap).join(",")
-  ].join("	");
-  var eventOrder = (a, b) => a.start - b.start || a.end - b.end || compareRows({ start: 0, end: 0, line: tail(a) }, { start: 0, end: 0, line: tail(b) });
-  function mergeEvents(a, b) {
-    const merged2 = [];
-    let i = 0;
+  var overGap = (start, end, referenceGaps = []) => start < end && referenceGaps.some(([a, b]) => a < end && b > start);
+  function walkDepartures(source, refName, opts = {}) {
+    return chainsDepartures(cutChains(source), refName, opts);
+  }
+  function* cutChains({ fragments, departures, nodes }) {
+    const length = (id) => {
+      const node = nodes.get(id);
+      return node ? node.end - node.start : 0;
+    };
+    const byPath2 = /* @__PURE__ */ new Map();
+    const add = (name2, item) => {
+      const items = byPath2.get(name2);
+      if (items) {
+        items.push(item);
+      } else {
+        byPath2.set(name2, [item]);
+      }
+    };
+    for (const f of fragments) {
+      add(f.name, {
+        hap: [f.hapStart - f.trimmedBefore, f.hapEnd + f.trimmedAfter],
+        fragment: f
+      });
+    }
+    for (const d of departures) {
+      add(d.name, { hap: [d.hapStart, d.hapStart + d.ownBp], departure: d });
+    }
+    for (const [name2, items] of byPath2) {
+      const own = items.flatMap((item) => "departure" in item ? [item.departure] : []);
+      yield {
+        name: name2,
+        events: pathEvents(items, length),
+        jumps: own.filter((d) => departureKind(d) === "forward").map(jumpOf),
+        gaps: own.filter(lacksContig).flatMap((d) => [d.leavePos, d.rejoinPos])
+      };
+    }
+  }
+  var jumpOf = ({ hapStart, leavePos, rejoinPos }) => ({
+    at: hapStart,
+    lo: Math.min(leavePos, rejoinPos),
+    hi: Math.max(leavePos, rejoinPos)
+  });
+  function isOnReference(name2, refName) {
+    return name2 === refName || panSNHaplotypeOrSample(name2) === panSNHaplotypeOrSample(refName);
+  }
+  function chainsDepartures(paths, refName, { referenceGaps } = {}) {
+    var _a;
+    const byHaplotype = /* @__PURE__ */ new Map();
+    for (const { name: name2, events, jumps, gaps } of paths) {
+      if (isOnReference(name2, refName)) {
+        continue;
+      }
+      const haplotype = panSNHaplotypeOrSample(name2);
+      let read = byHaplotype.get(haplotype);
+      if (!read) {
+        read = { h: { haplotype, covered: [], departures: [] }, passes: [] };
+        byHaplotype.set(haplotype, read);
+      }
+      const visits = withoutFarVisits(events);
+      readPath(visits, read.h);
+      if (gaps.length > 0) {
+        read.h.gaps = ((_a = read.h.gaps) !== null && _a !== void 0 ? _a : []).concat(gaps);
+      }
+      read.passes.push({ events, jumps, visits });
+    }
+    return [...byHaplotype.values()].map(({ h, passes }) => {
+      var _a2;
+      for (const d of h.departures) {
+        if (overGap(d.refStart, d.refEnd, referenceGaps)) {
+          d.loaded = false;
+          d.gap = true;
+          h.gaps = ((_a2 = h.gaps) !== null && _a2 !== void 0 ? _a2 : []).concat(d.refStart, d.refEnd);
+        }
+      }
+      if (h.gaps) {
+        h.gaps = h.gaps.concat(spreadGap(h.departures, h.gaps)).sort((a, b) => a - b);
+      }
+      h.departures.sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
+      h.covered = coveredOnce(h.covered);
+      const twice = passesTwice(passes);
+      if (twice.length > 0) {
+        h.passedTwice = twice;
+      }
+      return h;
+    });
+  }
+  function passesTwice(paths) {
+    const starts = [];
+    const ends = [];
+    const pass = (lo, hi) => {
+      starts.push(lo);
+      ends.push(hi);
+    };
+    for (const { events, jumps, visits } of paths) {
+      for (const e of events) {
+        if (e.kind === "on" && e.hi > e.lo) {
+          pass(e.lo, e.hi);
+        }
+      }
+      for (const [lo, hi] of visits.passed) {
+        pass(lo, hi);
+      }
+      const seen = new Set(visits.jumps);
+      for (const { at: at2, lo, hi } of jumps) {
+        if (!seen.has(at2)) {
+          seen.add(at2);
+          pass(lo, hi);
+        }
+      }
+    }
+    return deeperThanOnce(starts, ends);
+  }
+  function deeperThanOnce(startList, endList) {
+    const starts = Float64Array.from(startList).sort();
+    const ends = Float64Array.from(endList).sort();
+    const out = [];
+    let depth = 0;
+    let open = 0;
     let j = 0;
-    while (i < a.length || j < b.length) {
-      const x = a[i];
-      const y = b[j];
-      if (x && (!y || eventOrder(x, y) <= 0)) {
-        merged2.push(x);
-        i++;
-      } else if (y) {
-        merged2.push(y);
+    for (const start of starts) {
+      while (ends[j] <= start) {
+        if (depth === 2) {
+          closeSpan(out, open, ends[j]);
+        }
+        depth--;
         j++;
       }
+      depth++;
+      if (depth === 2) {
+        open = start;
+      }
     }
-    return merged2;
+    for (; j < ends.length; j++) {
+      if (depth === 2) {
+        closeSpan(out, open, ends[j]);
+      }
+      depth--;
+    }
+    return out;
   }
+  function closeSpan(out, lo, hi) {
+    const last = out.at(-1);
+    if (last && last[1] >= lo) {
+      last[1] = Math.max(last[1], hi);
+    } else if (hi > lo) {
+      out.push([lo, hi]);
+    }
+  }
+  function unreadEnds(items) {
+    const ends = [];
+    let reach = -Infinity;
+    for (const { hap } of items.toSorted((a, b) => a.hap[0] - b.hap[0])) {
+      if (hap[0] > reach && reach > -Infinity) {
+        ends.push(hap[0]);
+      }
+      reach = Math.max(reach, hap[1]);
+    }
+    return ends;
+  }
+  var on = (from, to, reversed) => ({
+    kind: "on",
+    lo: Math.min(from, to),
+    hi: Math.max(from, to),
+    reversed
+  });
+  function turns(f, length) {
+    const out = [];
+    let hap = f.hapStart;
+    let last;
+    for (let i = 0; i < f.ids.length; i++) {
+      const bp = length(f.ids[i]);
+      const start = f.refStarts[i];
+      if (onR(start)) {
+        const reversed = f.against[i] === 1;
+        if (last && last.reversed !== reversed) {
+          out.push({
+            hap: last.hap,
+            order: 0,
+            pos: last.pos,
+            reversed: last.reversed,
+            exit: true
+          }, { hap, order: 1, pos: reversed ? start + bp : start, reversed });
+        }
+        last = { pos: reversed ? start : start + bp, reversed, hap: hap + bp };
+      }
+      hap += bp;
+    }
+    return out;
+  }
+  function pathEvents(items, length) {
+    var _a, _b, _c;
+    const unread = unreadEnds(items);
+    const anchors = [];
+    for (const item of items) {
+      if ("fragment" in item) {
+        const f = item.fragment;
+        const n = f.ids.length;
+        const sa = f.refStarts[0];
+        const sb = f.refStarts[n - 1];
+        const ra = f.against[0] === 1;
+        const rb = f.against[n - 1] === 1;
+        if (onR(sa)) {
+          const pos = ra ? sa + length(f.ids[0]) : sa;
+          anchors.push({ hap: f.hapStart, order: 1, pos, reversed: ra });
+        }
+        for (const turn of turns(f, length)) {
+          anchors.push(turn);
+        }
+        if (onR(sb)) {
+          const pos = rb ? sb : sb + length(f.ids[n - 1]);
+          anchors.push({ hap: f.hapEnd, order: 0, pos, reversed: rb, exit: true });
+        }
+      } else {
+        const d = item.departure;
+        anchors.push({
+          hap: d.hapStart,
+          order: 0,
+          pos: d.leavePos,
+          reversed: d.leaveReversed,
+          own: d.ownBp - ((_a = d.nBp) !== null && _a !== void 0 ? _a : 0),
+          at: d.hapStart,
+          gap: lacksContig(d)
+        }, {
+          hap: d.hapStart + d.ownBp,
+          order: 1,
+          pos: d.rejoinPos,
+          reversed: d.rejoinReversed
+        });
+      }
+    }
+    anchors.sort((a, b) => a.hap - b.hap || a.order - b.order);
+    const events = [];
+    let cur;
+    let end;
+    const close = () => {
+      if (cur) {
+        events.push(on(cur.pos, end !== null && end !== void 0 ? end : cur.pos, cur.reversed));
+      }
+      cur = void 0;
+      end = void 0;
+    };
+    let gap = 0;
+    let before;
+    for (const a of anchors) {
+      const resumes = gap < unread.length && a.hap >= unread[gap];
+      while (gap < unread.length && a.hap >= unread[gap]) {
+        gap++;
+      }
+      if (resumes && before) {
+        const bp = a.hap - before.hap;
+        const from = (_b = end !== null && end !== void 0 ? end : cur === null || cur === void 0 ? void 0 : cur.pos) !== null && _b !== void 0 ? _b : Number.NaN;
+        const followsR = (cur === null || cur === void 0 ? void 0 : cur.reversed) === a.reversed && (a.reversed ? from - a.pos : a.pos - from) === bp;
+        if (!followsR) {
+          close();
+          events.push({ kind: "own", bp, loaded: false });
+        }
+      }
+      before = a;
+      if (cur && cur.reversed !== a.reversed) {
+        close();
+      }
+      if (a.order === 1) {
+        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
+      } else if (a.exit) {
+        if (cur) {
+          end = a.pos;
+        }
+      } else {
+        cur !== null && cur !== void 0 ? cur : cur = { pos: a.pos, reversed: a.reversed };
+        end = a.pos;
+        close();
+        events.push({
+          kind: "own",
+          bp: (_c = a.own) !== null && _c !== void 0 ? _c : 0,
+          at: a.at,
+          ...a.gap === true ? { loaded: false, gap: true } : {}
+        });
+      }
+    }
+    close();
+    return events;
+  }
+  var entry = (e) => e.reversed ? e.hi : e.lo;
+  var exit = (e) => e.reversed ? e.lo : e.hi;
+  var apart = (e, p, q) => Math.max(e.lo - Math.max(p, q), Math.min(p, q) - e.hi);
+  var visitOrder = ({ from, to }) => {
+    const p = exit(from.e);
+    const q = entry(to.e);
+    return [Math.min(p, q), Math.max(p, q), to.index - from.index];
+  };
+  function visitsFirst(a, b) {
+    const x = visitOrder(a);
+    const y = visitOrder(b);
+    const k = x.findIndex((value, n) => value !== y[n]);
+    return a.bp !== b.bp ? a.bp < b.bp : k >= 0 && x[k] < y[k];
+  }
+  function shortestFarVisit(events) {
+    const ons = [];
+    let hap = 0;
+    events.forEach((e, index) => {
+      if (e.kind === "on") {
+        ons.push({ e, index, hap });
+        hap += bpOfContig(e);
+      } else {
+        hap += e.bp;
+      }
+    });
+    let best;
+    for (let i = 0; i + 2 < ons.length; i++) {
+      const from = ons[i];
+      const left = exit(from.e);
+      const leftHap = from.hap + bpOfContig(from.e);
+      let limit = Infinity;
+      let last;
+      for (let j = i + 1; j < ons.length; j++) {
+        const to = ons[j];
+        const bp = to.hap - leftHap;
+        if (bp >= limit || best && bp > best.bp) {
+          break;
+        }
+        if (to.e.reversed === from.e.reversed) {
+          const back = entry(to.e);
+          if (!last) {
+            limit = apart(to.e, left, left);
+          } else if (apart(last, back, back) > bp && ons.slice(i + 1, j).every(({ e }) => e.reversed !== from.e.reversed || apart(e, left, back) > bp) && !mayFollowR(events, from.index) && !mayFollowR(events, ons[j - 1].index)) {
+            const visit = { from, to, bp };
+            if (!best || visitsFirst(visit, best)) {
+              best = visit;
+            }
+          }
+          last = to.e;
+        }
+      }
+    }
+    return best;
+  }
+  function mayFollowR(events, index) {
+    const from = events[index];
+    const gap = events[index + 1];
+    const to = events[index + 2];
+    if ((from === null || from === void 0 ? void 0 : from.kind) !== "on" || (to === null || to === void 0 ? void 0 : to.kind) !== "on" || (gap === null || gap === void 0 ? void 0 : gap.kind) !== "own" || gap.loaded !== false || from.reversed !== to.reversed) {
+      return false;
+    }
+    const onward = from.reversed ? exit(from) - entry(to) : entry(to) - exit(from);
+    return onward > 0 && Math.abs(onward - gap.bp) <= gap.bp;
+  }
+  function withoutFarVisits(events) {
+    var _a, _b;
+    const copies = [];
+    const jumps = /* @__PURE__ */ new Set();
+    let trunk = events;
+    for (; ; ) {
+      const visit = shortestFarVisit(trunk);
+      if (!visit) {
+        break;
+      }
+      const { from, to, bp } = visit;
+      const inside = trunk.slice(from.index + 1, to.index);
+      const own = [];
+      let copy = [];
+      let since = [];
+      let last = from.e;
+      let visiting;
+      const endCopy = () => {
+        if (copy.length > 0) {
+          copies.push(copy);
+        }
+        copy = [];
+      };
+      for (const e of [...inside, to.e]) {
+        if (e.kind === "own") {
+          since.push(e);
+        } else {
+          const visits = e !== to.e && e.reversed === from.e.reversed;
+          const gap = since.reduce((sum, o) => sum + o.bp, 0);
+          const loaded = since.every((o) => o.loaded !== false);
+          const acrossGap = (visiting === null || visiting === void 0 ? void 0 : visiting.gap) === true || since.some((o) => o.gap);
+          const far = Math.abs(entry(e) - exit(last)) > bp;
+          if (far && last.reversed === e.reversed) {
+            for (const { at: at2 } of since) {
+              if (at2 !== void 0) {
+                jumps.add(at2);
+              }
+            }
+          }
+          if (visits) {
+            const follows = copy.length > 0 && !far;
+            if (!follows) {
+              endCopy();
+            }
+            copy = follows ? [...copy, ...since, e] : [e];
+            visiting = {
+              bp: ((_a = visiting === null || visiting === void 0 ? void 0 : visiting.bp) !== null && _a !== void 0 ? _a : 0) + gap + bpOfContig(e),
+              loaded: (_b = visiting === null || visiting === void 0 ? void 0 : visiting.loaded) !== null && _b !== void 0 ? _b : loaded,
+              gap: acrossGap
+            };
+          } else {
+            endCopy();
+            if (visiting) {
+              own.push({
+                kind: "own",
+                bp: visiting.bp + gap,
+                visit: true,
+                ...visiting.loaded && loaded ? {} : { loaded: false },
+                ...acrossGap ? { loaded: false, gap: true } : {}
+              });
+            } else {
+              for (const o of since) {
+                own.push(o);
+              }
+            }
+            visiting = void 0;
+            if (e !== to.e) {
+              own.push(e);
+            }
+          }
+          since = [];
+          last = e;
+        }
+      }
+      trunk = [
+        ...trunk.slice(0, from.index + 1),
+        ...own,
+        ...trunk.slice(to.index)
+      ];
+    }
+    const passed = [trunk, ...copies].flatMap((chain2) => chain2.flatMap((e, i) => {
+      const a = chain2[i - 1];
+      const b = chain2[i + 1];
+      if (e.kind !== "own" || !e.visit || e.loaded === false || (a === null || a === void 0 ? void 0 : a.kind) !== "on" || (b === null || b === void 0 ? void 0 : b.kind) !== "on" || a.reversed !== b.reversed) {
+        return [];
+      }
+      const [lo, hi] = a.reversed ? [b.hi, a.lo] : [a.hi, b.lo];
+      return hi > lo ? [[lo, hi]] : [];
+    }));
+    return { trunk, copies, jumps, passed };
+  }
+  function readsBackToFront(events) {
+    const all = events.filter((e) => e.kind === "on");
+    const walked = all.filter((e) => e.hi > e.lo);
+    const stretches = walked.length > 0 ? walked : all;
+    const first = all[0];
+    const last = all.at(-1);
+    const bp = (reversed) => stretches.filter((e) => e.reversed === reversed).reduce((sum, e) => sum + (bpOnR(e) || 1), 0);
+    const along = bp(false);
+    const against = bp(true);
+    const progress = first && last ? (last.reversed ? last.lo : last.hi) - (first.reversed ? first.hi : first.lo) : 0;
+    return along === 0 || against === 0 || progress === 0 && along !== against ? against > along : progress === 0 ? twinSortsFirst(events) : progress < 0;
+  }
+  function twinSortsFirst(events) {
+    const key = (e, turned2) => e.kind === "on" ? [e.lo, e.hi, Number(e.reversed !== turned2)] : [-1, e.bp, 0];
+    const own = events.flatMap((e) => key(e, false));
+    const twin = events.toReversed().flatMap((e) => key(e, true));
+    const k = own.findIndex((value, n) => value !== twin[n]);
+    return k >= 0 && twin[k] < own[k];
+  }
+  function chainCrossings(events) {
+    var _a;
+    const flip2 = readsBackToFront(events);
+    const crossings = [];
+    const spans = [];
+    let prevEnd = Number.NaN;
+    let own = 0;
+    let inverted = 0;
+    let loaded = true;
+    let gap = false;
+    for (const e of flip2 ? events.toReversed() : events) {
+      if (e.kind === "own") {
+        own += e.bp;
+        loaded && (loaded = e.loaded !== false);
+        gap || (gap = e.gap === true);
+      } else if (e.reversed !== flip2) {
+        inverted += bpOnR(e);
+        own += (_a = e.added) !== null && _a !== void 0 ? _a : 0;
+      } else {
+        if (!Number.isNaN(prevEnd) && (e.lo !== prevEnd || own + inverted > 0 || gap)) {
+          crossings.push({
+            from: prevEnd,
+            to: e.lo,
+            ownBp: own,
+            invertedBp: inverted,
+            loaded,
+            gap
+          });
+          if (e.lo > prevEnd) {
+            spans.push([prevEnd, e.lo]);
+          }
+        }
+        if (e.hi > e.lo) {
+          spans.push([e.lo, e.hi]);
+        }
+        prevEnd = e.hi;
+        own = 0;
+        inverted = 0;
+        loaded = true;
+        gap = false;
+      }
+    }
+    return { flip: flip2, crossings, covered: merged(spans) };
+  }
+  function merged(spans) {
+    const out = [];
+    for (const [lo, hi] of spans.toSorted((a, b) => a[0] - b[0])) {
+      const last = out.at(-1);
+      if (last && lo <= last[1]) {
+        last[1] = Math.max(last[1], hi);
+      } else {
+        out.push([lo, hi]);
+      }
+    }
+    return out;
+  }
+  function readPath({ trunk, copies }, h) {
+    const own = chainCrossings(trunk);
+    let reached = own.covered;
+    for (const c of own.crossings) {
+      h.departures.push(departureOf(c));
+    }
+    for (const span of reached) {
+      h.covered.push(span);
+    }
+    const read = copies.map(chainCrossings).toSorted(byPlaceOnR);
+    for (const { crossings, covered } of read) {
+      for (const c of crossings) {
+        const [lo, hi] = [Math.min(c.from, c.to), Math.max(c.from, c.to)];
+        if (!reached.some(([a, b]) => a <= hi && b >= lo)) {
+          h.departures.push(departureOf(c));
+        }
+      }
+      for (const span of covered.flatMap((c) => outside(c, reached))) {
+        h.covered.push(span);
+      }
+      reached = merged([...reached, ...covered]);
+    }
+  }
+  function byPlaceOnR(a, b) {
+    var _a, _b, _c, _d;
+    var _e, _f, _g, _h;
+    const rest = () => {
+      const x = JSON.stringify([a.covered, a.crossings]);
+      const y = JSON.stringify([b.covered, b.crossings]);
+      return x < y ? -1 : Number(x > y);
+    };
+    return ((_e = (_a = a.covered[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _e !== void 0 ? _e : 0) - ((_f = (_b = b.covered[0]) === null || _b === void 0 ? void 0 : _b[0]) !== null && _f !== void 0 ? _f : 0) || ((_g = (_c = a.covered.at(-1)) === null || _c === void 0 ? void 0 : _c[1]) !== null && _g !== void 0 ? _g : 0) - ((_h = (_d = b.covered.at(-1)) === null || _d === void 0 ? void 0 : _d[1]) !== null && _h !== void 0 ? _h : 0) || rest();
+  }
+  function departureOf(c) {
+    const repeated = c.to < c.from ? c.from - c.to : 0;
+    return {
+      refStart: c.from,
+      refEnd: repeated > 0 ? c.from : c.to,
+      altLength: c.ownBp + c.invertedBp + repeated,
+      invertedBp: c.invertedBp,
+      repeatedBp: repeated,
+      ...repeated > 0 ? { copied: [c.to, c.from] } : {},
+      ...c.loaded ? {} : { loaded: false },
+      ...c.gap ? { gap: true } : {}
+    };
+  }
+  function outside([lo, hi], spans) {
+    const out = [];
+    let from = lo;
+    for (const [a, b] of spans) {
+      if (b > from && a < hi) {
+        if (a > from) {
+          out.push([from, a]);
+        }
+        from = b;
+      }
+    }
+    if (from < hi) {
+      out.push([from, hi]);
+    }
+    return out;
+  }
+  function coveredOnce(spans) {
+    const points = [...new Set(spans.flat())].sort((a, b) => a - b);
+    const out = [];
+    let lastPath = -1;
+    for (let k = 0; k + 1 < points.length; k++) {
+      const a = points[k];
+      const b = points[k + 1];
+      const paths = spans.flatMap(([s, e], i) => s <= a && e >= b ? [i] : []);
+      const last = out.at(-1);
+      if (paths.length !== 1) {
+        lastPath = -1;
+      } else if (last && paths[0] === lastPath && last[1] === a) {
+        last[1] = b;
+      } else {
+        out.push([a, b]);
+        lastPath = paths[0];
+      }
+    }
+    return out;
+  }
+  var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -7816,7 +6518,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -7870,18 +6572,18 @@
     return walkNameFilter(wanted, panSNHaplotypeOrSample(refName));
   }
   function consecutivePieces(pieces) {
-    const byPath = /* @__PURE__ */ new Map();
+    const byPath2 = /* @__PURE__ */ new Map();
     for (const row of pieces) {
       const key = `${row.name}	${row.fragStart}`;
-      const list2 = byPath.get(key);
+      const list2 = byPath2.get(key);
       if (list2) {
         list2.push(row);
       } else {
-        byPath.set(key, [row]);
+        byPath2.set(key, [row]);
       }
     }
     const runs = [];
-    for (const line of byPath.values()) {
+    for (const line of byPath2.values()) {
       line.sort((a, b) => a.piece - b.piece);
       let from = 0;
       for (let i = 1; i <= line.length; i++) {
@@ -8126,10 +6828,10 @@
     }
   }
   var edgeKey = (name2, pos, reversed, hap) => `${name2}	${pos}	${reversed ? "-" : "+"}	${hap}`;
-  function walkCut(readRuns, nodes, refName, records, options = {}) {
+  function walkCut(readRuns2, nodes, refName, records, options = {}) {
     var _a, _b;
     const { squeeze = (bp) => bp, attach = [], links: linked = true } = options;
-    const { windowStart, windowEnd, passesOf: passesOf2, before, attaches, breakpoint: breakpoint2, runs, spans } = walkSpans(readRuns, nodes, options);
+    const { windowStart, windowEnd, passesOf: passesOf2, before, attaches, breakpoint: breakpoint2, runs, spans } = walkSpans(readRuns2, nodes, options);
     const links = [];
     const linkedTo = new PairSet();
     const linkMemo = {
@@ -8342,7 +7044,7 @@
     };
     return { kept, fragments, departures, unattached, gapsOf, links };
   }
-  function walkSpans(readRuns, nodes, { contained = false, context = 0, attachBp = ATTACH_BP, drawn, placeholder }) {
+  function walkSpans(readRuns2, nodes, { contained = false, context = 0, attachBp = ATTACH_BP, drawn, placeholder }) {
     var _a, _b;
     let windowStart = (_a = drawn === null || drawn === void 0 ? void 0 : drawn.start) !== null && _a !== void 0 ? _a : Infinity;
     let windowEnd = (_b = drawn === null || drawn === void 0 ? void 0 : drawn.end) !== null && _b !== void 0 ? _b : -Infinity;
@@ -8379,7 +7081,7 @@
       return out;
     };
     if (drawn) {
-      for (const run of readRuns) {
+      for (const run of readRuns2) {
         const over = stepsOver(run.refStarts, before(run), drawn.start, drawn.end);
         windowStart = Math.min(windowStart, over.lo);
         windowEnd = Math.max(windowEnd, over.hi);
@@ -8501,7 +7203,7 @@
         spans.push({ run, first, last });
       }
     };
-    const runs = readRuns.map((run) => {
+    const runs = readRuns2.map((run) => {
       const scan = contained ? containedSpans(run) : void 0;
       const split2 = scan && placeholder && scan.splits.length > 0 ? splitRun(run, scan.splits, placeholder) : run;
       if (!scan) {
@@ -8562,8 +7264,8 @@
     }
     return { leaves, rejoins };
   }
-  function unattachedRecords(readRuns, nodes, records, options = {}) {
-    const { runs, before, attaches, breakpoint: breakpoint2 } = walkSpans(readRuns, nodes, options);
+  function unattachedRecords(readRuns2, nodes, records, options = {}) {
+    const { runs, before, attaches, breakpoint: breakpoint2 } = walkSpans(readRuns2, nodes, options);
     const { leaves, rejoins } = recordEnds(runs, before, breakpoint2);
     return records.filter((d) => attaches(d) && (!leaves.has(edgeKey(d.name, d.leavePos, d.leaveReversed, d.hapStart)) || !rejoins.has(edgeKey(d.name, d.rejoinPos, d.rejoinReversed, d.hapStart + d.ownBp))));
   }
@@ -9042,8 +7744,8 @@
     return keptOverError(nodes, limit, window, filtered, readTo);
   }
   function keptOverError(kept, limit, window, filtered, readTo = window.end) {
-    const readBp = Math.min(readTo, window.end) - window.start;
-    return kept > limit ? zoomInError(Math.floor(readBp * limit / kept), limit, window, filtered) : void 0;
+    const readBp2 = Math.min(readTo, window.end) - window.start;
+    return kept > limit ? zoomInError(Math.floor(readBp2 * limit / kept), limit, window, filtered) : void 0;
   }
   function zoomInError(fitsBp, limit, window, filtered) {
     const fits = Math.max(1, fitsBp);
@@ -9131,7 +7833,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -9258,7 +7960,7 @@
         const entry2 = tokens(cols[4], previous, []);
         const interior = tokens(cols[5], previous, []);
         const exit2 = tokens(cols[6], previous, []);
-        routes.push({ entry: (_b = entry2[0]) !== null && _b !== void 0 ? _b : NONE2, interior, exit: (_c = exit2[0]) !== null && _c !== void 0 ? _c : NONE2 });
+        routes.push({ entry: (_b = entry2[0]) !== null && _b !== void 0 ? _b : NONE, interior, exit: (_c = exit2[0]) !== null && _c !== void 0 ? _c : NONE });
       }
     }
     for (const cols of rows) {
@@ -9343,7 +8045,23 @@
   var stepsIn = (item) => item.kind === "on" ? Math.abs(item.b - item.a) + 1 : item.kind === "off" ? item.bp.length : 1;
   var positionAt = (item, k) => item.against ? item.a - k : item.a + k;
   var stepBp = (item, k) => item.kind === "on" ? item.path.end(positionAt(item, k)) - item.path.starts[positionAt(item, k)] : item.kind === "off" ? item.bp[k] : item.bp;
-  var bpBefore2 = (item, k) => item.kind === "on" ? item.against ? item.path.before[item.a + 1] - item.path.before[item.a + 1 - k] : item.path.before[item.a + k] - item.path.before[item.a] : item.kind === "off" ? item.bp.slice(0, k).reduce((sum, bp) => sum + bp, 0) : k > 0 ? item.bp : 0;
+  function netBefore(item, k) {
+    const { folded, path, against } = item;
+    if (folded === void 0 || k === 0) {
+      return 0;
+    } else if (k === stepsIn(item)) {
+      return folded.netBp;
+    }
+    const { starts, skippedBp, addedBp, order } = folded.changes;
+    const p = positionAt(item, k);
+    let bp = 0;
+    for (let i = folded.from; i < folded.to; i++) {
+      const c = order.at(i);
+      bp += (against ? starts[c] >= path.end(p) : starts[c] + skippedBp[c] <= path.starts[p]) ? addedBp[c] - skippedBp[c] : 0;
+    }
+    return bp;
+  }
+  var bpBefore2 = (item, k) => item.kind === "on" ? (item.against ? item.path.before[item.a + 1] - item.path.before[item.a + 1 - k] : item.path.before[item.a + k] - item.path.before[item.a]) + netBefore(item, k) : item.kind === "off" ? item.bp.slice(0, k).reduce((sum, bp) => sum + bp, 0) : k > 0 ? item.bp : 0;
   var itemBp = (item) => bpBefore2(item, stepsIn(item));
   function stepsOver2(item, start, end) {
     const { path } = item;
@@ -9488,7 +8206,7 @@
     nBp: d.nBp
   } : void 0;
   var breakpoint = (lo, hi, against, leave) => against === leave ? lo : hi;
-  function windowRuns({ refName, pieces, records, window, contained, context, holes, revisited }) {
+  function windowRuns({ refName, pieces, records, window, contained, context, holes, revisited, folding }) {
     const squeeze = squeezer(holes, refName);
     const leaves = /* @__PURE__ */ new Map();
     const rejoins = /* @__PURE__ */ new Map();
@@ -9547,8 +8265,13 @@
                 hi,
                 against: item.against,
                 offBefore: off,
-                loaded: offLoaded
+                loaded: offLoaded,
+                folded: []
               });
+            }
+            if (item.folded) {
+              const { from: listed2, to: past } = item.folded;
+              stretches.at(-1).folded.push({ from: listed2, to: past });
             }
             off = 0;
             offLoaded = true;
@@ -9584,7 +8307,7 @@
         const previous = nearestOn(first.i, -1);
         const after = last.k < stepsIn(lastItem) - 1 ? void 0 : next ? computed(next.own, next.item, 0, true, lastBreak, lastItem.against) : departed(leaves.get(edgeKey(name2, lastBreak, lastItem.against, lastEnd)), true);
         const before = first.k > 0 ? void 0 : previous ? computed(previous.own, previous.item, stepsIn(previous.item) - 1, false, firstBreak, firstItem.against) : departed(rejoins.get(edgeKey(name2, firstBreak, firstItem.against, hapAt(first))), false);
-        const reference = name2 === refName ? referenceSteps(items, first, last) : void 0;
+        const reference = name2 === refName ? (breakpoints) => breakpoints ? joinedSteps(items, first, last, breakpoints) : referenceSteps(items, first, last) : void 0;
         fragments.push({
           name: name2,
           start,
@@ -9608,7 +8331,7 @@
     }
     const held = new Set(fragments.map((f) => f.name));
     const recorded = records.map((d) => ({ ...d, record: true }));
-    return runsTables(fragments, refName, revisited, holes, [...jumping, ...recorded].filter((d) => !held.has(d.name)));
+    return runsTables(fragments, refName, revisited, holes, [...jumping, ...recorded].filter((d) => !held.has(d.name)), folding);
   }
   function pieceDepartures(items, haps, window, squeeze) {
     const out = [];
@@ -9666,6 +8389,59 @@
     }
     return { names, starts, lengths };
   }
+  function finder(sorted) {
+    let k = 0;
+    return (place2) => {
+      while (k < sorted.length && sorted[k] < place2) {
+        k++;
+      }
+      return sorted[k] === place2;
+    };
+  }
+  function joinedSteps(items, first, last, breakpoints) {
+    const names = [];
+    const starts = [];
+    const lengths = [];
+    const isChange = finder(breakpoints.changes);
+    const isEnd = finder(breakpoints.ends);
+    let start = 0;
+    let end = 0;
+    let alone = false;
+    let from = -1;
+    let to = -1;
+    const close = () => {
+      if (from >= 0) {
+        names.push(from === to ? String(from) : `${from}~${to}`);
+        starts.push(start);
+        lengths.push(end - start);
+      }
+    };
+    for (let i = first.i; i <= last.i; i++) {
+      const item = items[i];
+      if (item.kind === "on") {
+        const { path } = item;
+        const stop = i === last.i ? last.k : stepsIn(item) - 1;
+        for (let k = i === first.i ? first.k : 0; k <= stop; k++) {
+          const p = positionAt(item, k);
+          const id = idOf(path.handles[p]);
+          const place2 = path.starts[p];
+          const startsStretch = isEnd(place2);
+          const past = path.end(p);
+          const endsStretch = isEnd(past);
+          if (from < 0 || place2 !== end || isChange(place2) || alone || startsStretch || endsStretch) {
+            close();
+            from = id;
+            start = place2;
+          }
+          alone = startsStretch || endsStretch;
+          to = id;
+          end = past;
+        }
+      }
+    }
+    close();
+    return { names, starts, lengths };
+  }
   var byWalk = (refName) => (a, b) => Number(b.name === refName) - Number(a.name === refName) || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.start - b.start);
   function endsTable(n) {
     return {
@@ -9677,8 +8453,10 @@
       nBp: new Float64Array(n)
     };
   }
-  function runsTables(unsorted, refName, revisited, holes, departing) {
+  function runsTables(unsorted, refName, revisited, holes, departing, folding) {
     const fragments = unsorted.toSorted(byWalk(refName));
+    const foldedAway = folding ? foldedColumns(fragments, folding) : void 0;
+    const breakpoints = foldedAway ? breakpointsOf(fragments, foldedAway) : void 0;
     const names = [];
     const starts = [];
     const lengths = [];
@@ -9686,10 +8464,11 @@
     let drawnEnd = -Infinity;
     for (const f of fragments) {
       if (f.reference) {
-        for (let k = 0; k < f.reference.names.length; k++) {
-          names.push(f.reference.names[k]);
-          starts.push(f.reference.starts[k]);
-          lengths.push(f.reference.lengths[k]);
+        const nodes = f.reference(breakpoints);
+        for (let k = 0; k < nodes.names.length; k++) {
+          names.push(nodes.names[k]);
+          starts.push(nodes.starts[k]);
+          lengths.push(nodes.lengths[k]);
         }
         for (const s of f.stretches) {
           drawnStart = Math.min(drawnStart, s.lo);
@@ -9717,7 +8496,7 @@
     };
     const before = endsTable(n);
     const after = endsTable(n);
-    const setEnd = (ends, p, d, at2, against, leading, readBp) => {
+    const setEnd = (ends, p, d, at2, against, leading, readBp2) => {
       var _a;
       const highSide = against === leading;
       const pastDrawn = (pos) => highSide ? pos >= drawn.end : pos <= drawn.start;
@@ -9725,7 +8504,7 @@
       ends.kinds[p] = END_KINDS.indexOf(kind);
       ends.pos[p] = d ? d.pos : Number.NaN;
       ends.reversed[p] = (d === null || d === void 0 ? void 0 : d.reversed) === true ? 1 : 0;
-      ends.ownBp[p] = d ? d.ownBp : kind === "nowhere" ? readBp : Number.NaN;
+      ends.ownBp[p] = d ? d.ownBp : kind === "nowhere" ? readBp2 : Number.NaN;
       ends.missingBp[p] = d ? d.missingBp : 0;
       ends.nBp[p] = (_a = d === null || d === void 0 ? void 0 : d.nBp) !== null && _a !== void 0 ? _a : 0;
     };
@@ -9768,11 +8547,3459 @@
         after
       },
       stretches,
-      departing: departingTable(departing)
+      departing: departingTable(departing),
+      ...foldedAway ? { foldedAway } : {}
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/foldedTile.js
+  var APART_BP = 50;
+  var COLUMNS = /* @__PURE__ */ new Map([
+    ["ref", 12],
+    ["nodes", 6],
+    ["route", 7],
+    ["walk", 11],
+    ["abridged", 11]
+  ]);
+  var Ints = class {
+    constructor() {
+      this.held = new Int32Array(1024);
+      this.length = 0;
+    }
+    push(value) {
+      if (this.length === this.held.length) {
+        const more = new Int32Array(2 * this.held.length);
+        more.set(this.held);
+        this.held = more;
+      }
+      this.held[this.length++] = value;
+    }
+    at(k) {
+      return this.held[k];
+    }
+    clear() {
+      this.length = 0;
+    }
+  };
+  var FoldedChanges = class {
+    constructor() {
+      this.starts = [];
+      this.skippedBp = [];
+      this.addedBp = [];
+      this.order = new Ints();
+    }
+    add(start, skippedBp, addedBp) {
+      this.starts.push(start);
+      this.skippedBp.push(skippedBp);
+      this.addedBp.push(addedBp);
+      return this.starts.length - 1;
+    }
+  };
+  var ById = class {
+    constructor(ids, values) {
+      this.sparse = /* @__PURE__ */ new Map();
+      this.repeats = false;
+      let low = Infinity;
+      let high = -Infinity;
+      for (const id of ids) {
+        low = Math.min(low, id);
+        high = Math.max(high, id);
+      }
+      this.base = low;
+      if (ids.length > 0 && high - low < 16 * ids.length + 4096) {
+        this.dense = new Int32Array(high - low + 1).fill(-1);
+      }
+      for (let k = 0; k < ids.length; k++) {
+        const id = ids[k];
+        this.repeats || (this.repeats = this.get(id) !== void 0);
+        if (this.dense) {
+          this.dense[id - low] = values(k);
+        } else {
+          this.sparse.set(id, values(k));
+        }
+      }
+    }
+    // adds each number to `into`, by its id
+    addTo(into) {
+      var _a;
+      (_a = this.dense) === null || _a === void 0 ? void 0 : _a.forEach((value, k) => {
+        if (value >= 0) {
+          into.set(this.base + k, value);
+        }
+      });
+      for (const [id, value] of this.sparse) {
+        into.set(id, value);
+      }
+    }
+    get(id) {
+      if (this.dense) {
+        const value = this.dense[id - this.base];
+        return value === void 0 || value < 0 ? void 0 : value;
+      }
+      return this.sparse.get(id);
+    }
+  };
+  function lengthsById({ lengths }) {
+    const byId = /* @__PURE__ */ new Map();
+    for (const held of lengths.toReversed()) {
+      held.addTo(byId);
+    }
+    return byId;
+  }
+  function rowsOf(text2, at2, refName) {
+    const rows = {
+      ref: [],
+      abridged: [],
+      nodes: [],
+      routes: new Ints(),
+      walks: new Ints()
+    };
+    const head = `${refName}	`;
+    const n = text2.length;
+    for (let from = at2; from < n; ) {
+      const newline = text2.indexOf("\n", from);
+      const end = newline < 0 ? n : newline;
+      if (end > from) {
+        if (!text2.startsWith(head, from)) {
+          return void 0;
+        }
+        const second = text2.indexOf("	", from + head.length);
+        const third = text2.indexOf("	", second + 1);
+        const kindEnd = text2.indexOf("	", third + 1);
+        if (second < 0 || third < 0 || kindEnd < 0 || kindEnd > end) {
+          return void 0;
+        }
+        const kind = text2.slice(third + 1, kindEnd);
+        const columns2 = COLUMNS.get(kind);
+        if (columns2 === void 0) {
+          return void 0;
+        } else if (kind === "walk" || kind === "route") {
+          const into = kind === "walk" ? rows.walks : rows.routes;
+          if (kind === "walk") {
+            into.push(from + head.length);
+            into.push(second + 1);
+          }
+          let start = kindEnd + 1;
+          for (let k = 4; k < columns2 - 1; k++) {
+            into.push(start);
+            start = text2.indexOf("	", start) + 1;
+            if (start === 0 || start > end) {
+              return void 0;
+            }
+          }
+          const past = text2.indexOf("	", start);
+          into.push(start);
+          into.push(end);
+          if (past >= 0 && past < end) {
+            return void 0;
+          }
+        } else {
+          const row = text2.slice(from, end);
+          const cols = row.split("	");
+          if (cols.length < columns2 || cols.slice(columns2).some((col) => !TAG.test(col))) {
+            return void 0;
+          }
+          const into = kind === "ref" ? rows.ref : kind === "nodes" ? rows.nodes : rows.abridged;
+          into.push(row);
+        }
+      }
+      from = end + 1;
+    }
+    return rows;
+  }
+  function integers(text2, at2, end, out) {
+    if (end - at2 === 1 && text2.charCodeAt(at2) === 46) {
+      return true;
+    }
+    let value = 0;
+    let negative = false;
+    let digits = 0;
+    for (let p = at2; p <= end; p++) {
+      const ch = p < end ? text2.charCodeAt(p) : 44;
+      if (ch >= 48 && ch <= 57) {
+        value = value * 10 + ch - 48;
+        digits++;
+      } else if (ch === 44 && digits > 0 && digits < 11) {
+        out.push(negative ? -value : value);
+        value = 0;
+        negative = false;
+        digits = 0;
+      } else if (ch === 45 && digits === 0 && !negative) {
+        negative = true;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+  var integer = (text2, at2, end) => Number(text2.slice(at2, end));
+  function bestScore(count2, changed, matched) {
+    let score = 0;
+    let peak = 0;
+    let best = 0;
+    for (let k = 0; k < count2; k++) {
+      const left = k === 0 ? 0 : score - matched(k);
+      if (left <= 0 || left <= peak - APART_BP) {
+        score = changed(k);
+        peak = score;
+      } else {
+        score = left + changed(k);
+        peak = Math.max(peak, score);
+      }
+      best = Math.max(best, score);
+    }
+    return best;
+  }
+  var OPEN = -1;
+  function foldedTile(text2, at2, options) {
+    var _a, _b, _c;
+    var _d, _e, _f;
+    const { refName, tileStart, nameOf, threshold, window, changes } = options;
+    const rows = rowsOf(text2, at2, refName);
+    if (!rows || (options.ref ? rows.ref.length > 0 : rows.ref.length !== 1)) {
+      return void 0;
+    }
+    const plain = options.ref ? void 0 : runsTile([...rows.ref, ...rows.abridged].map((row) => {
+      var _a2;
+      const [, from, to, kind, name2 = "", ...rest] = row.split("	");
+      return [refName, from, to, kind, (_a2 = nameOf(name2)) !== null && _a2 !== void 0 ? _a2 : name2, ...rest];
+    }), tileStart, (name2) => nameOf(name2) !== void 0);
+    const path = (_d = (_a = options.ref) === null || _a === void 0 ? void 0 : _a.path) !== null && _d !== void 0 ? _d : plain.path;
+    const { handles, before, starts } = path;
+    const steps2 = handles.length;
+    for (let i = 1; i < steps2; i++) {
+      if (starts[i] !== path.end(i - 1)) {
+        return void 0;
+      }
+    }
+    const placeOf = (_e = (_b = options.ref) === null || _b === void 0 ? void 0 : _b.placeOf) !== null && _e !== void 0 ? _e : new ById(handles.map(idOf), (position) => position);
+    if (placeOf.repeats) {
+      return void 0;
+    }
+    const own = lengthsOf(rows.nodes);
+    if (!own) {
+      return void 0;
+    }
+    const lengths = [own, ...(_f = (_c = options.ref) === null || _c === void 0 ? void 0 : _c.lengths) !== null && _f !== void 0 ? _f : []];
+    const lengthOf = (id2) => {
+      for (const held of lengths) {
+        const bp = held.get(id2);
+        if (bp !== void 0) {
+          return bp;
+        }
+      }
+      return 0;
+    };
+    const n = rows.routes.length / 4;
+    const entry2 = new Int32Array(n);
+    const exit2 = new Int32Array(n);
+    const entryAlong = new Uint8Array(n);
+    const exitAlong = new Uint8Array(n);
+    const insideFrom = new Int32Array(n + 1);
+    const inside = [];
+    const ownBp = new Float64Array(n);
+    const skippedBp = new Float64Array(n);
+    const small = new Uint8Array(n);
+    const numberOf = new Int32Array(n).fill(-1);
+    const list2 = new Ints();
+    let id = 0;
+    for (let r = 0; r < n; r++) {
+      insideFrom[r] = inside.length;
+      for (let column = 0; column < 3; column++) {
+        list2.clear();
+        const from = rows.routes.at(4 * r + column);
+        const end = rows.routes.at(4 * r + column + 1) - (column < 2 ? 1 : 0);
+        if (!integers(text2, from, end, list2) || column !== 1 && list2.length > 1) {
+          return void 0;
+        }
+        let place2 = OPEN;
+        let along2 = 0;
+        for (let k = 0; k < list2.length; k++) {
+          const delta = list2.at(k);
+          const reversed = delta & 1;
+          id += (delta - reversed) / 2;
+          if (id < 0 || id >= 2 ** 31) {
+            return void 0;
+          }
+          if (column === 1) {
+            const bp = lengthOf(id);
+            inside.push(bp);
+            ownBp[r] += bp;
+          } else {
+            const found = placeOf.get(id);
+            if (found === void 0) {
+              return void 0;
+            }
+            place2 = found;
+            along2 = handles[found] === 2 * id + reversed ? 1 : 0;
+          }
+        }
+        if (column === 0) {
+          entry2[r] = place2;
+          entryAlong[r] = along2;
+        } else if (column === 2) {
+          exit2[r] = place2;
+          exitAlong[r] = along2;
+        }
+      }
+      const a = entry2[r];
+      const b = exit2[r];
+      const along = entryAlong[r];
+      if (a !== OPEN && b !== OPEN && along === exitAlong[r] && (along ? b > a : b < a)) {
+        const low = Math.min(a, b);
+        const high = Math.max(a, b);
+        skippedBp[r] = before[high] - before[low + 1];
+        small[r] = ownBp[r] < threshold && skippedBp[r] < threshold && starts[low] >= window.start && path.end(high) <= window.end ? 1 : 0;
+      }
+    }
+    insideFrom[n] = inside.length;
+    const pieces = plain ? plain.pieces : [];
+    const tally = {
+      kept: 0,
+      n: 0,
+      interior: 0
+    };
+    for (const piece of pieces) {
+      for (const item of piece.items) {
+        if (item.kind === "on") {
+          const held = Math.abs(item.b - item.a) + 1;
+          tally.kept += held;
+          tally.n += held;
+        }
+      }
+    }
+    const { walks } = rows;
+    const route = new Ints();
+    const turned2 = new Ints();
+    const group = [];
+    const apart2 = [];
+    for (let w = 0; w < walks.length; w += 10) {
+      const column = (k2) => walks.at(w + k2);
+      const field = (k2) => integer(text2, column(k2), column(k2 + 1) - 1);
+      const name2 = nameOf(text2.slice(column(2), column(3) - 1));
+      if (name2 === void 0) {
+        continue;
+      }
+      const piece = field(5);
+      const count2 = field(6);
+      const first = field(7);
+      route.clear();
+      turned2.clear();
+      list2.clear();
+      if (!Number.isInteger(first) || !integers(text2, column(8), column(9), list2)) {
+        return void 0;
+      }
+      let number = 0;
+      let interior = 0;
+      for (let k2 = 0; k2 < list2.length; k2++) {
+        const delta = list2.at(k2);
+        const flip2 = delta & 1;
+        number += (delta - flip2) / 2;
+        if (number < 0 || number >= n) {
+          return void 0;
+        }
+        route.push(number);
+        turned2.push(flip2);
+        interior += insideFrom[number + 1] - insideFrom[number];
+      }
+      const leaves = (k2) => turned2.at(k2) ? exit2[route.at(k2)] : entry2[route.at(k2)];
+      const rejoins = (k2) => turned2.at(k2) ? entry2[route.at(k2)] : exit2[route.at(k2)];
+      const stepsIn2 = (k2) => insideFrom[route.at(k2) + 1] - insideFrom[route.at(k2)];
+      const items = [];
+      const off = (k2) => {
+        if (stepsIn2(k2) > 0) {
+          const bp = inside.slice(insideFrom[route.at(k2)], insideFrom[route.at(k2) + 1]);
+          items.push({
+            kind: "off",
+            piece,
+            bp: turned2.at(k2) ? bp.reverse() : bp,
+            loaded: true
+          });
+        }
+      };
+      const choices = route.length;
+      let k = 0;
+      let taken = 0;
+      let ends = 0;
+      if (choices > 0 && leaves(0) === OPEN) {
+        off(0);
+        taken = stepsIn2(0);
+        ends = taken;
+        k = 1;
+      }
+      const start = placeOf.get(idOf(first));
+      if (start === void 0) {
+        return void 0;
+      }
+      taken++;
+      let here = start;
+      let forward2 = handles[start] === first;
+      let from = start;
+      let held = changes.order.length;
+      let netBp = 0;
+      group.length = 0;
+      apart2.length = 0;
+      let rejoined = start;
+      let beside2 = true;
+      let addedBp = 0;
+      let missedBp = 0;
+      const stretch = (to) => {
+        const on2 = {
+          kind: "on",
+          piece,
+          path,
+          a: from,
+          b: to,
+          against: !forward2
+        };
+        if (changes.order.length > held) {
+          on2.folded = {
+            changes,
+            from: held,
+            to: changes.order.length,
+            netBp
+          };
+        }
+        items.push(on2);
+        held = changes.order.length;
+        netBp = 0;
+      };
+      const close = (kept) => {
+        const size = group.length;
+        if (size === 0) {
+          return;
+        }
+        const member = (i) => group[forward2 ? i : size - 1 - i];
+        const between = (i) => apart2[forward2 ? i : size - i];
+        const reaches = (changed) => bestScore(size, (i) => changed[route.at(member(i))], between) >= threshold;
+        const joined = addedBp >= threshold && reaches(ownBp) || missedBp >= threshold && reaches(skippedBp);
+        for (const c of group) {
+          const r = route.at(c);
+          if (kept || joined) {
+            stretch(leaves(c));
+            off(c);
+            from = rejoins(c);
+          } else {
+            if (numberOf[r] < 0) {
+              const low = Math.min(entry2[r], exit2[r]);
+              numberOf[r] = changes.add(path.end(low), skippedBp[r], ownBp[r]);
+            }
+            changes.order.push(numberOf[r]);
+            netBp += ownBp[r] - skippedBp[r];
+          }
+        }
+        group.length = 0;
+        apart2.length = 0;
+        addedBp = 0;
+        missedBp = 0;
+      };
+      const readTo = (to) => forward2 ? before[to + 1] - before[rejoined] : before[rejoined + 1] - before[to];
+      let open = false;
+      for (; k < choices; k++) {
+        const r = route.at(k);
+        const leave = leaves(k);
+        const back = rejoins(k);
+        const along = turned2.at(k) ? exitAlong[r] === 0 : entryAlong[r] === 1;
+        if (open || leave === OPEN || along !== forward2 || (forward2 ? leave < here : leave > here)) {
+          return void 0;
+        }
+        taken += Math.abs(leave - here) + stepsIn2(k);
+        const matched = readTo(leave);
+        if (matched >= APART_BP) {
+          close(beside2);
+          beside2 = false;
+        }
+        if (small[r] === 1) {
+          taken++;
+          if (stepsIn2(k) > 0 || Math.abs(back - leave) > 1) {
+            group.push(k);
+            apart2.push(matched);
+            addedBp += ownBp[r];
+            missedBp += skippedBp[r];
+            rejoined = back;
+          }
+        } else {
+          close(true);
+          stretch(leave);
+          off(k);
+          beside2 = true;
+          if (back === OPEN) {
+            ends += stepsIn2(k);
+            open = true;
+          } else {
+            taken++;
+            forward2 = turned2.at(k) ? entryAlong[r] === 0 : exitAlong[r] === 1;
+            from = back;
+            rejoined = back;
+          }
+        }
+        here = back;
+      }
+      const left = count2 - taken;
+      if (open) {
+        if (left !== 0) {
+          return void 0;
+        }
+      } else {
+        const last = here + (forward2 ? left : -left);
+        if (!(left >= 0) || last < 0 || last >= steps2) {
+          return void 0;
+        }
+        close(beside2 || readTo(last) < APART_BP);
+        stretch(last);
+      }
+      tally.kept += count2 - ends;
+      tally.n += count2;
+      tally.interior += interior;
+      pieces.push({
+        name: name2,
+        fragStart: field(3),
+        piece,
+        hapOffset: field(4),
+        items,
+        span: {
+          start: integer(text2, column(0), column(1) - 1),
+          end: integer(text2, column(1), text2.indexOf("	", column(1)))
+        }
+      });
+    }
+    return {
+      path,
+      placeOf,
+      lengths,
+      pieces,
+      abridged: plain ? plain.abridged : [],
+      tally
+    };
+  }
+  function lengthsOf(rows) {
+    const ids = [];
+    const lengths = [];
+    const list2 = new Ints();
+    for (const row of rows) {
+      const cols = row.split("	");
+      for (const [column, into] of [
+        [cols[4], ids],
+        [cols[5], lengths]
+      ]) {
+        list2.clear();
+        if (!integers(column, 0, column.length, list2)) {
+          return void 0;
+        }
+        let id = 0;
+        for (let k = 0; k < list2.length; k++) {
+          id = into === ids ? id + list2.at(k) : list2.at(k);
+          if (id < 0 || id >= 2 ** 31) {
+            return void 0;
+          }
+          into.push(id);
+        }
+      }
+      if (ids.length !== lengths.length) {
+        return void 0;
+      }
+    }
+    return new ById(ids, (k) => lengths[k]);
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  var NO_NODES = { nodes: 0, held: 0 };
+  var COUNTS = ["nodes", "held"];
+  var BINS = 512;
+  function placedSteps(fragments, departures, drawn) {
+    var _a, _b;
+    const byName = /* @__PURE__ */ new Map();
+    const binBp = (drawn.end - drawn.start) / BINS;
+    const add = (name2, at2) => {
+      var _a2;
+      const held = (_a2 = byName.get(name2)) !== null && _a2 !== void 0 ? _a2 : {
+        outside: 0,
+        bins: new Uint32Array(BINS)
+      };
+      byName.set(name2, held);
+      const bin = Math.floor((at2 - drawn.start) / binBp);
+      if (bin >= 0 && bin < BINS) {
+        held.bins[bin]++;
+      } else {
+        held.outside++;
+      }
+    };
+    for (const { name: name2, refStarts } of fragments) {
+      let last = (_a = refStarts.find((at2) => !Number.isNaN(at2))) !== null && _a !== void 0 ? _a : Number.NaN;
+      for (const at2 of refStarts) {
+        last = Number.isNaN(at2) ? last : at2;
+        add(name2, last);
+      }
+    }
+    const middle = (drawn.start + drawn.end) / 2;
+    for (const { name: name2, leavePos, rejoinPos, steps: steps2 } of departures) {
+      const at2 = Math.abs(leavePos - middle) <= Math.abs(rejoinPos - middle) ? leavePos : rejoinPos;
+      for (let k = 0; k < ((_b = steps2 === null || steps2 === void 0 ? void 0 : steps2.ids.length) !== null && _b !== void 0 ? _b : 0); k++) {
+        add(name2, at2);
+      }
+    }
+    return byName;
+  }
+  var placedWithin = ({ outside: outside2, bins }, drawn, span) => {
+    const binBp = (drawn.end - drawn.start) / BINS;
+    let steps2 = outside2;
+    for (let k = 0; k < BINS; k++) {
+      const from = drawn.start + k * binBp;
+      const share = Math.max(0, Math.min(from + binBp, span.end) - Math.max(from, span.start)) / binBp;
+      steps2 += bins[k] * share;
+    }
+    return steps2;
+  };
+  var emptyBins = () => ({ outside: 0, bins: new Float64Array(BINS) });
+  var addInto = (into, from, times = 1) => {
+    into.outside += from.outside * times;
+    for (let k = 0; k < BINS; k++) {
+      into.bins[k] += from.bins[k] * times;
+    }
+  };
+  var totalOf = ({ outside: outside2, bins }) => {
+    let total = outside2;
+    for (let k = 0; k < BINS; k++) {
+      total += bins[k];
+    }
+    return total;
+  };
+  var CAP_MARGIN = 0.98;
+  var DECODED_MARGIN = 0.75;
+  var SCALED_TRIES = 2;
+  var MAX_TRIES = 12;
+  var MIN_REGION_BP = 1e3;
+  var UNLIMITED = { steps: Infinity, bytes: Infinity };
+  var InFullTries = class {
+    constructor() {
+      this.unread = /* @__PURE__ */ new Map();
+      this.tooLarge = /* @__PURE__ */ new Set();
+      this.crowded = /* @__PURE__ */ new Set();
+      this.fill = Infinity;
+      this.named = Infinity;
+      this.kept = 1;
+      this.nodeShare = 0;
+      this.inFull = /* @__PURE__ */ new Map();
+      this.hollow = /* @__PURE__ */ new Map();
+      this.gaveWay = /* @__PURE__ */ new Set();
+      this.counted = [];
+      this.scaled = 0;
+      this.count = 0;
+      this.noneFit = false;
+    }
+    get none() {
+      return this.noneFit || this.count >= MAX_TRIES;
+    }
+  };
+  var FillTookRoom = class extends Error {
+    constructor() {
+      super("The fill took the room of a walk asked for");
+    }
+  };
+  var shareOf = (unit, drawn) => unit.end > unit.start ? Math.max(0, Math.min(unit.end, drawn.end) - Math.max(unit.start, drawn.start)) / (unit.end - unit.start) : unit.start >= drawn.start && unit.start <= drawn.end ? 1 : 0;
+  var drawnOver = (window, context) => ({
+    start: Math.max(0, window.start - context),
+    end: window.end + context
+  });
+  var haplotypesOf = (walks) => [
+    ...new Set(Array.from(walks, panSNHaplotypeOrSample))
+  ];
+  var stepsOf = (pieces) => pieces.reduce((sum, piece) => sum + piece.steps, 0);
+  var finiteOr = (budget, fallback) => Number.isFinite(budget) ? budget : fallback;
+  var KEYWORDS = /* @__PURE__ */ new Map([
+    ["auto", { asked: "auto", fills: true }],
+    ["all", { asked: "all", fills: false }],
+    ["none", { asked: "none", fills: false }]
+  ]);
+  var AUTO = { asked: "auto", fills: true };
+  var NONE2 = { asked: "none", fills: false };
+  var ALL = { asked: "all", fills: false };
+  var refused = (given) => {
+    throw new TypeError(`unabridged is "auto", "all", "none", a list of names, or { only: names }, not ${JSON.stringify(given)}`);
+  };
+  var isNames = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
+  var isRecord = (value) => typeof value === "object" && value !== null;
+  var replayOf = (sameAs) => isRecord(sameAs) && isRecord(sameAs.replay) && isNames(sameAs.replay.read) && isNames(sameAs.replay.windowOnly) ? { read: sameAs.replay.read, windowOnly: sameAs.replay.windowOnly } : void 0;
+  var replayPlan = (replay) => replay ? { asked: replay.read, fills: false, exactly: replay } : void 0;
+  var planOf = (given) => {
+    var _a, _b;
+    return given === void 0 || given === null ? AUTO : typeof given === "string" ? (_a = KEYWORDS.get(given)) !== null && _a !== void 0 ? _a : refused(given) : typeof given === "boolean" ? given ? ALL : NONE2 : isNames(given) ? given.length === 0 ? AUTO : { asked: given, fills: true } : isRecord(given) && isNames(given.only) ? given.only.length === 0 ? NONE2 : { asked: given.only, fills: false } : isRecord(given) && "sameAs" in given ? (_b = replayPlan(replayOf(given.sameAs))) !== null && _b !== void 0 ? _b : refused(given) : refused(given);
+  };
+  var askedOf = (given) => planOf(given).asked;
+  var REGION_KEYS = [
+    "refName",
+    "start",
+    "end",
+    "context",
+    "contained",
+    "attachBp"
+  ];
+  function checkSameAs(given, region) {
+    const stated2 = isRecord(given) && isRecord(given.sameAs) ? given.sameAs.region : void 0;
+    if (isRecord(given) && "sameAs" in given && !(isRecord(stated2) && REGION_KEYS.every((key) => stated2[key] === region[key]))) {
+      throw new TypeError(`unabridged: { sameAs } is of ${JSON.stringify(stated2)}, and this read is of ${JSON.stringify(region)}`);
+    }
+  }
+  var InFullChoice = class {
+    constructor(options) {
+      var _a;
+      this.inFull = 0;
+      this.walks = /* @__PURE__ */ new Map();
+      this.units = /* @__PURE__ */ new Set();
+      this.used = { likely: 0, read: 0, bytes: 0 };
+      this.filled = { likely: 0, read: 0, bytes: 0 };
+      this.named = [];
+      this.stages = 0;
+      const { budgets, fallback } = options;
+      const plan = planOf(options.asked);
+      this.asked = plan.asked;
+      this.fillsAsked = plan.fills;
+      this.exactly = plan.exactly ? {
+        read: new Set(plan.exactly.read),
+        windowOnly: new Set(plan.exactly.windowOnly)
+      } : void 0;
+      this.drawn = options.drawn;
+      this.readPerKept = budgets.readPerKept;
+      this.inFullCap = plan.exactly || budgets.inFullSteps === void 0 || Number.isNaN(budgets.inFullSteps) ? Infinity : budgets.inFullSteps;
+      this.tries = (_a = options.tries) !== null && _a !== void 0 ? _a : new InFullTries();
+      this.baseOf = options.baseOf;
+      this.certain = {
+        steps: budgets.stepBudget,
+        bytes: budgets.byteBudget
+      };
+      this.fill = {
+        steps: finiteOr(budgets.stepBudget, fallback.stepBudget),
+        bytes: finiteOr(budgets.byteBudget, fallback.byteBudget)
+      };
+    }
+    get fills() {
+      return this.exactly === void 0 && this.fillsAsked;
+    }
+    rankOf(name2) {
+      return typeof this.asked === "object" ? this.asked.findIndex((prefix) => panSNMatchesPrefix(name2, prefix)) : this.asked === "all" ? 0 : -1;
+    }
+    held() {
+      if (this.base === void 0) {
+        this.base = this.baseOf();
+        this.used.likely += this.baseLikely(this.drawn);
+        this.used.read += this.base.read;
+      }
+      return this.base;
+    }
+    baseLikely(drawn) {
+      return this.held().tiles.reduce((sum, { unit, kept }) => sum + kept * shareOf(unit, drawn), 0);
+    }
+    walk(name2) {
+      var _a;
+      const walk = (_a = this.walks.get(name2)) !== null && _a !== void 0 ? _a : {
+        name: name2,
+        order: this.walks.size,
+        rank: this.rankOf(name2),
+        pieces: [],
+        left: false,
+        read: false,
+        likely: 0
+      };
+      this.walks.set(name2, walk);
+      return walk;
+    }
+    need(pieces, drawn) {
+      const units = /* @__PURE__ */ new Set();
+      let likely = this.baseLikely(drawn);
+      let read = this.held().read;
+      for (const piece of pieces) {
+        const share = piece.tile ? shareOf(piece.tile, drawn) : 1;
+        if (share > 0) {
+          likely += piece.steps * share;
+          read += piece.steps;
+          if (piece.detail) {
+            units.add(piece.detail);
+          }
+        }
+      }
+      let bytes = 0;
+      for (const unit of units) {
+        bytes += unit.length;
+      }
+      return { likely, read, bytes };
+    }
+    within(need, likely = need.likely) {
+      return likely <= this.certain.steps && need.read <= this.certain.steps * this.readPerKept && need.bytes <= this.certain.bytes;
+    }
+    get bounded() {
+      return Number.isFinite(this.certain.steps) || Number.isFinite(this.certain.bytes) || Number.isFinite(this.inFullCap) || this.tries.nodeShare > 0;
+    }
+    // the steps `pieces` are likely to add where the read draws `drawn`
+    likelyOf(pieces, drawn) {
+      return pieces.reduce((sum, piece) => sum + piece.steps * (piece.tile ? shareOf(piece.tile, drawn) : 1), 0);
+    }
+    // whether reading `pieces` in full keeps to the cap on steps read in full
+    // and, as far as the read measured, to its node limits
+    withinOwn(pieces, need, drawn, nodeShare = this.tries.nodeShare) {
+      return this.likelyOf(pieces, drawn) <= this.inFullCap && need.likely * nodeShare <= 1;
+    }
+    mayRead(walk, certain) {
+      return !this.tries.unread.has(walk.name) && (this.exactly ? this.exactly.read.has(walk.name) && (this.stages === 1 || !this.exactly.windowOnly.has(walk.name)) : (certain || this.fills) && !this.tries.none && !walk.left && !this.tries.tooLarge.has(walk.name) && !this.tries.crowded.has(walk.name));
+    }
+    // the walks this try reads in full, each as far as it reads it, and `more`
+    // read whole with them
+    readingWith(more = []) {
+      return JSON.stringify([
+        ...[...this.walks.values()].filter((walk) => walk.read).map((walk) => walk.left ? `${walk.name} in part` : walk.name),
+        ...more
+      ].sort());
+    }
+    // Lowers the fill so a walk asked for, `over` the limits by what it lacks,
+    // fits where the fill taken at earlier stages can make the room
+    refill(over) {
+      const lacking2 = [
+        { lack: over.likely, held: this.filled.likely },
+        { lack: over.read, held: this.filled.read },
+        { lack: over.bytes, held: this.filled.bytes }
+      ].filter(({ lack }) => lack > 0);
+      const filled = this.filled.likely > 0 || this.filled.read > 0 || this.filled.bytes > 0;
+      if (filled && lacking2.every(({ lack, held }) => held >= lack)) {
+        const share = lacking2.reduce((most2, { lack, held }) => Math.max(most2, lack / held), 0);
+        const cap = this.filled.likely * (1 - share) * CAP_MARGIN;
+        this.tries.fill = Math.min(this.tries.fill, cap > 0 ? cap : -1);
+        throw new FillTookRoom();
+      }
+    }
+    /**
+     * The walks among `pieces`, those a cut builds at one stage, that it reads
+     * in full there. A walk left out at an earlier stage stays out, and a walk
+     * asked for that a later stage refuses for room the fill took earlier
+     * throws FillTookRoom.
+     */
+    choose(pieces) {
+      var _a;
+      const later = this.stages > 0;
+      this.stages++;
+      const stage = /* @__PURE__ */ new Map();
+      for (const piece of pieces) {
+        const walk = this.walk(piece.name);
+        const held = (_a = stage.get(walk)) !== null && _a !== void 0 ? _a : [];
+        stage.set(walk, held);
+        held.push(piece);
+      }
+      const candidates = [...stage].map(([walk, held]) => ({ walk, held, steps: stepsOf(held) })).sort((a, b) => Number(a.walk.rank < 0) - Number(b.walk.rank < 0) || a.walk.rank - b.walk.rank || a.steps - b.steps || a.walk.order - b.walk.order);
+      const reading = /* @__PURE__ */ new Set();
+      for (const { walk, held, steps: steps2 } of candidates) {
+        const certain = walk.rank >= 0;
+        const eligible = this.mayRead(walk, certain) && held.every((piece) => piece.detail !== void 0);
+        const limits = this.exactly ? UNLIMITED : certain ? this.certain : this.fill;
+        if (eligible && (Number.isFinite(limits.steps) || Number.isFinite(limits.bytes))) {
+          this.held();
+        }
+        const units = [
+          ...new Set(held.flatMap((piece) => {
+            var _a2;
+            return (_a2 = piece.detail) !== null && _a2 !== void 0 ? _a2 : [];
+          }))
+        ].filter((unit) => !this.units.has(unit));
+        const more = {
+          likely: held.reduce((sum, piece) => sum + piece.steps * (piece.tile ? shareOf(piece.tile, this.drawn) : 1), 0),
+          read: steps2,
+          bytes: units.reduce((sum, unit) => sum + unit.length, 0)
+        };
+        const over = {
+          likely: Math.max(this.used.likely + more.likely - limits.steps, this.inFull + more.likely - this.inFullCap),
+          read: this.used.read + more.read - limits.steps * this.readPerKept,
+          bytes: this.used.bytes + more.bytes - limits.bytes
+        };
+        const fits = over.likely <= 0 && over.read <= 0 && over.bytes <= 0;
+        const fitsCap = certain ? this.named.length === 0 || this.named.includes(walk) || this.namedLikely + more.likely <= this.tries.named : this.filled.likely + more.likely <= this.tries.fill;
+        if (eligible && certain && !fits && later && !this.exactly) {
+          this.refill(over);
+        }
+        const taken = eligible && fits && fitsCap;
+        for (const piece of held) {
+          walk.pieces.push(piece);
+        }
+        walk.left || (walk.left = !taken);
+        if (taken) {
+          walk.read = true;
+          walk.likely += more.likely;
+          this.inFull += more.likely;
+          if (certain && !this.named.includes(walk)) {
+            this.named.push(walk);
+          }
+          const uses = certain ? [this.used] : [this.used, this.filled];
+          for (const use of uses) {
+            use.likely += more.likely;
+            use.read += more.read;
+            use.bytes += more.bytes;
+          }
+          for (const unit of units) {
+            this.units.add(unit);
+          }
+          reading.add(walk.name);
+        }
+      }
+      return reading;
+    }
+    // the walks this try reads in full
+    get reading() {
+      return new Set([...this.walks.values()].filter((walk) => walk.read).map((walk) => walk.name));
+    }
+    get namedLikely() {
+      return this.named.reduce((sum, walk) => sum + walk.likely, 0);
+    }
+    /**
+     * The read kept `nodes` against `nodeLimit`: the share of that limit each
+     * step it was likely to keep took, so the walks it calls loadable keep to
+     * the limit as the walks it read did
+     */
+    keptNodes(nodes, nodeLimit) {
+      if (Number.isFinite(nodeLimit)) {
+        const likely = this.baseLikely(this.drawn) + this.namedLikely + this.filled.likely;
+        if (likely > 0) {
+          this.tries.nodeShare = Math.max(this.tries.nodeShare, nodes / nodeLimit / likely);
+        }
+      }
+    }
+    /**
+     * The read kept `counted` nodes against `limits`, those on a cut that
+     * reads walks in full
+     */
+    kept(counted2, limits) {
+      this.final = { counted: counted2, limits };
+      for (const count2 of COUNTS) {
+        this.keptNodes(counted2[count2], limits[count2]);
+      }
+    }
+    /**
+     * Sets what the next try reads after this one proved too large once it had
+     * read the walks chosen. The fill yields first: `fill` drops to the room
+     * left beside the walks asked for, the lesser of what the steps the walks
+     * read in full kept leave and the likely steps scaled by how far over the
+     * cut was, or by how much of them it had decoded, for its first tries, and
+     * half of it after, or none where lowering it beside walks asked for kept no fewer
+     * steps. A lone walk of the fill, beside walks asked for that fit the room,
+     * is too large, with `fill` kept, so the next of its size can take its
+     * place. With no fill, `named` drops to the room for the walks asked for
+     * after the first, or the first, read alone, is too large, and the fill
+     * goes back to what it was before them. A lone walk of the fill with no
+     * walk asked for beside it is too large, as the first asked for is.
+     */
+    overflowed({ over, kept, inFull, limit, decoded, nodes, nodeLimit, placed, counted: counted2 }) {
+      for (const [name2, places] of placed !== null && placed !== void 0 ? placed : []) {
+        const walk = this.walks.get(name2);
+        if ((walk === null || walk === void 0 ? void 0 : walk.read) !== true) {
+          this.tries.hollow.set(name2, places);
+        } else if (this.readWhole(walk)) {
+          this.tries.inFull.set(name2, places);
+        }
+      }
+      for (const name2 of this.reading) {
+        this.tries.gaveWay.add(name2);
+      }
+      if (counted2) {
+        this.tries.counted.push({ reading: this.readingWith(), counted: counted2 });
+      }
+      const base = this.baseLikely(this.drawn);
+      const named = this.namedLikely;
+      const total = named + this.filled.likely;
+      if (nodes !== void 0 && nodeLimit !== void 0) {
+        this.keptNodes(nodes, nodeLimit);
+      }
+      const measured = kept !== void 0 && inFull !== void 0 && limit !== void 0 && inFull > 0 ? total * (limit * CAP_MARGIN - (kept - inFull)) / inFull : Infinity;
+      const room = Math.min(measured, over !== void 0 && over > 1 ? (base + total) * CAP_MARGIN / over - base : decoded === void 0 ? total / 2 : total * decoded * DECODED_MARGIN);
+      const capped = this.tries.scaled < SCALED_TRIES ? room : Math.min(room, total / 2);
+      const filling = [...this.walks.values()].filter((walk) => walk.read && walk.rank < 0);
+      this.tries.kept = Math.max(this.tries.kept, kept === void 0 ? 1 : kept / (base + total));
+      const [sole, second] = filling;
+      if (sole && second === void 0 && this.named.length === 0) {
+        this.tries.tooLarge.add(sole.name);
+      } else if (sole && second === void 0 && capped > named) {
+        this.tries.crowded.add(sole.name);
+      } else if (sole) {
+        const stalled = this.named.length > 0 && kept !== void 0 && this.tries.lowered !== void 0 && kept >= this.tries.lowered;
+        const fill = capped - named;
+        const lower = fill < this.filled.likely ? fill : this.filled.likely / 2;
+        this.tries.fill = lower > 0 && !stalled ? lower : -1;
+        this.tries.lowered = kept;
+        this.tries.scaled++;
+      } else {
+        const [first, next] = this.named;
+        if (first && next === void 0) {
+          this.tries.tooLarge.add(first.name);
+        } else {
+          this.tries.named = room < named ? room : named / 2;
+        }
+        this.tries.fill = Infinity;
+        this.tries.crowded.clear();
+        this.tries.lowered = void 0;
+        this.tries.scaled = 0;
+      }
+    }
+    readWhole(walk) {
+      return walk.read && !walk.left;
+    }
+    requestedAs(name2) {
+      const rank = this.exactly === void 0 ? this.rankOf(name2) : -1;
+      return rank < 0 ? void 0 : typeof this.asked === "object" ? this.asked[rank] : panSNHaplotypeOrSample(name2);
+    }
+    // whether the estimate has the walks of `haplotype` fit beside the walks
+    // asked for that the read took: none was asked for and missed, left for
+    // room, or read by a try too large and then left beside a walk asked for,
+    // and their stated steps keep to the budgets and, by the read's share for
+    // each step, to its node limits
+    loadable(haplotype, missed) {
+      const walks = [...this.walks.values()].filter((walk) => panSNHaplotypeOrSample(walk.name) === haplotype);
+      const pieces = walks.flatMap((walk) => walk.pieces);
+      const together = [
+        ...this.named.filter((walk) => this.readWhole(walk) && !walks.includes(walk)).flatMap((walk) => walk.pieces),
+        ...pieces
+      ];
+      const need = () => this.need(together, this.drawn);
+      const besideNamed = this.named.some((walk) => this.readWhole(walk));
+      return walks.every((walk) => !missed.has(walk.name) && !this.tries.crowded.has(walk.name) && !(besideNamed && this.tries.gaveWay.has(walk.name))) && pieces.length > 0 && pieces.every((piece) => piece.detail !== void 0) && (!this.bounded || this.within(need(), need().likely * this.tries.kept) && this.withinOwn(together, need(), this.drawn));
+    }
+    // whether a cut that names `walk` alone leaves it hollow before it reads
+    // it: it has a piece with no detail unit, or its stated steps, read alone,
+    // are over a budget
+    refusedAlone(walk) {
+      return walk.pieces.length === 0 || walk.pieces.some((piece) => piece.detail === void 0) || this.bounded && !(this.within(this.need(walk.pieces, this.drawn)) && this.likelyOf(walk.pieces, this.drawn) <= this.inFullCap);
+    }
+    // The most of a node limit `walk` read alone is known to take, over 1
+    // where it is over the limit: by how many more nodes than this read a try
+    // counted that read the walk beside the walks this read took, since a walk
+    // adds no fewer nodes alone than beside others
+    aloneNodes(walk) {
+      var _a;
+      const { final } = this;
+      const reading = this.readingWith([walk.name]);
+      const base = final && this.reading.size === 0 ? final.counted : (_a = this.tries.hollowCounted) !== null && _a !== void 0 ? _a : NO_NODES;
+      return final === void 0 || walk.read ? 0 : this.tries.counted.filter((tried) => tried.reading === reading).flatMap((tried) => COUNTS.map((count2) => (base[count2] + tried.counted[count2] - final.counted[count2]) / final.limits[count2])).reduce((most2, share) => Math.max(most2, share), 0);
+    }
+    // the share of a node limit each likely step of `walks` read alone takes,
+    // the read's or what is known of a walk where that is more
+    nodeShareOf(walks) {
+      return walks.reduce((most2, walk) => {
+        const { likely } = this.need(walk.pieces, this.drawn);
+        const alone = this.aloneNodes(walk);
+        return alone > 0 && likely > 0 ? Math.max(most2, alone / likely) : most2;
+      }, this.tries.nodeShare);
+    }
+    // whether the steps a try kept of `walk` in full, with those this read or
+    // a try kept of every walk it left hollow, are over the step budget
+    overStepBudget(walk, kept) {
+      var _a;
+      const own = this.tries.inFull.get(walk.name);
+      const hollow = new Map(this.tries.hollow);
+      for (const [name2, places] of own ? kept() : []) {
+        if (((_a = this.walks.get(name2)) === null || _a === void 0 ? void 0 : _a.read) !== true) {
+          hollow.set(name2, places);
+        }
+      }
+      hollow.delete(walk.name);
+      return own !== void 0 && [...hollow.values()].reduce((sum, places) => sum + totalOf(places), totalOf(own)) > this.certain.steps;
+    }
+    // Where the steps lie that a cut reading no walk in full keeps of each
+    // walk, and of all of them: as this cut or a try too large kept it
+    // hollow, or else as a try kept it in full less the steps its abridged
+    // pieces state
+    hollowPlaced(kept) {
+      var _a;
+      var _b;
+      const each = new Map(this.tries.hollow);
+      const inFull = new Map(this.tries.inFull);
+      for (const [name2, places] of kept !== null && kept !== void 0 ? kept : []) {
+        const walk = this.walks.get(name2);
+        (walk && this.readWhole(walk) ? inFull : each).set(name2, places);
+      }
+      for (const [name2, places] of inFull) {
+        if (!each.has(name2)) {
+          const total = totalOf(places);
+          const stated2 = stepsOf((_b = (_a = this.walks.get(name2)) === null || _a === void 0 ? void 0 : _a.pieces) !== null && _b !== void 0 ? _b : []);
+          const hollow = emptyBins();
+          addInto(hollow, places, total > 0 ? Math.max(0, 1 - stated2 / total) : 0);
+          each.set(name2, hollow);
+        }
+      }
+      const all = emptyBins();
+      for (const places of each.values()) {
+        addInto(all, places);
+      }
+      return { each, all };
+    }
+    // Where the steps lie that a cut reading `missed` in full and no other walk
+    // would keep: those a try too large kept of each missed walk, and those of
+    // every other walk hollow. Undefined where a missed walk was read in full
+    // by no try that built its cut
+    placedAlone(missed, hollow) {
+      const own = missed.flatMap((walk) => {
+        var _a;
+        return (_a = this.tries.inFull.get(walk.name)) !== null && _a !== void 0 ? _a : [];
+      });
+      const alone = emptyBins();
+      addInto(alone, hollow.all);
+      for (const walk of missed) {
+        const places = hollow.each.get(walk.name);
+        if (places) {
+          addInto(alone, places, -1);
+        }
+      }
+      for (const places of own) {
+        addInto(alone, places);
+      }
+      return missed.length > 0 && own.length === missed.length ? alone : void 0;
+    }
+    // How wide a region about the window's middle, as a viewer zooms, would
+    // read the walks missed for their size, those alone with what every cut
+    // keeps: by where a try too large kept their steps, or else from what
+    // their pieces state counted as many times over as a try too large kept;
+    // a region below MIN_REGION_BP does not help
+    advice(window, context, missed, hollow) {
+      const pieces = missed.flatMap((walk) => walk.pieces);
+      const middle = (window.start + window.end) / 2;
+      const placed = this.placedAlone(missed, hollow);
+      const nodeShare = this.nodeShareOf(missed);
+      const fitsAt = (bp) => {
+        const drawn = drawnOver({ start: middle - bp / 2, end: middle + bp / 2 }, context);
+        const need = this.need(pieces, drawn);
+        const likely = placed ? placedWithin(placed, this.drawn, drawn) / CAP_MARGIN : need.likely * this.tries.kept;
+        return this.within(need, likely) && this.withinOwn(pieces, need, drawn, nodeShare);
+      };
+      const windowBp = window.end - window.start;
+      const search = () => {
+        let fits = 1;
+        let over = windowBp;
+        while (over - fits > 1) {
+          const mid = Math.floor((fits + over) / 2);
+          if (fitsAt(mid)) {
+            fits = mid;
+          } else {
+            over = mid;
+          }
+        }
+        return fits;
+      };
+      const fitsBp = !this.bounded || fitsAt(windowBp) ? windowBp : fitsAt(1) ? search() : 1;
+      return {
+        fitsBp,
+        zoomHelps: fitsBp < windowBp && fitsBp >= MIN_REGION_BP
+      };
+    }
+    /**
+     * What a read did with its abridged walks: `hollow` its walks with a
+     * stretch not read and the bp of it, `names` every walk in the read but
+     * the reference's, and `kept` where the steps the read kept of each walk
+     * lie, where it built a cut.
+     */
+    result(hollow, names, region, kept) {
+      const window = { start: region.start, end: region.end };
+      let held;
+      let keptPlaces;
+      const keptOnce = () => {
+        var _a;
+        keptPlaces !== null && keptPlaces !== void 0 ? keptPlaces : keptPlaces = (_a = kept === null || kept === void 0 ? void 0 : kept()) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Map();
+        return keptPlaces;
+      };
+      const placed = () => {
+        held !== null && held !== void 0 ? held : held = this.hollowPlaced(keptOnce());
+        return held;
+      };
+      const read = [...this.walks.values()].filter((walk) => walk.read);
+      const every = [...new Set(names)];
+      const unmatched = this.exactly === void 0 && typeof this.asked === "object" ? [...new Set(this.asked)].filter((prefix) => !panSNMatchesPrefix(region.refName, prefix) && !every.some((name2) => panSNMatchesPrefix(name2, prefix))) : [];
+      const hollowNames = new Set(hollow.map((walk) => walk.name));
+      const missed = new Set(hollow.map((walk) => walk.name).filter((name2) => this.requestedAs(name2) !== void 0));
+      const loadable = new Map(haplotypesOf(hollowNames).map((haplotype) => [
+        haplotype,
+        this.loadable(haplotype, missed)
+      ]));
+      const alone = (name2) => {
+        const walk = this.walks.get(name2);
+        return walk ? [walk] : [];
+      };
+      const others2 = !this.tries.none && read.some((walk) => this.readWhole(walk));
+      const knownTooLarge = (name2) => {
+        const walk = this.walks.get(name2);
+        return this.tries.noneFit || this.tries.tooLarge.has(name2) || walk === void 0 || this.refusedAlone(walk) || this.aloneNodes(walk) > 1 || this.overStepBudget(walk, keptOnce);
+      };
+      const statusOf2 = (name2) => this.tries.unread.has(name2) ? "failed" : knownTooLarge(name2) ? "tooLarge" : loadable.get(panSNHaplotypeOrSample(name2)) === true ? "loadable" : others2 ? "crowded" : missed.has(name2) ? "tooLarge" : "loadable";
+      const walkOf = (name2, bp, status, fragmentBp = 0) => {
+        const requestedAs = this.requestedAs(name2);
+        return {
+          name: name2,
+          haplotype: panSNHaplotypeOrSample(name2),
+          bp,
+          fragmentBp,
+          status,
+          ...requestedAs === void 0 ? {} : { requestedAs },
+          ...status === "failed" ? { error: this.tries.unread.get(name2) } : {},
+          ...status === "tooLarge" ? {
+            advice: this.advice(window, region.context, alone(name2), placed())
+          } : {}
+        };
+      };
+      const tooLarge = [...missed].flatMap((name2) => {
+        const walk = this.walks.get(name2);
+        return walk && statusOf2(name2) === "tooLarge" ? [walk] : [];
+      });
+      return {
+        walks: [
+          ...hollow.map((walk) => walkOf(walk.name, walk.bp, statusOf2(walk.name), walk.fragmentBp)),
+          ...[...this.walks.values()].filter((walk) => this.readWhole(walk) && !hollowNames.has(walk.name)).map((walk) => walkOf(walk.name, 0, "full")),
+          ...[...this.tries.unread.keys()].filter((name2) => !hollowNames.has(name2)).map((name2) => walkOf(name2, 0, "failed"))
+        ],
+        haplotypes: haplotypesOf(every).length,
+        requested: this.exactly !== void 0 || typeof this.asked === "string" ? this.asked === "all" && this.exactly === void 0 ? "all" : [] : this.asked,
+        unmatched,
+        ...[...missed].some((name2) => statusOf2(name2) === "tooLarge") ? { advice: this.advice(window, region.context, tooLarge, placed()) } : {},
+        region,
+        replay: {
+          read: read.map((walk) => walk.name),
+          windowOnly: read.filter((walk) => walk.left).map((walk) => walk.name)
+        }
+      };
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/lineRuns.js
+  var EDGE = END_KINDS.indexOf("edge");
+  var NOWHERE = END_KINDS.indexOf("nowhere");
+  var kindOf = (kind) => END_KINDS.indexOf(kind);
+  var FLOATS = [
+    "starts",
+    "bp",
+    "offBefore",
+    "hapStarts",
+    "addedBp",
+    "skippedBp"
+  ];
+  var Stretches = class {
+    constructor() {
+      this.n = 0;
+      this.size = 1024;
+      this.starts = new Float64Array(this.size);
+      this.bp = new Float64Array(this.size);
+      this.offBefore = new Float64Array(this.size);
+      this.hapStarts = new Float64Array(this.size);
+      this.addedBp = new Float64Array(this.size);
+      this.skippedBp = new Float64Array(this.size);
+      this.against = new Uint8Array(this.size);
+    }
+    // a row's number, its columns 0
+    push() {
+      if (this.n === this.size) {
+        this.resize(this.size * 2);
+      }
+      return this.n++;
+    }
+    resize(size) {
+      for (const key of FLOATS) {
+        const next2 = new Float64Array(size);
+        next2.set(this[key].subarray(0, this.n));
+        this[key] = next2;
+      }
+      const next = new Uint8Array(size);
+      next.set(this.against.subarray(0, this.n));
+      this.against = next;
+      this.size = size;
+    }
+    columns() {
+      this.resize(this.n);
+      const { starts, bp, against, offBefore, hapStarts } = this;
+      const { addedBp, skippedBp } = this;
+      const loaded = new Uint8Array(this.n).fill(1);
+      return {
+        stretches: { starts, bp, against, offBefore, loaded, hapStarts },
+        foldedBp: { addedBp, skippedBp }
+      };
+    }
+  };
+  var Ends = class {
+    constructor() {
+      this.kinds = [];
+      this.pos = [];
+      this.reversed = [];
+      this.ownBp = [];
+      this.missingBp = [];
+      this.nBp = [];
+    }
+    push(kind, own, far) {
+      this.kinds.push(kind);
+      this.pos.push(far ? far.pos : Number.NaN);
+      this.reversed.push(far ? far.against : 0);
+      this.ownBp.push(own);
+      this.missingBp.push(far ? far.missing : 0);
+      this.nBp.push(far ? far.n : 0);
+    }
+    columns() {
+      return {
+        kinds: Uint8Array.from(this.kinds),
+        pos: Float64Array.from(this.pos),
+        reversed: Uint8Array.from(this.reversed),
+        ownBp: Float64Array.from(this.ownBp),
+        missingBp: Float64Array.from(this.missingBp),
+        nBp: Float64Array.from(this.nBp)
+      };
+    }
+  };
+  function countBelow(sorted, value, orAt) {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = lo + hi >> 1;
+      if (sorted[mid] < value || orAt && sorted[mid] === value) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+  var ascending = (a, b) => a - b;
+  var noPlaces = () => ({ at: [], run: [] });
+  function inOrder({ at: at2, run }) {
+    const order = [...at2.keys()].sort((a, b) => at2[a] - at2[b]);
+    return { at: order.map((i) => at2[i]), run: order.map((i) => run[i]) };
+  }
+  var WalkEndsOfRuns = class {
+    constructor() {
+      this.count = 0;
+      this.marks = [];
+      this.starts = [noPlaces(), noPlaces()];
+      this.ends = [noPlaces(), noPlaces()];
+    }
+    add(strand3, start, end) {
+      const run = this.count++;
+      for (const [places, pos] of [
+        [this.starts[strand3], start],
+        [this.ends[strand3], end]
+      ]) {
+        this.marks.push(pos);
+        places.at.push(pos);
+        places.run.push(run);
+      }
+    }
+    sorted() {
+      this.marks.sort(ascending);
+      for (const strand3 of [0, 1]) {
+        this.starts[strand3] = inOrder(this.starts[strand3]);
+        this.ends[strand3] = inOrder(this.ends[strand3]);
+      }
+      return this;
+    }
+  };
+  var Followed = class {
+    constructor(sequence) {
+      this.n = 0;
+      this.drawn = 0;
+      this.first = [];
+      this.lo = [];
+      this.hi = [];
+      this.against = [];
+      this.own = [];
+      this.by = [];
+      this.hap = [];
+      this.added = [];
+      this.skipped = [];
+      this.sequence = sequence;
+    }
+    add(from, to, against, own, by) {
+      const k = this.n++;
+      this.lo[k] = against === 1 ? to : from;
+      this.hi[k] = against === 1 ? from : to;
+      this.against[k] = against;
+      this.own[k] = own;
+      this.by[k] = by;
+      this.added[k] = 0;
+      this.skipped[k] = 0;
+    }
+    // the bp of the reference from `from` to `to`, below 0 where `to` is before it
+    read(from, to) {
+      const bp = this.sequence.holes.between(from, to);
+      return to - from - (to < from ? -bp : bp);
+    }
+    follow(lines, r) {
+      const { leave, rejoin, own, strands } = this.sequence.changes;
+      const { taken, takenAt, foldedAt, foldedIn: foldedIn2 } = lines;
+      const last = takenAt[r + 1];
+      this.n = 0;
+      let pos = lines.enter[r];
+      let against = lines.against[r];
+      let before = lines.lead[r];
+      let by = -1;
+      for (let t = takenAt[r]; t < last; t++) {
+        const turned2 = (taken[t] & 1) === 1;
+        const c = taken[t] >>> 1;
+        this.add(pos, turned2 ? rejoin[c] : leave[c], against, before, by);
+        pos = turned2 ? leave[c] : rejoin[c];
+        against = turned2 ? 1 - (strands[c] & 1) : strands[c] >> 1;
+        before = own[c];
+        by = c;
+      }
+      this.add(pos, lines.exit[r], against, before, by);
+      for (let f = foldedAt[r]; f < foldedAt[r + 1]; f++) {
+        const k = foldedIn2[f];
+        this.added[k] = lines.foldedAdded[f];
+        this.skipped[k] = lines.foldedSkipped[f];
+      }
+      let hap = lines.start[r];
+      for (let k = 0; k < this.n; k++) {
+        hap += this.own[k];
+        this.hap[k] = hap;
+        hap += this.read(this.lo[k], this.hi[k]) + this.added[k] - this.skipped[k];
+      }
+      for (let k = 0; k <= this.n; k++) {
+        this.first[k] = k;
+      }
+      this.drawn = this.n;
+    }
+    // Whether stretch k reads on the way the one before it does, from where that
+    // ends or further on
+    readsOn(k) {
+      return this.against[k] === this.against[k - 1] && (this.against[k] === 1 ? this.read(this.hi[k], this.lo[k - 1]) >= 0 : this.read(this.hi[k - 1], this.lo[k]) >= 0);
+    }
+    // the reference that the change before stretch k of a run skips
+    skips(k) {
+      return this.against[k] === 1 ? [this.hi[k], this.lo[k - 1]] : [this.hi[k - 1], this.lo[k]];
+    }
+    // The first stretch of each of the line's runs, and one past the last's end
+    runStarts() {
+      const runAt = [0];
+      for (let k = 1; k < this.n; k++) {
+        if (!this.readsOn(k)) {
+          runAt.push(k);
+        }
+      }
+      runAt.push(this.n);
+      return runAt;
+    }
+    // Puts where the line's runs start and end in `walk`
+    addRuns(walk) {
+      const { lo, hi, against } = this;
+      const runAt = this.runStarts();
+      for (let run = 0; run + 1 < runAt.length; run++) {
+        const from = runAt[run];
+        const to = runAt[run + 1] - 1;
+        const [low, high] = against[from] === 1 ? [to, from] : [from, to];
+        walk.add(against[from], this.read(0, lo[low]), this.read(0, hi[high]));
+      }
+    }
+    /**
+     * Folds away what a fold at `threshold` has no use for, by the rule the file's
+     * writer keeps changes by at its floor ("What is folded away" in the format's
+     * page). That rule asks of a group of changes how much it adds and skips, and
+     * where the runs lie of the walk the line is in, which no folding moves. So doing
+     * it again at more bp leaves what doing it once would. A group not wholly on
+     * `window`, or near its edge, stays, for the window cuts it. The line's first run is
+     * number `base` of `walk`.
+     */
+    fold(threshold, window, { marks, starts, ends }, base) {
+      const { apart: apart2 } = this.sequence.header;
+      const { n, lo, hi, against, own } = this;
+      const flat = (pos) => this.read(0, pos);
+      const runAt = this.runStarts();
+      const cutIn = (k, run, earlier) => {
+        const strand3 = against[k];
+        const places = (strand3 === 1 === earlier ? starts : ends)[strand3];
+        const [low, high] = [flat(lo[k]), flat(hi[k])];
+        const withHigh = strand3 === 0 === earlier;
+        const isEnd = k === (earlier ? runAt[run + 1] - 1 : runAt[run]);
+        const from = countBelow(places.at, low, withHigh || isEnd);
+        const to = countBelow(places.at, high, withHigh && !isEnd);
+        for (let i = from; i < to; i++) {
+          const other = places.run[i] - base;
+          if (earlier ? other < run : other > run) {
+            return true;
+          }
+        }
+        return false;
+      };
+      const foldable = (first, next, run) => {
+        let adds = 0;
+        let skips = 0;
+        let from = Infinity;
+        let to = -Infinity;
+        for (let k = first; k < next; k++) {
+          const [a, b] = this.skips(k);
+          adds += own[k];
+          skips += this.read(a, b);
+          from = Math.min(from, a);
+          to = Math.max(to, b);
+        }
+        if (adds >= threshold || skips >= threshold || from < window.start + apart2 || to > window.end - apart2) {
+          return false;
+        }
+        const [left, right] = [flat(from), flat(to)];
+        const near3 = marks[countBelow(marks, left - apart2, true)];
+        const strand3 = against[first];
+        return !(near3 !== void 0 && near3 < right + apart2) && // the run it is in starts below it and stops above it, and so does one
+        // that reads that reference again
+        countBelow(starts[strand3].at, right, false) - countBelow(ends[strand3].at, left, true) === 1 && // a fold cuts a run back to where an earlier one stopped, or where a
+        // later one begins, and what is folded away in the stretch it cuts can't
+        // be told apart
+        !cutIn(next - 1, run, true) && !cutIn(first - 1, run, false);
+      };
+      this.drawn = 0;
+      for (let run = 0; run + 1 < runAt.length; run++) {
+        const end = runAt[run + 1];
+        let first = runAt[run] + 1;
+        this.first[this.drawn++] = first - 1;
+        for (let k = first; k < end; k++) {
+          if (k + 1 === end || this.read(lo[k], hi[k]) >= apart2) {
+            for (const stays = !foldable(first, k + 1, run); first <= k; first++) {
+              if (stays) {
+                this.first[this.drawn++] = first;
+              }
+            }
+          }
+        }
+      }
+      this.first[this.drawn] = n;
+    }
+    /**
+     * The part of stretch k over [from, to): its share by length of the bp the file
+     * folded away in the stretch, and where on the contig it starts and ends. That
+     * is exact at an end the stretch has too
+     */
+    part(k, from, to) {
+      const [lo, hi] = [this.lo[k], this.hi[k]];
+      const [allAdded, allSkipped, hap] = [
+        this.added[k],
+        this.skipped[k],
+        this.hap[k]
+      ];
+      const bp = this.read(from, to);
+      if (from === lo && to === hi) {
+        return {
+          added: allAdded,
+          skipped: allSkipped,
+          start: hap,
+          end: hap + bp + allAdded - allSkipped
+        };
+      }
+      const whole = this.read(lo, hi);
+      const before = this.against[k] === 1 ? this.read(to, hi) : this.read(lo, from);
+      const share = (all, at2) => Math.floor(all * at2 / whole);
+      const shareOf3 = (all) => share(all, before + bp) - share(all, before);
+      const added = shareOf3(allAdded);
+      const skipped = Math.min(bp - 1, shareOf3(allSkipped));
+      const start = before + bp === whole ? hap + before + allAdded - allSkipped - added + skipped : hap + before + share(allAdded, before) - share(allSkipped, before);
+      return { added, skipped, start, end: start + bp + added - skipped };
+    }
+  };
+  function lineRuns(sequence, { start, end, context, contained, threshold }) {
+    var _a, _b;
+    var _c, _d;
+    const { refName, holes, changes, header, keep } = sequence;
+    const window = {
+      start: Math.max(0, start - context),
+      end: Math.min(sequence.length, end + context)
+    };
+    const segments = betweenHoles(holes, window.start, window.end, sequence.length);
+    const drawn = {
+      refName,
+      start: (_c = (_a = segments[0]) === null || _a === void 0 ? void 0 : _a.start) !== null && _c !== void 0 ? _c : Number.NaN,
+      end: (_d = (_b = segments.at(-1)) === null || _b === void 0 ? void 0 : _b.end) !== null && _d !== void 0 ? _d : Number.NaN
+    };
+    const names = [];
+    const starts = [];
+    const ends = [];
+    const trimmedBefore = [];
+    const trimmedAfter = [];
+    const offsets = [0];
+    const leadBp = [];
+    const tailBp = [];
+    const before = new Ends();
+    const after = new Ends();
+    const out = new Stretches();
+    const departing = new Departing(sequence, window);
+    const bounding = new Uint8Array(changes.leave.length);
+    const places = [];
+    const line = new Followed(sequence);
+    let hapEnd = 0;
+    const pushStretch = ([head, foot], [from, to], own) => {
+      const row = out.push();
+      out.starts[row] = from;
+      out.bp[row] = line.read(from, to);
+      out.against[row] = line.against[head];
+      out.offBefore[row] = own;
+      for (let k = head; k <= foot; k++) {
+        const part = line.part(k, Math.max(line.lo[k], from), Math.min(line.hi[k], to));
+        out.addedBp[row] += part.added;
+        out.skippedBp[row] += part.skipped;
+        if (k > head) {
+          const [left, right] = line.skips(k);
+          out.addedBp[row] += line.own[k];
+          out.skippedBp[row] += line.read(left, right);
+        } else {
+          out.hapStarts[row] = part.start;
+        }
+        hapEnd = part.end;
+      }
+    };
+    const pushEnd = (table, leading, at2, against, readBp2, far) => {
+      const pastDrawn = (pos) => against === 1 === leading ? pos >= drawn.end : pos <= drawn.start;
+      if (far) {
+        const beyond = far.against === against && pastDrawn(far.pos);
+        table.push(kindOf(beyond ? "beyond" : "elsewhere"), far.own, far);
+      } else if (pastDrawn(at2)) {
+        table.push(EDGE, Number.NaN);
+      } else {
+        table.push(NOWHERE, readBp2);
+      }
+    };
+    for (const segment of segments) {
+      const { start: low, end: high, from, to } = segment;
+      names.push(refName);
+      starts.push(low);
+      ends.push(high);
+      trimmedBefore.push(low - from);
+      trimmedAfter.push(to - high);
+      leadBp.push(0);
+      tailBp.push(0);
+      const row = out.push();
+      out.starts[row] = low;
+      out.bp[row] = high - low;
+      out.hapStarts[row] = low;
+      offsets.push(out.n);
+      pushEnd(before, true, low, 0, 0, void 0);
+      pushEnd(after, false, high, 0, 0, void 0);
+    }
+    for (const [lines, first, last] of byPath(sequence.lines, keep)) {
+      const fragments = names.length;
+      const onDrawn = (r) => lines.low[r] < drawn.end && lines.high[r] > drawn.start;
+      let walk;
+      let bases = [];
+      let past = first;
+      const joins = (r) => {
+        const own = lines.start[r] + lines.lead[r] - (lines.end[r - 1] - lines.tail[r - 1]);
+        const against = lines.against[r];
+        const further = lines.lastAgainst[r - 1] === against && (against === 1 ? lines.exit[r - 1] > lines.enter[r] : lines.enter[r] > lines.exit[r - 1]);
+        return !(lines.n[r] > 0) && own < threshold && !(lines.missing[r] > 0 && further);
+      };
+      const foldLine = (r) => {
+        if (!walk || r >= past) {
+          past = r + 1;
+          while (past < last && joins(past)) {
+            past++;
+          }
+          walk = new WalkEndsOfRuns();
+          bases = [];
+          for (let other = r; other < past; other++) {
+            if (onDrawn(other)) {
+              bases[other] = walk.count;
+              line.follow(lines, other);
+              line.addRuns(walk);
+            }
+          }
+          walk.sorted();
+        }
+        line.follow(lines, r);
+        line.fold(threshold, drawn, walk, bases[r]);
+      };
+      for (let r = first; r < last; r++) {
+        if (!onDrawn(r)) {
+          continue;
+        }
+        if (threshold > header.floor) {
+          foldLine(r);
+        } else {
+          line.follow(lines, r);
+        }
+        const { n, lo, hi, against, own } = line;
+        let m = 0;
+        const on2 = (k) => lo[k] < drawn.end && hi[k] > drawn.start;
+        const entry2 = (k) => against[k] === 1 ? hi[k] : lo[k];
+        const exit2 = (k) => against[k] === 1 ? lo[k] : hi[k];
+        const inDrawn = (pos) => pos >= drawn.start && pos <= drawn.end;
+        const farBefore = (k) => {
+          var _a2;
+          return k > 0 ? {
+            pos: exit2(k - 1),
+            against: against[k - 1],
+            own: own[k],
+            missing: 0,
+            n: 0
+          } : (_a2 = brokenFrom(sequence, lines, r, first)) === null || _a2 === void 0 ? void 0 : _a2.leaves;
+        };
+        const farAfter = (k) => {
+          var _a2;
+          return k < n - 1 ? {
+            pos: entry2(k + 1),
+            against: against[k + 1],
+            own: own[k + 1],
+            missing: 0,
+            n: 0
+          } : r + 1 < last ? (_a2 = brokenFrom(sequence, lines, r + 1, first)) === null || _a2 === void 0 ? void 0 : _a2.rejoins : void 0;
+        };
+        const fragment = (from2, to2) => {
+          const enters = against[from2] === 1 ? Math.min(hi[from2], drawn.end) : Math.max(lo[from2], drawn.start);
+          const leaves = against[to2] === 1 ? Math.max(lo[to2], drawn.start) : Math.min(hi[to2], drawn.end);
+          const cutIn = enters !== entry2(from2);
+          const cutOut = leaves !== exit2(to2);
+          while (line.first[m] < from2) {
+            m++;
+          }
+          for (; m < line.drawn && line.first[m] <= to2; m++) {
+            const k = line.first[m];
+            const foot = line.first[m + 1] - 1;
+            const a = k === from2 ? enters : entry2(k);
+            const b = foot === to2 ? leaves : exit2(foot);
+            pushStretch([k, foot], [Math.min(a, b), Math.max(a, b)], k === from2 ? 0 : own[k]);
+            if (k > 0) {
+              bounding[line.by[k]] = 1;
+            }
+            if (foot < n - 1) {
+              bounding[line.by[foot + 1]] = 1;
+            }
+          }
+          places.push(enters, leaves);
+          const hapFrom = out.hapStarts[offsets.at(-1)];
+          const hapTo = hapEnd;
+          const lead = contained && !cutIn ? Math.min(own[from2], context) : 0;
+          const tailOwn = to2 < n - 1 ? own[to2 + 1] : lines.tail[r];
+          const tail2 = contained && !cutOut ? Math.min(tailOwn, context) : 0;
+          names.push(lines.names[r]);
+          starts.push(hapFrom - lead);
+          ends.push(hapTo + tail2);
+          trimmedBefore.push(hapFrom - lead - lines.start[r]);
+          trimmedAfter.push(lines.end[r] - hapTo - tail2);
+          leadBp.push(lead);
+          tailBp.push(tail2);
+          offsets.push(out.n);
+          pushEnd(before, true, enters, against[from2], hapFrom - lines.start[r], cutIn ? void 0 : farBefore(from2));
+          pushEnd(after, false, leaves, against[to2], lines.end[r] - hapTo, cutOut ? void 0 : farAfter(to2));
+        };
+        let from = -1;
+        let to = -1;
+        for (let k = 0; k < n; k++) {
+          if (on2(k)) {
+            if (contained && from >= 0 && !inDrawn(entry2(k))) {
+              fragment(from, to);
+              from = -1;
+            }
+            from = from < 0 ? k : from;
+            to = k;
+            if (contained && !inDrawn(exit2(k))) {
+              fragment(from, to);
+              from = -1;
+            }
+          } else if (contained && from >= 0) {
+            fragment(from, to);
+            from = -1;
+          }
+        }
+        if (from >= 0) {
+          fragment(from, to);
+        }
+      }
+      if (names.length === fragments) {
+        departing.jumps(lines, first, last, line);
+      }
+    }
+    for (let c = 0; c < bounding.length; c++) {
+      if (bounding[c] === 1) {
+        places.push(changes.leave[c], changes.rejoin[c]);
+      }
+    }
+    const loaded = new Uint8Array(names.length).fill(1);
+    const { stretches, foldedBp } = out.columns();
+    return {
+      refName,
+      floor: header.floor,
+      drawn,
+      revisited: 0,
+      holes: holes.spans.map((hole) => ({ ...hole })),
+      reference: referenceNodes2(segments, places),
+      walks: {
+        names,
+        starts: Float64Array.from(starts),
+        ends: Float64Array.from(ends),
+        trimmedBefore: Float64Array.from(trimmedBefore),
+        trimmedAfter: Float64Array.from(trimmedAfter),
+        offsets: Int32Array.from(offsets),
+        leadBp: Float64Array.from(leadBp),
+        leadLoaded: loaded,
+        tailBp: Float64Array.from(tailBp),
+        tailLoaded: loaded.slice(),
+        before: before.columns(),
+        after: after.columns()
+      },
+      stretches,
+      foldedAway: {
+        kind: "totals",
+        threshold,
+        apart: header.apart,
+        ...foldedBp
+      },
+      departing: departing.table()
+    };
+  }
+  function betweenHoles({ spans }, from, to, length = to) {
+    const segments = [];
+    let open = 0;
+    for (const hole of [...spans, { start: length, end: length }]) {
+      const start = Math.max(open, from);
+      const end = Math.min(hole.start, to);
+      if (start < end) {
+        segments.push({ start, end, from: open, to: hole.start });
+      }
+      open = hole.end;
+    }
+    return segments;
+  }
+  function referenceNodes2(segments, places) {
+    const sorted = Float64Array.from(places).sort();
+    const names = [];
+    const starts = [];
+    const lengths = [];
+    let at2 = 0;
+    for (const { start, end } of segments) {
+      let from = start;
+      const node = (to) => {
+        names.push(`${from}-${to}`);
+        starts.push(from);
+        lengths.push(to - from);
+        from = to;
+      };
+      while (at2 < sorted.length && sorted[at2] < end) {
+        if (sorted[at2] > from) {
+          node(sorted[at2]);
+        }
+        at2++;
+      }
+      node(end);
+    }
+    return {
+      names,
+      starts: Float64Array.from(starts),
+      lengths: Int32Array.from(lengths)
+    };
+  }
+  function byPath(haplotypes, keep) {
+    const paths = [];
+    for (const lines of haplotypes) {
+      let first = 0;
+      for (let r = 1; r <= lines.names.length; r++) {
+        if (lines.names[r] !== lines.names[first]) {
+          if (keep === void 0 || keep(lines.names[first])) {
+            paths.push([lines, first, r]);
+          }
+          first = r;
+        }
+      }
+    }
+    const nameOf = ([lines, first]) => lines.names[first];
+    return paths.sort((a, b) => nameOf(a) < nameOf(b) ? -1 : nameOf(a) > nameOf(b) ? 1 : 0);
+  }
+  function brokenFrom({ holes }, lines, r, first) {
+    if (r === first) {
+      return void 0;
+    }
+    const { start, end, lead, tail: tail2, enter, exit: exit2, against } = lines;
+    const hapStart = end[r - 1] - tail2[r - 1];
+    const own = start[r] + lead[r] - hapStart;
+    const leaveOn = lines.lastAgainst[r - 1];
+    const missing = lines.missing[r];
+    const n = lines.n[r];
+    const goesOn = own === 0 && leaveOn === against[r] && Math.abs(enter[r] - exit2[r - 1]) - holes.between(enter[r], exit2[r - 1]) === 0;
+    return goesOn ? void 0 : {
+      hapStart,
+      leaves: { pos: exit2[r - 1], against: leaveOn, own, missing, n },
+      rejoins: { pos: enter[r], against: against[r], own, missing, n }
+    };
+  }
+  var Departing = class {
+    constructor(sequence, window) {
+      this.rows = [];
+      this.sequence = sequence;
+      this.window = window;
+    }
+    add(name2, hapStart, from, to) {
+      const { holes } = this.sequence;
+      const ends = {
+        ownBp: from.own,
+        leavePos: from.pos,
+        leaveReversed: from.against === 1,
+        rejoinPos: to.pos,
+        rejoinReversed: to.against === 1
+      };
+      const [lo, hi] = departureStretch(ends);
+      if (lo < this.window.end && hi > this.window.start && !adjacentSteps(ends, (pos) => pos - holes.between(0, pos))) {
+        this.rows.push({ name: name2, hapStart, from, to });
+      }
+    }
+    // the jumps over the window of a path's lines `first` to `last`
+    jumps(lines, first, last, line) {
+      for (let r = first; r < last; r++) {
+        if (lines.low[r] - 1 < this.window.end && lines.high[r] + 1 > this.window.start) {
+          const name2 = lines.names[r];
+          const broken = brokenFrom(this.sequence, lines, r, first);
+          if (broken) {
+            this.add(name2, broken.hapStart, broken.leaves, broken.rejoins);
+          }
+          line.follow(lines, r);
+          const { lo, hi, against, own, hap } = line;
+          for (let k = 1; k < line.n; k++) {
+            const none2 = { own: own[k], missing: 0, n: 0 };
+            this.add(name2, hap[k] - own[k], {
+              pos: against[k - 1] === 1 ? lo[k - 1] : hi[k - 1],
+              against: against[k - 1],
+              ...none2
+            }, {
+              pos: against[k] === 1 ? hi[k] : lo[k],
+              against: against[k],
+              ...none2
+            });
+          }
+        }
+      }
+    }
+    table() {
+      const rows = this.rows.toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.hapStart - b.hapStart || a.from.pos - b.from.pos);
+      return {
+        names: rows.map((row) => row.name),
+        hapStarts: Float64Array.from(rows, (row) => row.hapStart),
+        ownBp: Float64Array.from(rows, (row) => row.from.own),
+        missingBp: Float64Array.from(rows, (row) => row.from.missing),
+        nBp: Float64Array.from(rows, (row) => row.from.n),
+        leavePos: Float64Array.from(rows, (row) => row.from.pos),
+        leaveReversed: Uint8Array.from(rows, (row) => row.from.against),
+        rejoinPos: Float64Array.from(rows, (row) => row.to.pos),
+        rejoinReversed: Uint8Array.from(rows, (row) => row.to.against)
+      };
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/lineForms.js
+  var ChainOfPath = class {
+    constructor(referenceGaps) {
+      this.events = [];
+      this.jumps = [];
+      this.gaps = [];
+      this.pos = Number.NaN;
+      this.hap = Number.NaN;
+      this.referenceGaps = referenceGaps;
+    }
+    start(pos, reversed) {
+      this.on = { kind: "on", lo: pos, hi: pos, reversed };
+      this.events.push(this.on);
+      this.pos = pos;
+    }
+    // Reads on to `pos`, with `added` and `skipped` bp left out on the way
+    readTo(pos, added = 0, skipped = 0) {
+      var _a, _b;
+      const { on: on2 } = this;
+      if (on2) {
+        on2.lo = Math.min(on2.lo, pos);
+        on2.hi = Math.max(on2.hi, pos);
+        if (added > 0 || skipped > 0) {
+          on2.added = ((_a = on2.added) !== null && _a !== void 0 ? _a : 0) + added;
+          on2.skipped = ((_b = on2.skipped) !== null && _b !== void 0 ? _b : 0) + skipped;
+        }
+      }
+      this.pos = pos;
+    }
+    comeTo(pos, reversed, hap) {
+      const { on: on2 } = this;
+      const bp = hap - this.hap;
+      if (on2 && bp > 0) {
+        const onward = reversed ? this.pos - pos : pos - this.pos;
+        if (on2.reversed === reversed && onward === bp) {
+          this.readTo(pos);
+        } else {
+          this.events.push({ kind: "own", bp, loaded: false });
+          this.start(pos, reversed);
+        }
+      } else if ((on2 === null || on2 === void 0 ? void 0 : on2.reversed) !== reversed) {
+        this.start(pos, reversed);
+      }
+      this.hap = hap;
+    }
+    // A run of N in the reference that a stretch reads over is a change that the file
+    // folded away in it, since no other path steps N. It is a jump over the N here,
+    // of which walkDepartures makes no call. What else was folded away is shared
+    // among the parts of the stretch by their length
+    stretch({ from, to, reversed, hapStart, hapEnd, added, skipped }) {
+      this.comeTo(from, reversed, hapStart);
+      const inside = this.referenceGaps.filter(([lo, hi]) => lo > Math.min(from, to) && hi < Math.max(from, to));
+      const gapBp = inside.reduce((bp, [lo, hi]) => bp + hi - lo, 0);
+      const whole = Math.abs(to - from) - gapBp;
+      const skippedElse = Math.max(0, skipped - gapBp);
+      let read = 0;
+      const readPart = (pos) => {
+        const before = read;
+        read += Math.abs(pos - this.pos);
+        const share = (all) => Math.round(all * read / whole) - Math.round(all * before / whole);
+        this.readTo(pos, share(added), share(skippedElse));
+      };
+      for (const [lo, hi] of reversed ? inside.toReversed() : inside) {
+        const [near3, far] = reversed ? [hi, lo] : [lo, hi];
+        readPart(near3);
+        this.events.push({ kind: "own", bp: 0 });
+        this.jumps.push({ at: hapStart + Math.abs(near3 - from), lo, hi });
+        this.start(far, reversed);
+      }
+      readPart(to);
+      this.hap = hapEnd;
+    }
+    // Bases for as many others, which the stretch being followed reads on over
+    swap(d) {
+      this.comeTo(d.leavePos, d.leaveReversed, d.hapStart);
+      this.readTo(d.rejoinPos, d.ownBp, d.ownBp);
+      this.hap += d.ownBp;
+    }
+    change(d) {
+      var _a;
+      this.comeTo(d.leavePos, d.leaveReversed, d.hapStart);
+      const gap = lacksContig(d);
+      this.events.push({
+        kind: "own",
+        bp: d.ownBp - ((_a = d.nBp) !== null && _a !== void 0 ? _a : 0),
+        at: d.hapStart,
+        ...gap ? { loaded: false, gap: true } : {}
+      });
+      if (gap) {
+        this.gaps.push(d.leavePos, d.rejoinPos);
+      }
+      if (departureKind(d) === "forward") {
+        this.jumps.push(jumpOf(d));
+      }
+      this.start(d.rejoinPos, d.rejoinReversed);
+      this.hap += d.ownBp;
+    }
+  };
+  var isSwap = (d) => d.ownBp < STRUCTURAL_BP && !lacksContig(d) && departureKind(d) === "forward" && Math.abs(d.rejoinPos - d.leavePos) === d.ownBp;
+  function changeOfBreak(sequence, lines, r, first) {
+    const broken = brokenFrom(sequence, lines, r, first);
+    return broken && {
+      hapStart: broken.hapStart,
+      ownBp: broken.leaves.own,
+      missingBp: broken.leaves.missing,
+      nBp: broken.leaves.n,
+      leavePos: broken.leaves.pos,
+      leaveReversed: broken.leaves.against === 1,
+      rejoinPos: broken.rejoins.pos,
+      rejoinReversed: broken.rejoins.against === 1
+    };
+  }
+  function* itemsOf(sequence, line, [lines, first, last], span) {
+    const near3 = (r) => r < last && lines.low[r] - 1 < span.end && lines.high[r] + 1 > span.start;
+    for (let r = first; r < last; r++) {
+      if (!near3(r) && !near3(r + 1)) {
+        yield void 0;
+      } else {
+        const broken = changeOfBreak(sequence, lines, r, first);
+        if (broken) {
+          yield { change: broken };
+        }
+        line.follow(lines, r);
+        const { n, lo, hi, own } = line;
+        let before;
+        for (let k = 0; k < n; k++) {
+          const reversed = line.against[k] === 1;
+          const { start, end, added, skipped } = line.part(k, lo[k], hi[k]);
+          const stretch = {
+            from: reversed ? hi[k] : lo[k],
+            to: reversed ? lo[k] : hi[k],
+            reversed,
+            hapStart: start,
+            hapEnd: end,
+            added,
+            skipped
+          };
+          if (before) {
+            yield {
+              change: {
+                hapStart: before.hapEnd,
+                ownBp: own[k],
+                missingBp: 0,
+                leavePos: before.to,
+                leaveReversed: before.reversed,
+                rejoinPos: stretch.from,
+                rejoinReversed: reversed
+              }
+            };
+          }
+          yield { stretch };
+          before = stretch;
+        }
+      }
+    }
+  }
+  function spanOf(item) {
+    if ("change" in item) {
+      return departureStretch(item.change);
+    }
+    const { from, to } = item.stretch;
+    return from < to ? [from, to] : [to, from];
+  }
+  function cutAt(stretch, pos, keeps) {
+    const { from, to, hapStart, hapEnd, added, skipped } = stretch;
+    const share = (pos - from) / (to - from);
+    const of = (all) => Math.round(all * share);
+    const hap = hapStart + of(hapEnd - hapStart);
+    return keeps === "after" ? {
+      ...stretch,
+      from: pos,
+      hapStart: hap,
+      added: added - of(added),
+      skipped: skipped - of(skipped)
+    } : {
+      ...stretch,
+      to: pos,
+      hapEnd: hap,
+      added: of(added),
+      skipped: of(skipped)
+    };
+  }
+  var within = (pos, { start, end }) => Math.min(end, Math.max(start, pos));
+  function* lineChains(sequence, window, { followBp, referenceGaps = [] }) {
+    const followed = {
+      start: window.start - followBp,
+      end: window.end + followBp
+    };
+    const gapsNear = referenceGaps.filter(([start, end]) => start < followed.end && end > followed.start);
+    const line = new Followed(sequence);
+    for (const path of byPath(sequence.lines, sequence.keep)) {
+      const name2 = path[0].names[path[1]];
+      if (!isOnReference(name2, sequence.refName)) {
+        const chain2 = new ChainOfPath(gapsNear);
+        const add = (item) => {
+          if ("stretch" in item) {
+            chain2.stretch(item.stretch);
+          } else if (isSwap(item.change) && !isOverGap(item.change, gapsNear)) {
+            chain2.swap(item.change);
+          } else {
+            chain2.change(item.change);
+          }
+        };
+        let last;
+        let since;
+        const lose = () => {
+          if (last) {
+            chain2.stretch(cutAt(last, within(last.to, window), "before"));
+          }
+          last = void 0;
+          since = void 0;
+        };
+        for (const item of itemsOf(sequence, line, path, followed)) {
+          const [lo, hi] = item ? spanOf(item) : [0, 0];
+          if (item && lo < window.end && hi > window.start) {
+            if (last) {
+              chain2.stretch(last);
+            }
+            since === null || since === void 0 ? void 0 : since.forEach(add);
+            if ("change" in item) {
+              last = void 0;
+              add(item);
+            } else {
+              const { stretch } = item;
+              last = since ? stretch : cutAt(stretch, within(stretch.from, window), "after");
+            }
+            since = [];
+          } else if (item && lo >= followed.start && hi <= followed.end) {
+            since === null || since === void 0 ? void 0 : since.push(item);
+          } else {
+            lose();
+          }
+        }
+        lose();
+        const { events, jumps, gaps } = chain2;
+        if (events.length > 0) {
+          yield { name: name2, events, jumps, gaps };
+        }
+      }
+    }
+  }
+  function changesAcross(sequence, window, keeps) {
+    const { leave, rejoin, own, strands } = sequence.changes;
+    const across = /* @__PURE__ */ new Map();
+    const breaks = [];
+    const crosses = (a, b) => {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      return lo < window.start && hi >= window.start || lo <= window.end && hi > window.end;
+    };
+    for (const [lines, first, last] of byPath(sequence.lines, sequence.keep)) {
+      if (keeps(lines.names[first])) {
+        for (let r = first; r < last; r++) {
+          const broken = changeOfBreak(sequence, lines, r, first);
+          if (broken && crosses(broken.leavePos, broken.rejoinPos)) {
+            breaks.push(broken);
+          }
+          for (let t = lines.takenAt[r]; t < lines.takenAt[r + 1]; t++) {
+            const c = lines.taken[t] >>> 1;
+            if (crosses(leave[c], rejoin[c]) && !across.has(c)) {
+              across.set(c, {
+                hapStart: 0,
+                ownBp: own[c],
+                missingBp: 0,
+                leavePos: leave[c],
+                leaveReversed: (strands[c] & 1) === 1,
+                rejoinPos: rejoin[c],
+                rejoinReversed: strands[c] >> 1 === 1
+              });
+            }
+          }
+        }
+      }
+    }
+    return breaks.concat([...across.values()]);
+  }
+  var isOverGap = ({ leavePos, rejoinPos }, referenceGaps) => overGap(Math.min(leavePos, rejoinPos), Math.max(leavePos, rejoinPos), referenceGaps);
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  function qualifiedKey(assemblyName, refName) {
+    return `${assemblyName}	${refName}`;
+  }
+  var AmbiguousSequenceError = class extends Error {
+    constructor(assemblyName, refName, sequences) {
+      super(`${refName} on ${assemblyName} is ${sequences.length} sequences of the file, ${sequences.join(", ")}; name one of them, or its haplotype: ${sequences.map((name2) => panSNHaplotype(name2)).join(", ")}`);
+      this.name = "AmbiguousSequenceError";
+      this.sequences = sequences;
+    }
+  };
+  var MissingSequenceError = class extends Error {
+    constructor(refName, assemblyName, sequences) {
+      super(`The walk file has no sequence ${refName} on ${assemblyName}; it holds ${sequences.slice(0, 5).join(", ")}${sequences.length > 5 ? ", \u2026" : ""}`);
+      this.name = "MissingSequenceError";
+      this.sequences = sequences;
+    }
+  };
+  function refNameLookup(names) {
+    const lookup = /* @__PURE__ */ new Map();
+    const file = (key, name2) => {
+      const held = lookup.get(key);
+      if (held === void 0) {
+        lookup.set(key, [name2]);
+      } else if (!held.includes(name2)) {
+        held.push(name2);
+      }
+    };
+    for (const name2 of names) {
+      file(name2, name2);
+      const sample = panSNSample(name2);
+      if (sample !== name2) {
+        const contig = panSNContig(name2);
+        file(qualifiedKey(sample, contig), name2);
+        const haplotype = panSNHaplotype(name2);
+        if (haplotype !== void 0) {
+          file(qualifiedKey(haplotype, contig), name2);
+        }
+      }
+    }
+    return lookup;
+  }
+  function resolveRefName(lookup, assemblyName, refName) {
+    var _a;
+    const held = (_a = lookup.get(qualifiedKey(assemblyName, refName))) !== null && _a !== void 0 ? _a : lookup.get(refName);
+    if (held !== void 0 && held.length > 1) {
+      throw new AmbiguousSequenceError(assemblyName, refName, held);
+    }
+    return held === null || held === void 0 ? void 0 : held[0];
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  var refOf2 = (d) => d.refEnd - d.refStart;
+  var deltaOf = (d) => d.altLength - refOf2(d);
+  function joinRun(departures, joinBp) {
+    const out = [];
+    for (const d of departures) {
+      const last = out.at(-1);
+      if (last && !last.gap && !d.gap && d.refStart - last.refEnd < joinBp) {
+        last.refEnd = Math.max(last.refEnd, d.refEnd);
+        last.delta += deltaOf(d);
+        last.refBp += refOf2(d);
+        last.ownBp += d.altLength;
+        last.invertedBp += d.invertedBp;
+        last.repeatedBp += d.repeatedBp;
+        last.loaded && (last.loaded = d.loaded !== false);
+        if (d.copied) {
+          last.copied = last.copied ? [
+            Math.min(last.copied[0], d.copied[0]),
+            Math.max(last.copied[1], d.copied[1])
+          ] : d.copied;
+        }
+      } else {
+        out.push({
+          refStart: d.refStart,
+          refEnd: d.refEnd,
+          delta: deltaOf(d),
+          refBp: refOf2(d),
+          ownBp: d.altLength,
+          invertedBp: d.invertedBp,
+          repeatedBp: d.repeatedBp,
+          ...d.copied ? { copied: d.copied } : {},
+          loaded: d.loaded !== false,
+          ...d.gap ? { gap: true } : {}
+        });
+      }
+    }
+    return out;
+  }
+  function joinDepartures(departures, joinBp) {
+    const structural = departures.filter(isStructural);
+    return joinRun(structural.filter((d) => {
+      var _a;
+      return (_a = d.gap) !== null && _a !== void 0 ? _a : isSmall(d);
+    }), joinBp).filter((d) => !d.gap).concat(joinRun(structural.filter((d) => {
+      var _a;
+      return (_a = d.gap) !== null && _a !== void 0 ? _a : !isSmall(d);
+    }), joinBp)).sort((a, b) => a.refStart - b.refStart || a.refEnd - b.refEnd);
+  }
+  var touchesWindow = (run, window) => run.refStart === run.refEnd ? run.refStart >= window.start && run.refStart <= window.end : run.refEnd > window.start && run.refStart < window.end;
+  function reachOf(runs, window) {
+    return runs.filter((run) => touchesWindow(run, window)).reduce((span, run) => ({
+      start: Math.min(span.start, run.refStart),
+      end: Math.max(span.end, run.refEnd)
+    }), window);
+  }
+  function crossedSpan(haplotypes, window, { joinBp = STRUCTURAL_BP, exclude = [], loadedOnly = false } = {}) {
+    return reachOf(haplotypes.filter((h) => !exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))).flatMap((h) => joinDepartures(h.departures.filter((d) => !d.gap && (!loadedOnly || d.loaded !== false)), joinBp)), window);
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  function checkRange(refName, start, end) {
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
+    }
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  var COUNT_REASONS = Object.freeze({
+    unloaded: 1,
+    unattached: 2,
+    revisited: 4,
+    elsewhere: 8
+  });
+  function popcount(word) {
+    const pairs = word - (word >>> 1 & 1431655765);
+    const nibbles = (pairs & 858993459) + (pairs >>> 2 & 858993459);
+    return Math.imul(nibbles + (nibbles >>> 4) & 252645135, 16843009) >>> 24;
+  }
+  var Tally = class {
+    constructor(words) {
+      this.size = 0;
+      this.words = words;
+      this.bits = new Uint32Array(256 * words);
+      this.passes = new Float64Array(256);
+    }
+    add() {
+      if (this.size === this.passes.length) {
+        const bits = new Uint32Array(this.bits.length * 2);
+        bits.set(this.bits);
+        this.bits = bits;
+        const passes = new Float64Array(this.passes.length * 2);
+        passes.set(this.passes);
+        this.passes = passes;
+      }
+      return this.size++;
+    }
+    mark(k, haplotype) {
+      const at2 = k * this.words + (haplotype >>> 5);
+      this.bits[at2] = this.bits[at2] | 1 << (haplotype & 31);
+      this.passes[k] = this.passes[k] + 1;
+    }
+    count(k) {
+      let n = 0;
+      for (let w = 0; w < this.words; w++) {
+        n += popcount(this.bits[k * this.words + w]);
+      }
+      return n;
+    }
+    // whether a haplotype of `set` does not step k
+    lacks(k, set) {
+      let lacking2 = false;
+      for (let w = 0; w < this.words; w++) {
+        lacking2 || (lacking2 = (set[w] & ~this.bits[k * this.words + w]) !== 0);
+      }
+      return lacking2;
+    }
+  };
+  var anyOf = (set) => set.some((word) => word !== 0);
+  var lineKey = (name2, fragStart) => `${name2}	${fragStart}`;
+  var WalkTally = class {
+    // `stepsFiledAtPass`: the file states `revisited:i:0`, of which walk format
+    // 8 promises that every step on a reference node is filed at its pass
+    constructor(haplotypes, stepsFiledAtPass) {
+      this.nodeAt = /* @__PURE__ */ new Map();
+      this.nodeIds = [];
+      this.refPasses = [];
+      this.drawn = [];
+      this.linkAt = [];
+      this.linkEnds = [];
+      this.pieces = /* @__PURE__ */ new Map();
+      this.stretches = /* @__PURE__ */ new Map();
+      this.names = haplotypes;
+      this.stepsFiledAtPass = stepsFiledAtPass;
+      this.haplotypeIndex = new Map(haplotypes.map((name2, k) => [name2, k]));
+      const words = Math.max(1, Math.ceil(haplotypes.length / 32));
+      this.nodes = new Tally(words);
+      this.links = new Tally(words);
+      this.window = new Uint32Array(words);
+      this.unloaded = new Uint32Array(words);
+      this.unattached = new Uint32Array(words);
+    }
+    haplotype(name2) {
+      const listed2 = panSNHaplotypeOrSample(name2);
+      const k = this.haplotypeIndex.get(listed2);
+      if (k === void 0) {
+        throw new WalkFormatError(`The walk file has rows of ${name2}, and its header lists no haplotype ${listed2}`);
+      }
+      return k;
+    }
+    node(id) {
+      let k = this.nodeAt.get(id);
+      if (k === void 0) {
+        k = this.nodes.add();
+        this.nodeAt.set(id, k);
+        this.nodeIds.push(id);
+        this.refPasses.push(0);
+        this.drawn.push(false);
+      }
+      return k;
+    }
+    // The link from handle a to handle b, which is the link from b flipped to
+    // a flipped, held under whichever way round leaves the smaller end
+    link(a, b, nodeA = this.node(idOf(a)), nodeB = this.node(idOf(b))) {
+      var _a;
+      const endA = 2 * nodeA + (a & 1);
+      const endB = 2 * nodeB + (b & 1);
+      const forward2 = endA < (endB ^ 1) || endA === (endB ^ 1) && endB <= (endA ^ 1);
+      const from = forward2 ? endA : endB ^ 1;
+      const to = forward2 ? endB : endA ^ 1;
+      const held = (_a = this.linkAt[from]) !== null && _a !== void 0 ? _a : [];
+      this.linkAt[from] = held;
+      let k = -1;
+      for (let i = 0; i < held.length && k < 0; i += 2) {
+        k = held[i] === to ? held[i + 1] : -1;
+      }
+      if (k < 0) {
+        k = this.links.add();
+        held.push(to, k);
+        const [first, second] = canonicalLink(a, b);
+        this.linkEnds.push(first, second);
+      }
+      return k;
+    }
+    pathLink(r, i) {
+      let k = r.links[i];
+      if (k < 0) {
+        k = this.link(r.path.handles[i], r.path.handles[i + 1], r.nodes[i], r.nodes[i + 1]);
+        r.links[i] = k;
+      }
+      return k;
+    }
+    routesOf(rows, lengths) {
+      var _a, _b;
+      const previous = { id: 0 };
+      const routes = [];
+      const counted2 = [];
+      for (const cols of rows) {
+        if (cols[3] === "route") {
+          const entry2 = (_a = tokens(cols[4], previous, [])[0]) !== null && _a !== void 0 ? _a : NONE;
+          const interior = tokens(cols[5], previous, []);
+          const exit2 = (_b = tokens(cols[6], previous, [])[0]) !== null && _b !== void 0 ? _b : NONE;
+          const n = interior.length;
+          const nodes = new Int32Array(n);
+          const links = new Int32Array(n - 1 + (entry2 === NONE ? 0 : 1) + (exit2 === NONE ? 0 : 1));
+          let at2 = 0;
+          let bp = 0;
+          let before = entry2;
+          let beforeNode = entry2 === NONE ? -1 : this.node(idOf(entry2));
+          for (let k = 0; k < n; k++) {
+            const h = interior[k];
+            const length = lengths.get(idOf(h));
+            if (length === void 0) {
+              throw new WalkFormatError(`a route steps on node ${idOf(h)}, which its unit's nodes row lacks`);
+            }
+            bp += length;
+            const node = this.node(idOf(h));
+            nodes[k] = node;
+            if (before !== NONE) {
+              links[at2++] = this.link(before, h, beforeNode, node);
+            }
+            before = h;
+            beforeNode = node;
+          }
+          if (before !== NONE && exit2 !== NONE) {
+            links[at2++] = this.link(before, exit2, beforeNode);
+          }
+          routes.push({ entry: entry2, interior, exit: exit2 });
+          counted2.push({ nodes, links, bp });
+        }
+      }
+      return { routes, counted: counted2 };
+    }
+    walksOf(rows, routes) {
+      var _a;
+      var _b;
+      const walks = [];
+      for (const cols of rows) {
+        if (cols[3] === "walk") {
+          const choices = parseChoices(cols[10]);
+          let interior = 0;
+          for (let k = 0; k < choices.length; k += 4) {
+            interior += (_b = (_a = routes[choices[k]]) === null || _a === void 0 ? void 0 : _a.interior.length) !== null && _b !== void 0 ? _b : 0;
+          }
+          const [start, startCopy] = parseCopy(cols[9]);
+          walks.push({
+            name: cols[4],
+            fragStart: +cols[5],
+            hapOffset: +cols[6],
+            piece: +cols[7],
+            n: +cols[8],
+            interior,
+            span: { start: +cols[1], end: +cols[2] },
+            start,
+            startCopy,
+            choices
+          });
+        }
+      }
+      return walks;
+    }
+    lengthsOf(rows, into) {
+      for (const cols of rows) {
+        if (cols[3] === "nodes") {
+          const deltas = numbers(cols[4]);
+          const lengths = numbers(cols[5]);
+          let id = 0;
+          for (let k = 0; k < deltas.length; k++) {
+            id = checkedId(id + deltas[k]);
+            into.set(id, lengths[k]);
+          }
+        }
+      }
+      return into;
+    }
+    /**
+     * A tile's rows, split on tabs, ready to count. A tile of the window
+     * states how many times the reference passes each node of its R, which
+     * makes a count on that node exact where its pass lies on the drawn
+     * stretch and the file states `revisited:i:0`; a tile fetched to attach
+     * states nothing of the kind
+     */
+    tile(rows, tileStart, ofWindow) {
+      const path = new RefPath();
+      const lengths = /* @__PURE__ */ new Map();
+      const references2 = [];
+      for (const cols of refRows(rows)) {
+        const handles = tokens(cols[9], { id: 0 }, []);
+        const nodeLengths = numbers(cols[10]);
+        const passes = passCounts(cols, handles.length);
+        const from = path.handles.length;
+        path.add(handles, nodeLengths, +cols[6]);
+        for (let k = 0; k < handles.length; k++) {
+          const id = idOf(handles[k]);
+          lengths.set(id, nodeLengths[k]);
+          const node = this.node(id);
+          if (ofWindow) {
+            this.refPasses[node] = Math.max(this.refPasses[node], passes[k]);
+          }
+        }
+        references2.push({
+          name: cols[4],
+          fragStart: +cols[5],
+          piece: +cols[7],
+          hapOffset: +cols[6],
+          from,
+          to: path.handles.length
+        });
+      }
+      const r = {
+        path,
+        nodes: Int32Array.from(path.handles, (h) => this.node(idOf(h))),
+        links: new Int32Array(path.handles.length).fill(-1),
+        lengths: this.lengthsOf(rows, lengths)
+      };
+      const { routes, counted: counted2 } = this.routesOf(rows, r.lengths);
+      return {
+        start: tileStart,
+        r,
+        references: references2,
+        routes,
+        counted: counted2,
+        walks: this.walksOf(rows, routes),
+        abridged: rows.filter((cols) => cols[3] === "abridged").map((cols) => abridgedPiece(cols, tileStart))
+      };
+    }
+    // A detail unit's rows, decoded against its tile's R
+    detail(rows, tile) {
+      const lengths = this.lengthsOf(rows, new Map(tile.r.lengths));
+      const { routes, counted: counted2 } = this.routesOf(rows, lengths);
+      return {
+        start: tile.start,
+        r: tile.r,
+        references: [],
+        routes,
+        counted: counted2,
+        walks: this.walksOf(rows, routes),
+        abridged: []
+      };
+    }
+    // Marks the nodes of a window tile's R whose pass lies on `drawn`
+    placeReference(unit, drawn) {
+      var _a;
+      const { path, nodes } = unit.r;
+      for (let i = 0; i < path.handles.length; i++) {
+        const node = nodes[i];
+        (_a = this.drawn)[node] || (_a[node] = path.starts[i] < drawn.end && path.end(i) > drawn.start);
+      }
+    }
+    piece(name2, fragStart, piece, ends) {
+      var _a;
+      const key = lineKey(name2, fragStart);
+      const line = (_a = this.pieces.get(key)) !== null && _a !== void 0 ? _a : /* @__PURE__ */ new Map();
+      this.pieces.set(key, line);
+      line.set(piece, ends);
+      this.mark(this.window, ends.haplotype);
+    }
+    stretch(name2, start, end, loaded) {
+      var _a;
+      const held = (_a = this.stretches.get(name2)) !== null && _a !== void 0 ? _a : [];
+      this.stretches.set(name2, held);
+      held.push({ start, end, loaded });
+    }
+    mark(set, haplotype) {
+      set[haplotype >>> 5] = set[haplotype >>> 5] | 1 << (haplotype & 31);
+    }
+    // The reference's own piece in a window tile, counted on its haplotype
+    countReference(unit, { name: name2, fragStart, piece, from, to }) {
+      const haplotype = this.haplotype(name2);
+      const { r } = unit;
+      for (let i = from; i < to; i++) {
+        this.nodes.mark(r.nodes[i], haplotype);
+        if (i + 1 < to) {
+          this.links.mark(this.pathLink(r, i), haplotype);
+        }
+      }
+      this.piece(name2, fragStart, piece, {
+        haplotype,
+        first: to > from ? r.path.handles[from] : -1,
+        last: to > from ? r.path.handles[to - 1] : -1
+      });
+    }
+    /**
+     * A walk row's steps as the row decodes them, counted on its haplotype
+     * when `counting`, and its bp on its contig either way
+     */
+    walk(unit, walk, counting) {
+      const haplotype = this.haplotype(walk.name);
+      const { r, routes, counted: counted2 } = unit;
+      const { path } = r;
+      let first = -1;
+      let last = -1;
+      let bp = 0;
+      let emitted = 0;
+      traverse(path, routes, walk.start, walk.startCopy, walk.choices, walk.n, {
+        step: (handle, i) => {
+          first = first < 0 ? handle : first;
+          last = handle;
+          bp += path.before[i + 1] - path.before[i];
+          emitted++;
+          if (counting) {
+            this.nodes.mark(r.nodes[i], haplotype);
+          }
+        },
+        stretch: (from, to, forward2) => {
+          last = path.handleAt(to, forward2);
+          bp += forward2 ? path.before[to + 1] - path.before[from + 1] : path.before[from] - path.before[to];
+          emitted += Math.abs(to - from);
+          const low = Math.min(from, to);
+          const high = counting ? Math.max(from, to) : low - 1;
+          for (let j = low; j <= high; j++) {
+            if (j !== from) {
+              this.nodes.mark(r.nodes[j], haplotype);
+            }
+            if (j < high) {
+              this.links.mark(this.pathLink(r, j), haplotype);
+            }
+          }
+        },
+        route: (index, flip2) => {
+          const route = routes[index];
+          const { nodes, links, bp: routeBp } = counted2[index];
+          const n = route.interior.length;
+          first = first < 0 && n > 0 ? interiorAt(route, flip2, 0) : first;
+          last = n > 0 ? interiorAt(route, flip2, n - 1) : last;
+          bp += routeBp;
+          emitted += n;
+          if (counting) {
+            for (const node of nodes) {
+              this.nodes.mark(node, haplotype);
+            }
+            for (const link of links) {
+              this.links.mark(link, haplotype);
+            }
+          }
+          return true;
+        }
+      });
+      if (emitted !== walk.n) {
+        throw new WalkFormatError(`a walk row of ${walk.name} decodes to ${emitted} steps, not its ${walk.n}`);
+      }
+      if (counting) {
+        this.piece(walk.name, walk.fragStart, walk.piece, {
+          haplotype,
+          first,
+          last
+        });
+        this.stretch(walk.name, walk.hapOffset, walk.hapOffset + bp, true);
+      }
+      return bp;
+    }
+    /**
+     * An abridged piece the call does not load, from its blocks row: its steps
+     * on R exactly, counted on its haplotype, and its runs off R as bp, which
+     * leave the haplotype's counts off R lower bounds
+     */
+    blocks(unit, piece, blocks) {
+      const haplotype = this.haplotype(piece.name);
+      const { r } = unit;
+      const { path } = r;
+      const { from, to } = blockPositions(piece, blocks, path);
+      const count2 = from.length;
+      const firstOf = (k) => blocks.against[k] ? path.handleAt(to[k] - 1, false) : path.handleAt(from[k], true);
+      const lastOf = (k) => blocks.against[k] ? path.handleAt(from[k], false) : path.handleAt(to[k] - 1, true);
+      let offR = blocks.before + blocks.after;
+      for (let k = 0; k < count2; k++) {
+        for (let i = from[k]; i < to[k]; i++) {
+          this.nodes.mark(r.nodes[i], haplotype);
+          if (i + 1 < to[k]) {
+            this.links.mark(this.pathLink(r, i), haplotype);
+          }
+        }
+        if (k > 0 && blocks.off[k] === 0) {
+          this.links.mark(this.link(lastOf(k - 1), firstOf(k)), haplotype);
+        }
+        offR += blocks.off[k];
+      }
+      if (offR > 0) {
+        this.mark(this.unloaded, haplotype);
+      }
+      this.piece(piece.name, piece.fragStart, piece.piece, {
+        haplotype,
+        first: blocks.before > 0 ? -1 : firstOf(0),
+        last: blocks.after > 0 ? -1 : lastOf(count2 - 1)
+      });
+      this.stretch(piece.name, piece.hapOffset, piece.hapOffset + piece.hapBp, offR === 0);
+    }
+    // An abridged piece the call holds nothing of but its bp, which leaves its
+    // haplotype's counts off R lower bounds
+    unread(piece) {
+      const haplotype = this.haplotype(piece.name);
+      this.mark(this.unloaded, haplotype);
+      this.piece(piece.name, piece.fragStart, piece.piece, {
+        haplotype,
+        first: -1,
+        last: -1
+      });
+      this.stretch(piece.name, piece.hapOffset, piece.hapOffset + piece.hapBp, false);
+    }
+    /**
+     * Every departure record over the window: its haplotype is over the
+     * window, and one whose own sequence, less what lies between W lines, the
+     * counted pieces do not cover leaves that haplotype's counts off R lower
+     * bounds
+     */
+    departures(records) {
+      var _a;
+      for (const d of records) {
+        const haplotype = this.haplotype(d.name);
+        this.mark(this.window, haplotype);
+        const need = d.ownBp - d.missingBp;
+        let loaded = 0;
+        let held = 0;
+        for (const { start, end, loaded: whole } of (_a = this.stretches.get(d.name)) !== null && _a !== void 0 ? _a : []) {
+          const overlap = Math.max(0, Math.min(end, d.hapStart + d.ownBp) - Math.max(start, d.hapStart));
+          loaded += whole ? overlap : 0;
+          held += overlap;
+        }
+        if (need > 0 && loaded < need && held < need) {
+          this.mark(this.unattached, haplotype);
+        }
+      }
+    }
+    // The links between consecutive pieces of a line, where both are counted
+    // and the call loaded the steps either side
+    joinPieces() {
+      for (const line of this.pieces.values()) {
+        for (const [piece, ends] of line) {
+          const next = line.get(piece + 1);
+          if (next && ends.last >= 0 && next.first >= 0) {
+            this.links.mark(this.link(ends.last, next.first), ends.haplotype);
+          }
+        }
+      }
+    }
+    // Why the count of node k, or of a link with an end there, may fall short
+    // where one of `missing` does not step it: 0 on a node of a window tile's
+    // R passed once on the drawn stretch, in a file that states `revisited:i:0`
+    nodeReasons(k, missing) {
+      const passes = this.refPasses[k];
+      return this.stepsFiledAtPass && passes === 1 ? this.drawn[k] ? 0 : COUNT_REASONS.elsewhere : COUNT_REASONS.elsewhere | (passes > 1 ? COUNT_REASONS.revisited : 0) | (missing(this.unloaded) ? COUNT_REASONS.unloaded : 0) | (missing(this.unattached) ? COUNT_REASONS.unattached : 0);
+    }
+    columns(tally, order, reasons) {
+      const file = this.names.length;
+      const held = /* @__PURE__ */ new Map([
+        [this.unloaded, anyOf(this.unloaded)],
+        [this.unattached, anyOf(this.unattached)]
+      ]);
+      const haplotypes = Int32Array.from(order, (k) => tally.count(k));
+      return {
+        haplotypes,
+        passes: Float64Array.from(order, (k) => tally.passes[k]),
+        haplotypeReasons: Uint8Array.from(order, (k, i) => haplotypes[i] === file ? 0 : reasons(k, (set) => held.get(set) === true && tally.lacks(k, set))),
+        passReasons: Uint8Array.from(order, (k) => reasons(k, (set) => held.get(set) === true))
+      };
+    }
+    namesIn(set) {
+      return this.names.filter((_, k) => (set[k >>> 5] & 1 << (k & 31)) !== 0);
+    }
+    result() {
+      this.joinPieces();
+      const nodeOrder = [];
+      for (let k = 0; k < this.nodes.size; k++) {
+        if (this.nodes.passes[k] > 0) {
+          nodeOrder.push(k);
+        }
+      }
+      nodeOrder.sort((a, b) => this.nodeIds[a] - this.nodeIds[b]);
+      const linkOrder = [];
+      for (let k = 0; k < this.links.size; k++) {
+        if (this.links.passes[k] > 0) {
+          linkOrder.push(k);
+        }
+      }
+      const fromOf = (k) => this.linkEnds[2 * k];
+      const toOf = (k) => this.linkEnds[2 * k + 1];
+      linkOrder.sort((a, b) => fromOf(a) - fromOf(b) || toOf(a) - toOf(b));
+      const endNode = (handle) => this.nodeAt.get(idOf(handle));
+      const linkReasons = (k, missing) => this.nodeReasons(endNode(fromOf(k)), missing) | this.nodeReasons(endNode(toOf(k)), missing);
+      return {
+        haplotypes: {
+          file: this.names.length,
+          window: this.namesIn(this.window).length,
+          unloaded: this.namesIn(this.unloaded),
+          unattached: this.namesIn(this.unattached)
+        },
+        nodes: {
+          ids: Int32Array.from(nodeOrder, (k) => this.nodeIds[k]),
+          ...this.columns(this.nodes, nodeOrder, (k, missing) => this.nodeReasons(k, missing))
+        },
+        links: {
+          from: Uint32Array.from(linkOrder, fromOf),
+          to: Uint32Array.from(linkOrder, toOf),
+          ...this.columns(this.links, linkOrder, linkReasons)
+        }
+      };
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
+  var EventsPairingError = class extends Error {
+    constructor() {
+      super(...arguments);
+      this.name = "EventsPairingError";
+    }
+  };
+  function fnv1a64(bytes) {
+    let hi = 3421674724;
+    let lo = 2216829733;
+    for (const byte of bytes) {
+      lo = (lo ^ byte) >>> 0;
+      const low = lo * 435;
+      const carry = Math.floor(low / 4294967296);
+      hi = Math.imul(hi, 435) + carry + (lo << 8) >>> 0;
+      lo = low >>> 0;
+    }
+    return hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0");
+  }
+  function checkPairing(headerLine, walkDirectory) {
+    var _a;
+    const fields = headerLine.split("	");
+    const stated2 = (_a = fields.find((field) => field.startsWith("walks:Z:"))) === null || _a === void 0 ? void 0 : _a.slice("walks:Z:".length);
+    const hash = fnv1a64(walkDirectory);
+    if (stated2 !== hash) {
+      throw new EventsPairingError(stated2 === void 0 ? `The events file's header line states no walks:Z:: ${JSON.stringify(headerLine.slice(0, 80))}` : `The events file was built from another walk file, or the walk file has changed since: it states walks:Z:${stated2}, and the walk directory hashes to ${hash}`);
+    }
+  }
+  var TAG2 = /^[A-Za-z][A-Za-z0-9]*:[A-Za-z]:/;
+  var FIXED = { cover: 5, event: 11 };
+  function decimal2(text2) {
+    const value = Number(text2);
+    return text2 !== void 0 && /^(?:0|[1-9]\d*)$/.test(text2) && Number.isSafeInteger(value) ? value : void 0;
+  }
+  function strand2(text2) {
+    return text2 === "+" || text2 === "-" ? text2 : void 0;
+  }
+  function parseHaps(text2, count2, { empty, repeats }) {
+    const haps = [];
+    const times = [];
+    if (text2 === "." && empty) {
+      return { haps, times };
+    }
+    for (const item of text2.split(",")) {
+      const star = repeats ? item.indexOf("*") : -1;
+      const hap = decimal2(star < 0 ? item : item.slice(0, star));
+      const k = star < 0 ? 1 : decimal2(item.slice(star + 1));
+      const last = haps.at(-1);
+      if (hap === void 0 || k === void 0 || star >= 0 && k < 2 || hap >= count2 || last !== void 0 && hap <= last) {
+        return void 0;
+      }
+      haps.push(hap);
+      times.push(k);
+    }
+    return { haps, times };
+  }
+  var ROW_BYTES = 250;
+  var HAP_BYTES = 24;
+  var unitBytes = ({ cover, events }) => {
+    let bytes = 0;
+    for (const row of cover) {
+      bytes += ROW_BYTES + HAP_BYTES * row.haps.length;
+    }
+    for (const row of events) {
+      bytes += ROW_BYTES + 2 * HAP_BYTES * row.haps.length;
+    }
+    return bytes;
+  };
+  function parseEventsUnit(rows, { refName, length, kind, haplotypes }) {
+    const cover = [];
+    const events = [];
+    let previous = "";
+    const refuse2 = (row, why) => new WalkFormatError(`${refName}'s ${kind} unit of the events file holds a row ${why}: ${JSON.stringify(row.slice(0, 120))}`);
+    for (const row of rows) {
+      const cols = row.split("	");
+      const rowKind = cols[3];
+      if (rowKind !== "cover" && rowKind !== "event") {
+        continue;
+      } else if (cols[0] !== refName) {
+        throw refuse2(row, `not of ${refName}`);
+      }
+      const fixed = FIXED[rowKind];
+      if (cols.length < fixed) {
+        throw refuse2(row, `of fewer columns than the ${fixed} a ${rowKind} row holds`);
+      } else if (cols.slice(fixed).some((col) => !TAG2.test(col))) {
+        throw refuse2(row, "with a column after its fixed ones that is no tag");
+      }
+      const start = decimal2(cols[1]);
+      const end = decimal2(cols[2]);
+      if (start === void 0 || end === void 0 || start > end || end > length) {
+        throw refuse2(row, `whose start and end are not within [0, ${length}]`);
+      }
+      if (rowKind === "cover") {
+        const parsed = parseHaps(cols[4], haplotypes, {
+          empty: true,
+          repeats: false
+        });
+        const last = cover.at(-1);
+        if (kind !== "coarse" || events.length > 0) {
+          throw refuse2(row, "of cover where only a coarse unit holds them, before its event rows");
+        } else if (parsed === void 0) {
+          throw refuse2(row, `whose haps are not ascending haplotypes below ${haplotypes}, or .`);
+        } else if (start === end || last && start < last.end) {
+          throw refuse2(row, "of cover that is empty or starts before the row above it ends");
+        }
+        cover.push(Object.freeze({ start, end, haps: Object.freeze(parsed.haps) }));
+      } else {
+        const leavePos = decimal2(cols[4]);
+        const leaveStrand = strand2(cols[5]);
+        const rejoinPos = decimal2(cols[6]);
+        const rejoinStrand = strand2(cols[7]);
+        const ownBp = decimal2(cols[8]);
+        const missingBp = decimal2(cols[9]);
+        const parsed = parseHaps(cols[10], haplotypes, {
+          empty: false,
+          repeats: true
+        });
+        if (leavePos === void 0 || leaveStrand === void 0 || rejoinPos === void 0 || rejoinStrand === void 0 || ownBp === void 0 || missingBp === void 0 || missingBp > ownBp) {
+          throw refuse2(row, "whose ends, strands or bp are not as an event row states them");
+        } else if (leavePos > rejoinPos || leavePos === rejoinPos && leaveStrand === "-" && rejoinStrand === "-") {
+          throw refuse2(row, "not stated the way round with the lesser leavePos");
+        } else if (start !== Math.max(leavePos - 1, 0) || end !== Math.min(rejoinPos + 1, length)) {
+          throw refuse2(row, "whose start and end are not leavePos - 1 to rejoinPos + 1");
+        } else if (parsed === void 0) {
+          throw refuse2(row, `whose haps are not ascending haplotypes below ${haplotypes}, each i or i*k`);
+        }
+        const before = events.at(-1);
+        if (before && compareRows({ start: before.start, end: before.end, line: previous }, { start, end, line: row }) > 0) {
+          throw refuse2(row, "out of order of start, end and bytes");
+        }
+        previous = row;
+        events.push(Object.freeze({
+          start,
+          end,
+          leavePos,
+          leaveStrand,
+          rejoinPos,
+          rejoinStrand,
+          ownBp,
+          missingBp,
+          haps: Object.freeze(parsed.haps),
+          times: Object.freeze(parsed.times)
+        }));
+      }
+    }
+    return { cover, events };
+  }
+  function compareRows(a, b) {
+    return a.start - b.start || a.end - b.end || (a.line < b.line ? -1 : a.line > b.line ? 1 : 0);
+  }
+  var tail = (e) => [
+    e.leavePos,
+    e.leaveStrand,
+    e.rejoinPos,
+    e.rejoinStrand,
+    e.ownBp,
+    e.missingBp,
+    e.haps.map((hap, k) => e.times[k] > 1 ? `${hap}*${e.times[k]}` : hap).join(",")
+  ].join("	");
+  var eventOrder = (a, b) => a.start - b.start || a.end - b.end || compareRows({ start: 0, end: 0, line: tail(a) }, { start: 0, end: 0, line: tail(b) });
+  function mergeEvents(a, b) {
+    const merged2 = [];
+    let i = 0;
+    let j = 0;
+    while (i < a.length || j < b.length) {
+      const x = a[i];
+      const y = b[j];
+      if (x && (!y || eventOrder(x, y) <= 0)) {
+        merged2.push(x);
+        i++;
+      } else if (y) {
+        merged2.push(y);
+        j++;
+      }
+    }
+    return merged2;
+  }
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkLines.js
+  var NoLinesError = class extends Error {
+    constructor() {
+      super(...arguments);
+      this.name = "NoLinesError";
+    }
+  };
+  function holesOn(holes, refName) {
+    const spans = holes.filter((hole) => hole.refName === refName).map(({ start, end }) => ({ start, end })).sort((a, b) => a.start - b.start);
+    const before = (pos) => {
+      let bp = 0;
+      for (const { start, end } of spans) {
+        if (end > pos) {
+          break;
+        }
+        bp += end - start;
+      }
+      return bp;
+    };
+    return {
+      spans,
+      between: (from, to) => spans.length === 0 ? 0 : before(Math.max(from, to)) - before(Math.min(from, to))
+    };
+  }
+  var CHANGES_COLUMNS = 4;
+  var LINES_COLUMNS = 15;
+  var MAX_UINT32 = 4294967295;
+  var TAG3 = /^[A-Za-z][A-Za-z0-9]*:[A-Za-z]:/;
+  var COMMA = 44;
+  var MINUS = 45;
+  var DOT = 46;
+  function decimalAt(text2, from, to) {
+    let value = 0;
+    for (let i = from; i < to; i++) {
+      const digit = text2.charCodeAt(i) - 48;
+      if (digit < 0 || digit > 9) {
+        return Number.NaN;
+      }
+      value = value * 10 + digit;
+    }
+    return to > from && Number.isSafeInteger(value) ? value : Number.NaN;
+  }
+  function columnsOf(row, count2, into) {
+    into[0] = 0;
+    let at2 = -1;
+    for (let c = 1; c <= count2; c++) {
+      at2 = row.indexOf("	", at2 + 1);
+      if (at2 < 0) {
+        if (c < count2) {
+          return false;
+        }
+        at2 = row.length;
+      }
+      into[c] = at2 + 1;
+    }
+    return at2 >= row.length || row.slice(at2 + 1).split("	").every((column) => TAG3.test(column));
+  }
+  var refusal = (refName, kind, row, why) => new WalkFormatError(`${refName}'s ${kind} unit of the events file holds a row ${why}: ${JSON.stringify(row.slice(0, 120))}`);
+  function parseChanges(rows, { refName, length }) {
+    const n = rows.length;
+    const leave = new Float64Array(n);
+    const rejoin = new Float64Array(n);
+    const own = new Float64Array(n);
+    const strands = new Uint8Array(n);
+    const columns2 = [];
+    let pos = 0;
+    for (let k = 0; k < n; k++) {
+      const row = rows[k];
+      const whole = columnsOf(row, CHANGES_COLUMNS, columns2);
+      const [, c1 = 0, c2 = 0, c3 = 0, c4 = 0] = columns2;
+      const strand3 = whole ? row.slice(c1, c2 - 1) : "";
+      const [leaves, rejoins] = [strand3.charCodeAt(0), strand3.charCodeAt(1)];
+      pos += decimalAt(row, 0, c1 - 1);
+      leave[k] = pos;
+      rejoin[k] = pos + decimalAt(row, c2, c3 - 1);
+      own[k] = decimalAt(row, c3, c4 - 1);
+      strands[k] = (leaves === MINUS ? 1 : 0) | (rejoins === MINUS ? 2 : 0);
+      if (!/^[+-][+-]$/.test(strand3) || !(rejoin[k] <= length) || Number.isNaN(own[k])) {
+        throw refusal(refName, "changes", row, `that is not a change within [0, ${length}]`);
+      }
+    }
+    return { leave, rejoin, own, strands };
+  }
+  function pushList(text2, from, to, into) {
+    if (to - from === 1 && text2.charCodeAt(from) === DOT) {
+      return true;
+    }
+    let value = 0;
+    let digits = 0;
+    let negative = false;
+    for (let i = from; i <= to; i++) {
+      const code = i < to ? text2.charCodeAt(i) : COMMA;
+      if (code === COMMA) {
+        if (digits === 0) {
+          return false;
+        }
+        into.push(negative ? -value : value);
+        value = 0;
+        digits = 0;
+        negative = false;
+      } else if (code === MINUS && digits === 0 && !negative) {
+        negative = true;
+      } else if (code >= 48 && code <= 57) {
+        value = value * 10 + code - 48;
+        digits++;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+  var encoder = new TextEncoder();
+  var decoder2 = new TextDecoder();
+  var copied = (text2) => decoder2.decode(encoder.encode(text2));
+  var NUMBERS = [
+    "start",
+    "end",
+    "missing",
+    "n",
+    "lead",
+    "tail",
+    "enter",
+    "exit"
+  ];
+  var COLUMN_OF = [2, 3, 4, 5, 6, 7, 8, 10];
+  function parseLines(rows, { refName, changes, holes }) {
+    const refuse2 = (row, why) => refusal(refName, "lines", row, why);
+    const n = rows.length;
+    const parsed = rows.map((row) => {
+      const columns2 = [];
+      if (!columnsOf(row, LINES_COLUMNS, columns2)) {
+        throw refuse2(row, `of fewer columns than the ${LINES_COLUMNS} it holds, or with one after them that is no tag`);
+      }
+      const at2 = (c) => decimalAt(row, columns2[c], columns2[c + 1] - 1);
+      return { row, columns: columns2, name: row.slice(0, columns2[1] - 1), start: at2(2) };
+    });
+    parsed.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.start - b.start);
+    const numbers2 = {
+      start: new Float64Array(n),
+      end: new Float64Array(n),
+      missing: new Float64Array(n),
+      n: new Float64Array(n),
+      lead: new Float64Array(n),
+      tail: new Float64Array(n),
+      enter: new Float64Array(n),
+      exit: new Float64Array(n),
+      low: new Float64Array(n),
+      high: new Float64Array(n)
+    };
+    const against = new Uint8Array(n);
+    const lastAgainst = new Uint8Array(n);
+    const takenAt = new Uint32Array(n + 1);
+    const foldedAt = new Uint32Array(n + 1);
+    const taken = [];
+    const foldedIn2 = [];
+    const added = [];
+    const skipped = [];
+    parsed.forEach(({ row, columns: columns2, name: name2 }, r) => {
+      var _a;
+      const from = (c) => columns2[c];
+      const to = (c) => columns2[c + 1] - 1;
+      NUMBERS.forEach((key, i) => {
+        const c = COLUMN_OF[i];
+        const none2 = (key === "missing" || key === "n") && row.slice(from(c), to(c)) === ".";
+        const value = none2 ? Number.NaN : decimalAt(row, from(c), to(c));
+        if (Number.isNaN(value) && !none2) {
+          throw refuse2(row, `whose ${key} is not a number`);
+        }
+        numbers2[key][r] = value;
+      });
+      const strand3 = row.slice(from(9), to(9));
+      if (strand3 !== "+" && strand3 !== "-") {
+        throw refuse2(row, "whose strand is not + or -");
+      }
+      against[r] = strand3 === "-" ? 1 : 0;
+      const later = ((_a = parsed[r - 1]) === null || _a === void 0 ? void 0 : _a.name) === name2;
+      if (Number.isNaN(numbers2.missing[r]) === later) {
+        throw refuse2(row, later ? "that states no missingBp, and is not its contig's first" : "that states a missingBp, and is its contig's first");
+      }
+      const firstTaken = taken.length;
+      const firstFolded = foldedIn2.length;
+      if (!pushList(row, from(11), to(11), taken) || !pushList(row, from(12), to(12), foldedIn2) || !pushList(row, from(13), to(13), added) || !pushList(row, from(14), to(14), skipped) || added.length !== foldedIn2.length || skipped.length !== foldedIn2.length) {
+        throw refuse2(row, "whose lists are not numbers, or not of one length");
+      }
+      follow(r, firstTaken, firstFolded, row);
+      takenAt[r + 1] = taken.length;
+      foldedAt[r + 1] = foldedIn2.length;
+    });
+    function follow(r, firstTaken, firstFolded, row) {
+      const places = foldedIn2.length;
+      for (let f2 = firstFolded; f2 < places; f2++) {
+        const before = f2 > firstFolded ? foldedIn2[f2 - 1] : 0;
+        if (!(foldedIn2[f2] >= (f2 > firstFolded ? 1 : 0))) {
+          throw refuse2(row, "whose foldedAt is out of order");
+        }
+        foldedIn2[f2] = foldedIn2[f2] + before;
+      }
+      if (places > firstFolded && foldedIn2[places - 1] > taken.length - firstTaken) {
+        throw refuse2(row, "with bp folded away past its last stretch");
+      }
+      let pos = numbers2.enter[r];
+      let reads = against[r];
+      let hap = numbers2.start[r] + numbers2.lead[r];
+      let low = pos;
+      let high = pos;
+      let f = firstFolded;
+      let number = 0;
+      const stretch = (k, to) => {
+        const bp = (reads === 1 ? pos - to : to - pos) - holes.between(pos, to);
+        if (!(bp > 0)) {
+          throw refuse2(row, `whose stretch ${k} ends where it starts, or before`);
+        }
+        hap += bp;
+        if (f < places && foldedIn2[f] === k) {
+          hap += added[f] - skipped[f];
+          f++;
+        }
+        low = Math.min(low, to);
+        high = Math.max(high, to);
+      };
+      for (let t = firstTaken; t < taken.length; t++) {
+        const item = taken[t];
+        const turned2 = item & 1;
+        number += (item - turned2) / 2;
+        if (!(number >= 0 && number < changes.leave.length)) {
+          throw refuse2(row, "that takes a change the changes unit does not hold");
+        }
+        taken[t] = number * 2 + turned2;
+        const strands = changes.strands[number];
+        const leaves = turned2 ? changes.rejoin[number] : changes.leave[number];
+        const leavesOn = turned2 ? 1 - (strands >> 1) : strands & 1;
+        if (leavesOn !== reads) {
+          throw refuse2(row, `whose change ${t - firstTaken} leaves on the strand it does not read`);
+        }
+        stretch(t - firstTaken, leaves);
+        pos = turned2 ? changes.leave[number] : changes.rejoin[number];
+        reads = turned2 ? 1 - (strands & 1) : strands >> 1;
+        hap += changes.own[number];
+        low = Math.min(low, pos);
+        high = Math.max(high, pos);
+      }
+      stretch(taken.length - firstTaken, numbers2.exit[r]);
+      lastAgainst[r] = reads;
+      if (hap + numbers2.tail[r] !== numbers2.end[r]) {
+        throw refuse2(row, `whose bp come to ${hap + numbers2.tail[r]} on the contig, not to its end`);
+      }
+      if (!Number.isNaN(numbers2.missing[r])) {
+        const own = numbers2.start[r] + numbers2.lead[r] - (numbers2.end[r - 1] - numbers2.tail[r - 1]);
+        if (!(own >= numbers2.missing[r] && numbers2.missing[r] >= numbers2.n[r])) {
+          throw refuse2(row, "with more bp missing before it than lie between it and the row before");
+        }
+        low = Math.min(low, numbers2.exit[r - 1]);
+        high = Math.max(high, numbers2.exit[r - 1]);
+      }
+      numbers2.low[r] = low;
+      numbers2.high[r] = high;
+    }
+    if (2 * changes.leave.length > MAX_UINT32) {
+      throw new WalkFormatError(`${refName}'s changes unit of the events file holds ${changes.leave.length} rows, more than this reader numbers`);
+    }
+    return {
+      names: parsed.map(({ name: name2 }) => copied(name2)),
+      ...numbers2,
+      against,
+      lastAgainst,
+      takenAt,
+      taken: Uint32Array.from(taken),
+      foldedAt,
+      foldedIn: Uint32Array.from(foldedIn2),
+      foldedAdded: Float64Array.from(added),
+      foldedSkipped: Float64Array.from(skipped)
+    };
+  }
+  function linesHeader(line) {
+    const fields = line.split("	");
+    const stated2 = (tag) => {
+      var _a;
+      const text2 = (_a = fields.find((field) => field.startsWith(`${tag}:i:`))) === null || _a === void 0 ? void 0 : _a.slice(tag.length + 3);
+      const value = text2 === void 0 ? void 0 : decimalAt(text2, 0, text2.length);
+      if (Number.isNaN(value)) {
+        throw new WalkFormatError(`The events file's header line states ${tag}:i:${text2}, which is not a count: ${line}`);
+      }
+      return value;
+    };
+    const floor = stated2("floor");
+    const apart2 = stated2("apart");
+    const nRuns = stated2("nRuns");
+    if (floor === void 0) {
+      return void 0;
+    } else if (apart2 === void 0) {
+      throw new WalkFormatError(`The events file's header line states a floor:i: and no apart:i:: ${line}`);
+    }
+    return { floor, apart: apart2, ...nRuns === void 0 ? {} : { nRuns } };
+  }
+  var ARRAY_BYTES = 200;
+  var NAME_BYTES = 64;
+  function bytesOf(held) {
+    let bytes = "names" in held ? NAME_BYTES * held.names.length : 0;
+    for (const column of Object.values(held)) {
+      bytes += ARRAY_BYTES + (ArrayBuffer.isView(column) ? column.byteLength : 0);
+    }
+    return bytes;
+  }
+  var LinesReader = class {
+    constructor(walks, events, { maxCacheBytes = DEFAULT_MAX_CACHE_BYTES, cacheIdleTimeoutMs = DEFAULT_CACHE_IDLE_TIMEOUT_MS, cacheBudget }) {
+      this.texts = new SharedReadCache();
+      this.open = once(async () => {
+        const [[line = ""], directory, walkLines, sequences] = await Promise.all([
+          this.events.headerLines(),
+          this.walks.directoryBytes(),
+          this.walks.headerLines(),
+          this.walks.sequenceNames()
+        ]);
+        checkPairing(line, directory);
+        const { references: references2, haplotypes, holes, revisited } = walkHeader(walkLines);
+        const refused3 = refuseRevisited(revisited);
+        if (refused3) {
+          throw refused3;
+        }
+        return {
+          header: linesHeader(line),
+          references: references2,
+          haplotypes,
+          holes,
+          sequences
+        };
+      });
+      this.walks = walks;
+      this.events = events;
+      const bounds = {
+        sizeOf: bytesOf,
+        maxSize: maxCacheBytes,
+        idleTimeoutMs: typeof setInterval === "function" ? cacheIdleTimeoutMs : 0,
+        budget: cacheBudget
+      };
+      this.changes = new SharedReadCache(bounds);
+      this.haplotypes = new SharedReadCache(bounds);
+    }
+    clearCache() {
+      this.changes.clear();
+      this.haplotypes.clear();
+    }
+    // The header's tags, or undefined where there is no events file or it has
+    // no lines
+    async header(signal) {
+      return this.events ? (await raceAbort(this.open(), signal)).header : void 0;
+    }
+    /**
+     * The lines on a sequence of the haplotypes that `haplotypes` names by PanSN
+     * prefix, of every one where it names none, with the changes they take
+     */
+    async read(refName, { haplotypes, referenceSample, signal }) {
+      var _a;
+      const { events } = this;
+      if (!events) {
+        throw new NoLinesError("The WalkFile was opened with no events file, whose lines these runs are read from");
+      }
+      const opened = await raceAbort(this.open(), signal);
+      const { header, sequences } = opened;
+      if (!header) {
+        throw new NoLinesError("The events file has no lines: its header states no floor:i:. gfa-to-tabix events writes them, from the version that added them on");
+      }
+      const sample = (_a = referenceSample !== null && referenceSample !== void 0 ? referenceSample : opened.references[0]) !== null && _a !== void 0 ? _a : "";
+      const name2 = resolveRefName(refNameLookup(sequences), sample, refName);
+      if (name2 === void 0) {
+        throw new MissingSequenceError(refName, sample, sequences);
+      }
+      const { length, units } = await raceAbort(events.sequenceTable(name2), signal);
+      const [changesUnit, linesUnit] = ["changes", "lines"].map((kind) => units.find((unit) => unit.kind === kind));
+      if (!changesUnit || !linesUnit) {
+        throw new WalkFormatError(`The events file's header states a floor:i:, and it has no ${changesUnit ? "lines" : "changes"} unit for ${name2}`);
+      }
+      const holes = holesOn(opened.holes, name2);
+      const text2 = (reading) => this.texts.get(name2, reading, (fetching) => this.readText(events, [changesUnit, linesUnit], {
+        refName: name2,
+        length,
+        listed: opened.haplotypes,
+        signal: fetching
+      }));
+      const keep = walksKept(haplotypes, name2);
+      const wanted = opened.haplotypes.filter((haplotype) => keep === void 0 || keep(haplotype) || (haplotypes === null || haplotypes === void 0 ? void 0 : haplotypes.some((prefix) => panSNMatchesPrefix(prefix, haplotype))) === true);
+      try {
+        const [changes, ...lines] = await Promise.all([
+          this.changes.get(name2, signal, async (reading) => (await text2(reading)).changes),
+          ...wanted.map((haplotype) => this.haplotypes.get(`${name2}	${haplotype}`, signal, async (reading) => {
+            var _a2;
+            const { changes: taken, byHaplotype } = await text2(reading);
+            try {
+              return parseLines((_a2 = byHaplotype.get(haplotype)) !== null && _a2 !== void 0 ? _a2 : [], {
+                refName: name2,
+                changes: taken,
+                holes
+              });
+            } catch (error) {
+              events.forget(linesUnit);
+              throw error;
+            }
+          }))
+        ]);
+        return { header, refName: name2, length, holes, changes, lines, keep };
+      } finally {
+        this.texts.delete(name2);
+      }
+    }
+    async readText(events, units, { refName, length, listed: listed2, signal }) {
+      const [changesRows = [], linesRows = []] = await events.read(units, signal);
+      try {
+        const changes = parseChanges(changesRows, { refName, length });
+        const byHaplotype = new Map(listed2.map((name2) => [name2, []]));
+        for (const row of linesRows) {
+          const path = row.slice(0, Math.max(0, row.indexOf("	")));
+          const rows = byHaplotype.get(panSNHaplotypeOrSample(path));
+          if (!rows) {
+            throw refusal(refName, "lines", row, "of a path under no #haplotype line of the walk file");
+          }
+          rows.push(row);
+        }
+        return { changes, byHaplotype };
+      } catch (error) {
+        for (const unit of units) {
+          events.forget(unit);
+        }
+        throw error;
+      }
+    }
+  };
+
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -9868,19 +12095,20 @@
   var WHOLE_FORMS_BP = 3e5;
   var WHOLE_FORMS_READS = 8;
   var WHOLE_FORMS_PAD_BP = 1e3;
-  var spanOf = (d) => ({
+  var LINES_CONTEXT = WALK_CONTEXT + STRUCTURAL_BP;
+  var spanOf2 = (d) => ({
     refStart: Math.min(d.leavePos, d.rejoinPos),
     refEnd: Math.max(d.leavePos, d.rejoinPos)
   });
-  var recordsReach = (records, window, referenceGaps) => reachOf(records.filter((d) => !lacksContig(d) && !(departureKind(d) === "forward" && overGap(spanOf(d).refStart, spanOf(d).refEnd, referenceGaps))).map(spanOf).filter((s) => Number.isFinite(s.refStart) && Number.isFinite(s.refEnd)), window);
+  var recordsReach = (records, window, referenceGaps) => reachOf(records.filter((d) => !lacksContig(d) && !(departureKind(d) === "forward" && overGap(spanOf2(d).refStart, spanOf2(d).refEnd, referenceGaps))).map(spanOf2).filter((s) => Number.isFinite(s.refStart) && Number.isFinite(s.refEnd)), window);
   var padded = (to, from) => ({
     start: to.start < from.start ? Math.max(0, to.start - WHOLE_FORMS_PAD_BP) : from.start,
     end: to.end > from.end ? to.end + WHOLE_FORMS_PAD_BP : from.end
   });
-  var within = (a, b) => a.start >= b.start && a.end <= b.end;
+  var within2 = (a, b) => a.start >= b.start && a.end <= b.end;
   var budgetError = (e) => e instanceof RegionTooLargeError || e instanceof DepartureReadError;
   var overlaps = (unit, span) => unit.length > 0 && unit.start < span.end && unit.end > span.start;
-  var bytesOf = (units) => units.reduce((sum, unit) => sum + unit.length, 0);
+  var bytesOf2 = (units) => units.reduce((sum, unit) => sum + unit.length, 0);
   var drawnPart = (unit, drawn) => {
     const start = Math.max(unit.start, drawn.start);
     const end = Math.min(unit.end, drawn.end);
@@ -9899,7 +12127,7 @@
     departureBlocks: units.filter((u) => u.kind === "departures" && overlaps(u, drawn))
   });
   function checkDepartureBytes(departureBlocks, budget) {
-    const bytes = bytesOf(departureBlocks);
+    const bytes = bytesOf2(departureBlocks);
     if (bytes > budget) {
       throw new DepartureReadError(bytes, budget);
     }
@@ -9928,23 +12156,26 @@
     var _a;
     return tileSteps((_a = lines[k]) !== null && _a !== void 0 ? _a : [], keep);
   }) {
-    return {
-      tiles: tiles.map((unit, k) => {
-        var _a;
-        var _b;
-        return { unit, kept: (_b = (_a = tallyOf(k)) === null || _a === void 0 ? void 0 : _a.kept) !== null && _b !== void 0 ? _b : 0 };
-      }),
-      read: tiles.reduce((sum, _, k) => {
-        var _a;
-        const tally = tallyOf(k);
-        const stated2 = statedAbridgedSteps((_a = lines[k]) !== null && _a !== void 0 ? _a : [], keep);
-        return sum + (tally ? readSteps({
-          n: Math.max(0, tally.n - stated2),
-          interior: tally.interior
-        }) : 0);
-      }, 0)
-    };
+    return inFullBaseOf(tiles, tiles.map((_, k) => {
+      var _a;
+      return tileUse((_a = lines[k]) !== null && _a !== void 0 ? _a : [], keep, tallyOf(k));
+    }));
   }
+  var tileUse = (lines, keep, tally) => tally ? {
+    kept: tally.kept,
+    read: readSteps({
+      n: Math.max(0, tally.n - statedAbridgedSteps(lines, keep)),
+      interior: tally.interior
+    })
+  } : { kept: 0, read: 0 };
+  var inFullBaseOf = (tiles, uses) => ({
+    tiles: tiles.map((unit, k) => {
+      var _a;
+      var _b;
+      return { unit, kept: (_b = (_a = uses[k]) === null || _a === void 0 ? void 0 : _a.kept) !== null && _b !== void 0 ? _b : 0 };
+    }),
+    read: uses.reduce((sum, { read }) => sum + read, 0)
+  });
   var pieceStarts = (rows) => {
     const starts = /* @__PURE__ */ new Map();
     for (const row of rows) {
@@ -10040,8 +12271,8 @@
     return new WalkContainer(events, idx, opts, "#events");
   }
   var TooLargeInFull = class extends Error {
-    constructor(refusal2) {
-      super(refusal2.message, { cause: refusal2 });
+    constructor(refusal3) {
+      super(refusal3.message, { cause: refusal3 });
     }
   };
   var DetailUnread = class extends Error {
@@ -10057,16 +12288,127 @@
       if ((signal === null || signal === void 0 ? void 0 : signal.aborted) === true) {
         throw error;
       }
-      const each = await Promise.allSettled(wanted.map(({ unit }) => container.read([unit], signal)));
-      const failure = each.find((result) => result.status === "rejected");
-      if ((failure === null || failure === void 0 ? void 0 : failure.status) === "rejected") {
-        throw new DetailUnread(wanted.flatMap(({ names }, k) => {
-          var _a;
-          return ((_a = each[k]) === null || _a === void 0 ? void 0 : _a.status) === "rejected" ? names : [];
-        }), failure.reason);
-      }
-      return each.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+      return readEachDetailUnit(container, wanted, signal);
     }
+  }
+  async function readEachDetailUnit(container, wanted, signal) {
+    const each = await Promise.allSettled(wanted.map(({ unit }) => container.read([unit], signal)));
+    const failure = each.find((result) => result.status === "rejected");
+    if ((failure === null || failure === void 0 ? void 0 : failure.status) === "rejected") {
+      throw new DetailUnread(wanted.flatMap(({ names }, k) => {
+        var _a;
+        return ((_a = each[k]) === null || _a === void 0 ? void 0 : _a.status) === "rejected" ? names : [];
+      }), failure.reason);
+    }
+    return each.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  }
+  function takeDetail({ name: name2 }, take2) {
+    try {
+      return take2();
+    } catch (error) {
+      throw new DetailUnread([name2], error);
+    }
+  }
+  var namedUnits = (details) => details.map(({ unit, name: name2 }) => ({ unit, names: [name2] }));
+  async function readRuns(container, { tiles, departureBlocks, keep, signal }) {
+    const read = await container.read([...tiles, ...departureBlocks], signal);
+    const decoded = tiles.map((unit, k) => runsTile(split(read[k]), Number(unit.name), keep));
+    return {
+      decoded,
+      departureLines: read.slice(tiles.length).flat(),
+      base: () => inFullBase(tiles, read.slice(0, tiles.length), keep),
+      takeDetails: async (details) => {
+        const lines = await readDetailUnits(container, namedUnits(details), signal);
+        return details.map((detail, d) => takeDetail(detail, () => runsTile(split(lines[d]), Number(tiles[detail.k].name), (name2) => name2 === detail.name, decoded[detail.k]).pieces));
+      }
+    };
+  }
+  async function readFolded(container, { refName, tiles, departureBlocks, keep, signal, folding, window }) {
+    const names = walkNames(keep);
+    const placeOf = new Map([...tiles, ...departureBlocks].map((unit, k) => [unit, k]));
+    const decoded = tiles.map(() => ({ path: new RefPath(), pieces: [], abridged: [] }));
+    const uses = tiles.map(() => ({ kept: 0, read: 0 }));
+    const departures = [];
+    const shared = { refName, window, ...folding };
+    await container.each([...tiles, ...departureBlocks], signal, (unit, text2, at2, lines) => {
+      const k = placeOf.get(unit);
+      if (k >= tiles.length) {
+        departures[k - tiles.length] = lines();
+        return;
+      }
+      const tileStart = Number(unit.name);
+      const tile = foldedTile(text2, at2, { ...shared, tileStart, nameOf: names });
+      if (tile) {
+        const { path, pieces, abridged, tally } = tile;
+        decoded[k] = {
+          path,
+          pieces,
+          abridged,
+          ...abridged.length > 0 ? { ref: tile } : {}
+        };
+        uses[k] = {
+          kept: tally.kept,
+          read: readSteps({
+            n: tally.n + abridged.filter((a) => a.abridged.steps === 0).length,
+            interior: tally.interior
+          })
+        };
+      } else {
+        const rows = lines();
+        decoded[k] = runsTile(split(rows), tileStart, keep);
+        uses[k] = tileUse(rows, keep, tileSteps(rows, keep));
+      }
+    });
+    const take2 = ({ k, name: name2 }, text2, at2, lines) => {
+      var _a;
+      const tile = decoded[k];
+      const { ref } = tile;
+      const tileStart = Number(tiles[k].name);
+      const only = (walk) => walk === name2 ? name2 : void 0;
+      const read = ref ? foldedTile(text2, at2, { ...shared, tileStart, nameOf: only, ref }) : void 0;
+      if (read) {
+        return read.pieces;
+      }
+      (_a = tile.lengths) !== null && _a !== void 0 ? _a : tile.lengths = ref ? lengthsById(ref) : /* @__PURE__ */ new Map();
+      return runsTile(split(lines()), tileStart, (walk) => walk === name2, {
+        path: tile.path,
+        lengths: tile.lengths
+      }).pieces;
+    };
+    return {
+      decoded,
+      departureLines: departures.flat(),
+      base: () => inFullBaseOf(tiles, uses),
+      takeDetails: async (details) => {
+        const detailOf = new Map(details.map((detail, d) => [detail.unit, d]));
+        const taken = details.map(() => []);
+        try {
+          await container.each(details.map((detail) => detail.unit), signal, (unit, text2, at2, lines) => {
+            const d = detailOf.get(unit);
+            taken[d] = takeDetail(details[d], () => take2(details[d], text2, at2, lines));
+          });
+          return taken;
+        } catch (error) {
+          if ((signal === null || signal === void 0 ? void 0 : signal.aborted) === true || error instanceof DetailUnread) {
+            throw error;
+          }
+          const lines = await readEachDetailUnit(container, namedUnits(details), signal);
+          return details.map((detail, d) => takeDetail(detail, () => take2(detail, "", 0, () => lines[d])));
+        }
+      }
+    };
+  }
+  function walkNames(keep) {
+    const names = /* @__PURE__ */ new Map();
+    return (name2) => {
+      if (names.has(name2)) {
+        return names.get(name2);
+      }
+      const held = name2.split("").join("");
+      const taken = keep === void 0 || keep(held) ? held : void 0;
+      names.set(held, taken);
+      return taken;
+    };
   }
   async function withTries(signal, attempt) {
     const tries = new InFullTries();
@@ -10147,6 +12489,7 @@
       });
       this.container = openWalkFile(opts);
       this.events = openEventsFile(opts);
+      this.lines = new LinesReader(this.container, this.events, opts);
       this.eventsUnits = new SharedReadCache({
         cacheKey: (unit) => `${unit.offset}:${unit.length}`,
         sizeOf: unitBytes,
@@ -10158,6 +12501,7 @@
     // Drops every unit the file holds, which the next cut of each reads again
     clearCache() {
       var _a;
+      this.lines.clearCache();
       this.container.clearCache();
       (_a = this.events) === null || _a === void 0 ? void 0 : _a.clearCache();
       this.eventsUnits.clear();
@@ -10282,6 +12626,39 @@
       };
     }
     /**
+     * What the events file's lines can be folded at, or undefined where the
+     * WalkFile was given no events file or it has no lines. Throws
+     * EventsPairingError where the events file was built from another walk file
+     */
+    getLinesHeader(opts = {}) {
+      return this.lines.header(opts.signal);
+    }
+    /**
+     * A range's walks as runs to fold at `threshold` bp or more, read from the
+     * lines of the events file (lineRuns.ts), which says how they differ from
+     * getRunsForRange's. One request reads a sequence's lines whole, so every
+     * later range of it, for any haplotypes, reads nothing while they are held.
+     *
+     * Throws a TypeError without a `threshold`, a RangeError for one under the
+     * file's `floor`, a NoLinesError where there is no events file or it has no
+     * lines, and an EventsPairingError where it was built from another walk file
+     */
+    async getLineRunsForRange(refName, start, end, opts) {
+      var _a;
+      const { threshold } = (_a = opts) !== null && _a !== void 0 ? _a : {};
+      if (typeof threshold !== "number" || Number.isNaN(threshold)) {
+        throw new TypeError(`getLineRunsForRange needs threshold, the bp its runs are folded at, and was given ${String(threshold)}`);
+      }
+      checkRange(refName, start, end);
+      const { context = WALK_CONTEXT, contained = false } = opts;
+      const header = await this.lines.header(opts.signal);
+      if (header && threshold < header.floor) {
+        throw new RangeError(`The events file's lines hold every change of ${header.floor.toLocaleString("en-US")} bp or more, so their runs can be folded at a threshold of ${header.floor} or more, not ${threshold}`);
+      }
+      const sequence = await this.lines.read(refName, opts);
+      return lineRuns(sequence, { start, end, context, contained, threshold });
+    }
+    /**
      * The compressed bytes a cut of the range reads when it keeps every walk
      * and expands none: its tiles, their blocks units, its departure blocks,
      * which this reads as the cut does, and the tiles named for their own
@@ -10308,7 +12685,7 @@
       }));
       const blocks = units.filter((u) => u.kind === "blocks" && tileNames.has(u.name));
       const attached = units.filter((u) => u.kind === "tile" && u.length > 0 && attachNames.has(Number(u.name)) && !tileNames.has(u.name));
-      return bytesOf(tiles) + bytesOf(blocks) + bytesOf(departureBlocks) + bytesOf(attached);
+      return bytesOf2(tiles) + bytesOf2(blocks) + bytesOf2(departureBlocks) + bytesOf2(attached);
     }
     // Every pass of the reference over the range, by start, from the ref rows
     // of the tiles there: a node the reference passes twice there comes twice
@@ -10375,7 +12752,7 @@
         baseOf: () => inFullBase(tiles, tileLines, keep, tallyOf),
         tries
       });
-      const tileBytesTo = (end) => bytesOf(tiles.filter((u) => u.start < end + context));
+      const tileBytesTo = (end) => bytesOf2(tiles.filter((u) => u.start < end + context));
       const checkBytes = (bytesTo, attaching = false) => {
         if (Number.isFinite(byteBudget)) {
           const tooLarge2 = byteBudgetError(bytesTo, byteBudget, region, tile, opts.budgetNames, attaching);
@@ -10425,7 +12802,7 @@
       const detailUnits = unitsOf("detail");
       const blocksUnits = unitsOf("blocks");
       const extra = [];
-      const bytesWith = (more) => (end) => tileBytesTo(end) + bytesOf(extra.filter((x) => x.from < end + context).map((x) => x.unit)) + bytesOf(more.filter((x) => x.from < end + context).map((x) => x.unit));
+      const bytesWith = (more) => (end) => tileBytesTo(end) + bytesOf2(extra.filter((x) => x.from < end + context).map((x) => x.unit)) + bytesOf2(more.filter((x) => x.from < end + context).map((x) => x.unit));
       const tilePaths = /* @__PURE__ */ new Map();
       const pieceEnds = [];
       const blocksRead = /* @__PURE__ */ new Map();
@@ -10545,7 +12922,7 @@
         inFullSteps.decoding = false;
       };
       const onDrawn = (span) => span.start < over.end && span.end > over.start;
-      const linesOf = (held) => {
+      const linesOf2 = (held) => {
         var _a2;
         var _b2;
         const lines = /* @__PURE__ */ new Map();
@@ -10569,7 +12946,7 @@
       };
       const coresOf = (pieces, others2) => {
         const cores = /* @__PURE__ */ new Map();
-        for (const { item, first, last } of betweenDrawn(linesOf([
+        for (const { item, first, last } of betweenDrawn(linesOf2([
           ...pieces.map((read) => ({ ...bySpan(read), on: read.on.first >= 0 })),
           ...others2.map((other) => ({ ...bySpan(other), item: void 0 }))
         ]))) {
@@ -10673,7 +13050,7 @@
         var _a2, _b2;
         const batch = met;
         met = [];
-        const lines = attaching ? [] : linesOf(batch.map(bySpan));
+        const lines = attaching ? [] : linesOf2(batch.map(bySpan));
         const drawnPieces = new Set(betweenDrawn(lines).map((held2) => held2.item));
         const reached = new Set(contained && context > 0 && !attaching ? beforeDrawn(lines) : []);
         const ownRuns2 = new Map(batch.map((item) => [item, ownRunsOf(item.piece)]));
@@ -10821,7 +13198,7 @@
         const rowSteps = counted2.map((tally) => tally === "edge" ? void 0 : tally === null || tally === void 0 ? void 0 : tally.kept);
         const kept2 = rowSteps.reduce((sum, n) => sum + (n !== null && n !== void 0 ? n : 0), 0);
         const all = () => tiles.map((_, k) => tallyOf(k));
-        const refusal2 = (steps2, whole = []) => surelyKeptError(tiles.map((unit, k) => {
+        const refusal3 = (steps2, whole = []) => surelyKeptError(tiles.map((unit, k) => {
           var _a2;
           const { start, end, share } = drawnPart(unit, drawn);
           const count2 = steps2[k];
@@ -10852,7 +13229,7 @@
             var _a2, _b2;
             steps2[k] = ((_a2 = steps2[k]) !== null && _a2 !== void 0 ? _a2 : 0) + ((_b2 = built === null || built === void 0 ? void 0 : built[i]) !== null && _b2 !== void 0 ? _b2 : 0);
           });
-          return (built === null || built === void 0 ? void 0 : built.every((n) => n !== void 0)) === true ? refusal2(steps2, tallies.map((tally) => tally === null || tally === void 0 ? void 0 : tally.kept)) : void 0;
+          return (built === null || built === void 0 ? void 0 : built.every((n) => n !== void 0)) === true ? refusal3(steps2, tallies.map((tally) => tally === null || tally === void 0 ? void 0 : tally.kept)) : void 0;
         };
         const statedSteps = tiles.reduce((sum, _, k) => sum + statedAbridgedSteps(read[k], keep), 0);
         const likelyInFull = () => tiles.reduce((sum, unit, k) => {
@@ -10860,7 +13237,7 @@
           var _b2;
           return sum + (((_b2 = (_a2 = tallyOf(k)) === null || _a2 === void 0 ? void 0 : _a2.kept) !== null && _b2 !== void 0 ? _b2 : 0) + statedAbridgedSteps(read[k], keep)) * drawnPart(unit, drawn).share;
         }, 0);
-        return kept2 > stepBudget ? noEarlierRefusal(read, all(), records, ownTiles) ? refusal2(rowSteps) : void 0 : kept2 + statedSteps > stepBudget && (asked === "none" || likelyInFull() > stepBudget) ? fromBlocks() : void 0;
+        return kept2 > stepBudget ? noEarlierRefusal(read, all(), records, ownTiles) ? refusal3(rowSteps) : void 0 : kept2 + statedSteps > stepBudget && (asked === "none" || likelyInFull() > stepBudget) ? fromBlocks() : void 0;
       };
       let cut;
       try {
@@ -11045,7 +13422,7 @@
       const detailUnits = unitsOf("detail");
       const extra = [];
       const checkBytes = (more2, attaching = false) => {
-        const bytesTo = (end) => bytesOf(tiles.filter((u) => u.start < end + context)) + bytesOf(extra.filter((x) => x.from < end + context).map((x) => x.unit)) + bytesOf(more2.filter((x) => x.from < end + context).map((x) => x.unit));
+        const bytesTo = (end) => bytesOf2(tiles.filter((u) => u.start < end + context)) + bytesOf2(extra.filter((x) => x.from < end + context).map((x) => x.unit)) + bytesOf2(more2.filter((x) => x.from < end + context).map((x) => x.unit));
         const tooLarge = Number.isFinite(byteBudget) ? countBytesError(bytesTo, byteBudget, region, header.tile, opts.budgetNames, attaching) : void 0;
         if (tooLarge) {
           throw tooLarge;
@@ -11107,9 +13484,9 @@
         lines.set(key, line);
         line.push({ piece, on: onOver(span), item });
       }
-      const inOrder = [...lines.values()].map((line) => line.sort((a, b) => a.piece - b.piece));
-      const chosen = new Set(betweenDrawn(inOrder).map((held) => held.item));
-      for (const item of contained && context > 0 ? beforeDrawn(inOrder) : []) {
+      const inOrder2 = [...lines.values()].map((line) => line.sort((a, b) => a.piece - b.piece));
+      const chosen = new Set(betweenDrawn(inOrder2).map((held) => held.item));
+      for (const item of contained && context > 0 ? beforeDrawn(inOrder2) : []) {
         chosen.add(item);
       }
       for (const item of pieces) {
@@ -11345,8 +13722,11 @@
     async runs(refName, region, opts, tries) {
       var _a, _b;
       var _c, _d, _e, _f, _g, _h, _j, _k;
-      const { signal, keep, context = WALK_CONTEXT, contained = false, attachBp = ATTACH_BP, stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget, departureByteBudget = WALK_BUDGETS.departureByteBudget } = opts;
+      const { signal, keep, context = WALK_CONTEXT, contained = false, attachBp = ATTACH_BP, stepBudget = WALK_BUDGETS.stepBudget, byteBudget = WALK_BUDGETS.byteBudget, departureByteBudget = WALK_BUDGETS.departureByteBudget, threshold } = opts;
       checkRange(refName, region.start, region.end);
+      if (threshold !== void 0 && !(threshold >= 1)) {
+        throw new RangeError(`threshold is ${threshold}, and it is the bp a fold draws changes from, 1 or more`);
+      }
       checkSameAs(opts.unabridged, {
         refName,
         ...region,
@@ -11364,7 +13744,7 @@
       }
       const drawn = drawnSpan(region, context);
       const { tiles, departureBlocks } = windowUnits(units, drawn);
-      const tileBytesTo = (end) => bytesOf(tiles.filter((u) => u.start < end + context));
+      const tileBytesTo = (end) => bytesOf2(tiles.filter((u) => u.start < end + context));
       const checkBytes = (bytesTo) => {
         const tooLarge = Number.isFinite(byteBudget) ? byteBudgetError(bytesTo, byteBudget, region, header.tile, opts.budgetNames) : void 0;
         if (tooLarge) {
@@ -11373,9 +13753,25 @@
       };
       checkBytes(tileBytesTo);
       checkDepartureBytes(departureBlocks, departureByteBudget);
-      const read = await this.container.read([...tiles, ...departureBlocks], signal);
-      const { records } = departureRecords(read.slice(tiles.length).flat(), drawn, keep);
-      const decoded = tiles.map((unit, k) => runsTile(split(read[k]), Number(unit.name), keep));
+      const folding = threshold === void 0 ? void 0 : { threshold, changes: new FoldedChanges() };
+      const { decoded, departureLines, base, takeDetails } = folding ? await readFolded(this.container, {
+        refName,
+        tiles,
+        departureBlocks,
+        keep,
+        signal,
+        folding,
+        window: {
+          start: region.start - context,
+          end: region.end + context
+        }
+      }) : await readRuns(this.container, {
+        tiles,
+        departureBlocks,
+        keep,
+        signal
+      });
+      const { records } = departureRecords(departureLines, drawn, keep);
       const blocksUnits = new Map(units.filter((u) => u.kind === "blocks").map((u) => [u.name, u]));
       const over = { ...drawn };
       const bounds = {
@@ -11408,9 +13804,9 @@
           });
         }
       }
-      const inOrder = [...lines.values()].map((line) => line.sort((a, b) => a.piece - b.piece));
-      const drawnPieces = new Set(betweenDrawn(inOrder).map((held) => held.item));
-      const reached = new Set(contained && context > 0 ? beforeDrawn(inOrder) : []);
+      const inOrder2 = [...lines.values()].map((line) => line.sort((a, b) => a.piece - b.piece));
+      const drawnPieces = new Set(betweenDrawn(inOrder2).map((held) => held.item));
+      const reached = new Set(contained && context > 0 ? beforeDrawn(inOrder2) : []);
       const ownRecords = /* @__PURE__ */ new Map();
       for (const d of records) {
         if (d.ownBp > 0) {
@@ -11436,7 +13832,7 @@
         },
         fallback: WALK_BUDGETS,
         drawn,
-        baseOf: () => inFullBase(tiles, read.slice(0, tiles.length), keep),
+        baseOf: base,
         tries
       });
       const builtPieces = abridged.filter(({ piece }) => built(piece));
@@ -11467,14 +13863,10 @@
         }
         return unit && fromBlocks.has(k) ? [{ unit, from: tileUnit.start, k }] : [];
       });
-      checkBytes((end) => tileBytesTo(end) + bytesOf(wanted.filter((x) => x.from < end + context).map((x) => x.unit)));
-      const readDetails = () => readDetailUnits(this.container, Array.from(details, ([unit, detail]) => ({
-        unit,
-        names: [detail.name]
-      })), signal);
-      const [blocksRead, detailsRead] = await Promise.all([
+      checkBytes((end) => tileBytesTo(end) + bytesOf2(wanted.filter((x) => x.from < end + context).map((x) => x.unit)));
+      const [blocksRead, takenInFull] = await Promise.all([
         this.container.read(wanted.map((x) => x.unit), signal),
-        readDetails()
+        takeDetails(Array.from(details, ([unit, { k, name: name2 }]) => ({ unit, k, name: name2 })))
       ]);
       const blocksRows = /* @__PURE__ */ new Map();
       wanted.forEach(({ k }, w) => {
@@ -11489,20 +13881,15 @@
       const pieces = decoded.flatMap((tile) => tile.pieces);
       const inFull = /* @__PURE__ */ new Set();
       Array.from(details).forEach(([unit, detail], d) => {
-        try {
-          const tile = decoded[detail.k];
-          const taken = runsTile(split(detailsRead[d]), Number(tiles[detail.k].name), (name2) => name2 === detail.name, tile).pieces.filter((piece) => detail.pieces.has(keyOf(piece)));
-          if (taken.length !== detail.pieces.size) {
-            throw new WalkFormatError(`${refName}'s detail unit ${unit.name} holds walk rows for ${taken.length} of the ${detail.pieces.size} pieces of ${detail.name} that the runs read from it`);
-          }
-          for (const piece of taken) {
-            pieces.push(piece);
-          }
-          for (const piece of detail.pieces.values()) {
-            inFull.add(piece);
-          }
-        } catch (error) {
-          throw new DetailUnread([detail.name], error);
+        const taken = takenInFull[d].filter((piece) => detail.pieces.has(keyOf(piece)));
+        if (taken.length !== detail.pieces.size) {
+          throw new DetailUnread([detail.name], new WalkFormatError(`${refName}'s detail unit ${unit.name} holds walk rows for ${taken.length} of the ${detail.pieces.size} pieces of ${detail.name} that the runs read from it`));
+        }
+        for (const piece of taken) {
+          pieces.push(piece);
+        }
+        for (const piece of detail.pieces.values()) {
+          inFull.add(piece);
         }
       });
       for (const { piece, k } of abridged) {
@@ -11522,7 +13909,8 @@
         contained,
         context,
         holes: header.holes,
-        revisited: (_k = header.revisited) !== null && _k !== void 0 ? _k : Number.NaN
+        revisited: (_k = header.revisited) !== null && _k !== void 0 ? _k : Number.NaN,
+        folding
       });
       const abridgedCut = choice.result(abridgedRuns(runs), runs.walks.names.filter((name2) => name2 !== refName), { refName, ...region, context, contained, attachBp });
       return { ...runs, abridged: abridgedCut };
@@ -11537,7 +13925,7 @@
     }
     // getFormsForRange, its progress counting it as the window's `read`th read
     async forms(refName, start, end, opts, read) {
-      const { stepBudget = FORMS_STEP_BUDGET, byteBudget, departureByteBudget, referenceGaps, signal, onProgress } = opts;
+      const { stepBudget = FORMS_STEP_BUDGET, byteBudget, departureByteBudget, lines, referenceGaps, signal, onProgress } = opts;
       const report = (phase) => {
         onProgress === null || onProgress === void 0 ? void 0 : onProgress({ phase, read, start, end });
       };
@@ -11545,7 +13933,16 @@
         this.getHeader({ signal }),
         this.resolve(refName, opts)
       ]);
+      const ofEvery = (haplotypes) => {
+        const seen = new Set(haplotypes.map((h) => h.haplotype));
+        return haplotypes.concat(header.haplotypes.filter((haplotype) => !seen.has(haplotype)).map((haplotype) => ({ haplotype, covered: [], departures: [] })));
+      };
       report("fetching");
+      if (lines) {
+        const held = await this.linesForForms(sequence.refName, lines, signal);
+        report("departures");
+        return ofEvery(chainsDepartures(lineChains(held, { start: start - LINES_CONTEXT, end: end + LINES_CONTEXT }, { followBp: header.tile, referenceGaps }), sequence.refName, { referenceGaps }));
+      }
       const cut = await this.cut(sequence.refName, { start, end }, {
         links: "none",
         unabridged: "none",
@@ -11559,18 +13956,27 @@
         }
       });
       report("departures");
-      const haplotypes = walkDepartures({
+      return ofEvery(walkDepartures({
         fragments: cut.fragments,
         departures: cut.departures,
         nodes: cut.graph.nodes
-      }, sequence.refName, { referenceGaps });
-      const seen = new Set(haplotypes.map((h) => h.haplotype));
-      for (const haplotype of header.haplotypes) {
-        if (!seen.has(haplotype)) {
-          haplotypes.push({ haplotype, covered: [], departures: [] });
-        }
+      }, sequence.refName, { referenceGaps }));
+    }
+    // A sequence's lines, where they hold every change that forms at `floorBp`
+    // are made of
+    async linesForForms(refName, { floorBp }, signal) {
+      const header = await this.lines.header(signal);
+      if (header && !(floorBp >= header.floor)) {
+        throw new RangeError(`The events file's lines hold every change of ${header.floor} bp or more, so forms can be read from them for a floorBp of ${header.floor} or more, not ${String(floorBp)}`);
       }
-      return haplotypes;
+      if (header && header.apart < STRUCTURAL_BP) {
+        throw new RangeError(`The events file's lines keep or leave out together the changes under ${header.apart} bp apart, and forms join those under ${STRUCTURAL_BP} bp apart`);
+      }
+      const held = await this.lines.read(refName, { signal });
+      if (held.holes.spans.length > 0) {
+        throw new NoLinesError(`No line of the reference covers some of ${held.refName}. A skip over that is folded away in the events file's lines by its length without it, and forms count it, so they are read from the walk file`);
+      }
+      return held;
     }
     /**
      * getFormsForRange's departures over a window that holds whole every change
@@ -11604,15 +14010,19 @@
         const haplotypes = await read(window);
         askedRead = window === asked ? haplotypes : askedRead;
         const reach = crossedSpan(haplotypes, window, { exclude });
-        const crossed = fits(padded(reach, window)) ? reach : crossedSpan(haplotypes, window, { exclude, loadedOnly: true });
+        const fitting = (h) => ({
+          ...h,
+          departures: h.departures.filter(({ refStart, refEnd }) => fits(reachOf([{ refStart, refEnd }], window)))
+        });
+        const crossed = fits(padded(reach, window)) ? reach : crossedSpan(formsOpts.lines ? haplotypes.map(fitting) : haplotypes, window, { exclude, loadedOnly: true });
         const next = padded(crossed, window);
-        return within(crossed, window) ? { ...window, whole: true, haplotypes } : fits(next) && reads < WHOLE_FORMS_READS ? close(next) : void 0;
+        return within2(crossed, window) ? { ...window, whole: true, haplotypes } : fits(next) && reads < WHOLE_FORMS_READS ? close(next) : void 0;
       };
       const hinted = async (hint) => {
         var _a;
         (_a = opts.onProgress) === null || _a === void 0 ? void 0 : _a.call(opts, { phase: "records", ...hint });
         const next = await this.recordsSpan(sequence.refName, hint, widens, opts);
-        return !fits(next) ? asked : within(next, hint) ? hint : hinted(padded(next, hint));
+        return !fits(next) ? asked : within2(next, hint) ? hint : hinted(padded(next, hint));
       };
       const whole = await hinted(asked).then(close).catch((e) => {
         if (!budgetError(e)) {
@@ -11627,9 +14037,13 @@
       };
     }
     // `window` widened to the far ends of the departure records touching it
-    // of the paths `widens` keeps
+    // of the paths `widens` keeps, or of the changes of their lines
     async recordsSpan(refName, window, widens, opts) {
-      const { signal, departureByteBudget = WALK_BUDGETS.departureByteBudget } = opts;
+      const { signal, lines, departureByteBudget = WALK_BUDGETS.departureByteBudget } = opts;
+      if (lines) {
+        const held = await this.linesForForms(refName, lines, signal);
+        return recordsReach(changesAcross(held, window, widens), window, opts.referenceGaps);
+      }
       const units = await this.getUnits(refName, { signal });
       const { departureBlocks } = windowUnits(units, window);
       checkDepartureBytes(departureBlocks, departureByteBudget);
@@ -11638,7 +14052,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -11680,7 +14094,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.7.0/node_modules/@gmod/gfa-tabix/esm/text.js
+  // node_modules/.pnpm/@gmod+gfa-tabix@14.9.0/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -11789,43 +14203,180 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/ends.js
-  var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
-  function endKind(table, row) {
-    const kind = table.kinds[row];
-    return typeof kind === "number" ? END_KINDS2[kind] : kind;
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/folded-away.js
+  var changesIn = ({ folded }) => folded === void 0 ? 0 : folded.hi - folded.lo;
+  var inAll = ({ folded, totals }) => folded ?? totals;
+  var skippedIn = (anchor) => inAll(anchor)?.skippedBp ?? 0;
+  var netBpOf = (anchor) => (inAll(anchor)?.addedBp ?? 0) - skippedIn(anchor);
+  var shareOf2 = ({ addedBp, skippedBp }, bp, ofBp) => ({
+    addedBp: Math.round(addedBp * bp / ofBp),
+    skippedBp: Math.round(skippedBp * bp / ofBp)
+  });
+  var changeAt = ({ table, lo, hi, descending }, i) => table.list[descending ? hi - 1 - i : lo + i];
+  function countWhile(folded, test) {
+    let low = 0;
+    let high = folded.hi - folded.lo;
+    while (low < high) {
+      const mid = low + high >>> 1;
+      if (test(changeAt(folded, mid))) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
   }
-  function whyEndsUnreadable(ends, walks, nameOf, unread) {
-    const problems = ["before", "after"].flatMap((side) => {
-      const table = ends?.[side];
-      const columns2 = table === void 0 ? [] : [
-        ["kinds", table.kinds.length],
-        ["pos", table.pos.length],
-        ["reversed", table.reversed.length],
-        ["ownBp", table.ownBp.length],
-        ["missingBp", table.missingBp.length]
-      ];
-      const short = columns2.find(([, length]) => length !== walks);
-      const rows = Array.from({ length: table === void 0 || short !== void 0 ? 0 : walks }, (_, row) => row).filter((row) => row !== unread);
-      const unknown = rows.find((row) => table !== void 0 && !END_KINDS2.some((kind) => kind === endKind(table, row)));
-      const departs = (row) => {
-        const kind = table === void 0 ? void 0 : endKind(table, row);
-        return kind === "beyond" || kind === "elsewhere";
-      };
-      const unplaced = rows.find((row) => table !== void 0 && departs(row) && !(Number.isFinite(table.pos[row]) && table.ownBp[row] >= 0 && table.missingBp[row] >= 0));
-      const overstated = rows.find((row) => table !== void 0 && departs(row) && table.missingBp[row] > table.ownBp[row]);
-      return short !== void 0 ? [`ends.${side} has ${short[1]} ${short[0]} for ${walks} walks`] : unknown !== void 0 ? [
-        `ends.${side} gives ${nameOf(unknown)} the end kind ${String(table?.kinds[unknown])}`
-      ] : unplaced !== void 0 ? [
-        `ends.${side} gives ${nameOf(unplaced)} a departure without a finite position and own bp`
-      ] : overstated !== void 0 ? [
-        `ends.${side} gives ${nameOf(overstated)} ${table?.missingBp[overstated]} bp missing of ${table?.ownBp[overstated]} bp of its own`
-      ] : [];
+  function totalsBetween(folded, i, j, offsets) {
+    const { left, right, own } = folded.table;
+    let addedBp = 0;
+    let skippedBp = 0;
+    for (let k = i; k < j; k++) {
+      const c = changeAt(folded, k);
+      addedBp += own[c];
+      skippedBp += offsets[right[c]] - offsets[left[c]];
+    }
+    return { addedBp, skippedBp };
+  }
+  function cutTo(anchor, { from, to, i, j }, offsets) {
+    const folded = anchor.folded;
+    const { lo, hi, descending } = folded;
+    const n = hi - lo;
+    const { folded: _, ...bare } = anchor;
+    const netBetween = (first, past) => netBpOf({ totals: totalsBetween(folded, first, past, offsets) });
+    const kept = {
+      ...folded,
+      lo: descending ? hi - j : lo + i,
+      hi: descending ? hi - i : lo + j,
+      ...totalsBetween(folded, i, j, offsets)
+    };
+    return {
+      ...bare,
+      from,
+      to,
+      at: anchor.at + (anchor.reversed ? anchor.to - to : from - anchor.from),
+      bp: anchor.bp + (anchor.reversed ? offsets[anchor.to] - offsets[to] + netBetween(j, n) : offsets[from] - offsets[anchor.from] + netBetween(0, i)),
+      ...j > i ? { folded: kept } : {}
+    };
+  }
+  function readFrom(anchor, at2, offsets) {
+    const { folded, from, to } = anchor;
+    const { left, right } = folded.table;
+    const i = countWhile(folded, (c) => left[c] <= at2);
+    const start = i === 0 ? Math.max(from, at2) : Math.max(at2, right[changeAt(folded, i - 1)]);
+    return at2 <= from ? [anchor] : start >= to ? [] : [cutTo(anchor, { from: start, to, i, j: changesIn(anchor) }, offsets)];
+  }
+  function readUpTo(anchor, at2, offsets) {
+    const { folded, from, to } = anchor;
+    const { left, right } = folded.table;
+    const j = countWhile(folded, (c) => right[c] < at2);
+    const end = j === changesIn(anchor) ? Math.min(to, at2) : Math.min(at2, left[changeAt(folded, j)]);
+    return at2 >= to ? [anchor] : end <= from ? [] : [cutTo(anchor, { from, to: end, i: 0, j }, offsets)];
+  }
+  function wholeFrom(anchor, at2, offsets) {
+    const { folded, to } = anchor;
+    const { right } = folded.table;
+    const i = countWhile(folded, (c) => right[c] < at2);
+    return at2 <= anchor.from ? [anchor] : i === changesIn(anchor) ? [] : [
+      cutTo(anchor, {
+        from: right[changeAt(folded, i)],
+        to,
+        i: i + 1,
+        j: changesIn(anchor)
+      }, offsets)
+    ];
+  }
+  function wholeUpTo(anchor, at2, offsets) {
+    const { folded, from } = anchor;
+    const { left } = folded.table;
+    const j = countWhile(folded, (c) => left[c] <= at2);
+    return at2 >= anchor.to ? [anchor] : j === 0 ? [] : [
+      cutTo(anchor, { from, to: left[changeAt(folded, j - 1)], i: 0, j: j - 1 }, offsets)
+    ];
+  }
+  var holdsChanges = (anchor) => anchor.folded !== void 0;
+  function openChanges(anchor, isOpen, offsets) {
+    const { folded, from, to, reversed } = anchor;
+    const { left, right, own } = folded.table;
+    const n = changesIn(anchor);
+    const { folded: _, ...bare } = anchor;
+    const parts = [];
+    let start = from;
+    let i = 0;
+    let before = 0;
+    let inside = { addedBp: 0, skippedBp: 0 };
+    const insideBp = () => netBpOf({ totals: inside });
+    const close = (end, j) => {
+      const { lo, hi, descending } = folded;
+      const above = netBpOf(anchor) - before - insideBp();
+      parts.push({
+        ...bare,
+        from: start,
+        to: end,
+        at: anchor.at + (reversed ? to - end : start - from),
+        bp: anchor.bp + (reversed ? offsets[to] - offsets[end] + above : offsets[start] - offsets[from] + before),
+        ...j > i ? {
+          folded: {
+            ...folded,
+            lo: descending ? hi - j : lo + i,
+            hi: descending ? hi - i : lo + j,
+            ...inside
+          }
+        } : {}
+      });
+    };
+    for (let k = 0; k < n; k++) {
+      const c = changeAt(folded, k);
+      const skippedBp = offsets[right[c]] - offsets[left[c]];
+      if (isOpen(k)) {
+        close(left[c], k);
+        before += insideBp() + own[c] - skippedBp;
+        inside = { addedBp: 0, skippedBp: 0 };
+        start = right[c];
+        i = k + 1;
+      } else {
+        inside.addedBp += own[c];
+        inside.skippedBp += skippedBp;
+      }
+    }
+    if (parts.length === 0) {
+      return [anchor];
+    }
+    close(to, n);
+    return reversed ? parts.reverse() : parts;
+  }
+  var skipsUnplaced = ({ totals }) => (totals?.skippedBp ?? 0) > 0;
+  function eachRead(stretch, from, to, visit) {
+    const { folded } = stretch;
+    let start = from;
+    if (folded !== void 0) {
+      const { left, right } = folded.table;
+      const n = folded.hi - folded.lo;
+      for (let i = countWhile(folded, (c) => right[c] <= from); i < n; i++) {
+        const c = changeAt(folded, i);
+        if (left[c] >= to) {
+          break;
+        }
+        if (right[c] > left[c]) {
+          if (left[c] > start) {
+            visit(start, left[c]);
+          }
+          start = right[c];
+        }
+      }
+    }
+    if (to > start) {
+      visit(start, to);
+    }
+  }
+  function readsAny(folded, from, to) {
+    let read = false;
+    eachRead({ folded }, from, to, () => {
+      read = true;
     });
-    return problems[0];
+    return read;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -11840,6 +14391,10 @@
   }
   function endStep({ from, to, at: at2 }) {
     return at2 + to - from;
+  }
+  function bpPast(anchor, offsets) {
+    const { from, to, bp } = anchor;
+    return bp + offsets[to] - offsets[from] + netBpOf(anchor);
   }
   function runsOf(anchors) {
     const runs = [];
@@ -11863,15 +14418,20 @@
       let at2 = anchor.at;
       const drop = (upTo) => {
         if (upTo > at2) {
-          const { from, to, reversed } = anchor;
+          const { from, to, reversed, folded, totals } = anchor;
           const first = at2 - anchor.at;
           const last = upTo - anchor.at;
-          dropped.push({
+          const stretch = {
             from: reversed ? to - last : from + first,
             to: reversed ? to - first : from + last,
             reversed,
             at: at2
-          });
+          };
+          if (folded === void 0) {
+            dropped.push(totals === void 0 ? stretch : { ...stretch, totals });
+          } else if (readsAny(folded, stretch.from, stretch.to)) {
+            dropped.push({ ...stretch, folded });
+          }
         }
       };
       while (k < kept.length && kept[k].at < end) {
@@ -11892,17 +14452,27 @@
     };
   }
   function trimmedPast(anchor, reached, offsets) {
-    const { from, to, reversed, at: at2, bp } = anchor;
+    if (holdsChanges(anchor)) {
+      return anchor.reversed ? readUpTo(anchor, reached, offsets) : readFrom(anchor, reached + 1, offsets);
+    }
+    const { from, to, reversed, at: at2, bp, totals } = anchor;
     const cut = reversed ? Math.min(to, reached) : Math.max(from, reached + 1);
     const dropped = reversed ? to - cut : cut - from;
     const droppedBp = reversed ? offsets[to] - offsets[cut] : offsets[cut] - offsets[from];
-    return (reversed ? cut <= from : cut >= to) ? [] : [
+    if (reversed ? cut <= from : cut >= to) {
+      return [];
+    }
+    const keptBp = offsets[to] - offsets[from] - droppedBp;
+    const kept = totals === void 0 ? void 0 : { ...totals, skippedBp: Math.min(totals.skippedBp, keptBp - 1) };
+    const skippedBefore = (totals?.skippedBp ?? 0) - (kept?.skippedBp ?? 0);
+    return [
       {
         from: reversed ? from : cut,
         to: reversed ? cut : to,
         reversed,
         at: at2 + dropped,
-        bp: bp + droppedBp
+        bp: bp + droppedBp - skippedBefore,
+        ...kept === void 0 ? {} : { totals: kept }
       }
     ];
   }
@@ -11933,8 +14503,7 @@
     return offsets[end] - offsets[start];
   };
   function ownBpBetween(before, after, offsets) {
-    const { from, to, bp } = before.anchors.at(-1);
-    return after.anchors[0].bp - bp - (offsets[to] - offsets[from]);
+    return after.anchors[0].bp - bpPast(before.anchors.at(-1), offsets);
   }
   function withoutShortRun(runs, offsets, threshold, read) {
     let shortest = -1;
@@ -11952,11 +14521,23 @@
     }
     return shortest >= 0 ? runs.filter((_, r) => r !== shortest) : void 0;
   }
+  function readBefore(anchors, at2, offsets) {
+    return anchors.flatMap((anchor) => {
+      const steps2 = at2 - anchor.at;
+      return endStep(anchor) <= at2 ? [anchor] : steps2 <= 0 || !holdsChanges(anchor) ? [] : anchor.reversed ? wholeFrom(anchor, anchor.to - steps2, offsets) : wholeUpTo(anchor, anchor.from + steps2, offsets);
+    });
+  }
+  function readAfter(anchors, at2, offsets) {
+    return anchors.flatMap((anchor) => {
+      const steps2 = at2 - anchor.at;
+      return steps2 <= 0 ? [anchor] : endStep(anchor) <= at2 || !holdsChanges(anchor) ? [] : anchor.reversed ? wholeUpTo(anchor, anchor.to - steps2, offsets) : wholeFrom(anchor, anchor.from + steps2, offsets);
+    });
+  }
   function withEndRuns(runs, anchors, offsets, threshold, read) {
     const first = runs[0];
     const last = runs.at(-1);
-    const lead = read[0] && first !== void 0 ? runsOf(anchors.filter((a) => endStep(a) <= first.anchors[0].at)) : [];
-    const tail2 = read[1] && last !== void 0 ? runsOf(anchors.filter((a) => a.at >= endStep(last.anchors.at(-1)))) : [];
+    const lead = read[0] && first !== void 0 ? runsOf(readBefore(anchors, first.anchors[0].at, offsets)) : [];
+    const tail2 = read[1] && last !== void 0 ? runsOf(readAfter(anchors, endStep(last.anchors.at(-1)), offsets)) : [];
     const outer = lead[0];
     const outmost = tail2.at(-1);
     const before = outer !== void 0 && ownBpBetween(outer, first, offsets) >= threshold ? outer : void 0;
@@ -11987,38 +14568,33 @@
   }
   function twinAnchors({ steps: steps2, bp }, anchors, offsets) {
     return [...anchors].reverse().map((anchor) => {
-      const { from, to, reversed, at: at2 } = anchor;
+      const { from, to, reversed, at: at2, folded, totals } = anchor;
       const twin = {
+        ...folded === void 0 ? {} : { folded },
+        ...totals === void 0 ? {} : { totals },
         from,
         to,
         reversed: !reversed,
         at: steps2 - at2 - (to - from),
-        bp: bp - anchor.bp - (offsets[to] - offsets[from])
+        bp: bp - bpPast(anchor, offsets)
       };
       return twin;
     });
   }
+  function readBp(anchors, offsets) {
+    return anchors.reduce((bp, anchor) => bp + offsets[anchor.to] - offsets[anchor.from] - skippedIn(anchor), 0);
+  }
   function strandBp(anchors, offsets) {
-    let forward2 = 0;
-    let reversed = 0;
-    for (const anchor of anchors) {
-      const bp = offsets[anchor.to] - offsets[anchor.from];
-      if (anchor.reversed) {
-        reversed += bp;
-      } else {
-        forward2 += bp;
-      }
-    }
-    return { forward: forward2, reversed };
+    return {
+      forward: readBp(anchors.filter((anchor) => !anchor.reversed), offsets),
+      reversed: readBp(anchors.filter((anchor) => anchor.reversed), offsets)
+    };
   }
   function sortsBefore(anchors, others2) {
-    const key = (list2) => list2.flatMap(({ from, to, reversed, at: at2, bp }) => [
-      from,
-      to,
-      Number(reversed),
-      at2,
-      bp
-    ]);
+    const key = (list2) => runsOf(list2).flatMap((run) => {
+      const { start, end } = runBounds(run);
+      return [start, end, Number(run.reversed), run.anchors[0].bp];
+    });
     const own = key(anchors);
     const other = key(others2);
     const k = own.findIndex((value, n) => value !== other[n]);
@@ -12045,8 +14621,8 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
-  var APART_BP = 50;
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
+  var APART_BP2 = 50;
   var none = { first: -1, last: -1, score: 0 };
   function bestStretch(gaps, from, to, changed) {
     let best = none;
@@ -12061,7 +14637,7 @@
         score = 0;
         peak = 0;
       } else {
-        if (left <= 0 || left <= peak - APART_BP) {
+        if (left <= 0 || left <= peak - APART_BP2) {
           first = k;
           score = changed(gap);
           peak = score;
@@ -12095,13 +14671,106 @@
     const ranges = [];
     let from = 0;
     gaps.forEach(({ alone, matched }, k) => {
-      if (alone || matched >= APART_BP) {
+      if (alone || matched >= APART_BP2) {
         ranges.push({ from, to: k });
         from = alone ? k + 1 : k;
       }
     });
     ranges.push({ from, to: gaps.length });
     return ranges.filter((range2) => range2.to > range2.from);
+  }
+  function scorer() {
+    let score = 0;
+    let peak = 0;
+    let best = 0;
+    return {
+      add: (matched, changed) => {
+        const left = score - matched;
+        if (left <= 0 || left <= peak - APART_BP2) {
+          score = changed;
+          peak = changed;
+        } else {
+          score = left + changed;
+          peak = Math.max(peak, score);
+        }
+        best = Math.max(best, score);
+      },
+      best: () => best,
+      clear: () => {
+        score = 0;
+        peak = 0;
+        best = 0;
+      }
+    };
+  }
+  function withChangesOpened(run, { offsets, refBp, endBp }, threshold, joinPieces2) {
+    if (!run.anchors.some(holdsChanges)) {
+      return run;
+    }
+    const apartBp = joinPieces2 ? APART_BP2 : 0;
+    const alongRef = run.reversed ? [...run.anchors].reverse() : run.anchors;
+    const opened = alongRef.map(() => void 0);
+    const open = (a, i) => {
+      opened[a] = (opened[a] ?? /* @__PURE__ */ new Set()).add(i);
+    };
+    const own = scorer();
+    const skipped = scorer();
+    let from = { a: 0, i: 0 };
+    let gap = false;
+    const close = (a, i) => {
+      if (gap || own.best() >= threshold || skipped.best() >= threshold) {
+        for (let b = from.a; b <= a; b++) {
+          const end = b === a ? i : changesIn(alongRef[b]);
+          for (let k = b === from.a ? from.i : 0; k < end; k++) {
+            open(b, k);
+          }
+        }
+      }
+      own.clear();
+      skipped.clear();
+      gap = false;
+    };
+    alongRef.forEach((anchor, a) => {
+      let reached = anchor.from;
+      const { folded } = anchor;
+      if (folded !== void 0) {
+        const { left, right, own: ownBp } = folded.table;
+        const n = changesIn(anchor);
+        for (let i = 0; i < n; i++) {
+          const c = changeAt(folded, i);
+          const matched = refBp(reached, left[c]);
+          const skip = refBp(left[c], right[c]);
+          if (matched >= apartBp) {
+            close(a, i);
+            from = { a, i };
+          }
+          own.add(matched, ownBp[c]);
+          skipped.add(matched, skip);
+          reached = right[c];
+        }
+      }
+      const next = alongRef[a + 1];
+      if (next !== void 0) {
+        const [before, after] = run.reversed ? [next, anchor] : [anchor, next];
+        const { left, right } = gapBetween(before, after);
+        const alone = after.bp - endBp(before) >= threshold || refBp(left, right) >= threshold;
+        if (alone || refBp(reached, anchor.to) >= apartBp) {
+          close(a, changesIn(anchor));
+          from = { a: a + 1, i: 0 };
+        }
+        gap = !alone;
+      }
+    });
+    const last = alongRef.length - 1;
+    close(last, changesIn(alongRef[last]));
+    return opened.some((held) => held !== void 0) ? { ...run, anchors: openedAnchors(run, opened, offsets) } : run;
+  }
+  function openedAnchors(run, opened, offsets) {
+    const { anchors, reversed } = run;
+    return anchors.flatMap((anchor, k) => {
+      const held = opened[reversed ? anchors.length - 1 - k : k];
+      return held !== void 0 && holdsChanges(anchor) ? openChanges(anchor, (i) => held.has(i), offsets) : [anchor];
+    });
   }
   function joinBrokenChanges(run, hasLengthOnly, { refBp, endBp }, threshold) {
     const alongRef = run.reversed ? [...run.anchors].reverse() : run.anchors;
@@ -12124,7 +14793,43 @@
     return joined.length === 0 ? run : { ...run, anchors: run.reversed ? kept.reverse() : kept };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/ends.js
+  var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
+  function endKind(table, row) {
+    const kind = table?.kinds[row];
+    return typeof kind === "number" ? END_KINDS2[kind] : kind;
+  }
+  function whyEndsUnreadable(ends, walks, nameOf, unread) {
+    const problems = ["before", "after"].flatMap((side) => {
+      const table = ends?.[side];
+      const columns2 = table === void 0 ? [] : [
+        ["kinds", table.kinds.length],
+        ["pos", table.pos.length],
+        ["reversed", table.reversed.length],
+        ["ownBp", table.ownBp.length],
+        ["missingBp", table.missingBp.length]
+      ];
+      const short = columns2.find(([, length]) => length !== walks);
+      const rows = Array.from({ length: table === void 0 || short !== void 0 ? 0 : walks }, (_, row) => row).filter((row) => row !== unread);
+      const unknown = rows.find((row) => table !== void 0 && !END_KINDS2.some((kind) => kind === endKind(table, row)));
+      const departs = (row) => {
+        const kind = endKind(table, row);
+        return kind === "beyond" || kind === "elsewhere";
+      };
+      const unplaced = rows.find((row) => table !== void 0 && departs(row) && !(Number.isFinite(table.pos[row]) && table.ownBp[row] >= 0 && table.missingBp[row] >= 0));
+      const overstated = rows.find((row) => table !== void 0 && departs(row) && table.missingBp[row] > table.ownBp[row]);
+      return short !== void 0 ? [`ends.${side} has ${short[1]} ${short[0]} for ${walks} walks`] : unknown !== void 0 ? [
+        `ends.${side} gives ${nameOf(unknown)} the end kind ${String(table?.kinds[unknown])}`
+      ] : unplaced !== void 0 ? [
+        `ends.${side} gives ${nameOf(unplaced)} a departure without a finite position and own bp`
+      ] : overstated !== void 0 ? [
+        `ends.${side} gives ${nameOf(overstated)} ${table?.missingBp[overstated]} bp missing of ${table?.ownBp[overstated]} bp of its own`
+      ] : [];
+    });
+    return problems[0];
+  }
+
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -12145,7 +14850,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyGroups(steps2, threshold, { keepShort }) {
     const groups = [];
     for (const step2 of steps2) {
@@ -12191,7 +14896,7 @@
     return 2 * reversed === steps2.length ? against === along ? backward : against < along : 2 * reversed > steps2.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -12201,14 +14906,14 @@
   function openEnd({ refPos, refNames }, threshold, { table, row, side, run, held }) {
     const pos = table?.pos[row] ?? Number.NaN;
     const outside2 = pos <= refPos(0) || pos >= refPos(refNames.length);
-    const kind = table === void 0 ? void 0 : endKind(table, row);
+    const kind = endKind(table, row);
     const outsideLeft = side === "lead" !== run.reversed;
     const boundary = outsideLeft ? run.start : run.end;
     const at2 = refPos(boundary);
     const own = table?.ownBp[row] ?? held;
     const replaced = Math.abs(at2 - pos);
     const farReversed = table?.reversed[row] !== 0 !== run.reversed;
-    const inOrder = outsideLeft ? pos <= at2 : pos >= at2;
+    const inOrder2 = outsideLeft ? pos <= at2 : pos >= at2;
     const inserted = own >= threshold ? own : 0;
     const end = {
       boundary,
@@ -12219,34 +14924,32 @@
       emitted: own >= threshold || replaced >= threshold,
       site: { left: boundary, right: boundary, inserted, beyond: pos }
     };
-    return kind === "beyond" && outside2 && inOrder && !farReversed ? end : void 0;
+    return kind === "beyond" && outside2 && inOrder2 && !farReversed ? end : void 0;
   }
   function wholeEnd(table, row) {
-    const kind = table === void 0 ? void 0 : endKind(table, row);
+    const kind = endKind(table, row);
     return kind === "nowhere" || kind === "elsewhere" && table?.missingBp[row] === 0;
   }
   function endState(table, row, { shortRun, open }) {
-    const kind = table === void 0 ? void 0 : endKind(table, row);
+    const kind = endKind(table, row);
     return {
       read: kind !== void 0,
-      endsHere: kind === void 0 || kind === "nowhere",
       nowhere: kind === "nowhere",
       shortRun,
       open
     };
   }
   var meets = (left, right) => ({ from, to }) => from < right && left < to;
-  function meetBp(a, b, refBp, cap) {
-    let bp = 0;
+  function eachMeeting(a, b, visit) {
     let i = 0;
     let j = 0;
-    while (i < a.length && j < b.length && bp < cap) {
+    while (i < a.length && j < b.length) {
       const x = a[i];
       const y = b[j];
       const from = Math.max(x.from, y.from);
       const to = Math.min(x.to, y.to);
-      if (from < to) {
-        bp += refBp(from, to);
+      if (from < to && !visit(from, to, x)) {
+        return;
       }
       if (x.to < y.to) {
         i += 1;
@@ -12254,6 +14957,13 @@
         j += 1;
       }
     }
+  }
+  function meetBp(a, b, refBp, cap) {
+    let bp = 0;
+    eachMeeting(a, b, (from, to) => {
+      bp += refBp(from, to);
+      return bp < cap;
+    });
     return bp;
   }
   function passedBy(run, detours) {
@@ -12272,12 +14982,97 @@
     }
     return passed;
   }
-  function movedReference(runs, passed, refBp, threshold) {
-    const bounds = runs.map(runBounds);
-    const read = runs.map((run) => run.reversed ? [...run.anchors].reverse() : run.anchors);
-    return runs.map((run, k) => runs.flatMap((other, j) => j !== k && other.reversed === run.reversed && bounds[j].start < bounds[k].end && bounds[k].start < bounds[j].end && meetBp(passed[k], passed[j], refBp, threshold) >= threshold && meetBp(read[k], read[j], refBp, threshold) < threshold ? other.anchors : []));
+  function skipsOf(run, kept) {
+    const detours = new Set(kept.map((detour) => detour.pair));
+    const skips = run.anchors.flatMap((anchor, pair) => {
+      const before = run.anchors[pair - 1];
+      if (before === void 0 || detours.has(pair)) {
+        return [];
+      }
+      const { left, right } = gapBetween(before, anchor);
+      return left < right ? [{ from: left, to: right, reversed: run.reversed, pair }] : [];
+    });
+    return run.reversed ? skips.reverse() : skips;
   }
-  function detoursOf(walk, run, { refBp, endBp }, threshold, moved = []) {
+  function readInSkips(skips, read, refBp) {
+    const readBp2 = /* @__PURE__ */ new Map();
+    eachMeeting(skips, read, (from, to, { pair }) => {
+      readBp2.set(pair, (readBp2.get(pair) ?? 0) + refBp(from, to));
+      return true;
+    });
+    return readBp2;
+  }
+  function leastJumped(readBp2, bothBp) {
+    let aloneBp = readBp2.reduce((sum, bp) => sum + bp, 0);
+    let least2 = Infinity;
+    for (const bp of readBp2.sort((a, b) => b - a)) {
+      if (aloneBp > bothBp) {
+        least2 = bp;
+        aloneBp -= bp;
+      }
+    }
+    return least2;
+  }
+  function movedSkips(runs, kept, refBp, threshold) {
+    const bounds = runs.map(runBounds);
+    const passed = runs.map((run, k) => passedBy(run, kept[k]));
+    const read = runs.map((run) => run.reversed ? [...run.anchors].reverse() : run.anchors);
+    const skips = runs.map((run, k) => skipsOf(run, kept[k]));
+    const moved = runs.map(() => /* @__PURE__ */ new Set());
+    runs.forEach((run, k) => {
+      for (let j = 0; j < k; j++) {
+        if (runs[j].reversed === run.reversed && bounds[j].start < bounds[k].end && bounds[k].start < bounds[j].end && meetBp(passed[j], passed[k], refBp, threshold) >= threshold) {
+          const bothBp = meetBp(read[j], read[k], refBp, threshold);
+          if (bothBp < threshold) {
+            const alone = [
+              { by: j, readBp: readInSkips(skips[j], read[k], refBp) },
+              { by: k, readBp: readInSkips(skips[k], read[j], refBp) }
+            ];
+            const least2 = leastJumped(alone.flatMap(({ readBp: readBp2 }) => [...readBp2.values()]), bothBp);
+            for (const { by, readBp: readBp2 } of alone) {
+              for (const [pair, bp] of readBp2) {
+                if (bp >= least2) {
+                  moved[by].add(pair);
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+    return moved;
+  }
+  function withSharedOpened(runs, { offsets }) {
+    const bounds = runs.map(runBounds);
+    return runs.map((run, k) => {
+      const shared = run.anchors.some(holdsChanges) ? bounds.flatMap((other, j) => {
+        const start = Math.max(other.start, bounds[k].start);
+        const end = Math.min(other.end, bounds[k].end);
+        return j !== k && runs[j].reversed === run.reversed && start < end ? [{ from: start, to: end }] : [];
+      }) : [];
+      if (shared.length === 0) {
+        return run;
+      }
+      const alongRef = run.reversed ? [...run.anchors].reverse() : run.anchors;
+      const opened = alongRef.map(({ folded, from, to }) => {
+        const here = shared.filter(meets(from, to));
+        if (folded === void 0 || here.length === 0) {
+          return void 0;
+        }
+        const { left, right } = folded.table;
+        const held = /* @__PURE__ */ new Set();
+        for (let i = 0; i < changesIn({ folded }); i++) {
+          const c = changeAt(folded, i);
+          if (left[c] < right[c] && here.some(meets(left[c], right[c]))) {
+            held.add(i);
+          }
+        }
+        return held;
+      });
+      return { ...run, anchors: openedAnchors(run, opened, offsets) };
+    });
+  }
+  function detoursOf(walk, run, { refBp, endBp }, threshold, moved = /* @__PURE__ */ new Set()) {
     const detours = [];
     run.anchors.forEach((anchor, pair) => {
       if (pair > 0) {
@@ -12302,7 +15097,7 @@
             lengthOnly: groups,
             isAllele
           });
-        } else if (left < right && moved.some(meets(left, right))) {
+        } else if (moved.has(pair)) {
           detours.push({
             pair,
             left,
@@ -12318,17 +15113,17 @@
     });
     return detours;
   }
-  function mostlyReversedOf(runs, backward, refBp) {
+  function mostlyReversedOf(runs, backward, offsets) {
     const strandBp2 = [0, 0];
     for (const run of runs) {
-      strandBp2[Number(run.reversed)] += run.anchors.reduce((bp, a) => bp + refBp(a.from, a.to), 0);
+      strandBp2[Number(run.reversed)] += readBp(run.anchors, offsets);
     }
     const flanksAgree = runs[0]?.reversed === runs.at(-1)?.reversed;
     return flanksAgree ? runs[0]?.reversed === true : strandBp2[1] === strandBp2[0] ? backward : strandBp2[1] > strandBp2[0];
   }
   function turnedBothEnds(runs, ends, row) {
     const strand3 = runs[0]?.reversed;
-    const turned2 = (table) => table !== void 0 && endKind(table, row) === "elsewhere" && table.reversed[row] !== 0 !== strand3;
+    const turned2 = (table) => endKind(table, row) === "elsewhere" && table?.reversed[row] !== 0 !== strand3;
     return strand3 !== void 0 && runs.every((run) => run.reversed === strand3) && turned2(ends?.before) && turned2(ends?.after);
   }
   function prepareWalks(walks, frame, threshold, ends, joinPieces2) {
@@ -12339,13 +15134,14 @@
         wholeEnd(ends?.after, walk.row)
       ];
       const { runs: read, backward } = chainWalk(walk, offsets, threshold, whole);
-      const chained = joinPieces2 ? read.map((run) => joinBrokenChanges(run, (from, to) => walk.lengthOnly(from, to).length > 0, frame, threshold)) : read;
+      const opened = withSharedOpened(read, frame).map((run) => withChangesOpened(run, frame, threshold, joinPieces2));
+      const chained = joinPieces2 ? opened.map((run) => joinBrokenChanges(run, (from, to) => walk.lengthOnly(from, to).length > 0, frame, threshold)) : opened;
       const kept = chained.map((run) => detoursOf(walk, run, frame, threshold));
-      const moved = movedReference(chained, chained.map((run, k) => passedBy(run, kept[k])), refBp, threshold);
+      const moved = movedSkips(chained, kept, refBp, threshold);
       const runs = chained.map((run, k) => ({
         ...run,
         ...runBounds(run),
-        detours: moved[k].length === 0 ? kept[k] : detoursOf(walk, run, frame, threshold, moved[k])
+        detours: moved[k].size === 0 ? kept[k] : detoursOf(walk, run, frame, threshold, moved[k])
       }));
       const firstRun = runs[0];
       const lastRun = runs.at(-1);
@@ -12358,7 +15154,7 @@
         runs,
         turned: turned2,
         // of all the reference the walk reads, that inside a joined change too
-        mostlyReversed: turned2 ? firstRun?.reversed !== true : mostlyReversedOf(read, backward, refBp),
+        mostlyReversed: turned2 ? firstRun?.reversed !== true : mostlyReversedOf(read, backward, offsets),
         lead: endState(ends?.before, walk.row, {
           shortRun: !whole[0] && firstRun !== void 0 && runBp(firstRun, offsets) < threshold,
           open: firstRun === void 0 || firstAnchor === void 0 || walk.lengthOnly(0, firstAnchor.at).length > 0 ? void 0 : openEnd(frame, threshold, {
@@ -12395,12 +15191,12 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
   }
-  function breakpointsOf(walks, { refNames, unwalkedPast }, threshold) {
+  function breakpointsOf2(walks, { refNames, unwalkedPast }, threshold) {
     const breakpoints = /* @__PURE__ */ new Set([0, refNames.length]);
     for (const { runs, lead, tail: tail2 } of walks) {
       for (const { open } of [lead, tail2]) {
@@ -12427,7 +15223,7 @@
   }
   function buildBackbone(walks, frame, threshold, taken) {
     const { refNames, refBp } = frame;
-    const bounds = breakpointsOf(walks, frame, threshold);
+    const bounds = breakpointsOf2(walks, frame, threshold);
     const names = /* @__PURE__ */ new Set();
     const unusedName = unusedNamer((name2) => taken(name2) || names.has(name2));
     const segmentOf = [];
@@ -12471,9 +15267,9 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
-  function nearSize(a, b, within2) {
-    return Math.abs(a - b) <= Math.max(within2, Math.max(a, b) / 10);
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  function nearSize(a, b, within3) {
+    return Math.abs(a - b) <= Math.max(within3, Math.max(a, b) / 10);
   }
   function alleleKey({ left, right, inserted, beyond, join }) {
     const past = beyond ?? join;
@@ -12508,7 +15304,7 @@
       let from = 0;
       let to = 0;
       let support = 0;
-      let best = { support: 0, haplotypes: 0, from: 0, to: 0, at: 0 };
+      let best = { support: -Infinity, haplotypes: 0, from: 0, to: 0, at: 0 };
       left.forEach(({ allele, haplotypes }, at2) => {
         const isNear = (k) => nearLength(left[k].allele.inserted, allele.inserted, threshold);
         while (to < left.length && (to <= at2 || isNear(to))) {
@@ -12556,7 +15352,7 @@
     return { leaderOf, openLeaderOf };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -12665,8 +15461,8 @@
     return carried;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branches.js
-  function kindOf(insertedBp, deletedBp) {
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/branches.js
+  function kindOf2(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
   function branchRegistry() {
@@ -12720,7 +15516,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/junctions.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/junctions.js
   function joinPlace({ refNameAt }, before, run, backward) {
     const from = lastRef(before.anchors.at(-1));
     const to = firstRef(run.anchors[0]);
@@ -12747,7 +15543,7 @@
     return { place: place2, from, to, bp, boundary, allele };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -12770,7 +15566,7 @@
       branches.listNode(key, node);
     }
     branches.carry(key, walk, () => ({
-      kind: kindOf(drawn.inserted, deletedBp),
+      kind: kindOf2(drawn.inserted, deletedBp),
       form: "detour",
       insertedBp: drawn.inserted,
       deletedBp,
@@ -12804,7 +15600,7 @@
     nodes.placeSite(node, siteOf(drawnSite));
     const span = open.outsideLeft ? { refStart: refPos(0), refEnd: at2 } : { refStart: at2, refEnd: refPos(refNames.length) };
     branches.carry(key, walk, () => ({
-      kind: kindOf(inserted, deletedBp),
+      kind: kindOf2(inserted, deletedBp),
       form: "departure",
       insertedBp: inserted,
       deletedBp,
@@ -12878,6 +15674,9 @@
   }
   function repeatSpans({ frame, threshold, backbone }, passes) {
     const { segments } = backbone;
+    if (!passes.some((p) => p.total > 1)) {
+      return [];
+    }
     return segmentSpans(passes.map((p) => p.total > 1 ? `${p.total}:${p.against}` : void 0)).flatMap((span) => {
       const from = segments[span.from].start;
       const to = segments[span.to - 1].end;
@@ -12908,6 +15707,9 @@
       ...r > 0 ? [entryOf(run)] : [],
       ...r < runs.length - 1 ? [exitOf(run)] : []
     ]));
+    if (junctions.size === 0) {
+      return;
+    }
     const unread = new Set(runs.slice(1).flatMap((run, r) => {
       const before = runs[r];
       const steps2 = walk.lengthOnly(endStep(before.anchors.at(-1)), run.anchors[0].at);
@@ -13022,7 +15824,7 @@
           label: `detour:${detour.left}:${detour.right}`,
           flipped: run.reversed
         }, {
-          kind: kindOf(bpOf(own), deletedBp),
+          kind: kindOf2(bpOf(own), deletedBp),
           insertedBp: bpOf(own),
           deletedBp,
           refStart: refPos(detour.left),
@@ -13035,7 +15837,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -13048,7 +15850,10 @@
       largestHidden: 0,
       largestSkipped: 0,
       passed: 0,
-      turned: 0
+      turned: 0,
+      passesTotals: false,
+      added: "none",
+      skipped: "none"
     };
   }
   function ownVisit(node, length, reversed) {
@@ -13089,11 +15894,11 @@
       onSegment,
       against,
       boxesIn: (run, inverted) => {
-        const copied = /* @__PURE__ */ new Set([
+        const copied2 = /* @__PURE__ */ new Set([
           ...reversedRepeats,
           ...inverted === void 0 ? [] : backbone.segmentsIn(inverted.start, inverted.end)
         ]);
-        return (s) => boxed && against(run) && copied.has(s);
+        return (s) => boxed && against(run) && copied2.has(s);
       },
       passes,
       repeats,
@@ -13145,28 +15950,33 @@
     const step2 = ({ first, last }) => backward ? last : first;
     return placed.sort((a, b) => step2(a) - step2(b)).map(({ visit }) => visit);
   }
+  function visitBp({ kind, length, walked, absorbed, clipped }) {
+    return kind === "segment" ? { insertedBp: absorbed, skippedBp: length - clipped - walked } : {
+      insertedBp: Math.max(0, absorbed + clipped - length),
+      skippedBp: Math.max(0, length - clipped - absorbed)
+    };
+  }
   function foldedSteps(visits) {
     return visits.flatMap((visit, step2) => {
-      const { kind, node, length, walked, absorbed, clipped } = visit;
-      const { largestHidden, largestSkipped, passed, turned: turned2 } = visit;
-      const insertedBp = kind === "segment" ? absorbed : Math.max(0, absorbed + clipped - length);
-      const skippedBp = kind === "segment" ? length - clipped - walked : Math.max(0, length - clipped - absorbed);
-      return insertedBp > 0 || skippedBp > 0 || clipped > 0 || largestHidden > 0 || largestSkipped > 0 ? [
+      const { node, clipped, added, skipped } = visit;
+      const { largestHidden, largestSkipped, passed, turned: turned2, passesTotals } = visit;
+      const { insertedBp, skippedBp } = visitBp(visit);
+      return insertedBp > 0 || skippedBp > 0 || clipped > 0 || largestHidden > 0 || largestSkipped > 0 || added === "shared" || skipped === "shared" ? [
         {
           step: step2,
           node,
-          insertedBp,
-          skippedBp,
+          ...added === "shared" ? {} : { insertedBp },
+          ...skipped === "shared" || passesTotals ? {} : { skippedBp },
           clippedBp: clipped,
-          largestInsertedBp: largestHidden,
-          largestSkippedBp: largestSkipped,
-          ...passed > 0 ? { passedBp: passed, turnedBp: turned2 } : {}
+          ...added === "none" ? { largestInsertedBp: largestHidden } : {},
+          ...skipped === "none" ? { largestSkippedBp: largestSkipped } : {},
+          ...passed > 0 && !passesTotals ? { passedBp: passed, turnedBp: turned2 } : {}
         }
       ] : [];
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -13242,22 +16052,21 @@
   }
   function foldWalkEnd(fold, scope, run, side) {
     const { walk, leave } = scope;
-    const { read, endsHere, open } = walk[side];
+    const { read, nowhere, open } = walk[side];
     const overhang = unanchoredEnd(fold, scope, run, side);
     const node = open === void 0 ? void 0 : reportOpen(fold, scope, open);
-    const reportsEnd = open === void 0 && endsHere;
     if (!read) {
-      if (reportsEnd && side === "lead") {
+      if (side === "lead") {
         reportWalkEnd(fold, scope, run, side);
       }
       foldUnanchored(fold, scope, { ...overhang, form: "overhang" });
-      if (reportsEnd && side === "tail") {
+      if (side === "tail") {
         reportWalkEnd(fold, scope, run, side);
       }
     } else if (open !== void 0 && node !== void 0) {
       openVisit(fold, scope, { open, node, reversed: run.reversed }, overhang);
     } else {
-      if (reportsEnd) {
+      if (nowhere) {
         reportWalkEnd(fold, scope, run, side);
       }
       const lengthOnlyBp = open === void 0 ? foldEndLengthOnly(fold, scope, overhang) : 0;
@@ -13278,7 +16087,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -13298,12 +16107,16 @@
     for (const { from, to, detour } of pieces) {
       for (const s of backbone.segmentsIn(from, to)) {
         const segment = backbone.segments[s];
-        const visit = {
-          ...segmentVisit(inBox(s) ? nodes.invertedCopy(segment.name) : segment.name, segment.length, inBox(s) ? walk.mostlyReversed : run.reversed),
-          clipped: segment.length - frame.refBp(Math.max(from, segment.start), Math.min(to, segment.end))
-        };
+        const boxed = inBox(s);
+        const visit = segmentVisit(boxed ? nodes.invertedCopy(segment.name) : segment.name, segment.length, boxed ? walk.mostlyReversed : run.reversed);
+        visit.clipped = segment.length - frame.refBp(Math.max(from, segment.start), Math.min(to, segment.end));
         bySegment.set(s, visit);
-        scope.onSegment.set(s, [...scope.onSegment.get(s) ?? [], visit]);
+        const there = scope.onSegment.get(s);
+        if (there === void 0) {
+          scope.onSegment.set(s, [visit]);
+        } else {
+          there.push(visit);
+        }
         elements.push(visit);
       }
       if (detour !== void 0) {
@@ -13332,15 +16145,32 @@
     const { left, right } = gapBetween(before, anchor);
     const leaves = endStep(before);
     const turnedAt = /* @__PURE__ */ new Map();
-    for (const { from, to, reversed, at: at2 } of dropped) {
-      if (at2 >= leaves && at2 < anchor.at) {
-        const turned2 = reversed !== run.reversed;
-        for (let ref = Math.max(left, from); ref < Math.min(right, to); ref++) {
-          turnedAt.set(ref, turned2 && turnedAt.get(ref) !== false);
-        }
+    const unsure = [];
+    let first = 0;
+    let past = dropped.length;
+    while (first < past) {
+      const mid = first + past >>> 1;
+      if (dropped[mid].at < leaves) {
+        first = mid + 1;
+      } else {
+        past = mid;
       }
     }
-    return turnedAt;
+    for (let d = first; d < dropped.length && dropped[d].at < anchor.at; d++) {
+      const stretch = dropped[d];
+      const turned2 = stretch.reversed !== run.reversed;
+      const low = Math.max(left, stretch.from);
+      const high = Math.min(right, stretch.to);
+      eachRead(stretch, low, high, (from, to) => {
+        for (let ref = from; ref < to; ref++) {
+          turnedAt.set(ref, turned2 && turnedAt.get(ref) !== false);
+        }
+      });
+      if (high > low && skipsUnplaced(stretch)) {
+        unsure.push({ from: low, to: high });
+      }
+    }
+    return { turnedAt, unsure };
   }
   function foldGap({ frame, backbone }, { walk, dropped, absorbAround, hide, hideLengthOnly }, { bySegment, byPair, lengthOnlyAt, jumps }, run, { before, anchor, pair, home }) {
     const { refBp, endBp } = frame;
@@ -13365,7 +16195,8 @@
           visit.largestSkipped = Math.max(visit.largestSkipped, refBp(left, right));
         }
       }
-      for (const [ref, turned2] of passedBetween(dropped, run, before, anchor)) {
+      const { turnedAt, unsure } = passedBetween(dropped, run, before, anchor);
+      for (const [ref, turned2] of turnedAt) {
         const visit = bySegment.get(backbone.segmentOf[ref]);
         if (visit !== void 0) {
           const bp = refBp(ref, ref + 1);
@@ -13373,9 +16204,17 @@
           visit.turned += turned2 ? bp : 0;
         }
       }
+      for (const { from: low, to: high } of unsure) {
+        for (const s of backbone.segmentsIn(low, high)) {
+          const visit = bySegment.get(s);
+          if (visit !== void 0) {
+            visit.passesTotals = true;
+          }
+        }
+      }
     }
   }
-  function followAnchor({ frame, backbone }, { absorb }, { bySegment }, anchor, home) {
+  function followStretch({ frame, backbone }, { absorb }, { bySegment }, anchor, home) {
     const { segments, segmentOf } = backbone;
     const lowest = segmentOf[anchor.from];
     const highest = segmentOf[anchor.to - 1];
@@ -13393,6 +16232,96 @@
         reached = visit;
       }
     }
+    return reached;
+  }
+  function hideChange({ frame, backbone }, { bySegment }, { left, right, own }, home) {
+    home.absorbed += own;
+    home.largestHidden = Math.max(home.largestHidden, own);
+    if (right > left) {
+      const bp = frame.refBp(left, right);
+      const last = backbone.segmentOf[right - 1];
+      for (let s = backbone.segmentOf[left]; s <= last; s++) {
+        const visit = bySegment.get(s);
+        if (visit !== void 0) {
+          visit.largestSkipped = Math.max(visit.largestSkipped, bp);
+        }
+      }
+    }
+  }
+  function followTotals({ frame, backbone }, { absorb }, { bySegment }, anchor, home) {
+    const { from, to, reversed, totals } = anchor;
+    const segments = backbone.segmentsIn(from, to).map((s) => {
+      const low = Math.max(from, backbone.segments[s].start);
+      const high = Math.min(to, backbone.segments[s].end);
+      return { low, high, bp: frame.refBp(low, high), visit: bySegment.get(s) };
+    });
+    const on2 = segments.filter(({ visit }) => visit !== void 0);
+    const ofBp = on2.reduce((sum, { bp }) => sum + bp, 0);
+    let ahead = ofBp - on2.length;
+    let reached = home;
+    let passed = 0;
+    let added = 0;
+    let skipped = 0;
+    for (const { low, high, bp, visit } of reversed ? segments.reverse() : segments) {
+      if (visit === void 0) {
+        const at2 = anchor.at + (reversed ? to - high : low - from);
+        absorb(reached, at2, at2 + high - low, bp);
+      } else {
+        passed += bp;
+        ahead -= bp - 1;
+        const share = shareOf2(totals, passed, ofBp);
+        const skips = Math.min(bp, Math.max(Math.min(share.skippedBp - skipped, bp - 1), totals.skippedBp - skipped - ahead));
+        visit.walked += bp - skips;
+        visit.absorbed += share.addedBp - added;
+        const held = on2.length > 1 ? "shared" : "alone";
+        if (totals.addedBp > 0 && visit.added !== "shared") {
+          visit.added = held;
+        }
+        if (totals.skippedBp > 0 && visit.skipped !== "shared") {
+          visit.skipped = held;
+        }
+        reached = visit;
+        added = share.addedBp;
+        skipped += skips;
+      }
+    }
+    return reached;
+  }
+  function followAnchor(fold, scope, elements, anchor, home) {
+    const { folded, totals, from, to, reversed } = anchor;
+    if (totals !== void 0) {
+      return followTotals(fold, scope, elements, { ...anchor, totals }, home);
+    }
+    if (folded === void 0) {
+      return followStretch(fold, scope, elements, anchor, home);
+    }
+    const { left, right, own } = folded.table;
+    const { segmentOf } = fold.backbone;
+    const n = changesIn(anchor);
+    const only = segmentOf[from] === segmentOf[to - 1] ? elements.bySegment.get(segmentOf[from]) : void 0;
+    let reached = only ?? home;
+    let start = reversed ? to : from;
+    const follow = (end) => {
+      const [low, high] = reversed ? [end, start] : [start, end];
+      if (only === void 0) {
+        reached = followStretch(fold, scope, elements, {
+          from: low,
+          to: high,
+          reversed,
+          at: anchor.at + (reversed ? to - high : low - from)
+        }, reached);
+      } else {
+        only.walked += fold.frame.refBp(low, high);
+      }
+    };
+    for (let k = 0; k < n; k++) {
+      const c = changeAt(folded, reversed ? n - 1 - k : k);
+      const change = { left: left[c], right: right[c], own: own[c] };
+      follow(reversed ? change.right : change.left);
+      hideChange(fold, elements, change, reached);
+      start = reversed ? change.left : change.right;
+    }
+    follow(reversed ? from : to);
     return reached;
   }
   function followAnchors(fold, scope, run, elements) {
@@ -13427,7 +16356,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   var onNode = (visit) => visit.walked + visit.passed > 0;
   function unionBp(ranges, refBp) {
     let bp = 0;
@@ -13446,23 +16375,36 @@
     const reads = /* @__PURE__ */ new Map();
     for (const anchor of walk.anchors) {
       for (const s of segmentsIn(anchor.from, anchor.to)) {
-        const from = Math.max(anchor.from, segments[s].start);
-        const to = Math.min(anchor.to, segments[s].end);
-        if (frame.refBp(from, to) > 0 || segments[s].length === 0) {
-          const read = reads.get(s) ?? { along: [], against: [] };
-          (anchor.reversed ? read.against : read.along).push([from, to]);
-          reads.set(s, read);
+        const { start, end, length } = segments[s];
+        if (length === 0 || onSegment.get(s)?.some(onNode) !== true) {
+          const from = Math.max(anchor.from, start);
+          const to = Math.min(anchor.to, end);
+          eachRead(anchor, from, to, (first, past) => {
+            if (frame.refBp(first, past) > 0 || length === 0) {
+              const read = reads.get(s) ?? {
+                along: [],
+                against: [],
+                isUnsure: false
+              };
+              (anchor.reversed ? read.against : read.along).push([first, past]);
+              read.isUnsure || (read.isUnsure = skipsUnplaced(anchor));
+              reads.set(s, read);
+            }
+          });
         }
       }
     }
     const passedNodes = [];
     const inRefOrder2 = [...reads].sort((a, b) => a[0] - b[0]);
-    for (const [s, { along, against }] of inRefOrder2) {
+    for (const [s, { along, against, isUnsure }] of inRefOrder2) {
       const { name: name2, length } = segments[s];
       const on2 = onSegment.get(s) ?? [];
-      if (length === 0) {
+      const isEitherWay = isUnsure && along.length > 0 && against.length > 0;
+      if (isEitherWay && on2.length === 0) {
+        passedNodes.push({ node: name2 });
+      } else if (length === 0) {
         passedNodes.push({ node: name2, reversed: along.length === 0 });
-      } else if (!on2.some(onNode)) {
+      } else {
         const againstBp = unionBp(against, frame.refBp);
         const visit = on2[0];
         if (visit === void 0) {
@@ -13473,6 +16415,7 @@
         } else {
           const passedBp = unionBp([...along, ...against], frame.refBp);
           visit.passed += passedBp;
+          visit.passesTotals || (visit.passesTotals = isUnsure);
           visit.turned += visit.reversed ? passedBp - againstBp : againstBp;
         }
       }
@@ -13505,42 +16448,57 @@
       offReference(fold, scope);
     }
     const passedNodes = creditReads(fold, scope);
-    const steps2 = foldedSteps(visits);
-    const total = (pick) => steps2.reduce((sum, step2) => sum + pick(step2), 0);
+    const total = (pick) => visits.reduce((sum, visit) => sum + pick(visit), 0);
     return {
       walk,
       sequence: visits.map((v) => stepText(v.node, v.reversed)),
       originalBp: walk.bp,
-      foldedBp: visits.reduce((sum, v) => sum + v.length, 0),
-      insertedBp: total((s) => s.insertedBp),
-      skippedBp: total((s) => s.skippedBp),
-      clippedBp: total((s) => s.clippedBp),
+      foldedBp: total((v) => v.length),
+      insertedBp: total((v) => visitBp(v).insertedBp),
+      skippedBp: total((v) => visitBp(v).skippedBp),
+      clippedBp: total((v) => v.clipped),
       outerBp: totals.outerBp,
       lengthOnlyBp: totals.lengthOnlyBp,
-      steps: steps2,
+      steps: foldedSteps(visits),
       ...passedNodes.length > 0 ? { passedNodes } : {}
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
   function haplotypeCounter(tracks) {
+    const numbers2 = /* @__PURE__ */ new Map();
+    const numberOf = tracks.map((_, index) => {
+      const key = haplotypeKey(tracks, index);
+      const number = numbers2.get(key) ?? numbers2.size;
+      numbers2.set(key, number);
+      return number;
+    });
+    const countOf2 = tracks.map((track) => track.count ?? 1);
+    const countedIn = new Float64Array(numbers2.size);
+    const counted2 = new Float64Array(numbers2.size);
+    let call = 0;
     return (indices) => {
-      const weights = /* @__PURE__ */ new Map();
+      call += 1;
+      let sum = 0;
       for (const index of indices) {
-        const key = haplotypeKey(tracks, index);
-        weights.set(key, Math.max(weights.get(key) ?? 0, tracks[index]?.count ?? 1));
+        const number = numberOf[index];
+        const before = countedIn[number] === call ? counted2[number] : 0;
+        const count2 = Math.max(before, countOf2[index]);
+        sum += count2 - before;
+        countedIn[number] = call;
+        counted2[number] = count2;
       }
-      return [...weights.values()].reduce((sum, weight) => sum + weight, 0);
+      return sum;
     };
   }
   function haplotypesOf2(tracks) {
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/snap.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/snap.js
   function snapLeaders(walks, leaderOf, isOpen, haplotypesIn2, { refPos }, { threshold, snap }) {
     const snapOf = /* @__PURE__ */ new Map();
     if (!(snap > 0)) {
@@ -13591,7 +16549,7 @@
     return drawn;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -13600,6 +16558,12 @@
     return (allele) => openSites === "all" || allele.join === void 0 && opened.has(siteKeyOf(siteOf(allele)));
   }
   function siteLeaders(walks, frame, haplotypesIn2, { threshold, cluster, clusterJunctions }, isOpen) {
+    if (!cluster) {
+      return {
+        leaderOf: /* @__PURE__ */ new Map(),
+        openLeaderOf: /* @__PURE__ */ new Map()
+      };
+    }
     const siteWalks = /* @__PURE__ */ new Map();
     const tallySite = (site, index) => {
       const seen = siteWalks.get(alleleKey(site)) ?? { site, walks: /* @__PURE__ */ new Set() };
@@ -13621,16 +16585,10 @@
         }
       }
       for (const { open } of [lead, tail2]) {
-        if (open?.site !== void 0 && open.emitted) {
+        if (open?.emitted === true) {
           tallySite(open.site, index);
         }
       }
-    }
-    if (!cluster) {
-      return {
-        leaderOf: /* @__PURE__ */ new Map(),
-        openLeaderOf: /* @__PURE__ */ new Map()
-      };
     }
     const tallyOf = (junction) => new Map([...siteWalks].flatMap(([key, { site, walks: carried }]) => site.join !== void 0 === junction ? [
       [
@@ -13680,10 +16638,41 @@
     }));
   }
   function foldedSites(walks, { refBp, endBp, siteOf }, haplotypesIn2, haplotypeOf2) {
-    const sites = /* @__PURE__ */ new Map();
+    const sites = [];
+    const numbers2 = /* @__PURE__ */ new Map();
     const drawn = /* @__PURE__ */ new Map();
     const draw = (key, walk) => {
       drawn.set(key, (drawn.get(key) ?? /* @__PURE__ */ new Set()).add(haplotypeOf2(walk)));
+    };
+    const siteNumber = (left, right) => {
+      const site = siteOf({ left, right, inserted: 0 });
+      const key = siteKeyOf(site);
+      const number = numbers2.get(key) ?? sites.length;
+      if (number === sites.length) {
+        numbers2.set(key, number);
+        sites.push({ key, site, walks: [] });
+      }
+      return number;
+    };
+    const merge = (number, index) => {
+      const { walks: carried } = sites[number];
+      if (carried[carried.length - 1] !== index) {
+        carried.push(index);
+      }
+    };
+    let siteOfChange;
+    const mergeFolded = ({ folded }, index) => {
+      if (folded === void 0) {
+        return;
+      }
+      const { left, right, own, list: list2 } = folded.table;
+      siteOfChange ?? (siteOfChange = Array.from({ length: left.length }, (_, c) => own[c] > 0 || refBp(left[c], right[c]) > 0 ? siteNumber(left[c], right[c]) : -1));
+      for (let k = folded.lo; k < folded.hi; k++) {
+        const number = siteOfChange[list2[k]];
+        if (number >= 0) {
+          merge(number, index);
+        }
+      }
     };
     for (const { runs, index } of walks) {
       for (const { anchors, drawn: detours } of runs) {
@@ -13692,40 +16681,38 @@
             draw(siteKeyOf(siteOf({ left, right, inserted: 0 })), index);
           }
         }
-        const drawnPairs = new Set(detours.flatMap((detour) => detour.moved === true ? [] : [detour.pair]));
-        const movedPairs = new Set(detours.flatMap((detour) => detour.moved === true ? [detour.pair] : []));
+        const detourAt = new Map(detours.map((detour) => [detour.pair, detour]));
         anchors.forEach((anchor, pair) => {
+          mergeFolded(anchor, index);
           const before = anchors[pair - 1];
           if (before !== void 0) {
             const { left, right } = gapBetween(before, anchor);
-            if (!movedPairs.has(pair) && (anchor.bp > endBp(before) || refBp(left, right) > 0)) {
-              const site = siteOf({ left, right, inserted: 0 });
-              const key = siteKeyOf(site);
-              if (drawnPairs.has(pair)) {
-                draw(key, index);
+            const detour = detourAt.get(pair);
+            if (detour?.moved !== true && (anchor.bp > endBp(before) || refBp(left, right) > 0)) {
+              if (detour !== void 0) {
+                draw(siteKeyOf(siteOf({ left, right, inserted: 0 })), index);
               } else {
-                const seen = sites.get(key) ?? { site, walks: /* @__PURE__ */ new Set() };
-                sites.set(key, { site, walks: seen.walks.add(index) });
+                merge(siteNumber(left, right), index);
               }
             }
           }
         });
       }
     }
-    const listed2 = [...sites].map(([key, { site, walks: carried }]) => {
+    const listed2 = sites.map(({ key, site, walks: carried }) => {
       const drawing = drawn.get(key);
-      const folding = [...carried].filter((walk) => drawing?.has(haplotypeOf2(walk)) !== true);
+      const folding = drawing === void 0 ? carried : carried.filter((walk) => !drawing.has(haplotypeOf2(walk)));
       return {
         partly: drawing !== void 0,
         folding,
         site: { ...site, haplotypes: haplotypesIn2(folding) }
       };
     });
-    const inOrder = (partly) => listed2.filter((entry2) => entry2.partly === partly && entry2.folding.length > 0).map((entry2) => entry2.site).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
-    return { mergedSites: inOrder(false), partlyMergedSites: inOrder(true) };
+    const inOrder2 = (partly) => listed2.filter((entry2) => entry2.partly === partly && entry2.folding.length > 0).map((entry2) => entry2.site).sort((a, b) => a.leaves - b.leaves || a.rejoins - b.rejoins);
+    return { mergedSites: inOrder2(false), partlyMergedSites: inOrder2(true) };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -13835,7 +16822,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -13848,12 +16835,12 @@
       refBp,
       siteOf,
       refNameAt: (ref) => refNames[ref],
-      endBp: (anchor) => anchor.bp + refBp(anchor.from, anchor.to),
+      endBp: (anchor) => bpPast(anchor, offsets),
       unwalkedPast: (boundary, leftward) => leftward ? refBp(0, boundary) : refBp(boundary, refNames.length)
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/crossing.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/crossing.js
   var REFERENCE_TRACK = 0;
   var SITED = /* @__PURE__ */ new Set([
     "detour",
@@ -13905,8 +16892,8 @@
         const at2 = place2(step2);
         const length = byName.get(nodeName2(step2))?.sequenceLength ?? 0;
         const differ = differs.get(k);
-        const readBp = length - (differ?.skippedBp ?? 0) - (differ?.clippedBp ?? 0);
-        if (at2 !== void 0 && readBp > 0) {
+        const readBp2 = length - (differ?.skippedBp ?? 0) - (differ?.clippedBp ?? 0);
+        if (at2 !== void 0 && readBp2 > 0) {
           first = Math.min(first, at2.index);
           last = Math.max(last, at2.index);
         }
@@ -13959,7 +16946,7 @@
     return fold.folded ? besideReferenceCounter(fold, tracks)([...fold.walks.keys()]) : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -14024,7 +17011,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -14058,7 +17045,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -14153,8 +17140,8 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
-  function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken }, { threshold, cluster, boxed, ends, openSites = [], snap, joinPieces: joinPieces2, clusterJunctions }) {
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken, hasTotals = false }, { threshold, cluster, boxed, ends, openSites = [], snap, joinPieces: joinPieces2, clusterJunctions }) {
     const haplotypesIn2 = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
     const isOpen = openSiteTest(openSites, frame.siteOf);
@@ -14222,13 +17209,13 @@
       tracks: [referenceTrack, ...haplotypeTracks],
       members: fold.nodes.memberLists(),
       branches,
-      ...foldedSites(drawn, frame, haplotypesIn2, (walk) => haplotypeKey(tracks, walk)),
+      ...hasTotals ? {} : foldedSites(drawn, frame, haplotypesIn2, (walk) => haplotypeKey(tracks, walk)),
       walks: tracks.map((_, index) => walkOfInput.get(index) ?? refWalk)
     };
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -14247,7 +17234,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -14347,7 +17334,8 @@
     }) : unfolded(nodes, tracks, threshold, reason);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/fold-runs.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/fold-runs.js
+  var isBp = (bp) => bp !== void 0 && bp >= 0 && Number.isFinite(bp);
   function referenceIndex({ reference }) {
     const { nodes, starts } = reference;
     const offsets = offsetsOf(nodes.map((node) => node.sequenceLength));
@@ -14362,13 +17350,84 @@
       const to = atEnd.get(start + bp);
       return from !== void 0 && to !== void 0 && to > from && bp === offsets[to] - offsets[from] ? { from, to } : void 0;
     };
-    return { offsets, span };
+    const skip = (start, bp) => {
+      const left = atStart.get(start);
+      const right = bp === 0 ? left : atEnd.get(start + bp);
+      return left !== void 0 && right !== void 0 && right >= left ? { left, right } : void 0;
+    };
+    return { offsets, span, skip };
+  }
+  function changeTable({ foldedAway }, { skip }) {
+    if (foldedAway?.kind !== "changes") {
+      return {};
+    }
+    const { starts, skippedBp, addedBp, order } = foldedAway;
+    const n = starts.length;
+    const left = new Int32Array(n);
+    const right = new Int32Array(n);
+    if (skippedBp.length !== n || addedBp.length !== n) {
+      return {
+        reason: `foldedAway has ${n} starts, ${skippedBp.length} skippedBp and ${addedBp.length} addedBp`
+      };
+    }
+    for (let c = 0; c < n; c++) {
+      const at2 = skip(starts[c], skippedBp[c]);
+      if (at2 === void 0 || !isBp(addedBp[c])) {
+        return {
+          reason: `foldedAway lists a change at ${starts[c]} that skips ${skippedBp[c]} bp and adds ${addedBp[c]} bp, where a change starts and ends on the reference's nodes`
+        };
+      }
+      if (Math.max(skippedBp[c], addedBp[c]) >= foldedAway.threshold) {
+        return {
+          reason: `foldedAway lists a change at ${starts[c]} that skips ${skippedBp[c]} bp and adds ${addedBp[c]} bp, where each is under its threshold of ${foldedAway.threshold}`
+        };
+      }
+      left[c] = at2.left;
+      right[c] = at2.right;
+    }
+    return { table: { left, right, own: addedBp, list: order } };
+  }
+  function foldedIn({ stretches, foldedAway }, table, k, { from, to }) {
+    if (foldedAway?.kind === "totals") {
+      const addedBp2 = foldedAway.addedBp[k];
+      const skippedBp2 = foldedAway.skippedBp[k];
+      return !isBp(addedBp2) || !isBp(skippedBp2) || skippedBp2 >= stretches.bp[k] ? `${addedBp2} bp added and ${skippedBp2} bp skipped in its ${stretches.bp[k]}` : addedBp2 > 0 || skippedBp2 > 0 ? { totals: { addedBp: addedBp2, skippedBp: skippedBp2 } } : {};
+    }
+    if (foldedAway === void 0 || table === void 0) {
+      return {};
+    }
+    const lo = foldedAway.from[k];
+    const hi = foldedAway.to[k];
+    if (hi === lo) {
+      return {};
+    }
+    const { left, right, own, list: list2 } = table;
+    if (!(lo >= 0 && hi > lo && hi <= list2.length)) {
+      return `the changes ${lo} to ${hi} of ${list2.length} folded away`;
+    }
+    const descending = stretches.against[k] !== 0;
+    let addedBp = 0;
+    let skippedBp = 0;
+    let reached = from;
+    for (let i = lo; i < hi; i++) {
+      const c = list2[descending ? hi - 1 - (i - lo) : i];
+      if (!(left[c] > reached && right[c] < to)) {
+        return `a change folded away at ${foldedAway.starts[c]} that does not lie inside it, past the one before`;
+      }
+      reached = right[c];
+      addedBp += own[c];
+      skippedBp += foldedAway.skippedBp[c];
+    }
+    return { folded: { table, lo, hi, descending, addedBp, skippedBp } };
   }
   function lengthOnlyNodes(named, offBefore) {
     return named === void 0 ? [] : typeof named === "string" ? [{ name: named, bp: offBefore }] : named;
   }
-  var isBp = (bp) => bp !== void 0 && bp >= 0 && Number.isFinite(bp);
-  function whyRunsUnreadable(input, { span }, threshold, referenceRevisits) {
+  function whyFoldedApart({ foldedAway }, { threshold, snap }) {
+    const by = foldedAway;
+    return by === void 0 ? void 0 : by.threshold === void 0 || !(by.threshold <= threshold) ? `the runs were folded away at ${by.threshold} bp, and this fold at ${threshold} draws changes they left out` : by.apart !== APART_BP2 ? `the runs were folded away with changes joined under ${by.apart} bp apart, where the fold joins them under ${APART_BP2}` : foldedAway?.kind === "totals" && snap > APART_BP2 ? `the runs were folded away to totals, and a snap of ${snap} bp, over ${APART_BP2}, can jump changes whose places they don't give` : void 0;
+  }
+  function whyRunsUnreadable(input, { span }, { table, reason }, { threshold, snap }, referenceRevisits) {
     const { reference, tracks, offsets, stretches, leadBp, tailBp } = input;
     const { nodes, starts, track } = reference;
     const gap = nodes.findIndex((node, i) => i + 1 < nodes.length && starts[i] + node.sequenceLength !== starts[i + 1]);
@@ -14383,6 +17442,7 @@
       [reference.starts.length, reference.nodes.length, "reference starts"]
     ];
     const misshapen = shapes.find(([found, wanted]) => found !== wanted);
+    const uncounted = input.foldedAway?.kind === "changes" ? Math.min(input.foldedAway.from.length, input.foldedAway.to.length) : input.foldedAway?.kind === "totals" ? Math.min(input.foldedAway.addedBp.length, input.foldedAway.skippedBp.length) : Infinity;
     const backwards = tracks.findIndex((_, t) => !(offsets[t] >= 0 && offsets[t + 1] >= offsets[t]));
     const held = offsets[tracks.length];
     const short = ["starts", "bp", "against", "offBefore"].find((column) => stretches[column].length < held);
@@ -14395,7 +17455,8 @@
         for (let k = offsets[t]; k < offsets[t + 1]; k++) {
           const start = stretches.starts[k];
           const bp = stretches.bp[k];
-          if (span(start, bp) === void 0) {
+          const place2 = span(start, bp);
+          if (place2 === void 0) {
             return `${trackName2(t)} has a stretch of ${bp} bp at ${start} that does not start and end on the reference's nodes`;
           }
           if (!isBp(stretches.offBefore[k])) {
@@ -14403,6 +17464,10 @@
           }
           if (k === offsets[t] && stretches.offBefore[k] !== 0) {
             return `${trackName2(t)} has ${stretches.offBefore[k]} bp before its first stretch outside leadBp`;
+          }
+          const folded = foldedIn(input, table, k, place2);
+          if (typeof folded === "string") {
+            return `${trackName2(t)} has a stretch at ${start} with ${folded}`;
           }
           const lengthOnly2 = stretches.lengthOnlyBefore?.[k];
           const named = lengthOnlyNodes(lengthOnly2, stretches.offBefore[k]);
@@ -14422,7 +17487,7 @@
       return void 0;
     };
     const unplaced = reference.nodes.find((node) => node.sequenceLength <= 0);
-    return reference.nodes.length === 0 ? "there is no reference walk" : unplaced !== void 0 ? `reference node ${unplaced.name} has no bp, so no stretch can say whether it holds it` : misshapen !== void 0 ? `the input has ${misshapen[0]} ${misshapen[2]} for ${misshapen[1]}` : gap >= 0 ? `reference node ${nodes[gap].name} ends at ${starts[gap] + nodes[gap].sequenceLength} and the next starts at ${starts[gap + 1]}` : base !== void 0 && base !== starts[0] ? `the reference track starts at ${base} and its first node at ${starts[0]}` : backwards >= 0 ? `${trackName2(backwards)} has stretches from ${offsets[backwards]} to ${offsets[backwards + 1]}` : short !== void 0 ? `the input has ${stretches[short].length} stretches.${short} for ${held} stretches` : unmeasured ?? stretchProblem() ?? whyEndsUnreadable(input.ends, tracks.length, trackName2) ?? whyRefused(threshold, referenceRevisits, repeats);
+    return reference.nodes.length === 0 ? "there is no reference walk" : unplaced !== void 0 ? `reference node ${unplaced.name} has no bp, so no stretch can say whether it holds it` : misshapen !== void 0 ? `the input has ${misshapen[0]} ${misshapen[2]} for ${misshapen[1]}` : gap >= 0 ? `reference node ${nodes[gap].name} ends at ${starts[gap] + nodes[gap].sequenceLength} and the next starts at ${starts[gap + 1]}` : base !== void 0 && base !== starts[0] ? `the reference track starts at ${base} and its first node at ${starts[0]}` : backwards >= 0 ? `${trackName2(backwards)} has stretches from ${offsets[backwards]} to ${offsets[backwards + 1]}` : short !== void 0 ? `the input has ${stretches[short].length} stretches.${short} for ${held} stretches` : uncounted < held ? `the input has foldedAway of ${uncounted} stretches for ${held}` : whyFoldedApart(input, { threshold, snap }) ?? unmeasured ?? reason ?? stretchProblem() ?? whyEndsUnreadable(input.ends, tracks.length, trackName2) ?? whyRefused(threshold, referenceRevisits, repeats);
   }
   function namesBetween(names, spans) {
     return function* (from, to) {
@@ -14440,14 +17505,26 @@
       for (let k = lo; k < spans.length && spans[k].step < to; k++) {
         const span = spans[k];
         const end = Math.min(to, span.step + span.to - span.from);
-        for (let s = Math.max(from, span.step); s < end; s++) {
-          const i = s - span.step;
-          yield names[span.reversed ? span.to - 1 - i : span.from + i];
+        const start = Math.max(from, span.step);
+        if (span.folded === void 0) {
+          for (let s = start; s < end; s++) {
+            const i = s - span.step;
+            yield names[span.reversed ? span.to - 1 - i : span.from + i];
+          }
+        } else {
+          const [low, high] = span.reversed ? [span.to - (end - span.step), span.to - (start - span.step)] : [span.from + start - span.step, span.from + end - span.step];
+          const read = [];
+          eachRead(span, low, high, (first, last) => {
+            for (let i = first; i < last; i++) {
+              read.push(names[i]);
+            }
+          });
+          yield* span.reversed ? read.reverse() : read;
         }
       }
     };
   }
-  function runsWindow(input, { offsets: refOffsets, span }) {
+  function runsWindow(input, { offsets: refOffsets, span }, table) {
     const { reference, tracks, offsets, stretches, leadBp, tailBp } = input;
     const names = reference.nodes.map((node) => node.name);
     const named = new Set(names);
@@ -14484,10 +17561,19 @@
         }
         const { from, to } = span(stretches.starts[k], stretches.bp[k]);
         const reversed = stretches.against[k] !== 0;
-        anchors.push({ from, to, reversed, at: step2, bp });
-        spans.push({ step: step2, from, to, reversed });
+        const folded = foldedIn(input, table, k, { from, to });
+        const holds2 = typeof folded === "string" ? {} : folded;
+        const anchor = { from, to, reversed, at: step2, bp, ...holds2 };
+        anchors.push(anchor);
+        spans.push({
+          step: step2,
+          from,
+          to,
+          reversed,
+          ...holds2.folded === void 0 ? {} : { folded: holds2.folded }
+        });
         step2 += to - from;
-        bp += refOffsets[to] - refOffsets[from];
+        bp = bpPast(anchor, refOffsets);
       }
       own(first === last ? 0 : tailBp[t]);
       return {
@@ -14509,15 +17595,17 @@
       refLengths: reference.nodes.map((node) => node.sequenceLength),
       refBase: reference.starts[0] ?? 0,
       walks,
-      taken: (name2) => named.has(name2)
+      taken: (name2) => named.has(name2),
+      hasTotals: input.foldedAway?.kind === "totals"
     };
   }
   function foldRuns(input, options = {}) {
     const { threshold = 50, cluster = false, referenceRevisits, inversions = "walk", openSites, snap = 0, joinPieces: joinPieces2 = true, clusterJunctions = true } = options;
-    refuseFreq(input.tracks);
+    refuseFreq([input.reference.track, ...input.tracks]);
     const index = referenceIndex(input);
-    const reason = whyRunsUnreadable(input, index, threshold, referenceRevisits);
-    const result = reason === void 0 ? foldWindow(runsWindow(input, index), {
+    const changes = changeTable(input, index);
+    const reason = whyRunsUnreadable(input, index, changes, { threshold, snap }, referenceRevisits);
+    const result = reason === void 0 ? foldWindow(runsWindow(input, index, changes.table), {
       threshold,
       cluster,
       boxed: inversions === "box",
@@ -14530,14 +17618,14 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
   var defaultWithin = 50;
   var least = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
   var most = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
-  function near2(leader, branch, within2) {
-    const nearPlace = (a, b) => Math.abs(a - b) <= within2;
+  function near2(leader, branch, within3) {
+    const nearPlace = (a, b) => Math.abs(a - b) <= within3;
     return leader.form === branch.form && leader.kind === branch.kind && leader.open === branch.open && nearPlace(leader.refStart, branch.refStart) && nearPlace(leader.refEnd, branch.refEnd) && (leader.beyond === branch.beyond || leader.beyond !== void 0 && branch.beyond !== void 0 && nearPlace(leader.beyond, branch.beyond)) && // one that replaces nothing has no `in place of` to give a range of
-    leader.insertedBp > 0 === branch.insertedBp > 0 && leader.deletedBp > 0 === branch.deletedBp > 0 && nearSize(leader.insertedBp, branch.insertedBp, within2) && nearSize(leader.deletedBp, branch.deletedBp, within2);
+    leader.insertedBp > 0 === branch.insertedBp > 0 && leader.deletedBp > 0 === branch.deletedBp > 0 && nearSize(leader.insertedBp, branch.insertedBp, within3) && nearSize(leader.deletedBp, branch.deletedBp, within3);
   }
   function sizeRange(branches) {
     const sizes = branches.flatMap(({ cluster, insertedBp, deletedBp, refStart, refEnd }) => cluster ? [cluster.minLength, cluster.maxLength] : [insertedBp || deletedBp || refEnd - refStart]);
@@ -14555,9 +17643,9 @@
     const noun = leader.form === "walk-end" ? "places" : "alleles";
     return `${[kindName(leader), size].filter(Boolean).join(" ")} (${alleles.toLocaleString("en-US")} nearby ${noun})${pastWindow(leader.open)}, ${carriersLabel(haplotypes, crossing)}`;
   }
-  function branchGroups(fold, tracks, { within: within2 = defaultWithin } = {}) {
-    if (!(within2 >= 0)) {
-      throw new Error(`within must be 0 or more, and is ${within2}`);
+  function branchGroups(fold, tracks, { within: within3 = defaultWithin } = {}) {
+    if (!(within3 >= 0)) {
+      throw new Error(`within must be 0 or more, and is ${within3}`);
     }
     if (!fold.folded) {
       return [];
@@ -14569,7 +17657,7 @@
     const places = fold.branches.map((branch, i) => ({ branch, i }));
     const groups = [];
     for (const place2 of [...places].sort((a, b) => b.branch.haplotypes - a.branch.haplotypes || a.i - b.i)) {
-      const group = groups.find(([leader]) => near2(leader.branch, place2.branch, within2));
+      const group = groups.find(([leader]) => near2(leader.branch, place2.branch, within3));
       if (group === void 0) {
         groups.push([place2]);
       } else {
@@ -14596,7 +17684,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.2.1/node_modules/@jbrowse/graph-fold/esm/most-common.js
+  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.1/node_modules/@jbrowse/graph-fold/esm/most-common.js
   var defaultMost = 16;
   function mostCommonTracks(fold, tracks, most2 = defaultMost) {
     if (!Number.isInteger(most2) || most2 < 0) {
@@ -15012,7 +18100,7 @@
     const why = unreadErrorText(walks.find((walk) => walk.error !== void 0)?.error);
     return `${sequenceUnreadText(haplotype)}${why === "" ? "" : ` (${why})`}.`;
   }
-  function refusal(abridged, region) {
+  function refusal2(abridged, region) {
     return unmatchedText(abridged, "print", region) ?? (missedWalks(abridged).length > 0 ? missedErrorText(abridged) : void 0);
   }
   function lengthOnly(abridged, region) {
@@ -15080,7 +18168,7 @@
       sequences: true,
       links: "none"
     });
-    const refused3 = refusal(cutRange.abridged, region);
+    const refused3 = refusal2(cutRange.abridged, region);
     if (refused3 !== void 0) {
       throw new Error(refused3);
     }
@@ -15114,7 +18202,7 @@
     if (runs === void 0) {
       return void 0;
     }
-    const refused3 = refusal(runs.abridged, region);
+    const refused3 = refusal2(runs.abridged, region);
     if (refused3 !== void 0) {
       throw new Error(refused3);
     }
@@ -15173,6 +18261,9 @@
     }
     return tracks.map((t) => count2.get(t.label) > 1 ? `${t.label}: ${t.names[0]}, ...` : t.label);
   }
+  function asPath(label) {
+    return label.replace(/^deletion\b/, "skips").replace(/^insertion\b/, "adds");
+  }
   function branchTable(branches, labels, crossing, groups, rowOf = /* @__PURE__ */ new Map()) {
     const here = new Set(branches);
     const grouped2 = new Map(groups.flatMap((g, i) => g.branches.map((b) => [b, i])));
@@ -15195,9 +18286,9 @@
       cluster_min_length: branches.map((b) => b.cluster?.minLength ?? null),
       cluster_max_length: branches.map((b) => b.cluster?.maxLength ?? null),
       crossing,
-      label: labels,
+      label: labels.map(asPath),
       group: branches.map((b) => grouped2.get(b) + 1),
-      group_label: branches.map((b) => groups[grouped2.get(b)].label),
+      group_label: branches.map((b) => asPath(groups[grouped2.get(b)].label)),
       // those of its group on no track drawn, which its label counts too
       group_hidden: branches.map(
         (b) => groups[grouped2.get(b)].branches.filter((near3) => !here.has(near3)).length
@@ -15346,7 +18437,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/chunk.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/chunk.js
   var Chunk = class {
     constructor(minv, maxv, bin, endPosition = maxv.blockPosition + (1 << 16)) {
       __publicField(this, "minv");
@@ -15606,7 +18697,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/long.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/long.js
   var TWO_PWR_32_DBL = 2 ** 32;
   function longFromBytesToUnsigned(source, i = 0) {
     const low = source[i] | source[i + 1] << 8 | source[i + 2] << 16 | source[i + 3] << 24;
@@ -15614,7 +18705,7 @@
     return (high >>> 0) * TWO_PWR_32_DBL + (low >>> 0);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/virtualOffset.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/virtualOffset.js
   var VirtualOffset = class {
     constructor(blockPosition, dataPosition) {
       __publicField(this, "blockPosition");
@@ -15633,7 +18724,7 @@
     return new VirtualOffset(bytes[offset + 7] * 1099511627776 + bytes[offset + 6] * 4294967296 + bytes[offset + 5] * 16777216 + bytes[offset + 4] * 65536 + bytes[offset + 3] * 256 + bytes[offset + 2], bytes[offset + 1] << 8 | bytes[offset]);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/util.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/util.js
   function optimizeChunks(chunks, lowest) {
     const n = chunks.length;
     if (n === 0) {
@@ -15740,7 +18831,7 @@
     return found ? new VirtualOffset(minBlock, minData) : current;
   }
   function parseNameBytes(namesBytes) {
-    const decoder2 = new TextDecoder("utf-8");
+    const decoder3 = new TextDecoder("utf-8");
     const refIdToName = [];
     const refNameToId = {};
     let currRefId = 0;
@@ -15751,7 +18842,7 @@
         break;
       }
       if (end > pos) {
-        const refName = decoder2.decode(namesBytes.subarray(pos, end));
+        const refName = decoder3.decode(namesBytes.subarray(pos, end));
         refIdToName[currRefId] = refName;
         refNameToId[refName] = currRefId;
       }
@@ -15802,6 +18893,22 @@
     }
     return chunks;
   }
+  function sortedBins(binIndex) {
+    return Object.keys(binIndex).map(Number).sort((a, b) => a - b);
+  }
+  function firstAtLeast2(sorted, value) {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = lo + hi >>> 1;
+      if (sorted[mid] < value) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
   function parsePseudoBin(bytes, offset) {
     return { lineCount: longFromBytesToUnsigned(bytes, offset) };
   }
@@ -15819,12 +18926,15 @@
       return result;
     };
   }
-  function concatUint8Array2(args) {
+  function totalLength(args) {
     let total = 0;
     for (const entry2 of args) {
       total += entry2.length;
     }
-    const merged2 = new Uint8Array(total);
+    return total;
+  }
+  function concatUint8Array2(args) {
+    const merged2 = new Uint8Array(totalLength(args));
     let offset = 0;
     for (const entry2 of args) {
       merged2.set(entry2, offset);
@@ -15833,7 +18943,7 @@
     return merged2;
   }
   var NEWLINE = 10;
-  function forEachLinePiece(segments, base, visit) {
+  function forEachLinePiece(segments, base, endsFile, visit) {
     let carry;
     let carryAt = 0;
     for (const segment of segments) {
@@ -15862,7 +18972,7 @@
       }
       base += segment.length;
     }
-    return false;
+    return carry !== void 0 && endsFile ? visit(concatUint8Array2([carry, Uint8Array.of(NEWLINE)]), carryAt) : false;
   }
   function sliceSegments(segments, from, to) {
     const out = [];
@@ -15891,8 +19001,12 @@
     const blockStart = lo === 0 ? 0 : dpositions[lo];
     return blockStart - dpositions[0] + v.dataPosition;
   }
+  function dataEndsAt(read, maxv) {
+    const { segments, cpositions, dpositions } = read;
+    return cpositions.includes(maxv.blockPosition) && chunkBufferOffset(cpositions, dpositions, maxv) === totalLength(segments);
+  }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/indexFile.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/indexFile.js
   function maxOffset(binIndex, end, minShift, depth) {
     if (end > 2 ** (minShift + depth * 3)) {
       return void 0;
@@ -15988,12 +19102,9 @@
       }
       const chunks = [];
       for (const [start, end] of this.reg2bins(min, max, indexData)) {
-        for (let bin = start; bin <= end; bin++) {
-          const binChunks = ba.binIndex[bin];
-          if (binChunks) {
-            for (const c of binChunks) {
-              chunks.push(c);
-            }
+        for (let i = firstAtLeast2(ba.bins, start); i < ba.bins.length && ba.bins[i] <= end; i++) {
+          for (const c of ba.binIndex[ba.bins[i]]) {
+            chunks.push(c);
           }
         }
       }
@@ -16056,7 +19167,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/csi.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/csi.js
   var CSI1_MAGIC = 21582659;
   var CSI2_MAGIC = 38359875;
   function lshift(num, bits) {
@@ -16136,7 +19247,7 @@
           }
         }
         clampChunkEnds(Object.values(binIndex).flat());
-        return { binIndex, loffsets, stats };
+        return { binIndex, bins: sortedBins(binIndex), loffsets, stats };
       }
       return {
         ...aux,
@@ -16199,7 +19310,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/tbi.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/tbi.js
   var TBI_MAGIC = 21578324;
   var TBI_DEPTH = 5;
   var TBI_MIN_SHIFT = 14;
@@ -16296,7 +19407,7 @@
           pos += 8;
         }
         clampChunkEnds(Object.values(binIndex).flat(), linearIndex.map((v) => v.blockPosition));
-        return { binIndex, linearIndex, stats };
+        return { binIndex, bins: sortedBins(binIndex), linearIndex, stats };
       }
       return {
         indices: memoizeByRefId(getIndices),
@@ -16317,7 +19428,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.2/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
+  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
   var TAB = 9;
   var NEWLINE2 = 10;
   var CARRIAGE_RETURN = 13;
@@ -16413,7 +19524,23 @@
     }
     return Math.max(endCoordinate, startCoordinate + svlen);
   }
-  var COMMA = 44;
+  function cigarSpan(buffer, start, end) {
+    let span = 0;
+    let length = 0;
+    for (let i = start; i < end; i++) {
+      const c = buffer[i];
+      if (c >= 48 && c <= 57) {
+        length = length * 10 + (c - 48);
+      } else {
+        if (c === 77 || c === 68 || c === 78) {
+          span += length;
+        }
+        length = 0;
+      }
+    }
+    return Math.max(span, 1);
+  }
+  var COMMA2 = 44;
   function svlenSpansRef(buffer, start, end) {
     if (end - start < 5 || buffer[start] !== 60 || buffer[end - 1] !== 62) {
       return false;
@@ -16435,11 +19562,11 @@
     let value = valuesStart;
     let alt = altStart;
     while (value < valuesEnd && alt < altEnd) {
-      let valueEnd = buffer.indexOf(COMMA, value);
+      let valueEnd = buffer.indexOf(COMMA2, value);
       if (valueEnd === -1 || valueEnd > valuesEnd) {
         valueEnd = valuesEnd;
       }
-      let alleleEnd = buffer.indexOf(COMMA, alt);
+      let alleleEnd = buffer.indexOf(COMMA2, alt);
       if (alleleEnd === -1 || alleleEnd > altEnd) {
         alleleEnd = altEnd;
       }
@@ -16493,7 +19620,7 @@
     }
     return val;
   }
-  function scanGafChunk(buffer, base, cpositions, dpositions, minvDataPosition, { start, end, pathCol, metaCharCode, decoder: decoder2, callback }) {
+  function scanGafChunk(buffer, base, cpositions, dpositions, minvDataPosition, { start, end, pathCol, metaCharCode, decoder: decoder3, callback }) {
     let blockStart = 0;
     let pos = 0;
     while (blockStart < buffer.length) {
@@ -16553,7 +19680,7 @@
       }
       if (max >= start) {
         const lineEnd = buffer[n - 1] === CARRIAGE_RETURN ? n - 1 : n;
-        callback(decoder2.decode(buffer.subarray(lineStart, lineEnd)), calculateFileOffset(cpositions, dpositions, pos, lineStart + base, minvDataPosition), min, max + 1);
+        callback(decoder3.decode(buffer.subarray(lineStart, lineEnd)), calculateFileOffset(cpositions, dpositions, pos, lineStart + base, minvDataPosition), min, max + 1);
       }
     }
     return false;
@@ -16590,13 +19717,7 @@
         maxSize: chunkCacheSize,
         // decompressed bytes, not entry count: we fetch compressed and cache
         // decompressed, and an entry is a whole chunk
-        sizeOf: (read) => {
-          let bytes = 0;
-          for (const segment of read.segments) {
-            bytes += segment.byteLength;
-          }
-          return bytes;
-        },
+        sizeOf: (read) => totalLength(read.segments),
         cacheKey: (chunk) => chunk.toString(),
         idleTimeoutMs: chunkCacheIdleTimeoutMs,
         budget: chunkCacheBudget,
@@ -16694,15 +19815,16 @@
       const isVCF = metadata.format === "VCF";
       const refCol = metadata.columnNumbers.ref || 0;
       const startCol = metadata.columnNumbers.start || 0;
-      const endCol = isVCF ? 8 : metadata.columnNumbers.end || 0;
+      const isSAM = metadata.format === "SAM";
+      const endCol = isVCF ? 8 : isSAM ? 6 : metadata.columnNumbers.end || 0;
       const maxColumn = Math.max(refCol, startCol, endCol);
       const metaCharCode = metadata.metaChar?.charCodeAt(0);
       const coordinateOffset = metadata.coordinateType === "1-based-closed" ? -1 : 0;
-      const encoder = new TextEncoder();
-      const decoder2 = new TextDecoder();
-      const regionRefNameBytes = encoder.encode(refName);
+      const encoder2 = new TextEncoder();
+      const decoder3 = new TextDecoder();
+      const regionRefNameBytes = encoder2.encode(refName);
       const tabs = new Int32Array(maxColumn + 1);
-      const gaf = metadata.format === "GAF" ? { start, end, pathCol: startCol, metaCharCode, decoder: decoder2, callback } : void 0;
+      const gaf = metadata.format === "GAF" ? { start, end, pathCol: startCol, metaCharCode, decoder: decoder3, callback } : void 0;
       let totalBytes = 0;
       for (const c of chunks) {
         totalBytes += c.fetchedSize();
@@ -16737,11 +19859,12 @@
           const to = chunkBufferOffset(cpositions, dpositions, want.maxv) + 1;
           segments = sliceSegments(segments, from, to);
         }
+        const endsFile = dataEndsAt(read, want.maxv);
         if (gaf) {
-          if (forEachLinePiece(segments, from, (buffer, base) => scanGafChunk(buffer, base, cpositions, dpositions, minvDataPosition, gaf))) {
+          if (forEachLinePiece(segments, from, endsFile, (buffer, base) => scanGafChunk(buffer, base, cpositions, dpositions, minvDataPosition, gaf))) {
             return;
           }
-        } else if (forEachLinePiece(segments, from, (buffer, base) => {
+        } else if (forEachLinePiece(segments, from, endsFile, (buffer, base) => {
           let blockStart = 0;
           let pos = 0;
           while (blockStart < buffer.length) {
@@ -16781,7 +19904,7 @@
               blockStart = n + 1;
               continue;
             }
-            const startCoordinate = parseIntFromBytes(buffer, tabs[startCol - 1] + 1, tabs[startCol]) + coordinateOffset;
+            const startCoordinate = Math.max(parseIntFromBytes(buffer, tabs[startCol - 1] + 1, tabs[startCol]) + coordinateOffset, 0);
             if (startCoordinate >= end) {
               return true;
             }
@@ -16790,12 +19913,14 @@
               endCoordinate = startCoordinate + 1;
             } else if (isVCF) {
               endCoordinate = getVcfEnd(buffer, startCoordinate, tabs[3] + 1, tabs[4], tabs[endCol - 1] + 1, tabs[endCol], tabs[5]);
+            } else if (isSAM) {
+              endCoordinate = startCoordinate + cigarSpan(buffer, tabs[endCol - 1] + 1, tabs[endCol]);
             } else {
               endCoordinate = parseIntFromBytes(buffer, tabs[endCol - 1] + 1, tabs[endCol]);
             }
             if (endCoordinate > start) {
               const lineEnd = buffer[n - 1] === CARRIAGE_RETURN ? n - 1 : n;
-              const line = decoder2.decode(buffer.subarray(blockStart, lineEnd));
+              const line = decoder3.decode(buffer.subarray(blockStart, lineEnd));
               callback(line, calculateFileOffset(cpositions, dpositions, pos, blockStart + base, minvDataPosition), startCoordinate, endCoordinate);
             }
             blockStart = n + 1;
@@ -18725,8 +21850,8 @@
     const reads = selectReads(topology, readFilter(spec2, host2), facet);
     return reads.length === 0 ? ofSample : [...ofSample, { facet, tracks: selectTracks(topology, facet), reads }];
   }
-  function liftedWalkNames(names, walkNames) {
-    const pieces = groupBy([...new Set(walkNames)], walkOrigin);
+  function liftedWalkNames(names, walkNames2) {
+    const pieces = groupBy([...new Set(walkNames2)], walkOrigin);
     const origins = [...pieces.keys()];
     const resolved = names.map((name2) => {
       const own = walkOrigin(name2);

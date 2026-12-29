@@ -185,7 +185,7 @@ compact <- function(x) {
 #'   overlap or touch, a gene's transcripts, are one gene. The contig may be
 #'   spelled with or without `chr`, the mitochondrion as `M` or `MT`, and a
 #'   gene with none is taken to be on the ruler's. On a folded graph
-#'   each branch's label also says what it does to the genes, as "deletes
+#'   each branch's label also says what it does to the genes, as "skips
 #'   GSTM1".
 #' @param curve_steps Straight pieces per Bézier when curves are flattened.
 #' @param haplotype_genes Genes on the haplotypes' own contigs, for sequence

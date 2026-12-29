@@ -111,10 +111,10 @@ genotypes <- tubemap_layout(
 )
 allele <- genotypes$shapes$allele
 genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
-                                   ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
+                                   ifelse(startsWith(allele, "skips"), "skips 45.5 kb", "reads it"))
 save("deletion-genotypes.png", genotypes, gallery, tubes = aes(fill = carries), legend = 0.65,
-     extra = scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
-                                          "no deletion" = "#60a5fa"), name = NULL,
+     extra = scale_fill_manual(values = c(GRCh38 = "black", "skips 45.5 kb" = "#dc2626",
+                                          "reads it" = "#60a5fa"), name = NULL,
                                guide = guide_legend(order = 1)))
 
 genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
@@ -122,7 +122,7 @@ gstm1_cut <- read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 10
                       haplotypes = c("CHM13#0", "HG002#1"))
 gstm1_names <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
                                                           "HG002#1" = "HG002#1: has GSTM1",
-                                                          CHM13 = "CHM13: lacks GSTM1"))
+                                                          CHM13 = "CHM13: skips GSTM1"))
 save("genes-without.png", tubemap_layout(gstm1_cut), gallery, legend = 0.55, extra = gstm1_names)
 save("genes.png", tubemap_layout(gstm1_cut, genes = genes), gallery, legend = 0.7,
      extra = gstm1_names)
@@ -174,7 +174,7 @@ rhd_cut <- read_gfa(genome, region = "chr1:25,240,000-25,360,000", fold = 5000,
 save("rhd.png", tubemap_layout(rhd_cut, genes = genes), gallery, legend = 0.7,
      extra = scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has RHD",
                                                         CHM13 = "CHM13: has RHD",
-                                                        "HG01258#2" = "HG01258#2: lacks RHD")))
+                                                        "HG01258#2" = "HG01258#2: skips RHD")))
 
 arabidopsis <- "https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz"
 knob_cut <- read_gfa(arabidopsis, region = "Chr4:1,300,000-3,000,000", fold = 50000,

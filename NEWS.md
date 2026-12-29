@@ -1,4 +1,15 @@
-# ggtubemap (development version)
+# ggtubemap 0.3.0
+
+- **Breaking:** the labels of a graph read with `fold` say what a haplotype's
+  path does, `skips 45.5 kb, 306 haplotypes` and `adds 32.7 kb, 1 haplotype`,
+  where they said `deletion` and `insertion`, and a gene under a skip reads
+  `skips part of GSTM2 · skips GSTM1`, where it read `cuts` and `deletes`. The
+  graph can have a haplotype skip the reference's copy of a gene that it has
+  elsewhere: HG00128#2 skips GRCh38's GSTM1 and has the gene 18 kb further on.
+  Code that matches the text of `label`, `group_label`, `genes` or a shape's
+  `allele` needs the new words. The `kind` column keeps its values
+- The bundle is built from `@gmod/gfa-tabix` 14.9.0 and `@jbrowse/graph-fold`
+  6.3.1
 
 - `read_gfa()` with `fold` reads a wide window in about a third of the time, with
   the same result: 5 Mb of the MHC in four haplotypes takes 3.7 s where it took
@@ -45,15 +56,15 @@
   contigs, from a GFF3, GTF or BED file or a data frame, as ggbandage's
   `bandage_layout()` does. Each is drawn in the gene lane along its haplotype's
   walk, exons included, so a further copy of a gene in inserted sequence has
-  its name: the insertion of HG01978#2 at C4 has `C4A · HG01978#2` under it
-    - A gene that starts on the reference's nodes and ends in the insertion is
+  its name: the sequence HG01978#2 adds at C4 has `C4A · HG01978#2` under it
+    - A gene that starts on the reference's nodes and ends in the added sequence is
       one line across both
     - Every gene given is drawn, in rows for each haplotype under the
       reference's. ggbandage leaves one mostly on the reference's nodes to
       `genes`, but the gene there can have another name: HG01978#2's first C4B
       is on the nodes of GRCh38's C4A
     - The label of a folded map's branch says how much of the gene is in it:
-      `insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds
+      `adds 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds
       87% of C4A and 13% of C4B in HG01978#2`. It says so only for haplotypes
       that have the branch and whose genes were given
     - The layout's `branches` gain `haplotype_genes`, that text, and `genes`,
@@ -100,7 +111,7 @@
 - The bundle folds with [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold)
   6.2.1, which changes the branches of some maps read with `fold`
     - A label that counts its haplotypes among those with a walk across the
-      variant's site says so, `deletion 45.5 kb, 263 of 406 spanning
+      variant's site says so, `skips 45.5 kb, 263 of 406 spanning
       haplotypes`, where it said `263 of 406 haplotypes`
     - With `cluster = TRUE`, `junction` branches at one place whose lengths are
       less than `fold` apart or within a tenth of the longer are one branch: five
@@ -127,7 +138,7 @@
   `shapes`, where it was five. Since 6.0.0, nodes and columns also lie closer,
   and tubes are ordered to cross less, so figures come out a little smaller
 - A folded map draws one label for variants of one kind and like size whose
-  breakpoints are within 50 bp, `deletion 4 kb to 4.1 kb (3 nearby alleles), 12
+  breakpoints are within 50 bp, `skips 4 kb to 4.1 kb (3 nearby alleles), 12
   haplotypes`, with a line to each, where it drew one for each variant. The
   groups are [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 4.8.0's
   `branchGroups()`, as haplotubemap's are. No variant is merged: `read_gfa()`'s
@@ -141,7 +152,7 @@
   4.6.0, and `read_gfa()`'s branch `label` comes from its `branchLabels()`, as
   haplotubemap's does. Where fewer haplotypes than the fold took have a walk
   across a branch's site, the label counts its carriers among those that do,
-  `deletion 45.5 kb, 263 of 406 haplotypes`, and the branches table's new
+  `skips 45.5 kb, 263 of 406 haplotypes`, and the branches table's new
   `crossing` column says how many cross it, `NA` where all do. The reference
   is not counted among them, as in a VCF's `AN`
 - The bundle lays out with [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core)

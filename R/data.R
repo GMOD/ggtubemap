@@ -122,7 +122,9 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   `of_haplotypes` and `of_branches`, and the names of the `walks` with
 #'   nothing drawn. The columns of `branches` are:
 #'   - `kind`, one of `insertion`, `deletion`, `inversion` and `other`; an
-#'     `other` with both `inserted_bp` and `deleted_bp` is a replacement
+#'     `other` with both `inserted_bp` and `deleted_bp` is a replacement. A
+#'     `deletion` is a stretch of the reference that the walk skips; the
+#'     haplotype can have a copy of it elsewhere, so its label says "skips"
 #'   - `form`, what it is: `detour`, `departure`, `walk-end`, `repeat`,
 #'     `out-of-order`, `inversion`, `overhang`, `junction` or `length-only`,
 #'     as graph-fold names them; `label` names an `other` by its form
@@ -146,14 +148,14 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #'   - `cluster`, and for a cluster `cluster_members`, the alleles it joins,
 #'     and `cluster_min_length` and `cluster_max_length`
 #'   - `label`, its kind, size and carriers in words, such as
-#'     `"deletion 45.5 kb, 306 haplotypes"`, and
-#'     `"deletion 45.5 kb, 263 of 406 spanning haplotypes"` where fewer
+#'     `"skips 45.5 kb, 306 haplotypes"`, and
+#'     `"skips 45.5 kb, 263 of 406 spanning haplotypes"` where fewer
 #'     haplotypes than the fold took cross its site, so the carriers are
 #'     counted among those that do
 #'   - `group`, a number shared by branches of one `form` and `kind` with like
 #'     sizes and breakpoints within 50 bp, as where one variant ends a few bases
 #'     apart in different haplotypes, and `group_label`, the label of the group,
-#'     such as `"deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"`, or
+#'     such as `"skips 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"`, or
 #'     of a branch alone in its group the same as `label`.
 #'     [geom_tubemap_branches()] prints one label for each group. Number the
 #'     groups apart before the layout, as
@@ -186,7 +188,7 @@ tubemap_example <- function(name = c("example-6", "brca1", "hla-a", "hla-a-grch3
 #' g <- read_gfa(walks, region = "chr6:160,653,940-160,654,130",
 #'               haplotypes = c("HG00097#1", "HG00133#2"))
 #'
-#' # a 45.5 kb deletion, with everything under 1 kb folded away
+#' # a 45.5 kb stretch that 306 haplotypes skip, with everything under 1 kb folded away
 #' del <- read_gfa(walks, region = "chr1:72,298,000-72,349,000", fold = 1000,
 #'                 cluster = TRUE)
 #' del$branches

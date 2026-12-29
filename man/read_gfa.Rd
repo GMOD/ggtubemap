@@ -107,7 +107,9 @@ many haplotypes beside the reference and branches there are in all,
 nothing drawn. The columns of \code{branches} are:
 \itemize{
 \item \code{kind}, one of \code{insertion}, \code{deletion}, \code{inversion} and \code{other}; an
-\code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement
+\code{other} with both \code{inserted_bp} and \code{deleted_bp} is a replacement. A
+\code{deletion} is a stretch of the reference that the walk skips; the
+haplotype can have a copy of it elsewhere, so its label says "skips"
 \item \code{form}, what it is: \code{detour}, \code{departure}, \code{walk-end}, \code{repeat},
 \code{out-of-order}, \code{inversion}, \code{overhang}, \code{junction} or \code{length-only},
 as graph-fold names them; \code{label} names an \code{other} by its form
@@ -131,14 +133,14 @@ either side of it
 \item \code{cluster}, and for a cluster \code{cluster_members}, the alleles it joins,
 and \code{cluster_min_length} and \code{cluster_max_length}
 \item \code{label}, its kind, size and carriers in words, such as
-\code{"deletion 45.5 kb, 306 haplotypes"}, and
-\code{"deletion 45.5 kb, 263 of 406 spanning haplotypes"} where fewer
+\code{"skips 45.5 kb, 306 haplotypes"}, and
+\code{"skips 45.5 kb, 263 of 406 spanning haplotypes"} where fewer
 haplotypes than the fold took cross its site, so the carriers are
 counted among those that do
 \item \code{group}, a number shared by branches of one \code{form} and \code{kind} with like
 sizes and breakpoints within 50 bp, as where one variant ends a few bases
 apart in different haplotypes, and \code{group_label}, the label of the group,
-such as \code{"deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"}, or
+such as \code{"skips 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"}, or
 of a branch alone in its group the same as \code{label}.
 \code{\link[=geom_tubemap_branches]{geom_tubemap_branches()}} prints one label for each group. Number the
 groups apart before the layout, as
@@ -190,7 +192,7 @@ walks <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
 g <- read_gfa(walks, region = "chr6:160,653,940-160,654,130",
               haplotypes = c("HG00097#1", "HG00133#2"))
 
-# a 45.5 kb deletion, with everything under 1 kb folded away
+# a 45.5 kb stretch that 306 haplotypes skip, with everything under 1 kb folded away
 del <- read_gfa(walks, region = "chr1:72,298,000-72,349,000", fold = 1000,
                 cluster = TRUE)
 del$branches

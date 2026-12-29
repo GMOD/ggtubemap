@@ -66,8 +66,8 @@ test_that("the walk-files article's few haplotypes show C4's copies and the chr1
   url <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
   c4 <- read_gfa(url, region = "chr6:31,970,000-32,050,000", fold = 1000,
                  haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1"))
-  expect_setequal(c4$branches$label, c("insertion 32.7 kb, 1 haplotype", "deletion 32.7 kb, 1 haplotype",
-                                       "deletion 6.4 kb, 1 haplotype"))
+  expect_setequal(c4$branches$label, c("adds 32.7 kb, 1 haplotype", "skips 32.7 kb, 1 haplotype",
+                                       "skips 6.4 kb, 1 haplotype"))
   inv <- read_gfa(url, region = "chr16:75,204,000-75,225,000", fold = 1000,
                   haplotypes = c("CHM13#0", "HG00097#1"))
   expect_equal(inv$branches$label, "inversion 16.6 kb, 1 haplotype")
@@ -82,8 +82,8 @@ test_that("the walk-files article's deletion and inversion fold to the branches 
   )
   expect_true(del$fold$folded)
   expect_equal(del$fold$haplotypes, 464)
-  expect_true("deletion 45.5 kb, 306 haplotypes" %in% del$branches$label)
-  expect_true("insertion 8.9 kb to 9.5 kb (cluster of 56 alleles), 129 haplotypes" %in%
+  expect_true("skips 45.5 kb, 306 haplotypes" %in% del$branches$label)
+  expect_true("adds 8.9 kb to 9.5 kb (cluster of 56 alleles), 129 haplotypes" %in%
                 del$branches$label)
   expect_equal(nrow(del$nodes), 8)
   expect_length(del$tracks, 6)
@@ -117,7 +117,7 @@ test_that("the gene file the Plotting article names still gives the labels the a
     genes = genes
   )
   expect_equal(tm$genes$label, c("GSTM2", "GSTM1", "GSTM5 \u2192"))
-  expect_true(any(tm$branches$genes == "cuts GSTM2 \u00b7 deletes GSTM1", na.rm = TRUE))
+  expect_true(any(tm$branches$genes == "skips part of GSTM2 \u00b7 skips GSTM1", na.rm = TRUE))
 })
 
 test_that("the walk-files article's KIV-2 cut leaves the haplotypes it counts length only, and reads every one by default", {
@@ -155,12 +155,12 @@ test_that("the articles' other gene examples give the labels they quote: UCSC's 
   local_mocked_bindings(read_lines = function(...) stop("read whole"))
   gff <- tubemap_layout(gstm, genes = "https://jbrowse.org/ucsc/hg38/ncbiRefSeq.gff.gz")
   expect_equal(gff$genes$name, c("GSTM2", "GSTM1", "GSTM5"))
-  expect_true(any(gff$branches$genes == "cuts GSTM2 · deletes GSTM1", na.rm = TRUE))
+  expect_true(any(gff$branches$genes == "skips part of GSTM2 · skips GSTM1", na.rm = TRUE))
   c4 <- read_gfa(genome, region = "chr6:31,970,000-32,050,000", fold = 1000,
                  haplotypes = c("HG01081#1", "HG00146#2", "HG00133#1"))
   bed <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
   expect_setequal(tubemap_layout(c4, genes = bed)$branches$genes,
-                  c("in an intron of C4A", "cuts C4A, C4B", "in an intron of C4B"))
+                  c("in an intron of C4A", "skips part of C4A, C4B", "in an intron of C4B"))
   inv <- read_gfa(genome, region = "chr16:75,204,000-75,225,000", fold = 1000,
                   haplotypes = c("CHM13#0", "HG00097#1"))
   ctrb <- data.frame(name = c("CTRB2", "CTRB1"), start = c(75204102, 75218987),
@@ -187,7 +187,7 @@ test_that("the walk-files article's RHD deletion takes out the whole gene", {
                   haplotypes = c("CHM13#0", "HG01258#2"))
   tm <- tubemap_layout(rhd, genes = "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz")
   expect_equal(tm$branches$label,
-               "deletion 70.3 kb, 1 haplotype: in an intron of RSRP1 \u00b7 deletes RHD")
+               "skips 70.3 kb, 1 haplotype: in an intron of RSRP1 \u00b7 skips RHD")
 })
 
 test_that("the third C4 of HG01978#2 is named as the Plotting article says", {
@@ -199,7 +199,7 @@ test_that("the third C4 of HG01978#2 is named as the Plotting article says", {
   c4a$exons <- I(list(cbind(start = 31982056, end = 31982172)))
   tm <- tubemap_layout(g, genes = c4a, haplotype_genes = own)
   expect_equal(tm$branches$label, paste0(
-    "insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A \u00b7 ",
+    "adds 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A \u00b7 ",
     "holds 87% of C4A and 13% of C4B in HG01978#2"
   ))
   expect_equal(tm$genes$name, c("C4A", "C4A", "C4B", "C4B"))

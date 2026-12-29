@@ -9,14 +9,14 @@ importers:
   .:
     devDependencies:
       '@gmod/gfa-tabix':
-        specifier: ^14.7.0
-        version: 14.7.0
+        specifier: ^14.9.0
+        version: 14.9.0
       '@gmod/tabix':
-        specifier: ^3.13.2
-        version: 3.13.2
+        specifier: ^3.13.4
+        version: 3.13.4
       '@jbrowse/graph-fold':
-        specifier: ^6.2.1
-        version: 6.2.1
+        specifier: ^6.3.1
+        version: 6.3.1
       '@jbrowse/tubemap-core':
         specifier: 10.0.0
         version: 10.0.0
@@ -182,21 +182,21 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@gmod/bgzf-filehandle@6.8.5':
-    resolution: {integrity: sha512-kVM/7/OSMkUba9PEokm7kZ3jZqXxZdtYNFjZe6S2a48Xpci7SL74dTBwyFAYCoLm5/ynd8Pr9S2Ycy7Fbvjs2A==}
+  '@gmod/bgzf-filehandle@6.8.8':
+    resolution: {integrity: sha512-hAoM5i0awi970D6SzyCbFdB3K29AsFHqhDNyz1N5t/Mu5FfHMhS1PXzZb2PXFyx5y7gI2q34ydpp8MDoMP70Yg==}
 
-  '@gmod/gfa-tabix@14.7.0':
-    resolution: {integrity: sha512-4apakDME/7q5SwKD8CHb7SFzzfqXuinCPOWBd4OKFHd6JZx4jWtbLK5X4xGu9+ecVy97SNSaXx8uQ7zVKsQ+zw==}
+  '@gmod/gfa-tabix@14.9.0':
+    resolution: {integrity: sha512-0l34d2cB9c0AqSgljz/ZHSUn0d77DSTWz93hDk9PPVPIBQH4oXSExOwVhRlI7mB4Cumnl5EOxYaKyOAwq56OMQ==}
     engines: {node: '>=20'}
 
-  '@gmod/shared-read-cache@2.1.0':
-    resolution: {integrity: sha512-AyiUt0hiEGl7lWc1fuigbXR/RToIw3h72dalaRoSNau9WL9ux9rEfkcsXDYTgSDudehfAEQac1jTvn2zrfnELQ==}
+  '@gmod/shared-read-cache@2.1.1':
+    resolution: {integrity: sha512-NYsSzTzbMCYTviY1NymzwkZFWxGojqwXTNOcPiiUuOLEJ0lojupRGpiaAsFelbZYhs7Ir/Afs6kgbw9nG32njg==}
 
-  '@gmod/tabix@3.13.2':
-    resolution: {integrity: sha512-S/WIZb1fs5cqpKGFXrrBLdbzQA3PBh7YYz3so0HqnRup3iNf5oT8/tCXlkvVflpDkxIt2+knzLQ6k4+uwcARoA==}
+  '@gmod/tabix@3.13.4':
+    resolution: {integrity: sha512-obo5XW8EAn09WGM2RVZphF1D1lI5ao5Sd35sfrCjsfQccQt5+SUtz0R3LzJfVXW/nMrF6ARrYADLtFOn/1CgXA==}
 
-  '@jbrowse/graph-fold@6.2.1':
-    resolution: {integrity: sha512-AK8SE1CfnVQV3Qpa7dL03JMExn1QGAQp9c33CvkTou/lsB1600ut/IYHZheNM5oYtEJqksDGAn3esuz8OriVwg==}
+  '@jbrowse/graph-fold@6.3.1':
+    resolution: {integrity: sha512-bjWECetJpb5fcqM1axDppBr735G8OCwYIxZ3zkDpaN76NvU3wp84P58N2/zUOX/FOlfDtCBbUucCEDirjYe7Zg==}
 
   '@jbrowse/quick-lru@8.0.0':
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
@@ -210,8 +210,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  generic-filehandle2@2.7.4:
-    resolution: {integrity: sha512-Vwd4HI2K4F1BwWiXNedr9UZslWlrvOTcZrDEHPH6XADZapdvVN5BBrSSFfKxZfzT6Al8npOaXgx8EL/4sUPBkg==}
+  generic-filehandle2@2.8.0:
+    resolution: {integrity: sha512-htjpJSDjTDf29IvCHWQn+EQDpaVWKZgouP83v0iLtqxp94BKzSjDZ3kvHQ8qBKgvR5sqOnQKySLhhcKsuDnnow==}
 
   pako-esm2@2.0.2:
     resolution: {integrity: sha512-bm+PwddAyroj8Ny8tNuLepGW28OUdI2b/PkvhaW2jHBVZ5fgcR1xsrLPiOKwk8LoXyc1az2NdHlvICBN2BjR6Q==}
@@ -296,27 +296,27 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@gmod/bgzf-filehandle@6.8.5':
+  '@gmod/bgzf-filehandle@6.8.8':
     dependencies:
-      generic-filehandle2: 2.7.4
+      generic-filehandle2: 2.8.0
       pako-esm2: 2.0.2
 
-  '@gmod/gfa-tabix@14.7.0':
+  '@gmod/gfa-tabix@14.9.0':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.5
-      '@gmod/shared-read-cache': 2.1.0
-      generic-filehandle2: 2.7.4
+      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/shared-read-cache': 2.1.1
+      generic-filehandle2: 2.8.0
 
-  '@gmod/shared-read-cache@2.1.0': {}
+  '@gmod/shared-read-cache@2.1.1': {}
 
-  '@gmod/tabix@3.13.2':
+  '@gmod/tabix@3.13.4':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.5
-      '@gmod/shared-read-cache': 2.1.0
+      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/shared-read-cache': 2.1.1
       '@jbrowse/quick-lru': 8.0.0
-      generic-filehandle2: 2.7.4
+      generic-filehandle2: 2.8.0
 
-  '@jbrowse/graph-fold@6.2.1': {}
+  '@jbrowse/graph-fold@6.3.1': {}
 
   '@jbrowse/quick-lru@8.0.0': {}
 
@@ -351,6 +351,6 @@ snapshots:
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
 
-  generic-filehandle2@2.7.4: {}
+  generic-filehandle2@2.8.0: {}
 
   pako-esm2@2.0.2: {}

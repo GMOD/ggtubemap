@@ -82,7 +82,7 @@ gene with no exons is one exon, and rows of one name and strand that
 overlap or touch, a gene's transcripts, are one gene. The contig may be
 spelled with or without \code{chr}, the mitochondrion as \code{M} or \code{MT}, and a
 gene with none is taken to be on the ruler's. On a folded graph
-each branch's label also says what it does to the genes, as "deletes
+each branch's label also says what it does to the genes, as "skips
 GSTM1".}
 
 \item{curve_steps}{Straight pieces per Bézier when curves are flattened.}

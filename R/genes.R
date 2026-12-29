@@ -292,9 +292,9 @@ pack_groups <- function(groups, rows, max_rows = Inf) {
 }
 
 gene_verbs <- list(
-  deletion = c(contains = "deletes", overlaps = "cuts"),
+  deletion = c(contains = "skips", overlaps = "skips part of"),
   inversion = c(contains = "inverts", overlaps = "breaks"),
-  replacement = c(contains = "replaces", overlaps = "cuts"),
+  replacement = c(contains = "replaces", overlaps = "replaces part of"),
   other = c(contains = "spans", overlaps = "overlaps")
 )
 
@@ -327,8 +327,8 @@ branch_hits <- function(branch, genes) {
   match(hits, gene_hits)
 }
 
-# What branches of one kind do to the genes under them, as "cuts GSTM2, deletes
-# GSTM1", or NA where they touch none. A gene is named once, by the most any of
+# What branches of one kind do to the genes under them, as "skips part of
+# GSTM2, skips GSTM1", or NA where they touch none. A gene is named once, by the most any of
 # them does to it. `whose` goes before the names, as "GRCh38's " on a map that
 # also has a haplotype's genes
 branch_genes <- function(branches, genes, whose = "") {

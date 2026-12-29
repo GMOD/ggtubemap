@@ -44,9 +44,9 @@ test_that("fold keeps the variants of its size or more as branches, in reference
                c("DEL#1#chr1", "INS#1#chr1", "SNP#1#chr1"))
   expect_false(any(b$cluster))
   expect_true(all(is.na(b$cluster_members)))
-  expect_equal(b$label, c("deletion 4 kb, 1 haplotype",
+  expect_equal(b$label, c("skips 4 kb, 1 haplotype",
                           "2 kb in place of 4 kb, 1 haplotype",
-                          "deletion 1 kb, 1 haplotype"))
+                          "skips 1 kb, 1 haplotype"))
 })
 
 # The cut with SNP's walk cut short after its first two nodes, as a contig
@@ -81,13 +81,13 @@ test_that("a branch counts its carriers among the haplotypes with a walk across 
   expect_equal(b$crossing, c(2, 2, NA))
   # graph-fold 6.2.1 says "1 of 2 spanning haplotypes"
   expect_equal(sub("spanning ", "", b$label),
-               c("deletion 4 kb, 1 of 2 haplotypes",
+               c("skips 4 kb, 1 of 2 haplotypes",
                  "2 kb in place of 4 kb, 1 of 2 haplotypes",
                  "walk end at 2,001, 1 haplotype"))
   # an allele is named without the count, in the words graph-fold gives now or next
   alleles <- track_alleles(g)
   expect_false(any(grepl("haplotype", alleles)))
-  expect_true("deletion 4 kb" %in% alleles)
+  expect_true("skips 4 kb" %in% alleles)
   for (words in c("of 2 haplotypes", "of 2 spanning haplotypes")) {
     g$branches$label <- sub("of 2 (spanning )?haplotypes", words, b$label)
     expect_equal(track_alleles(g), alleles)
@@ -133,7 +133,7 @@ test_that("min_haplotypes draws the tracks of that many haplotypes or more, and 
   expect_equal(g$tubes$name, vapply(g$tracks, `[[`, "", "name"))
   expect_equal(g$tracks[[2]]$haplotypes, c("DEL#1#chr1", "DEL#2#chr1"))
   # the tracks are renumbered, and the branch is the one those drawn carry
-  expect_equal(g$branches$label, "deletion 4 kb, 2 haplotypes")
+  expect_equal(g$branches$label, "skips 4 kb, 2 haplotypes")
   expect_equal(unclass(g$branches$tracks), list(2L))
   steps <- sub("^-", "", unlist(lapply(g$tracks, `[[`, "sequence")))
   expect_setequal(g$nodes$name, steps)
@@ -196,7 +196,7 @@ test_that("a variant near one min_haplotypes leaves out keeps the label of both"
     tm <- tubemap_layout(cut_of(walks, rep(0, 5), min))
     unique(geom_tubemap_branches(data = tm)[[4]]$data$label)
   }
-  expect_equal(label(2), "deletion about 4 kb (3 nearby alleles), 4 haplotypes")
+  expect_equal(label(2), "skips about 4 kb (3 nearby alleles), 4 haplotypes")
   expect_equal(label(2), label(NULL))
 })
 
@@ -230,7 +230,7 @@ test_that("the folded nodes are the reference between breakpoints, and every ste
 
 test_that("walks that fold to the same steps are one track that counts and lists them", {
   g <- read_gfa(stepless, region = "chr1:1-7000", fold = 1500)
-  expect_equal(g$branches$label, c("deletion 4 kb, 1 haplotype",
+  expect_equal(g$branches$label, c("skips 4 kb, 1 haplotype",
                                    "2 kb in place of 4 kb, 1 haplotype"))
   freq <- vapply(g$tracks, `[[`, 0, "count")
   expect_equal(sum(freq), 4)
@@ -433,10 +433,10 @@ test_that("near branches of like size are a group, with one label over a line to
   g <- near_deletions()
   b <- g$branches
   expect_equal(b$kind, c("deletion", "deletion", "deletion", "insertion"))
-  expect_setequal(b$label[1:3], c("deletion 4 kb, 2 haplotypes", "deletion 4 kb, 1 haplotype"))
+  expect_setequal(b$label[1:3], c("skips 4 kb, 2 haplotypes", "skips 4 kb, 1 haplotype"))
   expect_equal(b$group, c(1, 1, 1, 2))
-  together <- "deletion about 4 kb (3 nearby alleles), 4 haplotypes"
-  alone <- "insertion 2 kb, 1 haplotype"
+  together <- "skips about 4 kb (3 nearby alleles), 4 haplotypes"
+  alone <- "adds 2 kb, 1 haplotype"
   expect_equal(b$group_label, c(rep(together, 3), alone))
   expect_equal(b$label[4], alone)
 
@@ -454,7 +454,7 @@ test_that("near branches of like size are a group, with one label over a line to
   }
   expect_no_error(ggplot2::ggplot_gtable(ggplot2::ggplot_build(autoplot(tm))))
   expect_setequal(unique(tm$shapes$allele),
-                  c("REF", "deletion 4 kb", "insertion 2 kb"))
+                  c("REF", "skips 4 kb", "adds 2 kb"))
 })
 
 test_that("groups numbered apart, or left with one branch, are drawn under each branch's own label", {
@@ -473,10 +473,10 @@ test_that("a group's label names a gene once, by the most any of its branches do
   # the gene starts at the first base only the longer deletions take
   genes <- data.frame(name = "EDGE", start = 1010, end = 4000)
   b <- tubemap_layout(g, genes = genes)$branches
-  expect_setequal(b$genes[1:3], c("deletes EDGE", "cuts EDGE"))
+  expect_setequal(b$genes[1:3], c("skips EDGE", "skips part of EDGE"))
   expect_equal(unique(b$group_label[1:3]),
-               "deletion about 4 kb (3 nearby alleles), 4 haplotypes: deletes EDGE")
-  expect_equal(b$group_label[4], "insertion 2 kb, 1 haplotype")
+               "skips about 4 kb (3 nearby alleles), 4 haplotypes: skips EDGE")
+  expect_equal(b$group_label[4], "adds 2 kb, 1 haplotype")
 })
 
 test_that("the caption names a group with no box once, and not one that has a box", {
@@ -534,7 +534,7 @@ test_that("two walks of one haplotype count as one haplotype", {
   ), auto_unbox = TRUE, null = "null")
   out <- jsonlite::fromJSON(js_call("foldCut", as.character(cut)), simplifyVector = FALSE)
   expect_equal(out$fold$haplotypes, 3)
-  expect_equal(out$branches$label[[1]], "deletion 4 kb, 2 haplotypes")
+  expect_equal(out$branches$label[[1]], "skips 4 kb, 2 haplotypes")
   expect_equal(unlist(out$tubes$haplotypes), c(1, 2))
   expect_equal(out$tracks[[2]]$count, 2)
 })
@@ -663,7 +663,7 @@ test_that("a folded graph's shapes name the variants each track takes", {
   tm <- tubemap_layout(read_gfa(stepless, region = "chr1:1-7000", fold = 500))
   alleles <- unique(tm$shapes[c("name", "allele")])
   expect_identical(alleles$allele[match(c("REF#0#chr1", "DEL#1#chr1", "INS#1#chr1", "SNP#1#chr1"), alleles$name)],
-                   c("REF", "deletion 4 kb", "2 kb in place of 4 kb", "deletion 1 kb"))
+                   c("REF", "skips 4 kb", "2 kb in place of 4 kb", "skips 1 kb"))
 })
 
 test_that("a panel per sample splits a folded track into its haplotypes", {
@@ -675,7 +675,7 @@ test_that("a panel per sample splits a folded track into its haplotypes", {
   tm <- tubemap_layout(g, facet = "sample")
   shown <- unique(tm$shapes[tm$shapes$name != "REF#0#chr1", c("name", "allele", "panel")])
   expect_identical(shown$name, c("DEL#1#chr1", "DUP#2#chr1"))
-  expect_identical(shown$allele, rep("deletion 4 kb", 2))
+  expect_identical(shown$allele, rep("skips 4 kb", 2))
   expect_identical(shown$panel, 1:2)
 })
 

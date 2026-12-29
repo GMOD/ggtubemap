@@ -132,13 +132,13 @@ test_that("the bases drawn at an exon are the exon's, on nodes merged and turned
 test_that("a branch names a gene for the haplotypes it was given on, and counts the rest", {
   graph <- folded(walks)
   label <- function(genes, ...) tubemap_layout(graph, haplotype_genes = genes, ...)$branches$label
-  expect_equal(label(on_h1), "insertion 400 bp, 3 haplotypes: holds 80% of G in H1#1")
+  expect_equal(label(on_h1), "adds 400 bp, 3 haplotypes: holds 80% of G in H1#1")
   expect_equal(label(rbind(on_h1, on_h2)),
-               "insertion 400 bp, 3 haplotypes: holds 80% of G in H1#1, H2#1")
+               "adds 400 bp, 3 haplotypes: holds 80% of G in H1#1, H2#1")
   whole <- data.frame(contig = "H1#1#c1", name = "W", start = 10310, end = 10400)
-  expect_equal(label(whole), "insertion 400 bp, 3 haplotypes: holds W in H1#1")
+  expect_equal(label(whole), "adds 400 bp, 3 haplotypes: holds W in H1#1")
   twice <- data.frame(contig = "H1#1#c1", name = "W", start = c(10310, 10500), end = c(10400, 10600))
-  expect_equal(label(twice), "insertion 400 bp, 3 haplotypes: holds W (2 copies) in H1#1")
+  expect_equal(label(twice), "adds 400 bp, 3 haplotypes: holds W (2 copies) in H1#1")
 })
 
 test_that("a label says which C4A the insertion is in where it holds another", {
@@ -147,10 +147,10 @@ test_that("a label says which C4A the insertion is in where it holds another", {
   reference$exons <- I(list(cbind(start = c(250, 400), end = c(270, 440))))
   alone <- tubemap_layout(graph, genes = reference)
   both <- tubemap_layout(graph, genes = reference, haplotype_genes = on_h1)
-  expect_equal(alone$branches$label, "insertion 400 bp, 3 haplotypes: in an intron of G")
+  expect_equal(alone$branches$label, "adds 400 bp, 3 haplotypes: in an intron of G")
   expect_true(is.na(alone$branches$haplotype_genes))
   expect_equal(both$branches$label, paste0(
-    "insertion 400 bp, 3 haplotypes: in an intron of REF's G \u00b7 holds 80% of G in H1#1"
+    "adds 400 bp, 3 haplotypes: in an intron of REF's G \u00b7 holds 80% of G in H1#1"
   ))
   expect_equal(both$branches$group_label, both$branches$label)
   expect_equal(both$genes$label, c("G", "G \u00b7 H1#1"))

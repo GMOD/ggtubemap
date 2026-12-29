@@ -35,13 +35,13 @@ tm <- tubemap_layout(
 autoplot(tm)
 ```
 
-![GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the deletion's label reads cuts GSTM2 · deletes GSTM1, over a lane with GSTM2, GSTM1 and GSTM5](man/figures/genes.png)
+![GRCh38 and HG002#1 run through the block that holds GSTM1, and CHM13 skips it: the skip's label reads skips part of GSTM2 · skips GSTM1, over a lane with GSTM2, GSTM1 and GSTM5](man/figures/genes.png)
 
 - A lane under the map has a line for each gene on the reference, a box for
   each exon, the gene's name and an arrowhead for its strand, as pantubemap
   draws it, with a line for each pass where the reference reads a gene twice
-- On a graph read with `fold`, the label of each deletion, insertion or
-  inversion names the genes it hits, such as "cuts GSTM2 · deletes GSTM1"
+- On a graph read with `fold`, the label of each skip, addition or
+  inversion names the genes it hits, such as "skips part of GSTM2 · skips GSTM1"
 - `genes` is the path or URL of a GFF3, GTF or BED file, or a data frame. A
   bgzipped file with a tabix index beside it is read for the region alone
 - `haplotype_genes` takes genes on the haplotypes' own contigs, to name those on
@@ -57,7 +57,7 @@ custom plot.
 <tr><td><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#a-few-haplotypes">C4 copy number differs between haplotypes</a></b><br><img src="man/figures/c4.png" alt="C4 in four haplotypes: one takes a 32.7 kb detour for a third copy, one skips 32.7 kb for one copy, and one skips the 6.4 kb HERV" width="100%"></td></tr>
 <tr><td><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#a-few-haplotypes">16.6 kb of chr16 runs backwards in most haplotypes</a></b><br><img src="man/figures/inversion-haplotypes.png" alt="GRCh38 and CHM13 run the 16.6 kb block forward, and HG00097#1 loops back through it" width="100%"></td></tr>
 <tr><td><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#a-megabase-or-more">1.2 Mb of Arabidopsis chr4 runs the other way in some accessions</a></b><br><img src="man/figures/inversion-megabase.png" alt="Col-0 and KBS-Mac-74 run straight through 1.7 Mb of chr4, and Elh-2 and Nyl-7 loop back through the 1.2 Mb block in the middle" width="100%"></td></tr>
-<tr><td><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#genes-in-the-region">A 70.3 kb deletion takes out RHD, the gene of the Rh blood group's D antigen</a></b><br><img src="man/figures/rhd.png" alt="GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2 skips it, over a lane with RSRP1, RHD and TMEM50A" width="100%"></td></tr>
+<tr><td><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html#genes-in-the-region">HG01258#2 skips 70.3 kb that holds RHD, the gene of the Rh blood group's D antigen</a></b><br><img src="man/figures/rhd.png" alt="GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2 skips it, over a lane with RSRP1, RHD and TMEM50A" width="100%"></td></tr>
 <tr><td><b><a href="https://gmod.org/ggtubemap/articles/walk-files.html">The TA repeat near LPA differs in length between haplotypes</a></b><br><img src="man/figures/hprc-str.png" alt="GRCh38, CHM13 and four HPRC haplotypes through the TA repeat near LPA, cut from the hosted walk file, each node's bases printed" width="100%"></td></tr>
 </table>
 
