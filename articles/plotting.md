@@ -15,14 +15,14 @@ Each row of a layout’s `$shapes` has these columns from its track:
 - `read` and `follows` on a read: its place among the reads given, and
   the one haplotype whose path takes every node and edge of the read
 - `allele` on a folded graph. It lists the variants on the path of the
-  track, such as `deletion 45.5 kb`
+  track, such as `skips 45.5 kb`
 
 Map any of these columns, or a column you add. With one panel per
-sample, each panel shows the genotype of that sample. At the chr1
-deletion from [From a walk
+sample, each panel shows the genotype of that sample. At the chr1 skip
+from [From a walk
 file](https://gmod.org/ggtubemap/articles/walk-files.html#fold-small-variants),
-both haplotypes of HG00099 have the 45.5 kb deletion, one haplotype of
-HG002 has it, and neither haplotype of HG00290 has it:
+both haplotypes of HG00099 skip the 45.5 kb, one haplotype of HG002
+does, and neither haplotype of HG00290 has it:
 
 ``` r
 
@@ -35,20 +35,19 @@ genotypes <- tubemap_layout(
 )
 allele <- genotypes$shapes$allele
 genotypes$shapes$carries <- ifelse(allele == "GRCh38", "GRCh38",
-                                   ifelse(startsWith(allele, "deletion"), "the deletion", "no deletion"))
+                                   ifelse(startsWith(allele, "skips"), "skips 45.5 kb", "reads it"))
 autoplot(genotypes, tubes = aes(fill = carries)) +
-  scale_fill_manual(values = c(GRCh38 = "black", "the deletion" = "#dc2626",
-                               "no deletion" = "#60a5fa"), name = NULL,
+  scale_fill_manual(values = c(GRCh38 = "black", "skips 45.5 kb" = "#dc2626",
+                               "reads it" = "#60a5fa"), name = NULL,
                     guide = guide_legend(order = 1))
 ```
 
-![Three samples at the chr1 deletion, a panel each: HG00099’s two
-haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of
+![Three samples at the chr1 skip, a panel each: HG00099’s two haplotypes
+both skip the 45.5 kb, one of HG002’s does, and neither of
 HG00290’s](../reference/figures/deletion-genotypes.png)
 
-Three samples at the chr1 deletion, a panel each: HG00099’s two
-haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of
-HG00290’s
+Three samples at the chr1 skip, a panel each: HG00099’s two haplotypes
+both skip the 45.5 kb, one of HG002’s does, and neither of HG00290’s
 
 Pass mappings in the `tubes` and `reads` arguments of
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html). A
@@ -176,19 +175,19 @@ gstm <- read_gfa(genome, region = "chr1:109,670,000-109,715,000", fold = 1000,
                  haplotypes = c("CHM13#0", "HG002#1"))
 key <- scale_fill_tubemap(name = NULL, labels = c(GRCh38 = "GRCh38: has GSTM1",
                                                       "HG002#1" = "HG002#1: has GSTM1",
-                                                      CHM13 = "CHM13: lacks GSTM1"))
+                                                      CHM13 = "CHM13: skips GSTM1"))
 autoplot(tubemap_layout(gstm)) + key
 ```
 
 ![CHM13 skips 18.4 kb that GRCh38 and HG002#1 run through, under the
-label deletion 18.4 kb, 1
+label skips 18.4 kb, 1
 haplotype](../reference/figures/genes-without.png)
 
 CHM13 skips 18.4 kb that GRCh38 and HG002#1 run through, under the label
-deletion 18.4 kb, 1 haplotype
+skips 18.4 kb, 1 haplotype
 
-The map shows an 18.4 kb deletion in CHM13. With a gene file, it also
-shows that the deleted block holds GSTM1:
+The map shows that CHM13 skips 18.4 kb. With a gene file, it also shows
+that the skipped block holds GSTM1:
 
 ``` r
 
@@ -196,12 +195,12 @@ genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
 autoplot(tubemap_layout(gstm, genes = genes)) + key
 ```
 
-![The same map over a lane with GSTM2, GSTM1 and GSTM5: the deletion’s
-label now reads cuts GSTM2 · deletes
+![The same map over a lane with GSTM2, GSTM1 and GSTM5: the skip’s label
+now reads skips part of GSTM2 · skips
 GSTM1](../reference/figures/genes.png)
 
-The same map over a lane with GSTM2, GSTM1 and GSTM5: the deletion’s
-label now reads cuts GSTM2 · deletes GSTM1
+The same map over a lane with GSTM2, GSTM1 and GSTM5: the skip’s label
+now reads skips part of GSTM2 · skips GSTM1
 
 Genes add two things to a map:
 
@@ -216,8 +215,7 @@ Genes add two things to a map:
   bp)” and a stub “rest not shown”. `+ guides(gene_mark = "none")`
   removes that row, and `+ guides(tube_mark = "none")` the one for pale
   tubes, “no sequence here”: a tube is pale where it passes a node
-  without reading it, as over a deletion or on its way round an
-  inversion
+  without reading it, as over a skip or on its way round an inversion
 - **A line for each pass.** Where the reference turns back, as round a
   circular genome or through a repeat it reads twice, each stretch it
   reads in one sweep across the map is a line of its own, named “coxIII
@@ -227,8 +225,10 @@ Genes add two things to a map:
   lane has 12 rows at most; the caption counts and names the genes it
   had no room for
 - **Gene names in the branch labels**, on a graph read with `fold`. A
-  branch `deletes` or `inverts` a gene it holds whole, and `cuts` or
-  `breaks` one it ends inside. A branch that lies inside one gene is
+  branch `skips` or `inverts` a gene it holds whole, and `skips part of`
+  or `breaks` one it ends inside. A haplotype that skips the reference’s
+  copy of a gene can have the gene elsewhere: give its own genes as
+  `haplotype_genes` to see one. A branch that lies inside one gene is
   `in an intron of` or `in an exon of` it. A label lists four genes and
   counts the rest
 
@@ -333,8 +333,8 @@ breaks CTRB2, CTRB1
 
 A gene file of the reference has no genes on sequence the reference
 lacks. HG01978#2 has three C4 genes and GRCh38 has two, and the HPRC
-graph has the third as a 32.7 kb insertion. Pass the haplotype’s own
-genes as `haplotype_genes` to draw them there:
+graph has the third as 32.7 kb of added sequence. Pass the haplotype’s
+own genes as `haplotype_genes` to draw them there:
 
 ``` r
 
@@ -353,19 +353,19 @@ HG01978#2 takes a 32.7 kb detour inside GRCh38’s C4A. Under GRCh38’s
 genes a row has C4A, C4B and C4B of HG01978#2: its C4A starts on the
 shared node to the left and ends inside the detour
 
-- **A line follows the haplotype’s walk.** The insertion starts inside
-  C4A, so the first 2.7 kb of HG01978#2’s C4A are on a node it shares
-  with GRCh38 and the rest are in the insertion. The gene is one line
-  across both, pale between the nodes
+- **A line follows the haplotype’s walk.** The added sequence starts
+  inside C4A, so the first 2.7 kb of HG01978#2’s C4A are on a node it
+  shares with GRCh38 and the rest are in the added sequence. The gene is
+  one line across both, pale between the nodes
 - **Every gene in the file is drawn**, in rows under the reference’s.
-  HG01978#2’s first C4B starts in the insertion and ends on the nodes of
-  GRCh38’s C4A. The three lines show that HG01978#2 has one C4A and two
-  C4B
-- **The branch label gives the share of each gene in the insertion**,
-  here `holds 87% of C4A and 13% of C4B in HG01978#2`, and says
-  `GRCh38's C4A` of the gene the insertion is in. A branch that many
-  haplotypes have is counted as before, and the genes are given for the
-  haplotypes in `haplotype_genes` alone
+  HG01978#2’s first C4B starts in the added sequence and ends on the
+  nodes of GRCh38’s C4A. The three lines show that HG01978#2 has one C4A
+  and two C4B
+- **The branch label gives the share of each gene in the added
+  sequence**, here `holds 87% of C4A and 13% of C4B in HG01978#2`, and
+  says `GRCh38's C4A` of the gene the added sequence is in. A branch
+  that many haplotypes have is counted as before, and the genes are
+  given for the haplotypes in `haplotype_genes` alone
 - `haplotype_genes` takes a GFF3, GTF or BED file, which is read whole,
   or a data frame with a `contig`, `name`, `start` and `end` for each
   gene, and optionally `strand` and `exons`

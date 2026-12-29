@@ -17,7 +17,7 @@ with sequenceTubeMap's defaults."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -209,12 +209,12 @@ dashed rule between panels, as sequenceTubeMap draws them. Labels are
 <code>size</code> points at any scale; <code>mapping</code> and <code>...</code> style them.</p></li>
 <li><p><code>geom_tubemap_branches()</code>: The branches <code><a href="read_gfa.html">read_gfa()</a></code>'s <code>fold</code> kept, each
 labelled above the map with its kind, size and how many haplotypes carry
-it, such as "deletion 45.5 kb, 306 haplotypes", or "deletion 45.5 kb, 263
+it, such as "skips 45.5 kb, 306 haplotypes", or "skips 45.5 kb, 263
 of 406 spanning haplotypes" where fewer haplotypes than the fold took cross
 its site. A leader runs from the label to the branch, and the box of an insertion or inversion is edged in
 the colour of its kind. A cluster's label gives the range of lengths it
 stands for and how many alleles. Branches of one kind and like size whose
-breakpoints are within 50 bp share a label, such as "deletion 4 kb to 4.1 kb
+breakpoints are within 50 bp share a label, such as "skips 4 kb to 4.1 kb
 (3 nearby alleles), 12 haplotypes", with a line to each; the <code>group</code>
 column of the layout's <code>branches</code> numbers them. Draws nothing for a graph
 that was not folded.</p></li>
@@ -242,7 +242,7 @@ none otherwise, since the walk has no sequence there. A tube so low that
 its arrowheads would print as specks has none.</p></li>
 <li><p><code>geom_tubemap_passes()</code>: A veil over each tube of a folded graph where
 it passes outside the nodes its walk steps on, so a tube is solid where
-it reads a node and pale where it only passes one: a deletion's is pale
+it reads a node and pale where it only passes one: a skip's is pale
 over the reference it leaves out, and an inversion's on the two passes
 round the block. A legend, the scale of the aesthetic <code>tube_mark</code>, says
 "pale: no sequence here" where the map has such a pass, and

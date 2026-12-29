@@ -177,16 +177,16 @@ haplotype drawn in colour over the rest in grey.
 - `geom_tubemap_branches()`: The branches
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)'s
   `fold` kept, each labelled above the map with its kind, size and how
-  many haplotypes carry it, such as "deletion 45.5 kb, 306 haplotypes",
-  or "deletion 45.5 kb, 263 of 406 spanning haplotypes" where fewer
-  haplotypes than the fold took cross its site. A leader runs from the
-  label to the branch, and the box of an insertion or inversion is edged
-  in the colour of its kind. A cluster's label gives the range of
-  lengths it stands for and how many alleles. Branches of one kind and
-  like size whose breakpoints are within 50 bp share a label, such as
-  "deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes", with a
-  line to each; the `group` column of the layout's `branches` numbers
-  them. Draws nothing for a graph that was not folded.
+  many haplotypes carry it, such as "skips 45.5 kb, 306 haplotypes", or
+  "skips 45.5 kb, 263 of 406 spanning haplotypes" where fewer haplotypes
+  than the fold took cross its site. A leader runs from the label to the
+  branch, and the box of an insertion or inversion is edged in the
+  colour of its kind. A cluster's label gives the range of lengths it
+  stands for and how many alleles. Branches of one kind and like size
+  whose breakpoints are within 50 bp share a label, such as "skips 4 kb
+  to 4.1 kb (3 nearby alleles), 12 haplotypes", with a line to each; the
+  `group` column of the layout's `branches` numbers them. Draws nothing
+  for a graph that was not folded.
 
 - `geom_tubemap_genes()`: The genes
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)'s
@@ -218,9 +218,9 @@ haplotype drawn in colour over the rest in grey.
 
 - `geom_tubemap_passes()`: A veil over each tube of a folded graph where
   it passes outside the nodes its walk steps on, so a tube is solid
-  where it reads a node and pale where it only passes one: a deletion's
-  is pale over the reference it leaves out, and an inversion's on the
-  two passes round the block. A legend, the scale of the aesthetic
+  where it reads a node and pale where it only passes one: a skip's is
+  pale over the reference it leaves out, and an inversion's on the two
+  passes round the block. A legend, the scale of the aesthetic
   `tube_mark`, says "pale: no sequence here" where the map has such a
   pass, and `+ guides(tube_mark = "none")` removes it. Draw the nodes
   over it with `fill = NA`, as

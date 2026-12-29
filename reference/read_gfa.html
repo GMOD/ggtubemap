@@ -11,7 +11,7 @@ follows the paths. A walk is named in PanSN form, sample#haplotype#contig."></he
 
     <a class="navbar-brand me-2" href="../index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -169,7 +169,9 @@ list of how many <code>tracks</code>, <code>haplotypes</code> and <code>branches
 many haplotypes beside the reference and branches there are in all,
 <code>of_haplotypes</code> and <code>of_branches</code>, and the names of the <code>walks</code> with
 nothing drawn. The columns of <code>branches</code> are:</p><ul><li><p><code>kind</code>, one of <code>insertion</code>, <code>deletion</code>, <code>inversion</code> and <code>other</code>; an
-<code>other</code> with both <code>inserted_bp</code> and <code>deleted_bp</code> is a replacement</p></li>
+<code>other</code> with both <code>inserted_bp</code> and <code>deleted_bp</code> is a replacement. A
+<code>deletion</code> is a stretch of the reference that the walk skips; the
+haplotype can have a copy of it elsewhere, so its label says "skips"</p></li>
 <li><p><code>form</code>, what it is: <code>detour</code>, <code>departure</code>, <code>walk-end</code>, <code>repeat</code>,
 <code>out-of-order</code>, <code>inversion</code>, <code>overhang</code>, <code>junction</code> or <code>length-only</code>,
 as graph-fold names them; <code>label</code> names an <code>other</code> by its form</p></li>
@@ -193,14 +195,14 @@ either side of it</p></li>
 <li><p><code>cluster</code>, and for a cluster <code>cluster_members</code>, the alleles it joins,
 and <code>cluster_min_length</code> and <code>cluster_max_length</code></p></li>
 <li><p><code>label</code>, its kind, size and carriers in words, such as
-<code>"deletion 45.5 kb, 306 haplotypes"</code>, and
-<code>"deletion 45.5 kb, 263 of 406 spanning haplotypes"</code> where fewer
+<code>"skips 45.5 kb, 306 haplotypes"</code>, and
+<code>"skips 45.5 kb, 263 of 406 spanning haplotypes"</code> where fewer
 haplotypes than the fold took cross its site, so the carriers are
 counted among those that do</p></li>
 <li><p><code>group</code>, a number shared by branches of one <code>form</code> and <code>kind</code> with like
 sizes and breakpoints within 50 bp, as where one variant ends a few bases
 apart in different haplotypes, and <code>group_label</code>, the label of the group,
-such as <code>"deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"</code>, or
+such as <code>"skips 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes"</code>, or
 of a branch alone in its group the same as <code>label</code>.
 <code><a href="tubemap_layers.html">geom_tubemap_branches()</a></code> prints one label for each group. Number the
 groups apart before the layout, as
@@ -246,7 +248,7 @@ walk comes first.</p>
 <span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu">read_gfa</span><span class="op">(</span><span class="va">walks</span>, region <span class="op">=</span> <span class="st">"chr6:160,653,940-160,654,130"</span>,</span></span>
 <span class="r-in"><span>              haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG00097#1"</span>, <span class="st">"HG00133#2"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># a 45.5 kb deletion, with everything under 1 kb folded away</span></span></span>
+<span class="r-in"><span><span class="co"># a 45.5 kb stretch that 306 haplotypes skip, with everything under 1 kb folded away</span></span></span>
 <span class="r-in"><span><span class="va">del</span> <span class="op">&lt;-</span> <span class="fu">read_gfa</span><span class="op">(</span><span class="va">walks</span>, region <span class="op">=</span> <span class="st">"chr1:72,298,000-72,349,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span></span>
 <span class="r-in"><span>                cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">del</span><span class="op">$</span><span class="va">branches</span></span></span>

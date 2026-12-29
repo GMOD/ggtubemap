@@ -90,6 +90,15 @@ own walk’s track.
   genes as GFF3, GTF and BED, the `.gz` files made with `bgzip` and
   `tabix`
 
+- With `fold`, `cutWalks` folds from `getRunsForRange`, which gives the
+  stretches of reference each walk reads and the bp of its own between
+  them. `foldedFromRuns()` in `tools/walks.js` answers with nothing, and
+  the window is cut and its steps folded, where the file’s reference
+  passes a node twice, where the window has sequence not read, whose
+  nodes only a cut names, and where `foldedRuns()` cannot place a walk’s
+  bases. `tests/testthat/test-fold-runs.R` holds the two to the same
+  answer
+
 - `tools/foldedWalks.js` places each walk’s bases on the folded nodes,
   for `haplotype_genes`. graph-fold’s `walks` give the bp of a walk on
   each node of its folded track, the node’s length with `insertedBp`,

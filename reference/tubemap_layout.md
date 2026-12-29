@@ -113,7 +113,7 @@ tubemap_layout(
   overlap or touch, a gene's transcripts, are one gene. The contig may
   be spelled with or without `chr`, the mitochondrion as `M` or `MT`,
   and a gene with none is taken to be on the ruler's. On a folded graph
-  each branch's label also says what it does to the genes, as "deletes
+  each branch's label also says what it does to the genes, as "skips
   GSTM1".
 
 - curve_steps:

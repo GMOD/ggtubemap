@@ -170,20 +170,20 @@ show 51 kb of chr1 in the 464 haplotypes of the whole-genome file. The
 tubes are banded with `tubes = list(stat = "band")`, because 464 tubes
 do not fit side by side.
 
-The layout has 1,889 nodes and is 113,671 pixels wide. The first picture
-shows all of it at 1.2%. The second shows its first 1,700 pixels, about
-850 bp, at the scale of the folded map below:
+The layout has 1,889 nodes and is 91,096 pixels wide. The first picture
+shows all of it at 1.5%. The second shows its first 1,700 pixels, about
+930 bp, at the scale of the folded map below:
 
-![51 kb of chr1 as the graph has it, 113,671 layout pixels drawn 9
-inches wide: a hairline](../reference/figures/fold-deletion-before.png)
+![51 kb of chr1 as the graph has it, 91,096 layout pixels drawn 9 inches
+wide: a hairline](../reference/figures/fold-deletion-before.png)
 
-51 kb of chr1 as the graph has it, 113,671 layout pixels drawn 9 inches
+51 kb of chr1 as the graph has it, 91,096 layout pixels drawn 9 inches
 wide: a hairline
 
-![The first 1,700 of those 113,671 layout pixels: a bubble every few
+![The first 1,700 of those 91,096 layout pixels: a bubble every few
 dozen bases](../reference/figures/fold-deletion-before-crop.png)
 
-The first 1,700 of those 113,671 layout pixels: a bubble every few dozen
+The first 1,700 of those 91,096 layout pixels: a bubble every few dozen
 bases
 
 `fold` sets the size in bp at which a variant is kept.
@@ -203,12 +203,12 @@ del <- read_gfa(genome, region = "chr1:72,298,000-72,349,000",
 autoplot(tubemap_layout(del))
 ```
 
-![The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on
-306 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on
+![The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5
+kb, 129 add about 9.3 kb and a replacement on
 one](../reference/figures/fold-deletion.png)
 
-The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306
-haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
+The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5 kb,
+129 add about 9.3 kb and a replacement on one
 
 - In a folded graph, each node is drawn as wide as it is long, on a
   linear scale that fits the window, here 49 bp to the pixel. To draw
@@ -235,9 +235,9 @@ haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
   [`tubemap_layout()`](https://gmod.org/ggtubemap/reference/tubemap_layout.md)
 
 - With `cluster = TRUE`, every allele at one site that has non-reference
-  sequence is drawn as one branch, whatever its length. The insertion
-  here is 56 alleles from 8.9 to 9.5 kb, and its label gives that count
-  and range. Without `cluster`, each allele is a separate box
+  sequence is drawn as one branch, whatever its length. The added
+  sequence here is 56 alleles from 8.9 to 9.5 kb, and its label gives
+  that count and range. Without `cluster`, each allele is a separate box
 
 - The caption gives the size under which variants were folded, since the
   same region at another `fold` shows other variants
@@ -248,8 +248,8 @@ haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one
   `del$branches` lists all
 
 - A tube is solid over a node its haplotypes include, and pale over a
-  node they pass without including. The tube of the deletion is pale
-  over the 39 kb that the deletion leaves out
+  node they pass without including. The tube of the skip is pale over
+  the 39 kb that it leaves out
 
 - Each tube stands for every haplotype that shares its route and
   orientation. These haplotypes are not necessarily identical, and the
@@ -294,18 +294,18 @@ arrowheads pointing left there](../reference/figures/fold-inversion.png)
 haplotypes looping back through the 16.6 kb block in the middle, its
 arrowheads pointing left there
 
-Before folding, this window has 1,653 nodes and is 85,576 pixels wide.
-Its first 1,250 pixels cover about 300 bp:
+Before folding, this window has 1,653 nodes and is 73,381 pixels wide.
+Its first 1,250 pixels cover about 350 bp:
 
-![The first 1,250 of the 85,576 layout pixels of the chr16 window before
+![The first 1,250 of the 73,381 layout pixels of the chr16 window before
 folding](../reference/figures/fold-inversion-before-crop.png)
 
-The first 1,250 of the 85,576 layout pixels of the chr16 window before
+The first 1,250 of the 73,381 layout pixels of the chr16 window before
 folding
 
 `inv$tubes` shows that the tube holds 439 haplotypes, with 8 bp to 795
-bp folded away in each. Of these, 26 have a 584 bp deletion, which the
-map draws with `fold = 50`.
+bp folded away in each. Of these, 26 skip 584 bp, which the map draws
+with `fold = 50`.
 
 ### A few haplotypes
 
@@ -337,8 +337,7 @@ intron:
 
 - HG01081#1 has a third copy, and takes a 32.7 kb detour
 - HG00146#2 has one copy, and skips 32.7 kb
-- HG00133#1 has both copies, but its C4B lacks the HERV, and skips 6.4
-  kb
+- HG00133#1 has both copies, and skips the 6.4 kb of the HERV in C4B
 
 ``` r
 
@@ -359,6 +358,43 @@ C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour for a third
 copy, HG00146#2 skips 32.7 kb for one copy, and HG00133#1 skips the 6.4
 kb HERV
 
+### A megabase or more
+
+A larger window needs a larger `fold`. These 1.7 Mb of *Arabidopsis*
+chr4, from a graph of 27 assemblies, are folded at 50 kb, and what is
+left is one inversion of 1.2 Mb:
+
+``` r
+
+arabidopsis <- "https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz"
+knob <- read_gfa(arabidopsis, region = "Chr4:1,300,000-3,000,000", fold = 50000,
+                 haplotypes = c("KBS-Mac-74#1", "Elh-2#1", "Nyl-7#1"))
+autoplot(tubemap_layout(knob)) +
+  scale_fill_tubemap(name = NULL, labels = c(TAIR10 = "TAIR10 (Col-0)",
+                                             "KBS-Mac-74" = "KBS-Mac-74: as Col-0",
+                                             "Elh-2" = "Elh-2: other way",
+                                             "Nyl-7" = "Nyl-7: other way"))
+```
+
+![TAIR10 and KBS-Mac-74 run straight through 1.7 Mb of chr4, and Elh-2
+and Nyl-7 loop back through the 1.2 Mb block in the
+middle](../reference/figures/inversion-megabase.png)
+
+TAIR10 and KBS-Mac-74 run straight through 1.7 Mb of chr4, and Elh-2 and
+Nyl-7 loop back through the 1.2 Mb block in the middle
+
+- The label says what a haplotype does against the reference, not which
+  order is older. Here the reference has the newer one: Col-0 carries
+  the inversion that made the knob hk4S, and Elh-2 and Nyl-7 have the
+  older order ([Fransz et
+  al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5113708))
+- Name a few haplotypes. The time a cut takes grows with its length
+  times the haplotypes in it, whatever the `fold`, as the walks are read
+  before they are folded
+- Not every graph holds a large inversion as one. Where the graph’s
+  builder did not align the inverted sequence, the walks end at its
+  breakpoints, and the caption names each as a walk end
+
 ### Genes in the region
 
 A walk-file region has the reference’s coordinates, so a gene file for
@@ -374,20 +410,38 @@ autoplot(tubemap_layout(c4, genes = genes))
 ```
 
 ![The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb
-insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B,
-and the 6.4 kb deletion is in an intron of
+added is in an intron of C4A, the 32.7 kb skip takes part of C4A and
+C4B, and the 6.4 kb skip is in an intron of
 C4B](../reference/figures/c4-genes.png)
 
 The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb
-insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B,
-and the 6.4 kb deletion is in an intron of C4B
+added is in an intron of C4A, the 32.7 kb skip takes part of C4A and
+C4B, and the 6.4 kb skip is in an intron of C4B
 
 The labels now say that the extra copy starts in an intron of C4A, that
-the 32.7 kb deletion runs from C4A into C4B, and that the 6.4 kb
-deletion is in an intron of C4B, where the HERV is.
+the 32.7 kb skip runs from C4A into C4B, and that the 6.4 kb skip is in
+an intron of C4B, where the HERV is.
 [Genes](https://gmod.org/ggtubemap/articles/plotting.html#genes) in the
 Plotting article lists the file formats and how a bgzipped, indexed file
 is read for the region alone.
+
+The same lane shows a gene that a haplotype skips whole. HG01258#2 skips
+the 70.3 kb that hold RHD, the gene of the Rh blood group’s D antigen:
+
+``` r
+
+rhd <- read_gfa(genome, region = "chr1:25,240,000-25,360,000", fold = 5000,
+                haplotypes = c("CHM13#0", "HG01258#2"))
+autoplot(tubemap_layout(rhd, genes = genes))
+```
+
+![GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2
+skips it under the label skips 70.3 kb, 1 haplotype: in an intron of
+RSRP1 · skips RHD](../reference/figures/rhd.png)
+
+GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2
+skips it under the label skips 70.3 kb, 1 haplotype: in an intron of
+RSRP1 · skips RHD
 
 Limitations of `fold`:
 
@@ -407,8 +461,8 @@ Limitations of `fold`:
 - A haplotype can leave the window through a jump that has no steps in
   the cut. That haplotype is drawn as stopping, and the caption names a
   branch of kind `other` at the place it stops
-- Variants are not nested. An insertion with a variant inside it is
-  drawn as another allele of the insertion
+- Variants are not nested. Added sequence with a variant inside it is
+  drawn as another allele of it
 - When an edge of the window falls inside an inversion, the label marks
   the inversion as continuing past the window and gives the length of
   the part inside

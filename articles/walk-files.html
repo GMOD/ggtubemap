@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -223,16 +223,16 @@ that shows the bubbles, the variant runs off the page. The pictures
 below show 51 kb of chr1 in the 464 haplotypes of the whole-genome file.
 The tubes are banded with <code>tubes = list(stat = "band")</code>,
 because 464 tubes do not fit side by side.</p>
-<p>The layout has 1,889 nodes and is 113,671 pixels wide. The first
-picture shows all of it at 1.2%. The second shows its first 1,700
-pixels, about 850 bp, at the scale of the folded map below:</p>
+<p>The layout has 1,889 nodes and is 91,096 pixels wide. The first
+picture shows all of it at 1.5%. The second shows its first 1,700
+pixels, about 930 bp, at the scale of the folded map below:</p>
 <div class="float">
-<img src="../reference/figures/fold-deletion-before.png" alt="51 kb of chr1 as the graph has it, 113,671 layout pixels drawn 9 inches wide: a hairline"><div class="figcaption">51 kb of chr1 as the graph has it, 113,671
-layout pixels drawn 9 inches wide: a hairline</div>
+<img src="../reference/figures/fold-deletion-before.png" alt="51 kb of chr1 as the graph has it, 91,096 layout pixels drawn 9 inches wide: a hairline"><div class="figcaption">51 kb of chr1 as the graph has it, 91,096 layout
+pixels drawn 9 inches wide: a hairline</div>
 </div>
 <div class="float">
-<img src="../reference/figures/fold-deletion-before-crop.png" alt="The first 1,700 of those 113,671 layout pixels: a bubble every few dozen bases"><div class="figcaption">The first 1,700 of those 113,671 layout pixels:
-a bubble every few dozen bases</div>
+<img src="../reference/figures/fold-deletion-before-crop.png" alt="The first 1,700 of those 91,096 layout pixels: a bubble every few dozen bases"><div class="figcaption">The first 1,700 of those 91,096 layout pixels: a
+bubble every few dozen bases</div>
 </div>
 <p><code>fold</code> sets the size in bp at which a variant is kept.</p>
 <ul>
@@ -250,9 +250,9 @@ width of the tube is the log of their count</li>
 <span>                fold <span class="op">=</span> <span class="fl">1000</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">del</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/fold-deletion.png" alt="The same 51 kb folded at 1 kb: eight nodes, a deletion of 45.5 kb on 306 haplotypes, an insertion of about 9.3 kb on 129 and a replacement on one"><div class="figcaption">The same 51 kb folded at 1 kb: eight nodes, a
-deletion of 45.5 kb on 306 haplotypes, an insertion of about 9.3 kb on
-129 and a replacement on one</div>
+<img src="../reference/figures/fold-deletion.png" alt="The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5 kb, 129 add about 9.3 kb and a replacement on one"><div class="figcaption">The same 51 kb folded at 1 kb: eight nodes, 306
+haplotypes skip 45.5 kb, 129 add about 9.3 kb and a replacement on
+one</div>
 </div>
 <ul>
 <li><p>In a folded graph, each node is drawn as wide as it is long, on a
@@ -277,9 +277,9 @@ under. To label each variant instead, run
 <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code></p></li>
 <li><p>With <code>cluster = TRUE</code>, every allele at one site that
 has non-reference sequence is drawn as one branch, whatever its length.
-The insertion here is 56 alleles from 8.9 to 9.5 kb, and its label gives
-that count and range. Without <code>cluster</code>, each allele is a
-separate box</p></li>
+The added sequence here is 56 alleles from 8.9 to 9.5 kb, and its label
+gives that count and range. Without <code>cluster</code>, each allele is
+a separate box</p></li>
 <li><p>The caption gives the size under which variants were folded,
 since the same region at another <code>fold</code> shows other
 variants</p></li>
@@ -288,8 +288,8 @@ or tube, such as a walk that starts inside the window. Past six, it
 names the five that the most haplotypes have and counts the rest;
 <code>del$branches</code> lists all</p></li>
 <li><p>A tube is solid over a node its haplotypes include, and pale over
-a node they pass without including. The tube of the deletion is pale
-over the 39 kb that the deletion leaves out</p></li>
+a node they pass without including. The tube of the skip is pale over
+the 39 kb that it leaves out</p></li>
 <li><p>Each tube stands for every haplotype that shares its route and
 orientation. These haplotypes are not necessarily identical, and the
 legend gives their count. For each tube, <code>del$tubes</code> gives
@@ -322,15 +322,15 @@ solid tubes.</p>
 the tube of 439 haplotypes looping back through the 16.6 kb block in the
 middle, its arrowheads pointing left there</div>
 </div>
-<p>Before folding, this window has 1,653 nodes and is 85,576 pixels
-wide. Its first 1,250 pixels cover about 300 bp:</p>
+<p>Before folding, this window has 1,653 nodes and is 73,381 pixels
+wide. Its first 1,250 pixels cover about 350 bp:</p>
 <div class="float">
-<img src="../reference/figures/fold-inversion-before-crop.png" alt="The first 1,250 of the 85,576 layout pixels of the chr16 window before folding"><div class="figcaption">The first 1,250 of the 85,576 layout pixels of
+<img src="../reference/figures/fold-inversion-before-crop.png" alt="The first 1,250 of the 73,381 layout pixels of the chr16 window before folding"><div class="figcaption">The first 1,250 of the 73,381 layout pixels of
 the chr16 window before folding</div>
 </div>
 <p><code>inv$tubes</code> shows that the tube holds 439 haplotypes, with
-8 bp to 795 bp folded away in each. Of these, 26 have a 584 bp deletion,
-which the map draws with <code>fold = 50</code>.</p>
+8 bp to 795 bp folded away in each. Of these, 26 skip 584 bp, which the
+map draws with <code>fold = 50</code>.</p>
 <div class="section level3">
 <h3 id="a-few-haplotypes">A few haplotypes<a class="anchor" aria-label="anchor" href="#a-few-haplotypes"></a>
 </h3>
@@ -355,8 +355,8 @@ intron:</p>
 <ul>
 <li>HG01081#1 has a third copy, and takes a 32.7 kb detour</li>
 <li>HG00146#2 has one copy, and skips 32.7 kb</li>
-<li>HG00133#1 has both copies, but its C4B lacks the HERV, and skips 6.4
-kb</li>
+<li>HG00133#1 has both copies, and skips the 6.4 kb of the HERV in
+C4B</li>
 </ul>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">c4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr6:31,970,000-32,050,000"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
@@ -373,6 +373,40 @@ HG00133#1 skips the 6.4 kb HERV</div>
 </div>
 </div>
 <div class="section level3">
+<h3 id="a-megabase-or-more">A megabase or more<a class="anchor" aria-label="anchor" href="#a-megabase-or-more"></a>
+</h3>
+<p>A larger window needs a larger <code>fold</code>. These 1.7 Mb of
+<em>Arabidopsis</em> chr4, from a graph of 27 assemblies, are folded at
+50 kb, and what is left is one inversion of 1.2 Mb:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">arabidopsis</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz"</span></span>
+<span><span class="va">knob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">arabidopsis</span>, region <span class="op">=</span> <span class="st">"Chr4:1,300,000-3,000,000"</span>, fold <span class="op">=</span> <span class="fl">50000</span>,</span>
+<span>                 haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"KBS-Mac-74#1"</span>, <span class="st">"Elh-2#1"</span>, <span class="st">"Nyl-7#1"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">knob</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span>name <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>TAIR10 <span class="op">=</span> <span class="st">"TAIR10 (Col-0)"</span>,</span>
+<span>                                             <span class="st">"KBS-Mac-74"</span> <span class="op">=</span> <span class="st">"KBS-Mac-74: as Col-0"</span>,</span>
+<span>                                             <span class="st">"Elh-2"</span> <span class="op">=</span> <span class="st">"Elh-2: other way"</span>,</span>
+<span>                                             <span class="st">"Nyl-7"</span> <span class="op">=</span> <span class="st">"Nyl-7: other way"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/inversion-megabase.png" alt="TAIR10 and KBS-Mac-74 run straight through 1.7 Mb of chr4, and Elh-2 and Nyl-7 loop back through the 1.2 Mb block in the middle"><div class="figcaption">TAIR10 and KBS-Mac-74 run straight through 1.7
+Mb of chr4, and Elh-2 and Nyl-7 loop back through the 1.2 Mb block in
+the middle</div>
+</div>
+<ul>
+<li>The label says what a haplotype does against the reference, not
+which order is older. Here the reference has the newer one: Col-0
+carries the inversion that made the knob hk4S, and Elh-2 and Nyl-7 have
+the older order (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5113708" class="external-link">Fransz et
+al. 2016</a>)</li>
+<li>Name a few haplotypes. The time a cut takes grows with its length
+times the haplotypes in it, whatever the <code>fold</code>, as the walks
+are read before they are folded</li>
+<li>Not every graph holds a large inversion as one. Where the graph’s
+builder did not align the inverted sequence, the walks end at its
+breakpoints, and the caption names each as a walk end</li>
+</ul>
+</div>
+<div class="section level3">
 <h3 id="genes-in-the-region">Genes in the region<a class="anchor" aria-label="anchor" href="#genes-in-the-region"></a>
 </h3>
 <p>A walk-file region has the reference’s coordinates, so a gene file
@@ -380,20 +414,32 @@ for the reference lines up with it. Give one to
 <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> as <code>genes</code>, a GFF3, GTF or BED
 file or a data frame, and the map draws the genes under the reference
 and names the genes each branch hits:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">c4</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/c4-genes.png" alt="The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb insertion is in an intron of C4A, the 32.7 kb deletion cuts C4A and C4B, and the 6.4 kb deletion is in an intron of C4B"><div class="figcaption">The C4 map over a lane with C4A, C4B and their
-neighbours: the 32.7 kb insertion is in an intron of C4A, the 32.7 kb
-deletion cuts C4A and C4B, and the 6.4 kb deletion is in an intron of
+<img src="../reference/figures/c4-genes.png" alt="The C4 map over a lane with C4A, C4B and their neighbours: the 32.7 kb added is in an intron of C4A, the 32.7 kb skip takes part of C4A and C4B, and the 6.4 kb skip is in an intron of C4B"><div class="figcaption">The C4 map over a lane with C4A, C4B and their
+neighbours: the 32.7 kb added is in an intron of C4A, the 32.7 kb skip
+takes part of C4A and C4B, and the 6.4 kb skip is in an intron of
 C4B</div>
 </div>
 <p>The labels now say that the extra copy starts in an intron of C4A,
-that the 32.7 kb deletion runs from C4A into C4B, and that the 6.4 kb
-deletion is in an intron of C4B, where the HERV is. <a href="plotting.html#genes">Genes</a> in the Plotting article lists the
+that the 32.7 kb skip runs from C4A into C4B, and that the 6.4 kb skip
+is in an intron of C4B, where the HERV is. <a href="plotting.html#genes">Genes</a> in the Plotting article lists the
 file formats and how a bgzipped, indexed file is read for the region
 alone.</p>
+<p>The same lane shows a gene that a haplotype skips whole. HG01258#2
+skips the 70.3 kb that hold RHD, the gene of the Rh blood group’s D
+antigen:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rhd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:25,240,000-25,360,000"</span>, fold <span class="op">=</span> <span class="fl">5000</span>,</span>
+<span>                haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG01258#2"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">rhd</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/rhd.png" alt="GRCh38 and CHM13 run through the block that holds RHD, and HG01258#2 skips it under the label skips 70.3 kb, 1 haplotype: in an intron of RSRP1 · skips RHD"><div class="figcaption">GRCh38 and CHM13 run through the block that
+holds RHD, and HG01258#2 skips it under the label skips 70.3 kb, 1
+haplotype: in an intron of RSRP1 · skips RHD</div>
+</div>
 <p>Limitations of <code>fold</code>:</p>
 <ul>
 <li>
@@ -413,8 +459,8 @@ both are drawn reversed</li>
 <li>A haplotype can leave the window through a jump that has no steps in
 the cut. That haplotype is drawn as stopping, and the caption names a
 branch of kind <code>other</code> at the place it stops</li>
-<li>Variants are not nested. An insertion with a variant inside it is
-drawn as another allele of the insertion</li>
+<li>Variants are not nested. Added sequence with a variant inside it is
+drawn as another allele of it</li>
 <li>When an edge of the window falls inside an inversion, the label
 marks the inversion as continuing past the window and gives the length
 of the part inside</li>

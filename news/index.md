@@ -1,6 +1,37 @@
 # Changelog
 
-## ggtubemap (development version)
+## ggtubemap 0.3.0
+
+- **Breaking:** the labels of a graph read with `fold` say what a
+  haplotype’s path does, `skips 45.5 kb, 306 haplotypes` and
+  `adds 32.7 kb, 1 haplotype`, where they said `deletion` and
+  `insertion`, and a gene under a skip reads
+  `skips part of GSTM2 · skips GSTM1`, where it read `cuts` and
+  `deletes`. The graph can have a haplotype skip the reference’s copy of
+  a gene that it has elsewhere: HG00128#2 skips GRCh38’s GSTM1 and has
+  the gene 18 kb further on. Code that matches the text of `label`,
+  `group_label`, `genes` or a shape’s `allele` needs the new words. The
+  `kind` column keeps its values
+
+- The bundle is built from `@gmod/gfa-tabix` 14.9.0 and
+  `@jbrowse/graph-fold` 6.3.1
+
+- [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) with
+  `fold` reads a wide window in about a third of the time, with the same
+  result: 5 Mb of the MHC in four haplotypes takes 3.7 s where it took
+  11.6 s. It folds from the stretches of reference each walk reads and
+  no longer decodes every step, and text is no longer decoded a
+  character at a time, which speeds up a read without `fold` too
+
+- The ruler of a map drawn to a linear scale, as a folded one is, has
+  ticks at round positions, such as 72,300,000, chosen for the part in
+  view, where they were at the start of a node or any multiple of 100.
+  [`scale_x_tubemap()`](https://gmod.org/ggtubemap/reference/scale_x_tubemap.md)
+  takes `xlim`, for a map zoomed in on a custom plot
+
+- A folded map of many tracks lays out in about a third of the time, and
+  [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md) reads
+  a plain GFA file about four times as fast
 
 - A tube layer given a fixed `fill` strokes its seams in that fill, and
   one given a fixed translucent `alpha`, a gradient or `fill = NA`
@@ -52,18 +83,18 @@
   GFF3, GTF or BED file or a data frame, as ggbandage’s
   `bandage_layout()` does. Each is drawn in the gene lane along its
   haplotype’s walk, exons included, so a further copy of a gene in
-  inserted sequence has its name: the insertion of HG01978#2 at C4 has
+  inserted sequence has its name: the sequence HG01978#2 adds at C4 has
   `C4A · HG01978#2` under it
 
-  - A gene that starts on the reference’s nodes and ends in the
-    insertion is one line across both
+  - A gene that starts on the reference’s nodes and ends in the added
+    sequence is one line across both
   - Every gene given is drawn, in rows for each haplotype under the
     reference’s. ggbandage leaves one mostly on the reference’s nodes to
     `genes`, but the gene there can have another name: HG01978#2’s first
     C4B is on the nodes of GRCh38’s C4A
   - The label of a folded map’s branch says how much of the gene is in
     it:
-    `insertion 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds 87% of C4A and 13% of C4B in HG01978#2`.
+    `adds 32.7 kb, 1 haplotype: in an intron of GRCh38's C4A · holds 87% of C4A and 13% of C4B in HG01978#2`.
     It says so only for haplotypes that have the branch and whose genes
     were given
   - The layout’s `branches` gain `haplotype_genes`, that text, and
@@ -127,7 +158,7 @@
 
   - A label that counts its haplotypes among those with a walk across
     the variant’s site says so,
-    `deletion 45.5 kb, 263 of 406 spanning haplotypes`, where it said
+    `skips 45.5 kb, 263 of 406 spanning haplotypes`, where it said
     `263 of 406 haplotypes`
   - With `cluster = TRUE`, `junction` branches at one place whose
     lengths are less than `fold` apart or within a tenth of the longer
@@ -167,8 +198,8 @@
 
 - A folded map draws one label for variants of one kind and like size
   whose breakpoints are within 50 bp,
-  `deletion 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes`, with a
-  line to each, where it drew one for each variant. The groups are
+  `skips 4 kb to 4.1 kb (3 nearby alleles), 12 haplotypes`, with a line
+  to each, where it drew one for each variant. The groups are
   [@jbrowse/graph-fold](https://github.com/GMOD/graph-fold) 4.8.0’s
   `branchGroups()`, as haplotubemap’s are. No variant is merged:
   [`read_gfa()`](https://gmod.org/ggtubemap/reference/read_gfa.md)’s
@@ -187,8 +218,8 @@
   branch `label` comes from its `branchLabels()`, as haplotubemap’s
   does. Where fewer haplotypes than the fold took have a walk across a
   branch’s site, the label counts its carriers among those that do,
-  `deletion 45.5 kb, 263 of 406 haplotypes`, and the branches table’s
-  new `crossing` column says how many cross it, `NA` where all do. The
+  `skips 45.5 kb, 263 of 406 haplotypes`, and the branches table’s new
+  `crossing` column says how many cross it, `NA` where all do. The
   reference is not counted among them, as in a VCF’s `AN`
 
 - The bundle lays out with

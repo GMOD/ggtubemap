@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,14 +86,14 @@ among the reads given, and the one haplotype whose path takes every node
 and edge of the read</li>
 <li>
 <code>allele</code> on a folded graph. It lists the variants on the
-path of the track, such as <code>deletion 45.5 kb</code>
+path of the track, such as <code>skips 45.5 kb</code>
 </li>
 </ul>
 <p>Map any of these columns, or a column you add. With one panel per
-sample, each panel shows the genotype of that sample. At the chr1
-deletion from <a href="walk-files.html#fold-small-variants">From a walk
-file</a>, both haplotypes of HG00099 have the 45.5 kb deletion, one
-haplotype of HG002 has it, and neither haplotype of HG00290 has it:</p>
+sample, each panel shows the genotype of that sample. At the chr1 skip
+from <a href="walk-files.html#fold-small-variants">From a walk file</a>,
+both haplotypes of HG00099 skip the 45.5 kb, one haplotype of HG002
+does, and neither haplotype of HG00290 has it:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"</span></span>
 <span><span class="va">samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HG00099"</span>, <span class="st">"HG002"</span>, <span class="st">"HG00290"</span><span class="op">)</span></span>
@@ -104,15 +104,15 @@ haplotype of HG002 has it, and neither haplotype of HG00290 has it:</p>
 <span><span class="op">)</span></span>
 <span><span class="va">allele</span> <span class="op">&lt;-</span> <span class="va">genotypes</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">allele</span></span>
 <span><span class="va">genotypes</span><span class="op">$</span><span class="va">shapes</span><span class="op">$</span><span class="va">carries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">allele</span> <span class="op">==</span> <span class="st">"GRCh38"</span>, <span class="st">"GRCh38"</span>,</span>
-<span>                                   <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">allele</span>, <span class="st">"deletion"</span><span class="op">)</span>, <span class="st">"the deletion"</span>, <span class="st">"no deletion"</span><span class="op">)</span><span class="op">)</span></span>
+<span>                                   <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">allele</span>, <span class="st">"skips"</span><span class="op">)</span>, <span class="st">"skips 45.5 kb"</span>, <span class="st">"reads it"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">genotypes</span>, tubes <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">carries</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"the deletion"</span> <span class="op">=</span> <span class="st">"#dc2626"</span>,</span>
-<span>                               <span class="st">"no deletion"</span> <span class="op">=</span> <span class="st">"#60a5fa"</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_fill_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"black"</span>, <span class="st">"skips 45.5 kb"</span> <span class="op">=</span> <span class="st">"#dc2626"</span>,</span>
+<span>                               <span class="st">"reads it"</span> <span class="op">=</span> <span class="st">"#60a5fa"</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>                    guide <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>order <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 deletion, a panel each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of HG00290’s"><div class="figcaption">Three samples at the chr1 deletion, a panel
-each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s
-does, and neither of HG00290’s</div>
+<img src="../reference/figures/deletion-genotypes.png" alt="Three samples at the chr1 skip, a panel each: HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s does, and neither of HG00290’s"><div class="figcaption">Three samples at the chr1 skip, a panel each:
+HG00099’s two haplotypes both skip the 45.5 kb, one of HG002’s does, and
+neither of HG00290’s</div>
 </div>
 <p>Pass mappings in the <code>tubes</code> and <code>reads</code>
 arguments of <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>. A tube layer added to the plot
@@ -214,20 +214,21 @@ genes:</p>
 <span>                 haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG002#1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scale_fill_tubemap.html">scale_fill_tubemap</a></span><span class="op">(</span>name <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>GRCh38 <span class="op">=</span> <span class="st">"GRCh38: has GSTM1"</span>,</span>
 <span>                                                      <span class="st">"HG002#1"</span> <span class="op">=</span> <span class="st">"HG002#1: has GSTM1"</span>,</span>
-<span>                                                      CHM13 <span class="op">=</span> <span class="st">"CHM13: lacks GSTM1"</span><span class="op">)</span><span class="op">)</span></span>
+<span>                                                      CHM13 <span class="op">=</span> <span class="st">"CHM13: skips GSTM1"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">gstm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="va">key</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/genes-without.png" alt="CHM13 skips 18.4 kb that GRCh38 and HG002#1 run through, under the label deletion 18.4 kb, 1 haplotype"><div class="figcaption">CHM13 skips 18.4 kb that GRCh38 and HG002#1 run
-through, under the label deletion 18.4 kb, 1 haplotype</div>
+<img src="../reference/figures/genes-without.png" alt="CHM13 skips 18.4 kb that GRCh38 and HG002#1 run through, under the label skips 18.4 kb, 1 haplotype"><div class="figcaption">CHM13 skips 18.4 kb that GRCh38 and HG002#1 run
+through, under the label skips 18.4 kb, 1 haplotype</div>
 </div>
-<p>The map shows an 18.4 kb deletion in CHM13. With a gene file, it also
-shows that the deleted block holds GSTM1:</p>
+<p>The map shows that CHM13 skips 18.4 kb. With a gene file, it also
+shows that the skipped block holds GSTM1:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">gstm</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="va">key</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/genes.png" alt="The same map over a lane with GSTM2, GSTM1 and GSTM5: the deletion’s label now reads cuts GSTM2 · deletes GSTM1"><div class="figcaption">The same map over a lane with GSTM2, GSTM1 and
-GSTM5: the deletion’s label now reads cuts GSTM2 · deletes GSTM1</div>
+<img src="../reference/figures/genes.png" alt="The same map over a lane with GSTM2, GSTM1 and GSTM5: the skip’s label now reads skips part of GSTM2 · skips GSTM1"><div class="figcaption">The same map over a lane with GSTM2, GSTM1 and
+GSTM5: the skip’s label now reads skips part of GSTM2 · skips
+GSTM1</div>
 </div>
 <p>Genes add two things to a map:</p>
 <ul>
@@ -243,7 +244,7 @@ names the marks the map has: the pale line is a “spacer (0 bp)” and a
 stub “rest not shown”. <code>+ guides(gene_mark = "none")</code> removes
 that row, and <code>+ guides(tube_mark = "none")</code> the one for pale
 tubes, “no sequence here”: a tube is pale where it passes a node without
-reading it, as over a deletion or on its way round an inversion</li>
+reading it, as over a skip or on its way round an inversion</li>
 <li>
 <strong>A line for each pass.</strong> Where the reference turns
 back, as round a circular genome or through a repeat it reads twice,
@@ -255,11 +256,14 @@ meet. The lane has 12 rows at most; the caption counts and names the
 genes it had no room for</li>
 <li>
 <strong>Gene names in the branch labels</strong>, on a graph read
-with <code>fold</code>. A branch <code>deletes</code> or
-<code>inverts</code> a gene it holds whole, and <code>cuts</code> or
-<code>breaks</code> one it ends inside. A branch that lies inside one
-gene is <code>in an intron of</code> or <code>in an exon of</code> it. A
-label lists four genes and counts the rest</li>
+with <code>fold</code>. A branch <code>skips</code> or
+<code>inverts</code> a gene it holds whole, and
+<code>skips part of</code> or <code>breaks</code> one it ends inside. A
+haplotype that skips the reference’s copy of a gene can have the gene
+elsewhere: give its own genes as <code>haplotype_genes</code> to see
+one. A branch that lies inside one gene is <code>in an intron of</code>
+or <code>in an exon of</code> it. A label lists four genes and counts
+the rest</li>
 </ul>
 <div class="section level3">
 <h3 id="gene-files">Gene files<a class="anchor" aria-label="anchor" href="#gene-files"></a>
@@ -382,8 +386,8 @@ dropped</li>
 </h3>
 <p>A gene file of the reference has no genes on sequence the reference
 lacks. HG01978#2 has three C4 genes and GRCh38 has two, and the HPRC
-graph has the third as a 32.7 kb insertion. Pass the haplotype’s own
-genes as <code>haplotype_genes</code> to draw them there:</p>
+graph has the third as 32.7 kb of added sequence. Pass the haplotype’s
+own genes as <code>haplotype_genes</code> to draw them there:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">own</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"HG01978_2.C4.bed"</span>, package <span class="op">=</span> <span class="st">"ggtubemap"</span><span class="op">)</span></span>
 <span><span class="va">third</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr6:31,972,047-32,055,647"</span>, fold <span class="op">=</span> <span class="fl">1000</span>,</span>
@@ -397,22 +401,22 @@ detour</div>
 </div>
 <ul>
 <li>
-<strong>A line follows the haplotype’s walk.</strong> The insertion
-starts inside C4A, so the first 2.7 kb of HG01978#2’s C4A are on a node
-it shares with GRCh38 and the rest are in the insertion. The gene is one
-line across both, pale between the nodes</li>
+<strong>A line follows the haplotype’s walk.</strong> The added
+sequence starts inside C4A, so the first 2.7 kb of HG01978#2’s C4A are
+on a node it shares with GRCh38 and the rest are in the added sequence.
+The gene is one line across both, pale between the nodes</li>
 <li>
 <strong>Every gene in the file is drawn</strong>, in rows under the
-reference’s. HG01978#2’s first C4B starts in the insertion and ends on
-the nodes of GRCh38’s C4A. The three lines show that HG01978#2 has one
-C4A and two C4B</li>
+reference’s. HG01978#2’s first C4B starts in the added sequence and ends
+on the nodes of GRCh38’s C4A. The three lines show that HG01978#2 has
+one C4A and two C4B</li>
 <li>
-<strong>The branch label gives the share of each gene in the
-insertion</strong>, here
+<strong>The branch label gives the share of each gene in the added
+sequence</strong>, here
 <code>holds 87% of C4A and 13% of C4B in HG01978#2</code>, and says
-<code>GRCh38's C4A</code> of the gene the insertion is in. A branch that
-many haplotypes have is counted as before, and the genes are given for
-the haplotypes in <code>haplotype_genes</code> alone</li>
+<code>GRCh38's C4A</code> of the gene the added sequence is in. A branch
+that many haplotypes have is counted as before, and the genes are given
+for the haplotypes in <code>haplotype_genes</code> alone</li>
 <li>
 <code>haplotype_genes</code> takes a GFF3, GTF or BED file, which is
 read whole, or a data frame with a <code>contig</code>,
