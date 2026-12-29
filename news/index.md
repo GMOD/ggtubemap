@@ -11,9 +11,9 @@
   `skips part of GSTM2 · skips GSTM1`, where it read `cuts` and
   `deletes`. The graph can have a haplotype skip the reference’s copy of
   a gene that it has elsewhere: HG00128#2 skips GRCh38’s GSTM1 and has
-  the gene 18 kb further on. Code that matches the text of `label`,
-  `group_label`, `genes` or a shape’s `allele` needs the new words. The
-  `kind` column keeps its values
+  the gene on sequence it adds right after. Code that matches the text
+  of `label`, `group_label`, `genes` or a shape’s `allele` needs the new
+  words. The `kind` column keeps its values
 
 - The bundle is built from `@gmod/gfa-tabix` 14.9.0 and
   `@jbrowse/graph-fold` 6.3.1
