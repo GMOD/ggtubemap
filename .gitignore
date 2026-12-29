@@ -5,3 +5,4 @@ node_modules/
 .claude/worktrees/
 site/
 Rplots.pdf
+tests/testthat/_problems/
