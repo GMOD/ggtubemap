@@ -373,12 +373,53 @@ HG00133#1 skips the 6.4 kb HERV</div>
 </div>
 </div>
 <div class="section level3">
+<h3 id="many-haplotypes-at-a-locus-with-many-copies">Many haplotypes at a locus with many copies<a class="anchor" aria-label="anchor" href="#many-haplotypes-at-a-locus-with-many-copies"></a>
+</h3>
+<p>Folding leaves some regions with too many tubes to tell apart. The
+amylase genes are copied in blocks that haplotypes repeat, skip and turn
+around, so 250 kb of chr1 still has 102 tubes at
+<code>fold = 5000</code>:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
+<span><span class="va">amy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:103,550,000-103,800,000"</span>, fold <span class="op">=</span> <span class="fl">5000</span>,</span>
+<span>                cluster <span class="op">=</span> <span class="cn">TRUE</span>, unabridged <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">amy</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/amylase-all.png" alt="The amylase region in 463 haplotypes folded at 5 kb: 102 tubes loop over each other under about 40 lines of labels"><div class="figcaption">The amylase region in 463 haplotypes folded at 5
+kb: 102 tubes loop over each other under about 40 lines of labels</div>
+</div>
+<p>With <code>min_haplotypes = 10</code>, the map draws the reference
+and the nine tubes of ten haplotypes or more:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">amy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:103,550,000-103,800,000"</span>, fold <span class="op">=</span> <span class="fl">5000</span>,</span>
+<span>                cluster <span class="op">=</span> <span class="cn">TRUE</span>, unabridged <span class="op">=</span> <span class="cn">TRUE</span>, min_haplotypes <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">amy</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="../reference/figures/amylase.png" alt="The same region with the tubes of ten haplotypes or more: the largest, of 132 haplotypes, runs along the top, skips the 94.2 kb with AMY1A and AMY1B, and turns back to repeat 17.5 kb"><div class="figcaption">The same region with the tubes of ten haplotypes
+or more: the largest, of 132 haplotypes, runs along the top, skips the
+94.2 kb with AMY1A and AMY1B, and turns back to repeat 17.5 kb</div>
+</div>
+<ul>
+<li>Those tubes have 299 of the 463 haplotypes and 11 of the 82
+variants. The caption gives both counts, so keep it with the figure</li>
+<li>A skip is not a count of gene copies. Of the haplotypes that span
+the 94.2 kb with AMY1A and AMY1B, 373 of 452 skip it, and about 70% of
+those add a stretch of more than 50 kb elsewhere in the region. The map
+does not say whether that sequence has a copy of a gene</li>
+<li>
+<code>unabridged = TRUE</code> reads the sequence of every
+haplotype. By default 132 of these haplotypes have stretches that are
+not read. Each of those stretches stays on a tube of its own, so the map
+has 189 tubes</li>
+</ul>
+</div>
+<div class="section level3">
 <h3 id="a-megabase-or-more">A megabase or more<a class="anchor" aria-label="anchor" href="#a-megabase-or-more"></a>
 </h3>
 <p>A larger window needs a larger <code>fold</code>. These 1.7 Mb of
 <em>Arabidopsis</em> chr4, from a graph of 27 assemblies, are folded at
 50 kb, and what is left is one inversion of 1.2 Mb:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">arabidopsis</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz"</span></span>
 <span><span class="va">knob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">arabidopsis</span>, region <span class="op">=</span> <span class="st">"Chr4:1,300,000-3,000,000"</span>, fold <span class="op">=</span> <span class="fl">50000</span>,</span>
 <span>                 haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"KBS-Mac-74#1"</span>, <span class="st">"Elh-2#1"</span>, <span class="st">"Nyl-7#1"</span><span class="op">)</span><span class="op">)</span></span>
@@ -414,7 +455,7 @@ for the reference lines up with it. Give one to
 <code><a href="../reference/tubemap_layout.html">tubemap_layout()</a></code> as <code>genes</code>, a GFF3, GTF or BED
 file or a data frame, and the map draws the genes under the reference
 and names the genes each branch hits:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="st">"https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">c4</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
@@ -431,7 +472,7 @@ alone.</p>
 <p>The same lane shows a gene that a haplotype skips whole. HG01258#2
 skips the 70.3 kb that hold RHD, the gene of the Rh blood group’s D
 antigen:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rhd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_gfa.html">read_gfa</a></span><span class="op">(</span><span class="va">genome</span>, region <span class="op">=</span> <span class="st">"chr1:25,240,000-25,360,000"</span>, fold <span class="op">=</span> <span class="fl">5000</span>,</span>
 <span>                haplotypes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHM13#0"</span>, <span class="st">"HG01258#2"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">rhd</span>, genes <span class="op">=</span> <span class="va">genes</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
