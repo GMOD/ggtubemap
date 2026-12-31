@@ -176,6 +176,14 @@ save("rhd.png", tubemap_layout(rhd_cut, genes = genes), gallery, legend = 0.7,
                                                         CHM13 = "CHM13: has RHD",
                                                         "HG01258#2" = "HG01258#2: skips RHD")))
 
+amylase_figure <- function(name, legend, ...) {
+  cut <- read_gfa(genome, region = "chr1:103,550,000-103,800,000", fold = 5000,
+                  cluster = TRUE, unabridged = TRUE, ...)
+  save(name, tubemap_layout(cut, genes = genes), 9, legend = legend)
+}
+amylase_figure("amylase-all.png", 0.9)
+amylase_figure("amylase.png", 1.1, min_haplotypes = 10)
+
 arabidopsis <- "https://jbrowse.org/demos/arabidopsis_pangenome/arabidopsis-tair10-mc.TAIR10.walks.gz"
 knob_cut <- read_gfa(arabidopsis, region = "Chr4:1,300,000-3,000,000", fold = 50000,
                      haplotypes = c("KBS-Mac-74#1", "Elh-2#1", "Nyl-7#1"))

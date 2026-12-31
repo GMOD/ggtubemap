@@ -272,6 +272,42 @@ autoplot(tubemap_layout(c4)) +
 
 ![C4 in four haplotypes: HG01081#1 takes a 32.7 kb detour for a third copy, HG00146#2 skips 32.7 kb for one copy, and HG00133#1 skips the 6.4 kb HERV](../man/figures/c4.png)
 
+### Many haplotypes at a locus with many copies
+
+Folding leaves some regions with too many tubes to tell apart. The amylase genes
+are copied in blocks that haplotypes repeat, skip and turn around, so 250 kb of
+chr1 still has 102 tubes at `fold = 5000`:
+
+```r
+genes <- "https://jbrowse.org/demos/haplotubemap/grch38-refseq-genes.bed.gz"
+amy <- read_gfa(genome, region = "chr1:103,550,000-103,800,000", fold = 5000,
+                cluster = TRUE, unabridged = TRUE)
+autoplot(tubemap_layout(amy, genes = genes))
+```
+
+![The amylase region in 463 haplotypes folded at 5 kb: 102 tubes loop over each other under about 40 lines of labels](../man/figures/amylase-all.png)
+
+With `min_haplotypes = 10`, the map draws the reference and the nine tubes of ten
+haplotypes or more:
+
+```r
+amy <- read_gfa(genome, region = "chr1:103,550,000-103,800,000", fold = 5000,
+                cluster = TRUE, unabridged = TRUE, min_haplotypes = 10)
+autoplot(tubemap_layout(amy, genes = genes))
+```
+
+![The same region with the tubes of ten haplotypes or more: the largest, of 132 haplotypes, runs along the top, skips the 94.2 kb with AMY1A and AMY1B, and turns back to repeat 17.5 kb](../man/figures/amylase.png)
+
+- Those tubes have 299 of the 463 haplotypes and 11 of the 82 variants. The
+  caption gives both counts, so keep it with the figure
+- A skip is not a count of gene copies. Of the haplotypes that span the 94.2 kb
+  with AMY1A and AMY1B, 373 of 452 skip it, and about 70% of those add a stretch
+  of more than 50 kb elsewhere in the region. The map does not say whether that
+  sequence has a copy of a gene
+- `unabridged = TRUE` reads the sequence of every haplotype. By default 132 of
+  these haplotypes have stretches that are not read. Each of those stretches
+  stays on a tube of its own, so the map has 189 tubes
+
 ### A megabase or more
 
 A larger window needs a larger `fold`. These 1.7 Mb of *Arabidopsis* chr4, from
