@@ -1,5 +1,16 @@
 # ggtubemap (development version)
 
+- A variant across the edge of the window has its size in a graph read with
+  `fold`, as in `skips 8.7 kb, continues past the window, 46 haplotypes`. It was
+  a `walk end` with no size
+- In a graph read with `fold`, reference outside the window is no longer counted
+  as sequence a haplotype adds. A window inside an inversion had `junction`
+  branches for it. An inversion that turns outside the window has no branch:
+  read a wider region to see it
+- `read_gfa()` with `fold` takes a haplotype that skips the whole window in
+  `unabridged`. It was an error that no haplotype there has the name
+- The bundle is built from `@gmod/gfa-tabix` 14.11.1
+
 # ggtubemap 0.3.0
 
 - **Breaking:** the labels of a graph read with `fold` say what a haplotype's

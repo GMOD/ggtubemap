@@ -208,6 +208,22 @@ function walkStretches(steps, { sequence, counted }, fold) {
   )
 }
 
+// A walk's steps but for those of its own before its first reference step and
+// after its last that no folded node holds, and the bp of the first. graph-fold
+// counts their bp as `outerBp`, which is on both ends together
+function drawnSteps(steps, sequence, outerBp, onBackbone) {
+  if (!(outerBp > 0) || sequence.length === 0) {
+    return { drawn: steps, before: 0 }
+  }
+  const isReference = step => onBackbone.has(nodeName(step))
+  const first = steps.findIndex(step => step.place !== undefined)
+  const last = steps.reduce((at, step, i) => (step.place === undefined ? at : i), -1)
+  const from = first > 0 && isReference(sequence[0]) ? first : 0
+  const to = last >= 0 && isReference(sequence.at(-1)) ? last + 1 : steps.length
+  const bpOf = part => part.reduce((sum, step) => sum + step.length, 0)
+  return { drawn: steps.slice(from, to), before: bpOf(steps.slice(0, from)) }
+}
+
 // What each step of the graph is, looked up once for all the walks that take
 // it: its bp, its place on the reference and the branches that hold its node
 function stepReader(lengthOf, places, members, onBackbone) {
@@ -240,19 +256,20 @@ function stepReader(lengthOf, places, members, onBackbone) {
 // Every walk whose index `isDrawn` takes but the reference, the first, as columns: from `start` on its
 // contig, 0-based, `length` bases of `walk` lie on the folded `node` from the
 // offset `from` to `to`, which counts down where the walk reads the node in
-// `reverse`. A walk's stretches cover it, and one merged away has `from` equal
-// to `to`. Undefined where one cannot be placed. `stepsOf` gives a walk's steps
+// `reverse`. A walk's stretches cover it but for sequence of its own past its
+// ends that the fold draws nowhere, and one merged away has `from` equal to `to`. Undefined where one cannot be placed. `stepsOf` gives a walk's steps
 function placedWalks(walks, result, isDrawn, fold, stepsOf) {
   const table = { walk: [], node: [], start: [], length: [], from: [], to: [], reverse: [] }
   for (const [w, walk] of walks.entries()) {
     if (w > 0 && isDrawn(w)) {
-      const { track, steps } = result.walks[w]
+      const { track, steps, outerBp } = result.walks[w]
       const folded = { sequence: result.tracks[track].sequence, counted: steps }
-      const stretches = walkStretches(stepsOf(w), folded, fold)
+      const { drawn, before } = drawnSteps(stepsOf(w), folded.sequence, outerBp, fold.onBackbone)
+      const stretches = walkStretches(drawn, folded, fold)
       if (stretches === undefined) {
         return undefined
       }
-      let start = walk.indexOfFirstBase ?? 0
+      let start = (walk.indexOfFirstBase ?? 0) + before
       for (const stretch of stretches) {
         const row = { walk: walk.name, start, ...stretch }
         for (const key in table) {

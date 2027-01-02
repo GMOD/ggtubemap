@@ -4,6 +4,7 @@
 import {
   CUT_PRESETS,
   departureKind,
+  foldGraphInput,
   RunsRefusedError,
   hollowByHaplotype,
   hollowWalks,
@@ -103,7 +104,8 @@ function lengthOnly(abridged, region) {
 // A figure's cut: the browser readers' rules, so a region draws the graph they
 // draw, with the budgets a browser window sets lifted, since R asks for one
 // region and waits for it; `unabridged` is the reader's option of that name,
-// and `limits` any of its budgets to hold the cut to
+// and `limits` any of its budgets to hold the cut to. `toFold` asks for the cut
+// that `fold` folds, as it is before the fold
 globalThis.cutWalks = async function ({
   file,
   region,
@@ -117,12 +119,13 @@ globalThis.cutWalks = async function ({
   fold,
   cluster,
   minHaplotypes,
+  toFold = fold !== undefined,
 }) {
   const reader = new WalkFile({
     walksFilehandle: openFile(file),
     idxFilehandle: openFile(file.replace(/(?=$|[?#])/, '.idx')),
   })
-  const { references } = await reader.getHeader()
+  const { references, revisited, holes } = await reader.getHeader()
   const sample = references[0] ?? ''
   const anchor = await reader.getSequenceName(sample, refName)
   if (anchor === undefined) {
@@ -133,6 +136,9 @@ globalThis.cutWalks = async function ({
   }
   const options = {
     ...CUT_PRESETS.figure,
+    // a fold takes reference outside the window for sequence the walk adds. It
+    // refuses a reference that passes a node twice, and the cut is drawn as it is
+    ...(toFold && !(revisited > 0) ? { contained: true } : {}),
     ...limits,
     ...(context === undefined ? {} : { context }),
     unabridged,
@@ -174,6 +180,7 @@ globalThis.cutWalks = async function ({
     tracks: tracksOf(tables, anchor),
     absent: absentDepartures(fragments, departures),
     abridged: lengthOnly(cutRange.abridged, region),
+    ...(toFold ? foldEnds(cutRange, anchor, holes) : {}),
   }
   return JSON.stringify(
     fold === undefined
@@ -186,6 +193,26 @@ globalThis.cutWalks = async function ({
         }),
   )
 }
+
+// What each walk of a cut does past its two ends, by which a fold sizes a variant
+// across the edge of the window, or why the cut cannot be folded, as where the
+// reference has a hole in it
+function foldEnds(cut, refName, holes) {
+  const columns = end => Object.fromEntries(Object.entries(end).map(([key, held]) => [key, [...held]]))
+  try {
+    const { ends } = foldGraphInput({
+      tables: cut.tables(),
+      refName,
+      holes: holes.filter(hole => hole.refName === refName),
+    }).options
+    return { ends: { before: columns(ends.before), after: columns(ends.after) } }
+  } catch (error) {
+    return { fold_refused: error.message }
+  }
+}
+
+// JSON has null for the NaN of an end with no place
+const placed = end => ({ ...end, pos: end.pos.map(pos => pos ?? NaN), ownBp: end.ownBp.map(bp => bp ?? NaN) })
 
 // The window folded from its walks' runs, the stretches of reference each reads
 // and the bp of its own between them, with no step decoded or node made: a wide
@@ -245,9 +272,13 @@ globalThis.foldCut = function (requestJson) {
   )
 }
 
-function foldedCut({ nodes, tracks, absent, abridged }, options) {
+function foldedCut({ nodes, tracks, absent, abridged, ends, fold_refused: refused }, options) {
   return {
-    ...foldedWindow(nodes, tracks, options),
+    ...foldedWindow(nodes, tracks, {
+      ...options,
+      refused,
+      ...(ends === undefined ? {} : { ends: { before: placed(ends.before), after: placed(ends.after) } }),
+    }),
     drawn: tracks.map(t => t.name),
     absent,
     abridged,
@@ -386,14 +417,14 @@ function branchesRead(result, walks, part) {
 
 // The window with its small variation merged into the reference by
 // @jbrowse/graph-fold, or as it came with the reason it cannot be folded
-function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
+function foldedWindow(nodes, tracks, { minHaplotypes, refused, ...options }) {
   const walks = tracks.map(t => ({
     name: t.name,
     sequence: t.sequence,
     indexOfFirstBase: t.index_of_first_base,
     ...(t.name === undefined ? {} : { haplotype: t.name.split('#', 2).join('#') }),
   }))
-  const result = foldGraph(
+  const result = refused === undefined ? foldGraph(
     nodes.name.map((name, i) => ({
       name,
       sequenceLength: nodes.sequence_length[i],
@@ -401,7 +432,12 @@ function foldedWindow(nodes, tracks, { minHaplotypes, ...options }) {
     })),
     walks,
     options,
-  )
+  ) : {
+    folded: false,
+    reason: refused,
+    threshold: options.threshold,
+    haplotypes: new Set(walks.map((walk, i) => walk.haplotype ?? i)).size,
+  }
   return result.folded
     ? foldedResult(result, walks, minHaplotypes, options, isDrawn =>
         foldedWalks(nodes, walks, result, isDrawn),

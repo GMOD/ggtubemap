@@ -11,7 +11,7 @@
     "update-deps": "tools/update-deps.sh"
   },
   "devDependencies": {
-    "@gmod/gfa-tabix": "^14.10.0",
+    "@gmod/gfa-tabix": "^14.11.1",
     "@gmod/tabix": "^3.13.4",
     "@jbrowse/graph-fold": "^6.3.2",
     "@jbrowse/tubemap-core": "10.1.0",

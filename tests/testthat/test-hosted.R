@@ -85,7 +85,8 @@ test_that("the walk-files article's deletion and inversion fold to the branches 
   expect_true("skips 45.5 kb, 306 haplotypes" %in% del$branches$label)
   expect_true("adds 8.9 kb to 9.5 kb (cluster of 56 alleles), 129 haplotypes" %in%
                 del$branches$label)
-  expect_equal(nrow(del$nodes), 8)
+  expect_true("skips 8.7 kb, continues past the window, 46 haplotypes" %in% del$branches$label)
+  expect_equal(nrow(del$nodes), 9)
   expect_length(del$tracks, 6)
   unclustered <- read_gfa(url, region = "chr1:72,298,000-72,349,000", fold = 1000)
   expect_equal(sum(unclustered$branches$kind == "insertion"), 56)
