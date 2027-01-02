@@ -11,7 +11,7 @@ follows the paths. A walk is named in PanSN form, sample#haplotype#contig."></he
 
     <a class="navbar-brand me-2" href="../index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,9 @@ or <code>list(only = )</code>, which ask for that. A haplotype read for certain
 that is too large to read, or whose sequence could not be read, is an
 error, and so is a name that matches no haplotype of the cut. A stretch
 not read is one node of its length with no sequence, <code>TRUE</code> in the
-<code>abridged</code> column of <code>nodes</code>.</p></dd>
+<code>abridged</code> column of <code>nodes</code>. With <code>fold</code> it has no node of its own: the
+fold goes by length, so its haplotype counts among those with a variant at
+its place, as it would if the sequence were read.</p></dd>
 
 
 <dt id="arg-context">context<a class="anchor" aria-label="anchor" href="#arg-context"></a></dt>
@@ -173,7 +175,7 @@ nothing drawn. The columns of <code>branches</code> are:</p><ul><li><p><code>kin
 <code>deletion</code> is a stretch of the reference that the walk skips; the
 haplotype can have a copy of it elsewhere, so its label says "skips"</p></li>
 <li><p><code>form</code>, what it is: <code>detour</code>, <code>departure</code>, <code>walk-end</code>, <code>repeat</code>,
-<code>out-of-order</code>, <code>inversion</code>, <code>overhang</code>, <code>junction</code> or <code>length-only</code>,
+<code>out-of-order</code>, <code>inversion</code>, <code>strand-switch</code>, <code>overhang</code> or <code>junction</code>,
 as graph-fold names them; <code>label</code> names an <code>other</code> by its form</p></li>
 <li><p><code>inserted_bp</code> and <code>deleted_bp</code></p></li>
 <li><p><code>ref_start</code> and <code>ref_end</code>, the first and last base of the reference it
@@ -217,9 +219,7 @@ counts, a row per track: <code>haplotypes</code>, and the least, median and most
 by which a haplotype differs from the nodes drawn (<code>folded_away_bp_min</code>,
 <code>folded_away_bp_median</code>, <code>folded_away_bp_max</code>), with its two halves, the
 bp inserted and skipped, in the <code>inserted_bp_</code> and <code>skipped_bp_</code> columns,
-and a <code>label</code> that says so in words. The <code>length_only_bp_</code> columns are
-the bp of sequence not read that the fold merged away, in stretches too
-short together to keep as a hollow box.</p>
+and a <code>label</code> that says so in words.</p>
 <p><code>walks</code> is where each haplotype's own bases lie on the folded nodes, which
 <code><a href="tubemap_layout.html">tubemap_layout()</a></code>'s <code>haplotype_genes</code> are placed by: the <code>length</code> bases
 from <code>start</code>, 0-based, on the contig <code>walk</code> lie on <code>node</code> from the offset

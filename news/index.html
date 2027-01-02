@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">ggtubemap</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,12 +38,16 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="ggtubemap-development-version">ggtubemap (development version)<a class="anchor" aria-label="anchor" href="#ggtubemap-development-version"></a></h2>
-<ul><li>A variant across the edge of the window has its size in a graph read with <code>fold</code>, as in <code>skips 8.7 kb, continues past the window, 46 haplotypes</code>. It was a <code>walk end</code> with no size</li>
-<li>In a graph read with <code>fold</code>, reference outside the window is no longer counted as sequence a haplotype adds. A window inside an inversion had <code>junction</code> branches for it. An inversion that turns outside the window has no branch: read a wider region to see it</li>
+<h2 class="pkg-version" data-toc-text="0.4.0" id="ggtubemap-040">ggtubemap 0.4.0<a class="anchor" aria-label="anchor" href="#ggtubemap-040"></a></h2>
+<ul><li>
+<strong>Breaking:</strong> the <code>tubes</code> of a folded graph have no <code>length_only_bp_min</code>, <code>length_only_bp_median</code> and <code>length_only_bp_max</code>, as no sequence is folded away for not being read</li>
+<li>A variant across the edge of the window has its size in a graph read with <code>fold</code>, as in <code>skips 8.7 kb, continues past the window, 46 haplotypes</code>. It was a <code>walk end</code> with no size</li>
+<li>In a graph read with <code>fold</code>, reference outside the window is no longer counted as sequence a haplotype adds. A window inside an inversion had <code>junction</code> branches for it. An inversion with one end in the window has a branch there, <code>strand switch at 75,206,200, 439 haplotypes</code>, of <code>form</code> <code>strand-switch</code>: read a wider region to see its size</li>
+<li>
+<code><a href="../reference/read_gfa.html">read_gfa()</a></code> with <code>fold</code> counts a haplotype whose sequence was not read, as one left out by <code>unabridged = FALSE</code>, with those that have a variant at its place. Each such stretch was a hollow box on a tube of its own, left out of the variant’s count: 22 of the 71 variants at the amylase genes were counted short</li>
 <li>
 <code><a href="../reference/read_gfa.html">read_gfa()</a></code> with <code>fold</code> takes a haplotype that skips the whole window in <code>unabridged</code>. It was an error that no haplotype there has the name</li>
-<li>The bundle is built from <code>@gmod/gfa-tabix</code> 14.11.1</li>
+<li>The bundle is built from <code>@gmod/gfa-tabix</code> 14.11.1 and <code>@jbrowse/graph-fold</code> 6.4.0</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="ggtubemap-030">ggtubemap 0.3.0<a class="anchor" aria-label="anchor" href="#ggtubemap-030"></a></h2>

@@ -108,32 +108,33 @@ as hollow marks that show only its length. `unabridged = c("HG00133#1")`
 reads one.
 
 The KIV-2 repeat of LPA is such a region: 33 kb of GRCh38 where 291 of
-the 463 haplotypes carry tens of kb of their own. This cut reads none of
-them, to show the mark, and the picture is its last 12 kb:
+the 463 haplotypes carry tens of kb of their own. This cut of its last
+12 kb reads none of that sequence, to show the mark, and the picture is
+75 bp of it:
 
 ``` r
 
 genome <- "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz"
 kiv2 <- read_gfa(
   genome,
-  region = "chr6:160,614,798-160,647,758",
+  region = "chr6:160,636,000-160,647,758",
   haplotypes = c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2"),
-  unabridged = FALSE,
-  fold = 1000
+  unabridged = FALSE
 )
 kiv2_map <- tubemap_layout(kiv2)
-autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160636000, 160647758)))
+autoplot(kiv2_map, xlim = tubemap_x(kiv2_map, c(160643030, 160643105)))
 ```
 
-![The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes
-with pale grey boxes that say their length, such as 105 kb · length
-only, and a key that reads length only: sequence not read in 4 of 4
-haplotypes besides GRCh38](../reference/figures/length-only.png)
+![75 bp of the KIV-2 region: HG00133’s two haplotypes each leave GRCh38
+for a pale grey box, one that says 105 kb · length only and one that
+says 100 kb · length only, over a key that reads length only: sequence
+not read in 3 of 4 haplotypes besides
+GRCh38](../reference/figures/length-only.png)
 
-The last 12 kb of the KIV-2 window folded at 1 kb: four haplotypes with
-pale grey boxes that say their length, such as 105 kb · length only, and
-a key that reads length only: sequence not read in 4 of 4 haplotypes
-besides GRCh38
+75 bp of the KIV-2 region: HG00133’s two haplotypes each leave GRCh38
+for a pale grey box, one that says 105 kb · length only and one that
+says 100 kb · length only, over a key that reads length only: sequence
+not read in 3 of 4 haplotypes besides GRCh38
 
 - A hollow box is pale grey with a solid grey edge, and says its length
   where it is wide enough, such as “105 kb · length only”. It is as wide
@@ -142,14 +143,14 @@ besides GRCh38
   cut’s haplotypes have such a box
 - `unabridged = "auto"`, the default, reads as many haplotypes in full
   as fit the size a browser draws, the smallest first. In this region it
-  reads all 463, and the map has no hollow box and no key for one
+  reads all four, and the map has no hollow box and no key for one
 - `unabridged = c("HG002", "HG00097#1")` reads those of a sample or a
   haplotype for certain, then as many of the others as fit. `TRUE` reads
   every haplotype for certain, which can be slow, and `FALSE` reads none
 - `unabridged = list(only = "HG00133#1")` reads the haplotypes it names
   for certain and no others. Here it reads HG00133#1’s 105 kb and leaves
-  the hollow boxes of the other three, and the key says 3 of 4
-  haplotypes besides GRCh38
+  the hollow boxes of the other two, and the key says 2 of 4 haplotypes
+  besides GRCh38
 - A message lists the haplotypes `"auto"` or a vector of names left
   length only, and the graph’s `abridged` holds them, each with a
   `status`. `FALSE` and `list(only = )` ask for length only, so they
@@ -157,10 +158,10 @@ besides GRCh38
 - A haplotype read for certain that is too large to read, or whose
   sequence could not be read, is an error. So is a name that matches no
   haplotype of the cut, such as a misspelt sample
-- With `fold`, a hollow box stays on the track of its own haplotype,
-  since sequence that was not read cannot be matched to another
-  haplotype’s. Hollow stretches too short together to keep fold away,
-  and the `length_only_bp_` columns of the graph’s `tubes` count them
+- With `fold`, there is no hollow box. The fold goes by length and not
+  by sequence, so it joins a stretch not read with what other haplotypes
+  have at its place, and counts the haplotype as it would if the stretch
+  were read. The caption says so
 
 ## Fold small variants
 
@@ -242,8 +243,9 @@ replacement on one
 
 - A variant across the edge of the window has its whole size, and its
   label says that it continues past the window, as the 8.7 kb that 46
-  haplotypes skip does. An inversion that turns outside the window has
-  no label, and neither does a skip of all of it, so read a region wider
+  haplotypes skip does. An inversion with one end in the window is a
+  `strand switch` there, with no size. One with both ends outside has no
+  label, and neither does a skip of all of it, so read a region wider
   than the variant
 
 - The caption gives the size under which variants were folded, since the
@@ -369,7 +371,7 @@ kb HERV
 
 Folding leaves some regions with too many tubes to tell apart. The
 amylase genes are copied in blocks that haplotypes repeat, skip and turn
-around, so 250 kb of chr1 still has 102 tubes at `fold = 5000`:
+around, so 250 kb of chr1 still has 104 tubes at `fold = 5000`:
 
 ``` r
 
@@ -379,14 +381,14 @@ amy <- read_gfa(genome, region = "chr1:103,550,000-103,800,000", fold = 5000,
 autoplot(tubemap_layout(amy, genes = genes))
 ```
 
-![The amylase region in 463 haplotypes folded at 5 kb: 102 tubes loop
+![The amylase region in 463 haplotypes folded at 5 kb: 104 tubes loop
 over each other under about 40 lines of
 labels](../reference/figures/amylase-all.png)
 
-The amylase region in 463 haplotypes folded at 5 kb: 102 tubes loop over
+The amylase region in 463 haplotypes folded at 5 kb: 104 tubes loop over
 each other under about 40 lines of labels
 
-With `min_haplotypes = 10`, the map draws the reference and the nine
+With `min_haplotypes = 10`, the map draws the reference and the eight
 tubes of ten haplotypes or more:
 
 ``` r
@@ -405,15 +407,15 @@ The same region with the tubes of ten haplotypes or more: the largest,
 of 132 haplotypes, runs along the top, skips the 94.2 kb with AMY1A and
 AMY1B, and turns back to repeat 17.5 kb
 
-- Those tubes have 299 of the 463 haplotypes and 11 of the 82 variants.
+- Those tubes have 306 of the 463 haplotypes and 9 of the 73 variants.
   The caption gives both counts, so keep it with the figure
 - A skip is not a count of gene copies. Of the haplotypes that span the
   94.2 kb with AMY1A and AMY1B, 373 of 452 skip it, and about 70% of
   those add a stretch of more than 50 kb elsewhere in the region. The
   map does not say whether that sequence has a copy of a gene
 - `unabridged = TRUE` reads the sequence of every haplotype. By default
-  132 of these haplotypes have stretches that are not read. Each of
-  those stretches stays on a tube of its own, so the map has 189 tubes
+  132 of these haplotypes have stretches that are not read, and the map
+  has the same tubes and counts
 
 ### A megabase or more
 

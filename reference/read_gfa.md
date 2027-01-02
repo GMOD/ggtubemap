@@ -77,7 +77,9 @@ read_gfa(
   that is too large to read, or whose sequence could not be read, is an
   error, and so is a name that matches no haplotype of the cut. A
   stretch not read is one node of its length with no sequence, `TRUE` in
-  the `abridged` column of `nodes`.
+  the `abridged` column of `nodes`. With `fold` it has no node of its
+  own: the fold goes by length, so its haplotype counts among those with
+  a variant at its place, as it would if the sequence were read.
 
 - context:
 
@@ -144,8 +146,9 @@ names of the `walks` with nothing drawn. The columns of `branches` are:
   haplotype can have a copy of it elsewhere, so its label says "skips"
 
 - `form`, what it is: `detour`, `departure`, `walk-end`, `repeat`,
-  `out-of-order`, `inversion`, `overhang`, `junction` or `length-only`,
-  as graph-fold names them; `label` names an `other` by its form
+  `out-of-order`, `inversion`, `strand-switch`, `overhang` or
+  `junction`, as graph-fold names them; `label` names an `other` by its
+  form
 
 - `inserted_bp` and `deleted_bp`
 
@@ -201,9 +204,7 @@ counts, a row per track: `haplotypes`, and the least, median and most bp
 by which a haplotype differs from the nodes drawn (`folded_away_bp_min`,
 `folded_away_bp_median`, `folded_away_bp_max`), with its two halves, the
 bp inserted and skipped, in the `inserted_bp_` and `skipped_bp_`
-columns, and a `label` that says so in words. The `length_only_bp_`
-columns are the bp of sequence not read that the fold merged away, in
-stretches too short together to keep as a hollow box.
+columns, and a `label` that says so in words.
 
 `walks` is where each haplotype's own bases lie on the folded nodes,
 which
