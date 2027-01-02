@@ -250,9 +250,9 @@ width of the tube is the log of their count</li>
 <span>                fold <span class="op">=</span> <span class="fl">1000</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/tubemap_layout.html">tubemap_layout</a></span><span class="op">(</span><span class="va">del</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/fold-deletion.png" alt="The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5 kb, 129 add about 9.3 kb and a replacement on one"><div class="figcaption">The same 51 kb folded at 1 kb: eight nodes, 306
-haplotypes skip 45.5 kb, 129 add about 9.3 kb and a replacement on
-one</div>
+<img src="../reference/figures/fold-deletion.png" alt="The same 51 kb folded at 1 kb: nine nodes, 306 haplotypes skip 45.5 kb, 46 skip 8.7 kb that starts before the window, 129 add about 9.3 kb and a replacement on one"><div class="figcaption">The same 51 kb folded at 1 kb: nine nodes, 306
+haplotypes skip 45.5 kb, 46 skip 8.7 kb that starts before the window,
+129 add about 9.3 kb and a replacement on one</div>
 </div>
 <ul>
 <li><p>In a folded graph, each node is drawn as wide as it is long, on a
@@ -280,6 +280,11 @@ has non-reference sequence is drawn as one branch, whatever its length.
 The added sequence here is 56 alleles from 8.9 to 9.5 kb, and its label
 gives that count and range. Without <code>cluster</code>, each allele is
 a separate box</p></li>
+<li><p>A variant across the edge of the window has its whole size, and
+its label says that it continues past the window, as the 8.7 kb that 46
+haplotypes skip does. An inversion that turns outside the window has no
+label, and neither does a skip of all of it, so read a region wider than
+the variant</p></li>
 <li><p>The caption gives the size under which variants were folded,
 since the same region at another <code>fold</code> shows other
 variants</p></li>
@@ -443,8 +448,8 @@ al. 2016</a>)</li>
 times the haplotypes in it, whatever the <code>fold</code>, as the walks
 are read before they are folded</li>
 <li>Not every graph holds a large inversion as one. Where the graph’s
-builder did not align the inverted sequence, the walks end at its
-breakpoints, and the caption names each as a walk end</li>
+builder did not align the inverted sequence, the walks are drawn in
+pieces that end at its breakpoints, with no label</li>
 </ul>
 </div>
 <div class="section level3">

@@ -203,12 +203,13 @@ del <- read_gfa(genome, region = "chr1:72,298,000-72,349,000",
 autoplot(tubemap_layout(del))
 ```
 
-![The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5
-kb, 129 add about 9.3 kb and a replacement on
-one](../reference/figures/fold-deletion.png)
+![The same 51 kb folded at 1 kb: nine nodes, 306 haplotypes skip 45.5
+kb, 46 skip 8.7 kb that starts before the window, 129 add about 9.3 kb
+and a replacement on one](../reference/figures/fold-deletion.png)
 
-The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5 kb,
-129 add about 9.3 kb and a replacement on one
+The same 51 kb folded at 1 kb: nine nodes, 306 haplotypes skip 45.5 kb,
+46 skip 8.7 kb that starts before the window, 129 add about 9.3 kb and a
+replacement on one
 
 - In a folded graph, each node is drawn as wide as it is long, on a
   linear scale that fits the window, here 49 bp to the pixel. To draw
@@ -238,6 +239,12 @@ The same 51 kb folded at 1 kb: eight nodes, 306 haplotypes skip 45.5 kb,
   sequence is drawn as one branch, whatever its length. The added
   sequence here is 56 alleles from 8.9 to 9.5 kb, and its label gives
   that count and range. Without `cluster`, each allele is a separate box
+
+- A variant across the edge of the window has its whole size, and its
+  label says that it continues past the window, as the 8.7 kb that 46
+  haplotypes skip does. An inversion that turns outside the window has
+  no label, and neither does a skip of all of it, so read a region wider
+  than the variant
 
 - The caption gives the size under which variants were folded, since the
   same region at another `fold` shows other variants
@@ -442,8 +449,8 @@ Nyl-7 loop back through the 1.2 Mb block in the middle
   times the haplotypes in it, whatever the `fold`, as the walks are read
   before they are folded
 - Not every graph holds a large inversion as one. Where the graph’s
-  builder did not align the inverted sequence, the walks end at its
-  breakpoints, and the caption names each as a walk end
+  builder did not align the inverted sequence, the walks are drawn in
+  pieces that end at its breakpoints, with no label
 
 ### Genes in the region
 
