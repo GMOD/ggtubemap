@@ -328,6 +328,7 @@ tubemap_layout <- function(graph, transform = "merge",
   }
   if (folded) {
     tubemap$fold <- graph$fold
+    tubemap$fold$unread <- length(setdiff(graph$abridged$walk, graph$fold$hidden$walks)) > 0
     tubemap$shapes$allele <- track_alleles(graph)[tubemap$shapes$track_id + 1L]
   }
   on_ruler <- if (!is.null(genes)) genes_on_ruler(genes, tubemap$ruler)

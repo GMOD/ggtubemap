@@ -1,8 +1,8 @@
 // Where each haplotype's own bases lie on the nodes a fold drew. graph-fold
 // says which folded nodes a walk steps and how many of its bases went to each,
-// in order, so a walk is cut there. A stretch not read is the exception, a node
-// of its own drawn apart from the sequence round it, and a walk with one is
-// aligned to its folded track by the graph's nodes each folded node holds
+// in order, so a walk is cut there. A walk those counts do not cut between two of
+// its steps is aligned to its folded track by the graph's nodes each folded node
+// holds
 const nodeName = step => (step.startsWith('-') ? step.slice(1) : step)
 const isReversed = step => step.startsWith('-')
 
@@ -178,7 +178,7 @@ function referenceStretches(steps, { node, reversed, length }) {
 }
 
 function walkStretches(steps, { sequence, counted }, fold) {
-  const { onBackbone, foldedLength, lengthOnly, canAlign } = fold
+  const { onBackbone, foldedLength, canAlign } = fold
   if (sequence.length === 0) {
     return []
   }
@@ -191,9 +191,7 @@ function walkStretches(steps, { sequence, counted }, fold) {
       isReference: onBackbone.has(node),
     }
   })
-  const cut = visits.some(v => lengthOnly.has(v.node))
-    ? undefined
-    : cutSteps(steps, visits, counted)
+  const cut = cutSteps(steps, visits, counted)
   if (cut === undefined && !canAlign) {
     return undefined
   }
@@ -288,7 +286,6 @@ function foldedNodes(result) {
     backbone,
     onBackbone: new Set(backbone),
     foldedLength: new Map(result.nodes.map(n => [n.name, n.sequenceLength])),
-    lengthOnly: new Set(result.nodes.filter(n => n.lengthOnly).map(n => n.name)),
   }
 }
 

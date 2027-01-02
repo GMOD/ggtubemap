@@ -55,7 +55,9 @@ or \code{list(only = )}, which ask for that. A haplotype read for certain
 that is too large to read, or whose sequence could not be read, is an
 error, and so is a name that matches no haplotype of the cut. A stretch
 not read is one node of its length with no sequence, \code{TRUE} in the
-\code{abridged} column of \code{nodes}.}
+\code{abridged} column of \code{nodes}. With \code{fold} it has no node of its own: the
+fold goes by length, so its haplotype counts among those with a variant at
+its place, as it would if the sequence were read.}
 
 \item{context}{On a walk file, bp of reference kept past each end of
 \code{region}. \code{NULL} keeps what the browser readers keep, gfa-tabix's
@@ -111,7 +113,7 @@ nothing drawn. The columns of \code{branches} are:
 \code{deletion} is a stretch of the reference that the walk skips; the
 haplotype can have a copy of it elsewhere, so its label says "skips"
 \item \code{form}, what it is: \code{detour}, \code{departure}, \code{walk-end}, \code{repeat},
-\code{out-of-order}, \code{inversion}, \code{overhang}, \code{junction} or \code{length-only},
+\code{out-of-order}, \code{inversion}, \code{overhang} or \code{junction},
 as graph-fold names them; \code{label} names an \code{other} by its form
 \item \code{inserted_bp} and \code{deleted_bp}
 \item \code{ref_start} and \code{ref_end}, the first and last base of the reference it
@@ -157,9 +159,7 @@ counts, a row per track: \code{haplotypes}, and the least, median and most bp
 by which a haplotype differs from the nodes drawn (\code{folded_away_bp_min},
 \code{folded_away_bp_median}, \code{folded_away_bp_max}), with its two halves, the
 bp inserted and skipped, in the \code{inserted_bp_} and \code{skipped_bp_} columns,
-and a \code{label} that says so in words. The \code{length_only_bp_} columns are
-the bp of sequence not read that the fold merged away, in stretches too
-short together to keep as a hollow box.
+and a \code{label} that says so in words.
 
 \code{walks} is where each haplotype's own bases lie on the folded nodes, which
 \code{\link[=tubemap_layout]{tubemap_layout()}}'s \code{haplotype_genes} are placed by: the \code{length} bases

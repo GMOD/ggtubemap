@@ -441,18 +441,29 @@ test_that("a stretch not read is one hollow box, solid-rimmed and pale grey, tha
   expect_null(ggplot2::autoplot(read)$scales$get_scales("linetype"))
 })
 
-test_that("a folded map keeps the hollow boxes, each on its own haplotype's track, with no branch label over one", {
-  g <- cut_own_ends(unabridged = FALSE, fold = 15)
-  expect_true(g$fold$folded)
-  expect_setequal(g$nodes$name[g$nodes$abridged], c("S#1#c:12-70022", "X#1#c:12-42", "Y#1#c:6-46"))
-  expect_false(any(unlist(g$branches$nodes) %in% g$nodes$name[g$nodes$abridged]))
-  expect_equal(g$tubes$length_only_bp_max[g$tubes$name == "Z#1#c"], 10)
+test_that("a folded map counts a haplotype whose sequence was not read as one whose was, with no hollow box", {
+  for (cluster in c(FALSE, TRUE)) {
+    g <- cut_own_ends(unabridged = FALSE, fold = 15, cluster = cluster)
+    read <- cut_own_ends(unabridged = TRUE, fold = 15, cluster = cluster)
+    expect_true(g$fold$folded)
+    expect_gt(nrow(g$abridged), 0)
+    expect_false(any(g$nodes$abridged))
+    # a node is named by the first walk's own, and a stretch not read has a name of its own
+    unnamed <- function(branches) branches[setdiff(names(branches), c("nodes", "from", "to"))]
+    expect_equal(unnamed(g$branches), unnamed(read$branches))
+    expect_equal(g$tubes, read$tubes)
+  }
   tm <- tubemap_layout(g)
-  expect_setequal(tm$nodes$name[tm$nodes$abridged], g$nodes$name[g$nodes$abridged])
-  expect_equal(tm$nodes$label[tm$nodes$name == "S#1#c:12-70022"], "70 kb \u00b7 length only")
-  built <- ggplot2::ggplot_build(ggplot2::autoplot(tm))
-  expect_equal(built$plot$scales$get_scales("linetype")$get_labels(),
-               "length only: sequence not read\nin 4 of 8 haplotypes besides R", ignore_attr = TRUE)
-  fills <- unlist(lapply(built$data, function(d) unique(d$fill)))
-  expect_true("#f0f0f0" %in% fills)
+  expect_null(tm$length_only)
+  expect_match(ggplot2::autoplot(tm)$labels$caption, "Sequence not read is drawn by its length", fixed = TRUE)
+  expect_no_match(ggplot2::autoplot(tubemap_layout(read))$labels$caption, "not read")
+  common <- cut_own_ends(unabridged = FALSE, fold = 15, min_haplotypes = 3)
+  expect_true(all(common$abridged$walk %in% common$fold$hidden$walks))
+  expect_no_match(ggplot2::autoplot(tubemap_layout(common))$labels$caption, "not read")
+})
+
+test_that("a message of a folded graph says that sequence not read is folded by its length", {
+  local_step_limit(0)
+  expect_message(cut_own_ends(fold = 15), "haplotypes are folded by length alone over c:1-30", fixed = TRUE)
+  expect_message(cut_own_ends(), "haplotypes are drawn as length only over c:1-30", fixed = TRUE)
 })

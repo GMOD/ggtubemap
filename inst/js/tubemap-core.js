@@ -209,7 +209,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.1/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
+  // ../../../node_modules/.pnpm/@gmod+shared-read-cache@2.1.1/node_modules/@gmod/shared-read-cache/esm/throwIfAborted.js
   function throwIfAborted(signal) {
     if (signal?.aborted) {
       throw abortReason(signal);
@@ -220,7 +220,7 @@
     return reason === void 0 ? new DOMException("This operation was aborted", "AbortError") : reason;
   }
 
-  // node_modules/.pnpm/@gmod+shared-read-cache@2.1.1/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
+  // ../../../node_modules/.pnpm/@gmod+shared-read-cache@2.1.1/node_modules/@gmod/shared-read-cache/esm/SharedReadCache.js
   function isSubscribable(signal) {
     return typeof signal?.addEventListener === "function";
   }
@@ -524,7 +524,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/util.js
+  // ../../../node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/util.js
   function isByteOffset(n) {
     return Number.isSafeInteger(n) && n >= 0;
   }
@@ -603,7 +603,7 @@
     return received === out.length ? out : out.slice(0, received);
   }
 
-  // node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/remoteFile.js
+  // ../../../node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/remoteFile.js
   function mergeHeaders(...sources) {
     const merged2 = /* @__PURE__ */ new Map();
     for (const source of sources) {
@@ -762,7 +762,7 @@
     }
   };
 
-  // node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/browser.js
+  // ../../../node_modules/.pnpm/generic-filehandle2@2.8.0/node_modules/generic-filehandle2/esm/browser.js
   var LocalFile = class {
     constructor(source, _opts = {}) {
       /** The path this stub was handed */
@@ -786,7 +786,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/abridgedWalks.js
   var hollowWalks = ({ walks }) => walks.filter((walk) => walk.status !== "full" && walk.bp > 0);
   function groupedBy(items, keyOf2) {
     var _a;
@@ -827,7 +827,7 @@
     })).filter((walk) => walk.bp > 0);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkChunk.js
   var NONE = -1;
   var idOf = (handle) => (handle - (handle & 1)) / 2;
   var ID_LIMIT = 2 ** 31;
@@ -1969,10 +1969,10 @@
     return nodes;
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/constants.js
+  // ../../../node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/constants.js
   var MAX_BGZF_BLOCK_SIZE = 1 << 16;
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/constants.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/constants.js
   var Z_NO_FLUSH = 0;
   var Z_SYNC_FLUSH = 2;
   var Z_FINISH = 4;
@@ -1981,7 +1981,7 @@
   var Z_NEED_DICT = 2;
   var Z_BUF_ERROR = -5;
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/utils/common.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/utils/common.js
   function _has(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
   }
@@ -2095,7 +2095,7 @@
     return Buf32(size);
   };
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/utils/strings.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/utils/strings.js
   var strApplyOK = function() {
     let result = true;
     try {
@@ -2239,7 +2239,7 @@
     return pos + utf8len(buf[pos]) > max ? pos : max;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/gzheader.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/gzheader.js
   function GZheader() {
     this.text = 0;
     this.time = 0;
@@ -2253,7 +2253,7 @@
     this.done = false;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/adler32.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/adler32.js
   function adler32(adler, buf, len, pos) {
     var s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n = 0;
     while (len !== 0) {
@@ -2269,7 +2269,7 @@
     return s1 | s2 << 16 | 0;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/crc32.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/crc32.js
   function makeTable() {
     var c, table = [];
     for (var n = 0; n < 256; n++) {
@@ -2295,7 +2295,7 @@
     return crc ^ -1;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/inffast.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/inffast.js
   var BAD = 30;
   var TYPE = 12;
   function inflate_fast(strm, start) {
@@ -2516,7 +2516,7 @@
     return;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/inftrees.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/inftrees.js
   var MAXBITS = 15;
   var ENOUGH_LENS = 852;
   var ENOUGH_DISTS = 592;
@@ -2826,7 +2826,7 @@
     return 0;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/inflate.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/inflate.js
   var CODES2 = 0;
   var LENS2 = 1;
   var DISTS2 = 2;
@@ -4040,7 +4040,7 @@
     return Z_OK2;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/messages.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/messages.js
   var messages_default = {
     2: "need dictionary",
     1: "stream end",
@@ -4053,7 +4053,7 @@
     "-6": "incompatible version"
   };
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/zstream.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/zlib/zstream.js
   function ZStream() {
     this.input = null;
     this.next_in = 0;
@@ -4069,7 +4069,7 @@
     this.adler = 0;
   }
 
-  // node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/inflate.js
+  // ../../../node_modules/.pnpm/pako-esm2@2.0.2/node_modules/pako-esm2/esm/inflate.js
   var toString = Object.prototype.toString;
   var Inflate = class _Inflate {
     constructor(options) {
@@ -4269,7 +4269,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/bgzfBlockScan.js
+  // ../../../node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/bgzfBlockScan.js
   var BGZF_HEADER_SIZE = 18;
   var BGZF_TRAILER_SIZE = 8;
   var BGZF_MIN_BLOCK_SIZE = BGZF_HEADER_SIZE + BGZF_TRAILER_SIZE;
@@ -4308,7 +4308,7 @@
     return blocks;
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/wasm/bgzf-wasm-inlined.js
+  // ../../../node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/wasm/bgzf-wasm-inlined.js
   var __webpack_require__ = {};
   (() => {
     __webpack_require__.d = (exports, definition) => {
@@ -4608,7 +4608,7 @@
     return { buffer, cpositions, dpositions };
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/inflateBlocks.js
+  // ../../../node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/inflateBlocks.js
   var MAX_INFLATE_BYTES = 8 * 1024 * 1024;
   function inflateFootprint(blocks) {
     let total = 0;
@@ -4712,7 +4712,7 @@
     return { blocks: resultBlocks };
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/util.js
+  // ../../../node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/util.js
   function concatUint8Array(args) {
     let total = 0;
     for (const entry2 of args) {
@@ -4727,7 +4727,7 @@
     return mergedArray;
   }
 
-  // node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/unzip.js
+  // ../../../node_modules/.pnpm/@gmod+bgzf-filehandle@6.9.0/node_modules/@gmod/bgzf-filehandle/esm/unzip.js
   var BGZF_MIN_BLOCK_SIZE2 = 26;
   function hasGzipHeader(data) {
     return data[0] === 31 && data[1] === 139;
@@ -4884,7 +4884,7 @@
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkContainer.js
   var WALK_FORMAT = 8;
   var WalkFormatError = class extends Error {
     constructor() {
@@ -5376,7 +5376,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/foldedRuns.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/foldedRuns.js
   function foldedColumns(fragments, { threshold, changes }) {
     let stretches = 0;
     let held = 0;
@@ -5455,7 +5455,7 @@
     return { changes: changes.sort(), ends: ends.sort() };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkDeparture.js
   var ATTACH_BP = 65536;
   function squeezer(holes, refName) {
     const spans = holes.filter((h) => h.refName === refName).sort((a, b) => a.start - b.start);
@@ -5542,7 +5542,7 @@
     });
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/util.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/util.js
   var RegionTooLargeError = class extends Error {
     constructor(message, limit, windowBp, fitsBp, overBytes) {
       super(message);
@@ -5582,7 +5582,7 @@
     return mb >= 1 ? `${mb.toLocaleString("en-US")}Mbp` : bp >= 1e3 ? `${precise(bp / 1e3).toLocaleString("en-US")}Kbp` : `${Math.floor(bp)}bp`;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkDepartures.js
   var bpOnR = (e) => {
     var _a;
     return e.hi - e.lo - ((_a = e.skipped) !== null && _a !== void 0 ? _a : 0);
@@ -6227,7 +6227,7 @@
   }
   var FORMS_STEP_BUDGET = 16e6;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkGaps.js
   var GAP_KINDS = ["steps", "read", "own", "unread"];
   function groupByName(items, refName) {
     const out = /* @__PURE__ */ new Map();
@@ -6532,7 +6532,7 @@
     return gaps;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkRows.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkRows.js
   var isPlaceholder = (id) => id < 0;
   function integerTag2(line, tag) {
     const match = new RegExp(`(?:^|\\t)${tag}:i:(\\d+)`).exec(line);
@@ -7847,7 +7847,7 @@
   }
   var megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkRuns.js
   var END_KINDS = ["beyond", "elsewhere", "edge", "nowhere"];
   var RunsRefusedError = class extends Error {
     constructor() {
@@ -8703,7 +8703,7 @@
     return runsTables(fragments, refName, revisited, holes, departing);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/foldedTile.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/foldedTile.js
   var APART_BP = 50;
   var COLUMNS = /* @__PURE__ */ new Map([
     ["ref", 12],
@@ -9253,7 +9253,7 @@
     return new ById(ids, (k) => lengths[k]);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/inFull.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/inFull.js
   var NO_NODES = { nodes: 0, held: 0 };
   var COUNTS = ["nodes", "held"];
   var BINS = 512;
@@ -9909,7 +9909,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/lineRuns.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/lineRuns.js
   var EDGE = END_KINDS.indexOf("edge");
   var NOWHERE = END_KINDS.indexOf("nowhere");
   var kindOf = (kind) => END_KINDS.indexOf(kind);
@@ -10619,7 +10619,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/lineForms.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/lineForms.js
   var ChainOfPath = class {
     constructor(referenceGaps) {
       this.events = [];
@@ -10896,7 +10896,7 @@
   }
   var isOverGap = ({ leavePos, rejoinPos }, referenceGaps) => overGap(Math.min(leavePos, rejoinPos), Math.max(leavePos, rejoinPos), referenceGaps);
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/refNames.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/refNames.js
   function qualifiedKey(assemblyName, refName) {
     return `${assemblyName}	${refName}`;
   }
@@ -10947,7 +10947,7 @@
     return held === null || held === void 0 ? void 0 : held[0];
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/structuralForms.js
   var refOf2 = (d) => d.refEnd - d.refStart;
   var deltaOf = (d) => d.altLength - refOf2(d);
   function joinRun(departures, joinBp) {
@@ -11006,14 +11006,14 @@
     return reachOf(haplotypes.filter((h) => !exclude.some((prefix) => panSNMatchesPrefix(h.haplotype, prefix))).flatMap((h) => joinDepartures(h.departures.filter((d) => !d.gap && (!loadedOnly || d.loaded !== false)), joinBp)), window);
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/tabixSource.js
   function checkRange(refName, start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
       throw new Error(`${refName}:${start}-${end} is not a finite range to query the graph's index for`);
     }
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkCounts.js
   var COUNT_REASONS = Object.freeze({
     unloaded: 1,
     unattached: 2,
@@ -11545,7 +11545,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkEvents.js
   var EventsPairingError = class extends Error {
     constructor() {
       super(...arguments);
@@ -11723,7 +11723,7 @@
     return merged2;
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkLines.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkLines.js
   var NoLinesError = class extends Error {
     constructor() {
       super(...arguments);
@@ -12150,7 +12150,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkFile.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/walkFile.js
   var READ_STEPS_PER_KEPT = 8;
   var WALK_CONTEXT = 1e3;
   var DETAIL_READS = 16;
@@ -14211,7 +14211,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/departureBases.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/departureBases.js
   var UNREAD_BASES = Object.freeze([
     "missing",
     "unattached",
@@ -14253,7 +14253,7 @@
     h: "d"
   });
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/foldInput.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/foldInput.js
   var notContained = (name2) => new Error(`${name2} goes on to reference outside the range, which a fold would take for sequence of its own; read the range with contained: true`);
   function foldGraphInput({ tables, refName, holes }) {
     var _a;
@@ -14359,7 +14359,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/text.js
+  // ../../../node_modules/.pnpm/@gmod+gfa-tabix@14.11.1/node_modules/@gmod/gfa-tabix/esm/text.js
   var asNamed = (name2) => name2;
   function bpReadout(bp) {
     const scaled2 = (unit) => (bp / unit).toFixed(bp < unit * 9.95 ? 1 : 0);
@@ -14468,7 +14468,7 @@
     ].join("\n");
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/folded-away.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/folded-away.js
   var changesIn = ({ folded }) => folded === void 0 ? 0 : folded.hi - folded.lo;
   var inAll = ({ folded, totals }) => folded ?? totals;
   var skippedIn = (anchor) => inAll(anchor)?.skippedBp ?? 0;
@@ -14620,7 +14620,7 @@
     return read;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/heap.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/heap.js
   function heapOf(isBefore) {
     const items = [];
     const swap = (i, j) => {
@@ -14659,7 +14659,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/chain.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/chain.js
   function firstRef({ from, to, reversed }) {
     return reversed ? to - 1 : from;
   }
@@ -15029,7 +15029,7 @@
     return { runs, backward };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/broken-changes.js
   var APART_BP2 = 50;
   var none = { first: -1, last: -1, score: 0 };
   function bestStretch(gaps, from, to, changed) {
@@ -15201,7 +15201,7 @@
     return joined.length === 0 ? run : { ...run, anchors: run.reversed ? kept.reverse() : kept };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/steps.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/steps.js
   function isReversedStep(step2) {
     return step2.charCodeAt(0) === 45;
   }
@@ -15225,7 +15225,7 @@
     return offsets;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/ends.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/ends.js
   var END_KINDS2 = ["beyond", "elsewhere", "edge", "nowhere"];
   function endKind(table, row) {
     const kind = table?.kinds[row];
@@ -15261,7 +15261,7 @@
     return problems[0];
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/length-only.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/length-only.js
   function lengthOnlyAt({ lengthOnlyBefore }, k) {
     return lengthOnlyBefore?.[k] ?? void 0;
   }
@@ -15318,7 +15318,7 @@
     return 2 * reversed === steps2.length ? against === along ? backward : against < along : 2 * reversed > steps2.length;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/search.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/search.js
   function countWhile2(count2, test) {
     let low = 0;
     let high = count2;
@@ -15338,7 +15338,7 @@
     return (left, right) => left < right ? countWhile2(alongStarts.length, (k) => alongStarts[k] < right) - countWhile2(alongEnds.length, (k) => alongEnds[k] <= left) : 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/prepare-walks.js
   function entryOf(run) {
     return run.reversed ? run.end : run.start;
   }
@@ -15655,7 +15655,7 @@
     }));
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/backbone.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/backbone.js
   function unusedNamer(taken) {
     const unusedName = (name2) => taken(name2) ? unusedName(`${name2}'`) : name2;
     return unusedName;
@@ -15731,7 +15731,7 @@
     return passes;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/cluster.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/cluster.js
   function nearSize(a, b, within3) {
     return Math.abs(a - b) <= Math.max(within3, Math.max(a, b) / 10);
   }
@@ -15816,7 +15816,7 @@
     return { leaderOf, openLeaderOf };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/branch-list.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/branch-list.js
   function tracksOf(walks, trackOfWalk) {
     return [...new Set([...walks].map((w) => trackOfWalk.get(w) ?? 0))].sort((a, b) => a - b);
   }
@@ -15925,7 +15925,7 @@
     return carried;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/branches.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/branches.js
   function kindOf2(insertedBp, deletedBp) {
     return insertedBp > 0 && deletedBp > 0 ? "other" : insertedBp > 0 ? "insertion" : "deletion";
   }
@@ -15980,7 +15980,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/junctions.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/junctions.js
   function joinPlace({ refNameAt }, before, run, backward) {
     const from = lastRef(before.anchors.at(-1));
     const to = firstRef(run.anchors[0]);
@@ -16007,7 +16007,7 @@
     return { place: place2, from, to, bp, boundary, allele };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/walk-branches.js
   function segmentSpans(keys) {
     const spans = [];
     keys.forEach((key, s) => {
@@ -16307,7 +16307,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/visits.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/visits.js
   function visitOf(kind, node, length, reversed) {
     return {
       kind,
@@ -16443,7 +16443,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/outside-runs.js
   function endPlace({ refNameAt }, run, side) {
     const ref = side === "lead" ? firstRef(run.anchors[0]) : lastRef(run.anchors.at(-1));
     const onRight = side === "tail" !== run.reversed;
@@ -16554,7 +16554,7 @@
     reportOutOfOrder(fold, scope, before, run);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/run-visits.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/run-visits.js
   function insertionVisit({ frame, nodes }, { walk }, run, detour, boxing) {
     const { refNameAt, refPos } = frame;
     const name2 = detour.right > detour.left ? `ins:${refNameAt(detour.left - 1)}:${detour.inserted}:${refNameAt(detour.right)}` : `ins:${refNameAt(detour.left - 1)}:${detour.inserted}`;
@@ -16823,7 +16823,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-walk.js
   var onNode = (visit) => visit.walked + visit.passed > 0;
   function unionBp(ranges, refBp) {
     let bp = 0;
@@ -16931,7 +16931,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/haplotypes.js
   function haplotypeKey(tracks, index) {
     return tracks[index]?.haplotype ?? index;
   }
@@ -16965,7 +16965,7 @@
     return haplotypeCounter(tracks)(tracks.keys());
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/snap.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/snap.js
   function snapLeaders(walks, leaderOf, isOpen, haplotypesIn2, { refPos }, { threshold, snap }) {
     const snapOf = /* @__PURE__ */ new Map();
     if (!(snap > 0)) {
@@ -17024,7 +17024,7 @@
     return drawn;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/sites.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/sites.js
   function siteKeyOf({ leaves, rejoins }) {
     return `${leaves}:${rejoins}`;
   }
@@ -17189,7 +17189,7 @@
     return { mergedSites: inOrder2(false), partlyMergedSites: inOrder2(true) };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/node-registry.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/node-registry.js
   function nodeRegistry({ refNames, refPos, siteOf }, { segments, names: backbone, unusedName }, taken) {
     const folded = /* @__PURE__ */ new Map();
     const members = /* @__PURE__ */ new Map();
@@ -17299,7 +17299,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/reference.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/reference.js
   function referenceFrame(refNames, refLengths, refBase) {
     const offsets = offsetsOf(refLengths);
     const refPos = (boundary) => refBase + offsets[boundary];
@@ -17317,7 +17317,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/crossing.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/crossing.js
   var REFERENCE_TRACK = 0;
   var SITED = /* @__PURE__ */ new Set([
     "detour",
@@ -17423,7 +17423,7 @@
     return fold.folded ? besideReferenceCounter(fold, tracks)([...fold.walks.keys()]) : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/labels.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/labels.js
   function scaled(value) {
     return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
   }
@@ -17488,7 +17488,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/variation.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/variation.js
   function spread(amounts) {
     const sorted = [...amounts].sort((a, b) => a.bp - b.bp);
     const half = sorted.reduce((sum, a) => sum + a.count, 0) / 2;
@@ -17522,7 +17522,7 @@
     { insertedBp: 0, skippedBp: 0, lengthOnlyBp: 0, count: 1 }
   ]);
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/tracks.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/tracks.js
   function trackName(track, index) {
     return track.name ?? `track ${index}`;
   }
@@ -17621,7 +17621,7 @@
     return { referenceTrack, haplotypeTracks, trackOfWalk };
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-window.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-window.js
   function foldWindow({ tracks, reference, refNames, refLengths, refBase, walks: input, taken, hasTotals = false }, { threshold, cluster, boxed, ends, openSites = [], snap, joinPieces: joinPieces2, clusterJunctions }) {
     const haplotypesIn2 = haplotypeCounter(tracks);
     const frame = referenceFrame(refNames, refLengths, refBase);
@@ -17696,7 +17696,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/unfolded.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/unfolded.js
   function unfolded(nodes, tracks, threshold, reason) {
     const result = {
       folded: false,
@@ -17715,7 +17715,7 @@
     return !(threshold >= 1) ? `the threshold is ${threshold} bp, and a fold needs 1 bp or more` : referenceRevisits !== void 0 && referenceRevisits > 0 ? `the reference passes ${referenceRevisits} nodes of the graph more than once, so a run off it may be a copy of reference sequence and not a variant` : repeats > 0 ? `the reference passes ${repeats} nodes of this window more than once, so a run off it may be a copy of reference sequence and not a variant` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-graph.js
   function lengthOfNode({ sequenceLength, seq }) {
     return sequenceLength ?? seq?.length ?? 0;
   }
@@ -17823,7 +17823,7 @@
     }) : unfolded(nodes, tracks, threshold, reason);
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-runs.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/fold-runs.js
   function referenceIndex({ reference }) {
     const { nodes, starts } = reference;
     const offsets = offsetsOf(nodes.map((node) => node.sequenceLength));
@@ -18109,7 +18109,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/branch-groups.js
   var defaultWithin = 50;
   var least = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
   var most = (values) => values.reduce((a, b) => Math.max(a, b), -Infinity);
@@ -18175,7 +18175,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/most-common.js
+  // ../../../node_modules/.pnpm/@jbrowse+graph-fold@6.3.2/node_modules/@jbrowse/graph-fold/esm/most-common.js
   var defaultMost = 16;
   function mostCommonTracks(fold, tracks, most2 = defaultMost) {
     if (!Number.isInteger(most2) || most2 < 0) {
@@ -18350,7 +18350,7 @@
     return out;
   }
   function walkStretches(steps2, { sequence, counted: counted2 }, fold) {
-    const { onBackbone, foldedLength, lengthOnly: lengthOnly2, canAlign } = fold;
+    const { onBackbone, foldedLength, canAlign } = fold;
     if (sequence.length === 0) {
       return [];
     }
@@ -18363,7 +18363,7 @@
         isReference: onBackbone.has(node)
       };
     });
-    const cut = visits.some((v) => lengthOnly2.has(v.node)) ? void 0 : cutSteps(steps2, visits, counted2);
+    const cut = cutSteps(steps2, visits, counted2);
     if (cut === void 0 && !canAlign) {
       return void 0;
     }
@@ -18443,8 +18443,7 @@
     return {
       backbone,
       onBackbone: new Set(backbone),
-      foldedLength: new Map(result.nodes.map((n) => [n.name, n.sequenceLength])),
-      lengthOnly: new Set(result.nodes.filter((n) => n.lengthOnly).map((n) => n.name))
+      foldedLength: new Map(result.nodes.map((n) => [n.name, n.sequenceLength]))
     };
   }
   function foldedWalks(nodes, walks, result, isDrawn) {
@@ -18730,16 +18729,21 @@
       foldedCut(cut, { threshold, cluster, minHaplotypes, referenceRevisits })
     );
   };
+  var foldedByLength = (abridged) => ({
+    ...abridged,
+    message: abridged.message?.replace("drawn as length only", "folded by length alone") ?? null
+  });
   function foldedCut({ nodes, tracks, absent, abridged, ends, fold_refused: refused3 }, options) {
+    const window = foldedWindow(nodes, tracks, {
+      ...options,
+      refused: refused3,
+      ...ends === void 0 ? {} : { ends: { before: placed(ends.before), after: placed(ends.after) } }
+    });
     return {
-      ...foldedWindow(nodes, tracks, {
-        ...options,
-        refused: refused3,
-        ...ends === void 0 ? {} : { ends: { before: placed(ends.before), after: placed(ends.after) } }
-      }),
+      ...window,
       drawn: tracks.map((t) => t.name),
       absent,
-      abridged
+      abridged: window.fold.folded && abridged ? foldedByLength(abridged) : abridged
     };
   }
   function legendNames(tracks) {
@@ -18798,9 +18802,6 @@
       skipped_bp_min: spread2("skippedBp", "min"),
       skipped_bp_median: spread2("skippedBp", "median"),
       skipped_bp_max: spread2("skippedBp", "max"),
-      length_only_bp_min: spread2("lengthOnlyBp", "min"),
-      length_only_bp_median: spread2("lengthOnlyBp", "median"),
-      length_only_bp_max: spread2("lengthOnlyBp", "max"),
       label: tracks.map((t) => variationLabel(t))
     };
   }
@@ -18853,8 +18854,7 @@
     const result = refused3 === void 0 ? foldGraph(
       nodes.name.map((name2, i) => ({
         name: name2,
-        sequenceLength: nodes.sequence_length[i],
-        ...nodes.abridged?.[i] === true ? { lengthOnly: true } : {}
+        sequenceLength: nodes.sequence_length[i]
       })),
       walks,
       options
@@ -18897,7 +18897,7 @@
         name: part.nodes.map((n) => n.name),
         seq: part.nodes.map(() => null),
         sequence_length: part.nodes.map((n) => n.sequenceLength),
-        abridged: part.nodes.map((n) => n.lengthOnly === true)
+        abridged: part.nodes.map(() => false)
       },
       tracks: part.tracks.map((t, i) => ({
         name: names[i],
@@ -18930,7 +18930,7 @@
     };
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/chunk.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/chunk.js
   var Chunk = class {
     constructor(minv, maxv, bin, endPosition = maxv.blockPosition + (1 << 16)) {
       __publicField(this, "minv");
@@ -18954,7 +18954,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+quick-lru@8.0.0/node_modules/@jbrowse/quick-lru/esm/index.js
+  // ../../../node_modules/.pnpm/@jbrowse+quick-lru@8.0.0/node_modules/@jbrowse/quick-lru/esm/index.js
   function assertPositive(name2, value) {
     if (!(value > 0)) {
       throw new TypeError(`\`${name2}\` must be a number greater than 0`);
@@ -19190,7 +19190,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/long.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/long.js
   var TWO_PWR_32_DBL = 2 ** 32;
   function longFromBytesToUnsigned(source, i = 0) {
     const low = source[i] | source[i + 1] << 8 | source[i + 2] << 16 | source[i + 3] << 24;
@@ -19198,7 +19198,7 @@
     return (high >>> 0) * TWO_PWR_32_DBL + (low >>> 0);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/virtualOffset.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/virtualOffset.js
   var VirtualOffset = class {
     constructor(blockPosition, dataPosition) {
       __publicField(this, "blockPosition");
@@ -19217,7 +19217,7 @@
     return new VirtualOffset(bytes[offset + 7] * 1099511627776 + bytes[offset + 6] * 4294967296 + bytes[offset + 5] * 16777216 + bytes[offset + 4] * 65536 + bytes[offset + 3] * 256 + bytes[offset + 2], bytes[offset + 1] << 8 | bytes[offset]);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/util.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/util.js
   function optimizeChunks(chunks, lowest) {
     const n = chunks.length;
     if (n === 0) {
@@ -19499,7 +19499,7 @@
     return cpositions.includes(maxv.blockPosition) && chunkBufferOffset(cpositions, dpositions, maxv) === totalLength(segments);
   }
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/indexFile.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/indexFile.js
   function maxOffset(binIndex, end, minShift, depth) {
     if (end > 2 ** (minShift + depth * 3)) {
       return void 0;
@@ -19660,7 +19660,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/csi.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/csi.js
   var CSI1_MAGIC = 21582659;
   var CSI2_MAGIC = 38359875;
   function lshift(num, bits) {
@@ -19803,7 +19803,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/tbi.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/tbi.js
   var TBI_MAGIC = 21578324;
   var TBI_DEPTH = 5;
   var TBI_MIN_SHIFT = 14;
@@ -19921,7 +19921,7 @@
     }
   };
 
-  // node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
+  // ../../../node_modules/.pnpm/@gmod+tabix@3.13.4/node_modules/@gmod/tabix/esm/tabixIndexedFile.js
   var TAB = 9;
   var NEWLINE2 = 10;
   var CARRIAGE_RETURN = 13;
@@ -20787,7 +20787,7 @@
     });
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/groupBy.js
   function groupBy(items, key) {
     const groups = /* @__PURE__ */ new Map();
     for (const item of items) {
@@ -20802,7 +20802,7 @@
     return groups;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/panSN.js
   var NOT_SAMPLES = /* @__PURE__ */ new Set(["_gbwt_ref", "unknown"]);
   function parsePanSN(name2) {
     const [sample, haplotype, contig] = name2?.split("#") ?? [];
@@ -20818,7 +20818,7 @@
     return fragment ?? name2.replace(RANGE_SUFFIX, "");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/haplotypes.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/haplotypes.js
   var haplotypeKey2 = (track) => {
     const name2 = parsePanSN(track.name);
     return name2 === void 0 ? track : `${name2.sample}#${name2.haplotype}`;
@@ -20846,11 +20846,11 @@
     ];
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/values.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/values.js
   var isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   var shown = (value) => typeof value === "number" || typeof value === "bigint" || value === void 0 ? String(value) : typeof value === "function" || typeof value === "symbol" ? `a ${typeof value}` : JSON.stringify(value);
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readInputs.js
   var sizesOfNode = ({ name: name2, sequenceLength, boxWidth }) => [
     { owner: `Node ${name2}`, field: "sequenceLength", value: sequenceLength },
     { owner: `Node ${name2}`, field: "boxWidth", value: boxWidth }
@@ -20909,7 +20909,7 @@
     return unmigrated ? `Track ${unmigrated.name ?? unmigrated.id} states freq, which is count since 6.0: the haplotypes a track stands for` : unsized ? `${unsized.owner} states ${unsized.field} ${shown(unsized.value)}, where it takes a number of 0 or more` : banded ? `Track ${banded.name ?? banded.id} states id ${banded.id}, where ids from ${BAND_ID_BASE.toLocaleString("en-US")} up name bands` : unsaid ? `Node ${unsaid.name} states merge ${shown(unsaid.merge)}, where it takes true or false` : twice ? `Two nodes are named ${twice.name}, where every node takes a name of its own` : alike ? `Two tracks or reads state id ${alike[0].id}${namesOf(alike)}, where each takes an id of its own` : void 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/minMax.js
   function minOf(values) {
     let min = Infinity;
     for (const value of values) {
@@ -20925,7 +20925,7 @@
     return max;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/laneOrder.js
   var ROUNDS = 4;
   var ROUNDING = 1e-9;
   var stepTo = (side) => side === "left" ? -1 : 1;
@@ -21199,7 +21199,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/strand.js
   function isReverse(nodeName4) {
     return nodeName4.startsWith("-");
   }
@@ -21239,7 +21239,7 @@
     return result;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/lanes.js
   function basicPath(state, track) {
     const path = [];
     const pass = (order, isForward) => {
@@ -21443,7 +21443,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/passingLanes.js
   function compareRanks(a, b) {
     const differ = a.findIndex((value, i) => value !== b[i]);
     return differ === -1 || differ >= b.length ? a.length - b.length : a[differ] - b[differ];
@@ -21528,7 +21528,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/skipsOver.js
   var endsOf = ({ path }) => [path[0], path.at(-1)];
   function skipsAlongReference({ tracks, reads, nodes }) {
     const onReference = new Set(tracks.length === 1 ? tracks[0].path.map(({ node }) => node) : []);
@@ -21589,7 +21589,7 @@
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/state.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/state.js
   function emptyTrackShapes() {
     return {
       rectangles: [],
@@ -21656,7 +21656,7 @@
     return 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readLanes.js
   function generateReadOnlyNodeAttributes(state) {
     state.nodesPerOrder = Array.from({ length: state.maxOrder + 1 }, () => []);
     const orderY = /* @__PURE__ */ new Map();
@@ -21928,7 +21928,7 @@
     return bottomY;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/bands.js
   function buildBands(state, source, unit, { firstId, busiestElsewhere = 0, standsFor = haplotypesOf3 }) {
     const edges = /* @__PURE__ */ new Map();
     const span = state.nodes.length;
@@ -22057,7 +22057,7 @@
     return `${Math.round(share * 100)}%`;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/spacing.js
   var NODE_PAD = 5;
   var LETTERED_NODE_PAD = 9;
   var COLUMN_GAP = 28;
@@ -22076,7 +22076,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/config.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/config.js
   var DEFAULT_CHAR_WIDTH = 8.401;
   var TUBE_WIDTH = 15;
   var LINEAR_BASES_PER_CHARACTER = 100;
@@ -22115,7 +22115,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readSpec.js
   var STEP_TYPES = [
     "merge",
     "unstrand"
@@ -22273,7 +22273,7 @@
     return read.host ?? refused2("the host options", "do", read.problems);
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/facets.js
   function readFilter(spec2, host2) {
     return {
       predicates: spec2.reads?.filter ?? [],
@@ -22388,7 +22388,7 @@
     return reads.length === 0 ? ofWalk : [...ofWalk, { facet, tracks: selectTracks(topology, facet), reads }];
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/minHeap.js
   var MinHeap = class {
     constructor(key) {
       __publicField(this, "items", []);
@@ -22432,7 +22432,7 @@
     }
   };
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeOrder.js
   function generateNodeSuccessors(state) {
     const successorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
     const predecessorSets = state.nodes.map(() => /* @__PURE__ */ new Set());
@@ -22699,7 +22699,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/forwardSteps.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/forwardSteps.js
   var ROUNDS2 = 8;
   function stepsOf2(state) {
     const steps2 = /* @__PURE__ */ new Map();
@@ -22859,14 +22859,14 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/pushAll.js
   function pushAll(target, items) {
     for (const item of items) {
       target.push(item);
     }
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/merge.js
   var TRACK_END = 0;
   function noNeighbors(nodeCount) {
     return { first: new Int32Array(nodeCount), count: new Uint8Array(nodeCount) };
@@ -23063,7 +23063,7 @@
     return successor !== 0 && soleNeighbor(pred, successor) !== 0;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/turns.js
   var TURN_GAP = 3;
   var CLEAR = 2;
   var TURN_START = 5;
@@ -23159,7 +23159,7 @@
     return { offsets, left: left.map(place2), right: right.map(place2) };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/nodeX.js
   function generateNodeXCoords(state) {
     let currentX = 0;
     let nextX = 20;
@@ -23261,7 +23261,7 @@
   }
   var isOutOfScale = (node) => node.boxWidth !== void 0;
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/orientation.js
   function straightenTrack(state, index) {
     const nodesToInvert = /* @__PURE__ */ new Set();
     const visitedForward = /* @__PURE__ */ new Set();
@@ -23577,7 +23577,7 @@
     return steps2;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/shapes.js
   var ROUNDING3 = 1e-6;
   function compareTrackByInitialOrdering(trackA, trackB) {
     const pathA = trackA.path;
@@ -23769,7 +23769,7 @@
     });
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/spec.js
   function topologySpec(spec2) {
     const { transform, nodes, tubes, reads } = spec2;
     const kept = { transform, nodes, tubes };
@@ -23779,7 +23779,7 @@
     return kept;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/layout.js
   var measurements = /* @__PURE__ */ new WeakMap();
   function layoutTopology(inputNodes, inputTracks, inputReads = [], spec2 = {}, host2 = {}) {
     tubeMapSpecOf(spec2);
@@ -24054,7 +24054,7 @@
     };
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/geometry.js
   function compareLanes(a, b) {
     return a.yStart - b.yStart || a.yEnd - b.yEnd;
   }
@@ -24204,7 +24204,7 @@
     ].join(" ");
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/mismatches.js
   function readMismatches(layout) {
     const { nodes, nodeMap } = layout;
     const out = [];
@@ -24254,7 +24254,7 @@
     return out;
   }
 
-  // node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
+  // ../../../node_modules/.pnpm/@jbrowse+tubemap-core@10.1.0/node_modules/@jbrowse/tubemap-core/esm/readColors.js
   var FORWARD_READ_COLORS = Object.freeze([
     "#fb6a4a",
     "#ef3b2c",

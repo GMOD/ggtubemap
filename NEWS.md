@@ -5,11 +5,20 @@
   a `walk end` with no size
 - In a graph read with `fold`, reference outside the window is no longer counted
   as sequence a haplotype adds. A window inside an inversion had `junction`
-  branches for it. An inversion that turns outside the window has no branch:
-  read a wider region to see it
+  branches for it. An inversion with one end in the window has a branch there,
+  `strand switch at 75,206,200, 439 haplotypes`, of `form` `strand-switch`:
+  read a wider region to see its size
+- `read_gfa()` with `fold` counts a haplotype whose sequence was not read, as one
+  left out by `unabridged = FALSE`, with those that have a variant at its place.
+  Each such stretch was a hollow box on a tube of its own, left out of the
+  variant's count: 22 of the 71 variants at the amylase genes were counted short
+- **Breaking:** the `tubes` of a folded graph have no `length_only_bp_min`,
+  `length_only_bp_median` and `length_only_bp_max`, as no sequence is folded away
+  for not being read
 - `read_gfa()` with `fold` takes a haplotype that skips the whole window in
   `unabridged`. It was an error that no haplotype there has the name
-- The bundle is built from `@gmod/gfa-tabix` 14.11.1
+- The bundle is built from `@gmod/gfa-tabix` 14.11.1 and `@jbrowse/graph-fold`
+  6.4.0
 
 # ggtubemap 0.3.0
 

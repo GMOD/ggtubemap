@@ -124,28 +124,37 @@ test_that("the gene file the Plotting article names still gives the labels the a
 test_that("the walk-files article's KIV-2 cut leaves the haplotypes it counts length only, and reads every one by default", {
   skip_unless_hosted()
   genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
-  region <- "chr6:160,614,798-160,647,758"
-  expect_no_message(none <- read_gfa(genome, region = region, unabridged = FALSE, fold = 1000))
-  expect_equal(length(unique(none$abridged$haplotype)), 291)
-  expect_equal(attr(none$abridged, "haplotypes"), 463)
-  expect_true(any(none$nodes$abridged))
-  expect_no_message(all <- read_gfa(genome, region = region, fold = 1000))
-  expect_equal(nrow(all$abridged), 0)
+  region <- "chr6:160,636,000-160,647,758"
   four <- c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2")
-  few <- read_gfa(genome, region = region, unabridged = FALSE, fold = 1000, haplotypes = four)
+  few <- read_gfa(genome, region = region, unabridged = FALSE, haplotypes = four)
   tm <- tubemap_layout(few)
-  expect_true("105 kb · length only" %in% tm$nodes$label)
-  expect_equal(tm$length_only$count, "4 of 4 haplotypes")
+  expect_true(all(c("105 kb · length only", "100 kb · length only") %in% tm$nodes$label))
+  expect_equal(tm$length_only$count, "3 of 4 haplotypes")
+  expect_no_message(all <- read_gfa(genome, region = region, haplotypes = four))
+  expect_equal(nrow(all$abridged), 0)
   expect_no_message(only <- read_gfa(
-    genome, region = region, unabridged = list(only = "HG00133#1"), fold = 1000, haplotypes = four
+    genome, region = region, unabridged = list(only = "HG00133#1"), haplotypes = four
   ))
-  expect_setequal(only$abridged$haplotype, setdiff(four, "HG00133#1"))
-  expect_equal(tubemap_layout(only)$length_only$count, "3 of 4 haplotypes")
+  expect_false("HG00133#1" %in% only$abridged$haplotype)
+  expect_equal(tubemap_layout(only)$length_only$count, "2 of 4 haplotypes")
   expect_error(
-    read_gfa(genome, region = region, unabridged = "HG0013#1", fold = 1000, haplotypes = four),
-    'No haplotype over chr6:160,614,798-160,647,758 matches "HG0013#1" in unabridged',
+    read_gfa(genome, region = region, unabridged = "HG0013#1", haplotypes = four),
+    'No haplotype over chr6:160,636,000-160,647,758 matches "HG0013#1" in unabridged',
     fixed = TRUE
   )
+})
+
+test_that("a fold of the KIV-2 region counts every haplotype, read or not", {
+  skip_unless_hosted()
+  genome <- grep("-chr6-sequences", hosted_walk_files(), value = TRUE, invert = TRUE)[1]
+  cut <- function(...) read_gfa(genome, region = "chr6:160,614,798-160,647,758", fold = 1000, cluster = TRUE, ...)
+  none <- cut(unabridged = FALSE)
+  expect_equal(length(unique(none$abridged$haplotype)), 291)
+  expect_equal(attr(none$abridged, "haplotypes"), 463)
+  read <- cut()
+  expect_equal(nrow(read$abridged), 0)
+  expect_equal(none$branches$label, read$branches$label)
+  expect_equal(none$tubes$haplotypes, read$tubes$haplotypes)
 })
 
 test_that("the articles' other gene examples give the labels they quote: UCSC's GFF3 by its .csi, C4 from the BED file and CTRB from a data frame", {

@@ -218,8 +218,8 @@ const placed = end => ({ ...end, pos: end.pos.map(pos => pos ?? NaN), ownBp: end
 // and the bp of its own between them, with no step decoded or node made: a wide
 // window folds in a fraction of the time its cut takes. Undefined where only a
 // cut can answer, for the caller to make one: a file whose reference passes a
-// node twice, a stretch not read, which a map draws as a node of its own, and a
-// walk whose bases the fold's counts do not place
+// node twice, a stretch not read, which a cut counts for `abridged`, and a walk
+// whose bases the fold's counts do not place
 async function foldedFromRuns(reader, anchor, { start, end, haplotypes, region }, options, fold) {
   const runs = await runsOf(reader, anchor, start, end, { ...options, haplotypes })
   if (runs === undefined) {
@@ -272,16 +272,23 @@ globalThis.foldCut = function (requestJson) {
   )
 }
 
+// A folded map has no box for a stretch not read, as it folds by its length
+const foldedByLength = abridged => ({
+  ...abridged,
+  message: abridged.message?.replace('drawn as length only', 'folded by length alone') ?? null,
+})
+
 function foldedCut({ nodes, tracks, absent, abridged, ends, fold_refused: refused }, options) {
+  const window = foldedWindow(nodes, tracks, {
+    ...options,
+    refused,
+    ...(ends === undefined ? {} : { ends: { before: placed(ends.before), after: placed(ends.after) } }),
+  })
   return {
-    ...foldedWindow(nodes, tracks, {
-      ...options,
-      refused,
-      ...(ends === undefined ? {} : { ends: { before: placed(ends.before), after: placed(ends.after) } }),
-    }),
+    ...window,
     drawn: tracks.map(t => t.name),
     absent,
-    abridged,
+    abridged: window.fold.folded && abridged ? foldedByLength(abridged) : abridged,
   }
 }
 
@@ -356,9 +363,6 @@ function tubeTable(tracks, names) {
     skipped_bp_min: spread('skippedBp', 'min'),
     skipped_bp_median: spread('skippedBp', 'median'),
     skipped_bp_max: spread('skippedBp', 'max'),
-    length_only_bp_min: spread('lengthOnlyBp', 'min'),
-    length_only_bp_median: spread('lengthOnlyBp', 'median'),
-    length_only_bp_max: spread('lengthOnlyBp', 'max'),
     label: tracks.map(t => variationLabel(t)),
   }
 }
@@ -416,7 +420,9 @@ function branchesRead(result, walks, part) {
 }
 
 // The window with its small variation merged into the reference by
-// @jbrowse/graph-fold, or as it came with the reason it cannot be folded
+// @jbrowse/graph-fold, or as it came with the reason it cannot be folded. A
+// stretch not read folds by its length as read sequence does, so its haplotype
+// counts among those with a variant at its place
 function foldedWindow(nodes, tracks, { minHaplotypes, refused, ...options }) {
   const walks = tracks.map(t => ({
     name: t.name,
@@ -428,7 +434,6 @@ function foldedWindow(nodes, tracks, { minHaplotypes, refused, ...options }) {
     nodes.name.map((name, i) => ({
       name,
       sequenceLength: nodes.sequence_length[i],
-      ...(nodes.abridged?.[i] === true ? { lengthOnly: true } : {}),
     })),
     walks,
     options,
@@ -474,7 +479,7 @@ function foldedResult(result, walks, minHaplotypes, options, placesOf) {
       name: part.nodes.map(n => n.name),
       seq: part.nodes.map(() => null),
       sequence_length: part.nodes.map(n => n.sequenceLength),
-      abridged: part.nodes.map(n => n.lengthOnly === true),
+      abridged: part.nodes.map(() => false),
     },
     tracks: part.tracks.map((t, i) => ({
       name: names[i],

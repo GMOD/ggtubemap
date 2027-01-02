@@ -2,8 +2,8 @@
 // walk with where it starts on its contig
 import { foldRunsInput } from '@gmod/gfa-tabix'
 
-// Whether every bp of the walks' own sequence was read. A stretch not read is
-// drawn as a node of its own, whose name only a cut gives
+// Whether every bp of the walks' own sequence was read. Which walks have bp not
+// read, and how many, is a cut's to say
 function readWhole({ walks, stretches }) {
   const isRead = (loaded, bp) => loaded.every((read, i) => read !== 0 || !(bp[i] > 0))
   return (

@@ -46,8 +46,9 @@ place that turns R's values into the reader's: `TRUE` is `"all"`, `FALSE` is
 `"none"`, a character vector is a list of names and `list(only = )` is
 `{ only }`. A walk left abridged steps a placeholder node for each stretch it
 has off the reference: `abridged` in the graph's and the layout's `nodes`, drawn
-as a hollow box by `geom_tubemap_nodes()`. `fold` passes each to graph-fold as
-`lengthOnly`, which keeps it on its own walk's track.
+as a hollow box by `geom_tubemap_nodes()`. `fold` passes each to graph-fold as a
+node of its length, not as `lengthOnly`, which would keep it on its own walk's
+track and out of the counts.
 
 - The reader returns a cut whether or not it read the walks asked for, so
   `refusal()` in `tools/walks.js` throws for the figure: gfa-tabix's
@@ -77,7 +78,7 @@ as a hollow box by `geom_tubemap_nodes()`. `fold` passes each to graph-fold as
   reference each walk reads and the bp of its own between them. `foldedFromRuns()`
   in `tools/walks.js` answers with nothing, and the window is cut and its steps
   folded, where the file's reference passes a node twice, where the window has
-  sequence not read, whose nodes only a cut names, and where `foldedRuns()` cannot
+  sequence not read, whose bp only a cut counts, and where `foldedRuns()` cannot
   place a walk's bases. `tests/testthat/test-fold-runs.R` holds the two to the
   same answer
 - `tools/foldedWalks.js` places each walk's bases on the folded nodes, for

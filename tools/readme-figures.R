@@ -214,8 +214,8 @@ if (requireNamespace("ggbandage", quietly = TRUE)) {
          width = 9, height = 8, dpi = 150, device = ragg::agg_png)
 }
 
-kiv2 <- tubemap_layout(read_gfa(genome, region = "chr6:160,614,798-160,647,758", fold = 1000,
+kiv2 <- tubemap_layout(read_gfa(genome, region = "chr6:160,636,000-160,647,758",
                                 haplotypes = c("CHM13#0", "HG00133#1", "HG00133#2", "HG00140#2"),
                                 unabridged = FALSE))
 save("length-only.png", kiv2, 9, legend = 0.65, extra = short_names,
-     xlim = tubemap_x(kiv2, c(160636000, 160647758)))
+     xlim = tubemap_x(kiv2, c(160643030, 160643105)))

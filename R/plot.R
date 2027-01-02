@@ -143,6 +143,7 @@ tubemap_caption <- function(tubemap, branches, genes) {
   unplaced <- if (branches) unplaced_branches(tubemap)
   lines <- c(
     if (!is.null(tubemap$fold)) fold_caption(tubemap$fold$threshold),
+    if (isTRUE(tubemap$fold$unread)) unread_caption,
     if (!is.null(tubemap$fold$hidden)) hidden_caption(tubemap$fold),
     if (length(tubemap$left_out$haplotype)) left_out_caption(tubemap$left_out),
     if (NROW(unplaced)) unplaced_branches_caption(unplaced),
@@ -157,6 +158,10 @@ fold_caption <- function(threshold) {
   size <- if (threshold < 1000) paste(bp(threshold), "bp") else paste(bp(threshold / 1000), "kb")
   sprintf("Folded at %s: smaller variants between haplotypes are not drawn.", size)
 }
+
+# Where a folded map has haplotypes whose sequence was not read
+unread_caption <-
+  "Sequence not read is drawn by its length, as sequence that was read is."
 
 # What `min_haplotypes` leaves, and why a label can count more haplotypes than
 # the tube under it

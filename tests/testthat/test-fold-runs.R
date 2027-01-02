@@ -32,12 +32,12 @@ test_that("a window folds from runs as its cut folds, walks' bases and all", {
   }
 })
 
-test_that("a window with sequence not read is cut, so its length-only nodes keep their names", {
+test_that("a window with sequence not read is cut, which counts the bp not read", {
   region <- "c:1-30"
   runs <- read(from_runs(fixture("ownends.R.walks.gz"), region, 5, limits = list(unabridgedStepBudget = 0)))
   cut <- read(from_cut(fixture("ownends.R.walks.gz"), region, 5, limits = list(unabridgedStepBudget = 0)))
   expect_equal(runs, cut)
-  expect_true(any(unlist(runs$nodes$abridged)))
+  expect_gt(length(runs$abridged$walk), 0)
 })
 
 test_that("a haplotype that jumps the window is told of from runs as from a cut", {
