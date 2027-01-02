@@ -1,5 +1,8 @@
-# ggtubemap (development version)
+# ggtubemap 0.4.0
 
+- **Breaking:** the `tubes` of a folded graph have no `length_only_bp_min`,
+  `length_only_bp_median` and `length_only_bp_max`, as no sequence is folded away
+  for not being read
 - A variant across the edge of the window has its size in a graph read with
   `fold`, as in `skips 8.7 kb, continues past the window, 46 haplotypes`. It was
   a `walk end` with no size
@@ -12,9 +15,6 @@
   left out by `unabridged = FALSE`, with those that have a variant at its place.
   Each such stretch was a hollow box on a tube of its own, left out of the
   variant's count: 22 of the 71 variants at the amylase genes were counted short
-- **Breaking:** the `tubes` of a folded graph have no `length_only_bp_min`,
-  `length_only_bp_median` and `length_only_bp_max`, as no sequence is folded away
-  for not being read
 - `read_gfa()` with `fold` takes a haplotype that skips the whole window in
   `unabridged`. It was an error that no haplotype there has the name
 - The bundle is built from `@gmod/gfa-tabix` 14.11.1 and `@jbrowse/graph-fold`

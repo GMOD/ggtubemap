@@ -113,7 +113,7 @@ nothing drawn. The columns of \code{branches} are:
 \code{deletion} is a stretch of the reference that the walk skips; the
 haplotype can have a copy of it elsewhere, so its label says "skips"
 \item \code{form}, what it is: \code{detour}, \code{departure}, \code{walk-end}, \code{repeat},
-\code{out-of-order}, \code{inversion}, \code{overhang} or \code{junction},
+\code{out-of-order}, \code{inversion}, \code{strand-switch}, \code{overhang} or \code{junction},
 as graph-fold names them; \code{label} names an \code{other} by its form
 \item \code{inserted_bp} and \code{deleted_bp}
 \item \code{ref_start} and \code{ref_end}, the first and last base of the reference it
